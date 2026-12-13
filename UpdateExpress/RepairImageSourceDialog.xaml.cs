@@ -17,7 +17,7 @@ public partial class RepairImageSourceDialog : Window
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
+        var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "Select sources\\install.esd",
             Filter = "Windows image (install.esd, install.wim)|*.esd;*.wim|ESD image|*.esd|WIM image|*.wim",

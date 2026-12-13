@@ -113,7 +113,9 @@ public static class WuaJobs
             Publish("download", collection, 0, total, -1, norwegian, report, activity);
             return downloader.Download();
         }
-        Track(() => ReadDownload(job, sink), "download", collection, total, norwegian, report, activity,
+        Track(
+            () => ReadDownload(job, sink),
+            (transfer, log) => Publish("download", collection, transfer, total, norwegian, report, activity, log),
             () => sink.Completed || Completed(job));
         return downloader.EndDownload(job);
     }
@@ -135,7 +137,9 @@ public static class WuaJobs
             Publish("install", collection, 0, total, -1, norwegian, report, activity);
             return installer.Install();
         }
-        Track(() => ReadInstall(job, sink), "install", collection, total, norwegian, report, activity,
+        Track(
+            () => ReadInstall(job, sink),
+            (transfer, log) => Publish("install", collection, transfer, total, norwegian, report, activity, log),
             () => sink.Completed || Completed(job));
         return installer.EndInstall(job);
     }
@@ -164,7 +168,7 @@ public static class WuaJobs
     /// UI updates about once per megabyte. The activity log is coarser, so a large file
     /// does not write a line for every megabyte.
     /// </summary>
-    private static void Track(Func<Transfer> read, string phase, dynamic collection, int total, bool norwegian, Action<string>? report, Action<WuaActivity>? activity, Func<bool> done)
+    private static void Track(Func<Transfer> read, Action<Transfer, bool> publish, Func<bool> done)
     {
         int lastIndex = int.MinValue, lastPercent = int.MinValue;
         long lastBytes = -1, lastLoggedBytes = -1;
@@ -192,7 +196,7 @@ public static class WuaJobs
                 lastLoggedPercent = transfer.Percent;
                 lastLoggedBytes = transfer.Downloaded;
             }
-            Publish(phase, collection, transfer, total, norwegian, report, activity, log);
+            publish(transfer, log);
         });
     }
 
