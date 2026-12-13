@@ -30,7 +30,8 @@ internal static class OemPackageDownload
         string? preferredFileName = null,
         bool allowTextReadme = false,
         Action<string>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Action<long, long>? onTransfer = null)
     {
         if (string.IsNullOrWhiteSpace(url))
             throw new ArgumentException("Download URL is empty.", nameof(url));
@@ -70,10 +71,27 @@ internal static class OemPackageDownload
             path = UniquePath(Path.Combine(DownloadsRoot, SanitizeFileName(headerName)));
         }
 
+        long expected = response.Content.Headers.ContentLength ?? 0;
         await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
         await using (var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            await input.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
+            var buffer = new byte[80 * 1024];
+            long done = 0;
+            var lastUi = DateTime.UtcNow;
+            onTransfer?.Invoke(0, expected);
+            while (true)
+            {
+                int read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                if (read <= 0) break;
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                done += read;
+                if ((DateTime.UtcNow - lastUi).TotalMilliseconds >= 400)
+                {
+                    lastUi = DateTime.UtcNow;
+                    onTransfer?.Invoke(done, expected);
+                }
+            }
+            onTransfer?.Invoke(done, expected > 0 ? expected : done);
         }
 
         var info = new FileInfo(path);

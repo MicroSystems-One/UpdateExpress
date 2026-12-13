@@ -145,12 +145,28 @@ internal static class FeatureUpdateOfferReader
         }
     }
 
+    /// <summary>
+    /// Title for a feature-update candidate. A server build below 22000 is still Windows Server;
+    /// the destination build names the release (20348 is Windows Server 2022, which Microsoft also calls 21H2).
+    /// </summary>
+    internal static string FeatureUpdateTitle(bool server, int currentBuild, int destBuild, string version)
+    {
+        if (server)
+        {
+            string? release = WindowsSupportReader.ServerReleaseName(destBuild);
+            return release is null ? $"Windows Server, {version}" : $"{release}, {version}";
+        }
+
+        string product = currentBuild >= 22000 ? "Windows 11" : "Windows 10";
+        return $"{product}, {version}";
+    }
+
     private static UpdateEntry ToEntry(Assessment offer)
     {
-        string product = offer.CurrentBuild >= 22000 ? "Windows 11" : "Windows 10";
+        string title = FeatureUpdateTitle(WindowsProductType.IsServerOs, offer.CurrentBuild, offer.DestBuild, offer.Version);
         return new UpdateEntry
         {
-            Title = $"{product}, {offer.Version}",
+            Title = title,
             Category = "Versjonsoppgradering",
             Status = "Open Windows Update to install",
             OpensWindowsUpdate = true,
@@ -158,7 +174,7 @@ internal static class FeatureUpdateOfferReader
             Priority = "Unrated",
             PriorityExplanation =
                 $"Installed version is {offer.DisplayVersion} (build {offer.CurrentBuild}). " +
-                $"{product}, version {offer.Version} (build {offer.DestBuild}) has no safeguard hold. " +
+                $"{title} (build {offer.DestBuild}) has no safeguard hold. " +
                 "Windows Update Agent does not return this offer, so Update Express cannot download or install it. Open Windows Update in Settings.",
             StatusNote =
                 "Open Windows Update to install this feature update. " +

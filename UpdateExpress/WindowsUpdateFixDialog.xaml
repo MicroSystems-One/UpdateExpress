@@ -75,7 +75,7 @@
         <RadioButton x:Name="DeepOption" GroupName="FixLevel" Margin="0,0,0,0" Checked="Level_Changed">
           <StackPanel>
             <TextBlock Text="Deep fix" FontWeight="SemiBold" Foreground="#1C1C1C"/>
-            <TextBlock Text="Quick fix + DISM /RestoreHealth (30–90+ min, needs network)"
+            <TextBlock Text="Quick fix + DISM /RestoreHealth. It can look stuck — wait. If it fails, continue from sources\install.esd (30–90+ min)"
                        TextWrapping="Wrap" Foreground="#5D5D5D" FontSize="11" Margin="0,2,0,0"/>
           </StackPanel>
         </RadioButton>

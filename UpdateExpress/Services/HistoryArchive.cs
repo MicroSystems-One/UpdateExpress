@@ -368,6 +368,9 @@ internal static class HistoryArchive
         // attempt more than a day after the latest success.
         rows.RemoveAll(entry => CoveredBySuccess(entry, rows));
         ApplyFixed(rows, state);
+        // A Clear / reset history hides every row that is not a successful install, up to
+        // the moment the user asked. A later new failure can show again.
+        ApplySuccessOnlyReset(rows, state.SuccessOnlyThrough);
         // Collapse History rows for the same update and outcome (same WUA UpdateId, or the
         // same title, KB, version, status, and error code). Empty KB/Version count as equal.
         // Keep the newest Date/Time. Distinct versions (e.g. Defender KB2267602), success vs
@@ -732,6 +735,63 @@ internal static class HistoryArchive
         /// duplicates stay hidden while a later new attempt can reappear.
         /// </summary>
         public List<HiddenDisplayIdentity> HiddenDisplayIdentities { get; set; } = new();
+        /// <summary>
+        /// Inclusive Date/Time (yyyy-MM-dd HH:mm:ss). Rows that are not successful installs
+        /// at or before this moment stay out of History. Empty until the user resets history.
+        /// </summary>
+        public string? SuccessOnlyThrough { get; set; }
+    }
+
+    /// <summary>
+    /// Remember that History should show only successful installs up to now.
+    /// Windows Update's own history is left unchanged. Returns how many of the
+    /// currently displayed rows will disappear.
+    /// </summary>
+    internal static int KeepSuccessfulOnly(IReadOnlyList<UpdateEntry>? displayed)
+    {
+        string through = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        lock (Gate)
+        {
+            var state = LoadUnlocked();
+            state.SuccessOnlyThrough = through;
+            state.Entries.RemoveAll(entry => ClearedBySuccessReset(entry, through));
+            SaveUnlocked(state);
+        }
+
+        if (displayed is null) return 0;
+        int hidden = 0;
+        foreach (var entry in displayed)
+            if (ClearedBySuccessReset(entry, through)) hidden++;
+        return hidden;
+    }
+
+    /// <summary>True when the saved reset hides this row. Successes always stay.</summary>
+    internal static bool ClearedByCurrentSuccessReset(UpdateEntry entry)
+    {
+        string? through;
+        lock (Gate)
+            through = LoadUnlocked().SuccessOnlyThrough;
+        return ClearedBySuccessReset(entry, through);
+    }
+
+    /// <summary>
+    /// A non-successful row at or before the cutoff, or one with no date, is cleared.
+    /// A successful install is never cleared. A failure newer than the cutoff stays.
+    /// </summary>
+    internal static bool ClearedBySuccessReset(UpdateEntry entry, string? successOnlyThrough)
+    {
+        if (entry.IsHistorySuccessful) return false;
+        if (string.IsNullOrWhiteSpace(successOnlyThrough)) return false;
+        var cutoff = ParseDate(successOnlyThrough);
+        if (cutoff is null) return false;
+        var when = ParseDate(entry.Date);
+        if (when is null) return true;
+        return when <= cutoff;
+    }
+
+    internal static void ApplySuccessOnlyReset(List<UpdateEntry> rows, string? successOnlyThrough)
+    {
+        rows.RemoveAll(entry => ClearedBySuccessReset(entry, successOnlyThrough));
     }
 
     internal sealed class HiddenDisplayIdentity

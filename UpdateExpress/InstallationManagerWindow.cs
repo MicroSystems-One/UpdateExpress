@@ -59,6 +59,8 @@ public sealed class InstallationManagerWindow : Window
     private DateTime _started;
     private bool _running;
     private readonly System.Windows.Controls.ListView _list;
+    private WuaActivity? _live;
+    private DateTime _liveSince;
 
     /// <summary>Matches Installation Manager's existing post-finish auto-close (15 s).</summary>
     private const int AutoCloseSeconds = 15;
@@ -294,6 +296,8 @@ public sealed class InstallationManagerWindow : Window
     {
         if (!_running && !_clock.IsEnabled) return;
         _elapsed.Text = FormatElapsed(DateTime.Now - _started);
+        if (_live is WuaActivity live)
+            PaintTransfer(live);
     }
 
     private string FormatElapsed(TimeSpan span) =>
@@ -391,9 +395,18 @@ public sealed class InstallationManagerWindow : Window
             row = Math.Clamp(activity.Number - 1, 0, _items.Count - 1);
         if (activity.Phase == "downloaded")
         {
+            _live = null;
             if (row >= 0) SetItemState(row, norwegian ? "Lastet ned" : "Downloaded");
+            _stage.Text = WuaProgressText.Stage(norwegian, activity.Phase, activity.Kb, number, total, 100, activity.BytesDownloaded, activity.BytesTotal);
             return;
         }
+        activity = activity with { Number = number, Total = total };
+        bool sameFile = _live is WuaActivity prev
+            && prev.Phase == activity.Phase
+            && prev.Number == activity.Number
+            && string.Equals(prev.Kb, activity.Kb, StringComparison.OrdinalIgnoreCase);
+        if (!sameFile) _liveSince = DateTime.Now;
+        _live = activity.Phase is "download" or "install" ? activity : null;
         if (row >= 0 && activity.Phase is "download" or "install")
         {
             for (int i = 0; i < _items.Count; i++)
@@ -405,22 +418,54 @@ public sealed class InstallationManagerWindow : Window
             string state = activity.Phase == "download"
                 ? (norwegian ? "Laster ned" : "Downloading")
                 : (norwegian ? "Installerer" : "Installing");
-            if (activity.Percent >= 0) state += $" {activity.Percent}%";
-            else state += "…";
+            if (activity.Phase == "download" && activity.Percent <= 0 && activity.BytesDownloaded > 0)
+                state += " " + WuaProgressText.FormatBytes(activity.BytesDownloaded);
+            else if (activity.Percent > 0)
+                state += $" {activity.Percent}%";
+            else
+                state += "…";
             SetItemState(row, state);
         }
-        PulseElapsed();
-        string label = string.IsNullOrWhiteSpace(activity.Kb) ? "…" : activity.Kb;
-        _stage.Text = WuaProgressText.Stage(norwegian, activity.Phase, label, number, total, activity.Percent);
         _counter.Text = activity.Phase switch
         {
             "download" => norwegian ? $"Laster ned {number} av {total}" : $"Downloading {number} of {total}",
             "install" => norwegian ? $"Installerer {number} av {total}" : $"Installing {number} of {total}",
             _ => norwegian ? $"{number} av {total}" : $"{number} of {total}"
         };
-        double slot = total <= 0 ? 0 : (Math.Max(number, 1) - 1 + (activity.Percent < 0 ? 0.08 : activity.Percent / 100.0)) / total;
+        if (activity.Phase == "download" && (activity.BytesTotal <= 0 || activity.BytesTotal >= 50L * 1024 * 1024))
+            _notice.Text = WuaProgressText.LargeFileNote(norwegian);
+        else if (activity.Phase == "install")
+            _notice.Text = WuaProgressText.PleaseWait(norwegian);
+        PaintTransfer(activity);
+        _elapsed.Text = FormatElapsed(DateTime.Now - _started);
+    }
+
+    /// <summary>Redraw the stage line and bar from the latest transfer, including the running clock.</summary>
+    private void PaintTransfer(WuaActivity activity)
+    {
+        int number = activity.Number;
+        int total = _items.Count > 0 ? _items.Count : Math.Max(activity.Total, 1);
+        string label = string.IsNullOrWhiteSpace(activity.Kb) ? "…" : activity.Kb;
+        var elapsed = _liveSince == default ? TimeSpan.Zero : DateTime.Now - _liveSince;
+        _stage.Text = WuaProgressText.Stage(
+            _norwegian, activity.Phase, label, number, total, activity.Percent,
+            activity.BytesDownloaded, activity.BytesTotal, elapsed);
+
+        // No known size yet: keep the bar moving. Once the size is known, fill it from the bytes.
+        bool waitingForData = activity.Phase == "download" && activity.BytesTotal <= 0;
+        if (waitingForData)
+        {
+            _bar.IsIndeterminate = true;
+            return;
+        }
+
+        double fileFraction = activity.BytesTotal > 0
+            ? Math.Clamp((double)activity.BytesDownloaded / activity.BytesTotal, 0, 1)
+            : activity.Percent < 0 ? 0 : activity.Percent / 100.0;
+        double slot = total <= 0 ? 0 : (Math.Max(number, 1) - 1 + fileFraction) / total;
         double fraction = activity.Phase == "install" ? 0.5 + slot * 0.5 : slot * 0.5;
         _bar.IsIndeterminate = false;
+        _bar.Maximum = Math.Max(_bar.Maximum, 1);
         _bar.Value = Math.Clamp(fraction, 0, 1) * _bar.Maximum;
     }
 
@@ -446,6 +491,7 @@ public sealed class InstallationManagerWindow : Window
 
     public void CompleteItem(int index, string state, bool failed, string? tip = null)
     {
+        _live = null;
         if (!IsLoaded) return;
         if (index >= 0 && index < _items.Count)
         {
@@ -464,8 +510,10 @@ public sealed class InstallationManagerWindow : Window
     public void SetStage(string stage)
     {
         if (!IsLoaded) return;
+        _live = null;
         _stage.Text = stage;
-        PulseElapsed();
+        if (_started != default)
+            _elapsed.Text = FormatElapsed(DateTime.Now - _started);
     }
 
     public (int Completed, int Failed, int Unverified) Finish(bool norwegian = false, string? guidance = null, string unresolvedLabel = "Not verified")

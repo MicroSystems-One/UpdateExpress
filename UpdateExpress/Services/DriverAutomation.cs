@@ -395,13 +395,16 @@ internal static class DriverAutomation
                 manager.BeginItem(i, "Rechecking / installing " + d.Title + "…");
                 try
                 {
+                    bool norwegian = string.Equals(ReminderSchedule.Load().Language, "no", StringComparison.OrdinalIgnoreCase);
                     var results = await WindowsUpdateReader.RunStaAsync(() =>
                             WindowsUpdateReader.InstallSelectedDriver(d, stage =>
                             {
-                                try { manager.Dispatcher.BeginInvoke(new Action(() => manager.SetStage(stage))); }
-                                catch { }
                                 AgentLog.Write("Drivers install: " + stage);
-                            }, allowInteractive: false))
+                            }, allowInteractive: false, activity: update =>
+                            {
+                                try { manager.Dispatcher.BeginInvoke(new Action(() => manager.ApplyActivity(update, norwegian))); }
+                                catch { }
+                            }))
                         .ConfigureAwait(true);
 
                     var driverResult = results.FirstOrDefault();

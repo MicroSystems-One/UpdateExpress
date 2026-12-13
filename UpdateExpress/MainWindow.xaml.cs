@@ -196,6 +196,7 @@ public partial class MainWindow : Window
         SelectAllUpdates.Visibility = Visibility.Visible;
         SelectedCountText.Visibility = Visibility.Visible;
         HistoryPdfButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
+        HistoryResetButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
         // History must not expose the OEM DOC download (even if a row still has URLs).
         if (OemDocColumn != null)
             OemDocColumn.Visibility = tab == "history" ? Visibility.Collapsed : Visibility.Visible;
@@ -392,10 +393,47 @@ public partial class MainWindow : Window
         {
             _busy = false;
             InstallButtonActive = false;
+            HideTransferProgress();
             ResetInstallButtonLabel();
             UpdateSelectionControls();
             RefreshHealthSummary();
         }
+    }
+
+    /// <summary>Main-window bar beside the results, so a long download is visible even if Installation Manager is behind.</summary>
+    private void ShowTransferProgress(WuaActivity update, bool norwegian)
+    {
+        string text = WuaProgressText.Stage(
+            norwegian, update.Phase, update.Kb, update.Number, update.Total, update.Percent,
+            update.BytesDownloaded, update.BytesTotal);
+        bool waiting = update.Phase == "download"
+            ? update.BytesTotal <= 0
+            : update.Percent < 0 && update.BytesTotal <= 0;
+        double value = update.BytesTotal > 0
+            ? Math.Clamp(update.BytesDownloaded * 100.0 / update.BytesTotal, 0, 100)
+            : update.Percent < 0 ? 0 : update.Percent;
+        ShowTransferMessage(text, waiting, value);
+    }
+
+    private void ShowTransferMessage(string text, bool indeterminate, double value = 0)
+    {
+        if (InstallProgressPanel is null || InstallProgressLabel is null || InstallProgressBar is null) return;
+        InstallProgressPanel.Visibility = Visibility.Visible;
+        InstallProgressLabel.Text = text;
+        InstallProgressBar.IsIndeterminate = indeterminate;
+        if (!indeterminate)
+        {
+            InstallProgressBar.Maximum = 100;
+            InstallProgressBar.Value = value;
+        }
+    }
+
+    private void HideTransferProgress()
+    {
+        if (InstallProgressPanel is null || InstallProgressBar is null) return;
+        InstallProgressPanel.Visibility = Visibility.Collapsed;
+        InstallProgressBar.IsIndeterminate = true;
+        InstallProgressBar.Value = 0;
     }
 
     private enum OemPackageOutcome { NotDownloaded, Saved, InstallerRan, InstallerFailed }
@@ -452,8 +490,8 @@ public partial class MainWindow : Window
         string? path = null;
         try
         {
-            if (!quiet && StatusText is not null)
-                StatusText.Text = norwegian ? "Laster ned OEM-pakke…" : "Downloading OEM package…";
+            if (!quiet)
+                ShowTransferMessage(norwegian ? "Laster ned OEM-pakke…" : "Downloading OEM package…", indeterminate: true);
             path = await OemPackageDownload.DownloadAsync(
                 url,
                 preferredFileName: null,
@@ -461,6 +499,14 @@ public partial class MainWindow : Window
                 progress: msg => Dispatcher.Invoke(() =>
                 {
                     if (StatusText is not null) StatusText.Text = msg;
+                }),
+                onTransfer: (downloaded, total) => Dispatcher.Invoke(() =>
+                {
+                    string line = WuaProgressText.Stage(
+                        norwegian, "download", entry.DisplayTitle, 1, 1,
+                        WuaProgressText.ResolvePercent(-1, downloaded, total), downloaded, total);
+                    double value = total > 0 ? Math.Clamp(downloaded * 100.0 / total, 0, 100) : 0;
+                    ShowTransferMessage(line, indeterminate: total <= 0, value);
                 })).ConfigureAwait(true);
         }
         catch (Exception ex)
@@ -491,6 +537,7 @@ public partial class MainWindow : Window
                     }
                 }
             }
+            if (!quiet) HideTransferProgress();
             return OemPackageOutcome.NotDownloaded;
         }
 
@@ -571,7 +618,10 @@ public partial class MainWindow : Window
         }
 
         if (!quiet)
+        {
             RefreshHealthSummary();
+            HideTransferProgress();
+        }
         return outcome;
     }
 
@@ -2998,7 +3048,8 @@ public partial class MainWindow : Window
         ["Preparing installation…"] = "Forbereder installasjon…",
         ["Ready"] = "Klar",
         ["Show"] = "Vis",
-        ["Hide"] = "Skjul"
+        ["Hide"] = "Skjul",
+        ["Clear / reset history"] = "Tøm / nullstill historikk"
     };
     private void ApplyLanguage()
     {
@@ -3022,6 +3073,7 @@ public partial class MainWindow : Window
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
+                    or "InstallProgressLabel"
                     or "WuaStatusText" or "ProxyStatusText" or "OsVersionLabel" or "OsSupportIcon"
                     or "MaintenanceSummaryText")
                 && !string.IsNullOrEmpty(block.Text))
@@ -3060,6 +3112,10 @@ public partial class MainWindow : Window
         const string openWuEn = "Opens Windows Update in Settings (ms-settings:windowsupdate). Does not scan, download, or install.";
         if (OptionalOpenWindowsUpdateButton is not null)
             OptionalOpenWindowsUpdateButton.ToolTip = norwegian && Norwegian.TryGetValue(openWuEn, out var openWuNo) ? openWuNo : openWuEn;
+        if (HistoryResetButton is not null)
+            HistoryResetButton.ToolTip = norwegian
+                ? "Skjul feil, avbrutte og reparerte rader, slik at historikken viser bare vellykkede oppdateringer. Windows sin egen historikk slettes ikke. En ny feil etterpå vises igjen."
+                : "Hide failures, cancelled installs, and fixed rows so History shows only successful updates. Windows' own history is not deleted. A new failure after this will show again.";
         if (RebootNeededBanner is not null) RebootNeededBanner.Text = RebootBannerText();
         RefreshLongUptimeHint();
         RefreshAppChromeLanguage();
@@ -3593,6 +3649,8 @@ public partial class MainWindow : Window
             RefreshHealthSummary();
             SetTab("history");
             StatusText.Text = $"History loaded: {result.Count} entries. Pending updates remain separate.";
+            if (!string.IsNullOrWhiteSpace(WindowsUpdateReader.HistoryReadNote))
+                StatusText.Text += " " + WindowsUpdateReader.HistoryReadNote;
             SyncDefenderHeaderFromHistory();
             HidePendingAlreadyInHistory(result);
             // Historikk may show a newer Defender install than the last header poll.
@@ -3967,6 +4025,29 @@ public partial class MainWindow : Window
         }
     }
     private async void History_Click(object sender, RoutedEventArgs e) => await LoadAsync(WindowsUpdateReader.HistoryForDisplay);
+    private void HistoryReset_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeTab != "history") return;
+        bool norwegian = _schedule.Language == "no";
+        var answer = MessageBox.Show(this,
+            norwegian
+                ? "Tømme historikken slik at bare vellykkede oppdateringer blir stående?\n\nFeil, avbrutte installasjoner og reparerte rader til nå skjules i Update Express. Vellykkede installasjoner blir. Windows sin egen historikk slettes ikke. En ny feil etter denne nullstillingen vises igjen."
+                : "Clear history so only successful updates stay visible?\n\nFailures, cancelled installs, and fixed rows up to now are hidden in Update Express. Successful installs stay. Windows' own history is not deleted. A new failure after this reset will show again.",
+            norwegian ? "Tøm / nullstill historikk" : "Clear / reset history",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
+
+        int hidden = HistoryArchive.KeepSuccessfulOnly(_historySnapshot);
+        _historySnapshot.RemoveAll(HistoryArchive.ClearedByCurrentSuccessReset);
+        SetTab("history");
+        RefreshHealthSummary();
+        StatusText.Text = norwegian
+            ? $"Historikk nullstilt. {hidden} rader som ikke var vellykkede er skjult."
+            : $"History reset. {hidden} rows that were not successful are hidden.";
+        AgentLog.Write($"History reset. {hidden} non-successful rows hidden. Windows Update history was not deleted.");
+    }
+
     private void HistoryPdf_Click(object sender, RoutedEventArgs e)
     {
         if (_activeTab != "history") return;
@@ -4190,6 +4271,7 @@ public partial class MainWindow : Window
         _busy = true;
         InstallButtonActive = true;
         InstallButton.Content = norwegian ? "Installerer oppdateringer…" : "Installing updates…";
+        ShowTransferMessage(norwegian ? "Forbereder nedlasting…" : "Preparing download…", indeterminate: true);
         ScanButton.IsEnabled = AppsScanButton.IsEnabled = false;
         SetHistoryActionsEnabled(false);
         UpdateSelectionControls();
@@ -4230,7 +4312,7 @@ public partial class MainWindow : Window
                     {
                         if (!acceptUiProgress) return;
                         manager.ApplyActivity(update, norwegian);
-                        Log("WUA", "Progress", WuaProgressText.Stage(norwegian, update.Phase, update.Kb, update.Number, update.Total, update.Percent));
+                        ShowTransferProgress(update, norwegian);
                     });
                     IProgress<string> progress = new Progress<string>(stage => Log("WUA", "Progress", stage));
                     // Always await WUA install completion — never abandon the STA thread mid-install.
@@ -4277,7 +4359,7 @@ public partial class MainWindow : Window
                     {
                         if (!acceptUiProgress) return;
                         manager.ApplyActivity(update, norwegian);
-                        Log("Driver", "Progress", new { d.Title, update.Phase, update.Kb, update.Percent });
+                        ShowTransferProgress(update, norwegian);
                     });
                     IProgress<string> progress = new Progress<string>(stage => Log("Driver", "Progress", new { d.Title, Stage = stage }));
                     var results = await AwaitInstallationTaskAsync(
@@ -4540,6 +4622,7 @@ public partial class MainWindow : Window
             }
             _busy = false;
             InstallButtonActive = false;
+            HideTransferProgress();
             ResetInstallButtonLabel();
             ScanButton.IsEnabled = AppsScanButton.IsEnabled = true;
             SetHistoryActionsEnabled(true);
@@ -4923,7 +5006,12 @@ public partial class MainWindow : Window
                 {
                     IProgress<WuaActivity> activity = new Progress<WuaActivity>(update =>
                     {
-                        try { manager.ApplyActivity(update, norwegian); } catch { }
+                        try
+                        {
+                            manager.ApplyActivity(update, norwegian);
+                            ShowTransferProgress(update, norwegian);
+                        }
+                        catch { }
                     });
                     IProgress<string> progress = new Progress<string>(stage => AgentLog.Write("Update until current: " + stage));
                     results = await WindowsUpdateReader.RunStaAsync(() =>

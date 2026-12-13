@@ -536,7 +536,6 @@ internal static class DownloadPromptAutomation
                 {
                     try { manager.ApplyActivity(update, norwegian); }
                     catch { }
-                    AgentLog.Write($"{displayName} install: " + WuaProgressText.Stage(norwegian, update.Phase, update.Kb, update.Number, update.Total, update.Percent));
                 });
                 IProgress<string> progress = new Progress<string>(stage => AgentLog.Write($"{displayName} install: " + stage));
 

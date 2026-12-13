@@ -1,0 +1,25 @@
+<Window x:Class="UpdateExpress.RepairImageSourceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows image for RestoreHealth"
+        Width="560" SizeToContent="Height" MinWidth="480"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="#F3F3F3" FontFamily="Segoe UI"
+        ShowInTaskbar="False" Icon="Assets/UpdateExpress-U.ico">
+  <Border Margin="14" Background="White" BorderBrush="#DFE5EC" BorderThickness="1" CornerRadius="8" Padding="16">
+    <StackPanel>
+      <TextBlock Text="DISM RestoreHealth failed." FontWeight="SemiBold" FontSize="14" Foreground="#1C1C1C"/>
+      <TextBlock x:Name="RecommendationText" TextWrapping="Wrap" Margin="0,10,0,0" FontSize="13" Foreground="#1C1C1C" LineHeight="20"/>
+      <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" FontSize="13" Foreground="#1C1C1C" LineHeight="20"
+                 Text="Use a Windows image and continue Deep fix from there? Choose sources\install.esd from the media recommended above."/>
+      <DockPanel Margin="0,12,0,0" LastChildFill="True">
+        <Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Padding="12,4" Click="Browse_Click"/>
+        <TextBox x:Name="PathBox" MinHeight="28" VerticalContentAlignment="Center" Padding="6,2"/>
+      </DockPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <Button Content="Continue" MinWidth="96" Padding="12,4" Margin="0,0,8,0" IsDefault="True" Click="Continue_Click"/>
+        <Button Content="Skip" MinWidth="96" Padding="12,4" IsCancel="True" Click="Skip_Click"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

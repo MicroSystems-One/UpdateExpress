@@ -118,6 +118,14 @@ internal static class WindowsSupportReader
             $"Standard Microsoft servicing is scheduled through {endDate}. This does not confirm that security updates are installed or that the device is fully protected.");
     }
 
+    /// <summary>Windows Server LTSC name for a build, or null when the build is not in the table.</summary>
+    internal static string? ServerReleaseName(int build)
+    {
+        foreach (var known in ServerReleases)
+            if (known.Build == build) return known.Name;
+        return null;
+    }
+
     private static Result DescribeServer(OsFacts facts, string version, DateTime today)
     {
         string edition = ServerEdition(facts.EditionId);

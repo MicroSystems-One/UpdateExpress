@@ -195,8 +195,18 @@ internal static class WindowsUpdateErrorCatalog
                 Code = "0x80240022",
                 Name = "WU_E_ALL_UPDATES_FAILED",
                 Summary = "All selected updates failed (often cache, permissions, or AV interference).",
-                Guidance = "Run Quick fix; escalate to Medium/Deep if failures continue.",
+                Guidance = "Run Quick fix; escalate to Medium/Deep if failures continue. If the per-update code is 0x80244018, the update server refused the download and a cache reset will not start the installer.",
                 RecommendedFix = WindowsUpdateFixLevel.Quick,
+                LearnMoreUrl = RefCodes,
+                IsKnown = true
+            },
+            ["0x80244018"] = new()
+            {
+                Code = "0x80244018",
+                Name = "WU_E_PT_HTTP_STATUS_FORBIDDEN",
+                Summary = "The update server returned HTTP 403. No files were downloaded, so the installer does not start.",
+                Guidance = "Check WSUS approval, the Windows Update service URL, and any proxy or firewall in front of that server. This is not a hung large download.",
+                RecommendedFix = null,
                 LearnMoreUrl = RefCodes,
                 IsKnown = true
             },

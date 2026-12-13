@@ -99,7 +99,10 @@ public partial class WindowsUpdateFixDialog : Window
         string warn = level switch
         {
             WindowsUpdateFixLevel.Deep =>
-                "Deep fix will run Quick (disk space check and SFC /scannow) plus DISM RestoreHealth.\n\nThis can take over an hour. Keep the PC online and plugged in.\n\n" + historyNote + "\n\nContinue?",
+                "Deep fix will run Quick (disk space check and SFC /scannow) plus DISM RestoreHealth.\n\n" +
+                "DISM /Online /Cleanup-Image /RestoreHealth might get stuck sometimes. Just wait for it to finish. This can take over an hour.\n\n" +
+                "If RestoreHealth fails, you can choose sources\\install.esd from matching Windows installation media and Deep fix continues from that image.\n\n" +
+                historyNote + "\n\nContinue?",
             WindowsUpdateFixLevel.Medium =>
                 "Medium fix runs the same steps as Quick, including a disk space check and SFC /scannow.\n\nThis can take 15–45 minutes.\n\n" + historyNote + "\n\nContinue?",
             _ =>
@@ -123,7 +126,9 @@ public partial class WindowsUpdateFixDialog : Window
 
         try
         {
-            _lastReport = await WindowsUpdateFixService.RunAsync(level, progress, default, _fixTarget, _includeOptional, _allDrivers).ConfigureAwait(true);
+            _lastReport = await WindowsUpdateFixService.RunAsync(
+                level, progress, default, _fixTarget, _includeOptional, _allDrivers,
+                level == WindowsUpdateFixLevel.Deep ? AskForRepairImage : null).ConfigureAwait(true);
             ReplacedUpdateCache = _lastReport.Steps.Any(step => step.Name == "Rename SoftwareDistribution" && step.Success);
             ScanCompleted = _lastReport.Steps.Any(step => step.Name == "Check for updates" && step.Success);
             AppendLine("");
@@ -157,6 +162,18 @@ public partial class WindowsUpdateFixDialog : Window
             QuickOption.IsEnabled = MediumOption.IsEnabled = DeepOption.IsEnabled = true;
             RefreshErrorReportEnabled();
         }
+    }
+
+    private string? AskForRepairImage(string recommendation)
+    {
+        string? path = null;
+        Dispatcher.Invoke(() =>
+        {
+            var dlg = new RepairImageSourceDialog(recommendation) { Owner = this };
+            if (dlg.ShowDialog() == true)
+                path = dlg.ImagePath;
+        });
+        return path;
     }
 
     private void ErrorReport_Click(object sender, RoutedEventArgs e)

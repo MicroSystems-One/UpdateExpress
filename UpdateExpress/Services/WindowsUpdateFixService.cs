@@ -122,7 +122,7 @@ internal static class WindowsUpdateFixService
         WindowsUpdateFixLevel.Medium =>
             "Same steps as Quick: disk space check, SFC /scannow, then the Windows Update cache reset (can take 15–45 minutes).",
         WindowsUpdateFixLevel.Deep =>
-            "Quick fix, then DISM /RestoreHealth. If the first SFC could not repair every file, SFC runs once more after DISM (can take 30–90+ minutes, needs network).",
+            "Quick fix, then DISM /RestoreHealth. This might get stuck sometimes. Just wait for it to finish. If RestoreHealth fails, you can point to sources\\install.esd from matching Windows installation media and Deep fix continues from there. If the first SFC could not repair every file, SFC runs once more after DISM (can take 30–90+ minutes).",
         _ => ""
     };
 
@@ -132,7 +132,8 @@ internal static class WindowsUpdateFixService
         CancellationToken cancellationToken = default,
         UpdateEntry? fixTarget = null,
         bool includeOptional = false,
-        bool allDrivers = false)
+        bool allDrivers = false,
+        Func<string, string?>? requestImage = null)
     {
         var report = new WindowsUpdateFixReport
         {
@@ -294,13 +295,64 @@ internal static class WindowsUpdateFixService
             await Add("DISM /RestoreHealth", async () =>
             {
                 var dism = Path.Combine(Environment.SystemDirectory, "Dism.exe");
+                string onlineArgs = RepairImageAdvice.OnlineRestoreHealthArguments();
+                var dismProgress = new Progress<string>(line =>
+                    progress?.Report(RepairImageAdvice.DismWaitNote + " " + line));
+                progress?.Report(RepairImageAdvice.DismWaitNote + " " + onlineArgs);
                 var (code, output) = await RunProcessAsync(
                     dism,
-                    "/Online /Cleanup-Image /RestoreHealth",
+                    onlineArgs,
+                    cancellationToken,
+                    dismProgress).ConfigureAwait(false);
+                if (RepairImageAdvice.DismSucceeded(code))
+                    return (true, code, output, (string?)null);
+
+                if (requestImage == null)
+                    return (false, code, output, "DISM reported a non-zero exit code.");
+
+                string? chosen;
+                try { chosen = requestImage(RepairImageAdvice.RecommendForThisPc()); }
+                catch (Exception ex)
+                {
+                    return (false, code, output, "DISM failed, and the Windows image prompt could not be shown: " + ex.Message);
+                }
+                if (string.IsNullOrWhiteSpace(chosen))
+                    return (false, code, output, "DISM reported a non-zero exit code. No Windows image was selected.");
+
+                string? image = RepairImageAdvice.ResolveInstallImage(chosen);
+                if (image == null)
+                    return (false, code, output + Environment.NewLine + chosen, "The path is not sources\\install.esd or install.wim.");
+
+                progress?.Report("Reading Windows image indexes…");
+                var (infoCode, infoOut) = await RunProcessAsync(
+                    dism,
+                    "/Get-WimInfo /WimFile:\"" + image + "\"",
                     cancellationToken,
                     progress).ConfigureAwait(false);
-                bool ok = code == 0;
-                return (ok, code, output, ok ? null : "DISM reported a non-zero exit code.");
+                string installed = WindowsSupportReader.Read().Name;
+                var images = RepairImageAdvice.ParseWimInfo(infoOut);
+                int index = RepairImageAdvice.ChooseIndex(images, installed, preferDesktopExperience: !RepairImageAdvice.InstalledIsServerCore());
+                string imageArgs = RepairImageAdvice.RestoreHealthArguments(image, index);
+                string pickedName = "index " + index;
+                foreach (var item in images)
+                {
+                    if (item.Index != index) continue;
+                    if (!string.IsNullOrWhiteSpace(item.Name)) pickedName = item.Name;
+                    break;
+                }
+                progress?.Report(RepairImageAdvice.DismWaitNote + " Using " + pickedName + ". " + imageArgs);
+                var (code2, output2) = await RunProcessAsync(
+                    dism,
+                    imageArgs,
+                    cancellationToken,
+                    dismProgress).ConfigureAwait(false);
+                string detail = output
+                    + Environment.NewLine + "--- Windows image ---"
+                    + Environment.NewLine + imageArgs
+                    + Environment.NewLine + (infoCode == 0 ? infoOut : "Get-WimInfo exit " + infoCode + Environment.NewLine + infoOut)
+                    + Environment.NewLine + output2;
+                bool ok = RepairImageAdvice.DismSucceeded(code2);
+                return (ok, code2, detail, ok ? null : "DISM RestoreHealth from the Windows image reported a non-zero exit code.");
             }).ConfigureAwait(false);
 
             // DISM repairs the source SFC reads. Run SFC again only when the first pass could not repair everything.

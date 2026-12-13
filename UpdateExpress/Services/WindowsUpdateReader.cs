@@ -765,36 +765,111 @@ public static class WindowsUpdateReader
         }
         return entries;
     }
+    /// <summary>
+    /// Set by <see cref="History"/> and <see cref="HistoryForDisplay"/> when Windows Update
+    /// history could not be read in full. Empty when the last read was complete.
+    /// </summary>
+    public static string HistoryReadNote { get; private set; } = "";
+
     public static List<UpdateEntry> History()
     {
+        HistoryReadNote = "";
         dynamic session = Session();
         dynamic searcher = session.CreateUpdateSearcher();
-        int count = (int)searcher.GetTotalHistoryCount();
+        int count;
+        try { count = (int)searcher.GetTotalHistoryCount(); }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(HistoryUnavailableMessage(FormatHResult(ex)), ex);
+        }
         var entries = new List<UpdateEntry>();
         // WUA history can be extensive; display latest 500 entries.
         if (count == 0) return entries;
-        dynamic history = searcher.QueryHistory(0, Math.Min(count, 500));
-        for (int i = 0; i < (int)history.Count; i++)
+        int skipped = 0;
+        string? failureCode = null;
+        ReadHistoryRanges(0, Math.Min(count, 500), (start, length) =>
         {
-            dynamic item = history.Item(i);
-            int code = (int)item.ResultCode;
-            string title = Convert.ToString(item.Title) ?? "";
-            var matches = System.Text.RegularExpressions.Regex.Matches(title, @"KB\d{5,9}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            var kbs = matches.Select(m => m.Value.ToUpperInvariant()).Distinct();
-            int hr = (int)item.HResult;
-            string historyUpdateId = "";
-            try { historyUpdateId = Convert.ToString(item.UpdateIdentity.UpdateID) ?? ""; } catch { }
-            var entry = new UpdateEntry
+            dynamic history = searcher.QueryHistory(start, length);
+            int n = (int)history.Count;
+            var batch = new List<UpdateEntry>(n);
+            for (int i = 0; i < n; i++)
             {
-                KB = string.Join(", ", kbs), Title = title, UpdateId = historyUpdateId,
-                Status = code switch { 2 => "Vellykket", 3 => "Vellykket med feil", 4 => "Mislykket", 5 => "Avbrutt", _ => "Ukjent" },
-                Date = ((DateTime)item.Date).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"),
-                Source = "WUA-historikk", ErrorCode = hr == 0 ? "" : $"0x{unchecked((uint)hr):X8}"
-            };
-            OperationalPriority.Apply(entry);
-            entries.Add(entry);
-        }
+                try { batch.Add(ToHistoryEntry(history.Item(i))); }
+                catch { skipped++; }
+            }
+            return batch;
+        }, entries, ref skipped, ref failureCode);
+        if (entries.Count == 0 && skipped > 0)
+            throw new InvalidOperationException(HistoryUnavailableMessage(failureCode ?? "0x80240FFF"));
+        if (skipped > 0)
+            HistoryReadNote = HistoryPartialNote(skipped, failureCode);
         return entries;
+    }
+
+    /// <summary>
+    /// Reads history in shrinking ranges. A range that throws is split so one unreadable
+    /// record (often 0x80240FFF) does not discard the records around it.
+    /// </summary>
+    internal static void ReadHistoryRanges(
+        int start,
+        int count,
+        Func<int, int, IReadOnlyList<UpdateEntry>> query,
+        List<UpdateEntry> entries,
+        ref int skipped,
+        ref string? failureCode)
+    {
+        if (count <= 0) return;
+        IReadOnlyList<UpdateEntry> batch;
+        try
+        {
+            batch = query(start, count);
+        }
+        catch (Exception ex)
+        {
+            if (count == 1)
+            {
+                skipped++;
+                string code = FormatHResult(ex);
+                if (string.IsNullOrEmpty(failureCode) || code.Equals("0x80240FFF", StringComparison.OrdinalIgnoreCase))
+                    failureCode = code;
+                return;
+            }
+            int mid = count / 2;
+            ReadHistoryRanges(start, mid, query, entries, ref skipped, ref failureCode);
+            ReadHistoryRanges(start + mid, count - mid, query, entries, ref skipped, ref failureCode);
+            return;
+        }
+        if (batch is { Count: > 0 }) entries.AddRange(batch);
+    }
+
+    internal static string HistoryUnavailableMessage(string hresult) =>
+        $"Windows Update history could not be read ({hresult}). No entries could be read from Windows Update.";
+
+    internal static string HistoryPartialNote(int skipped, string? hresult)
+    {
+        string code = string.IsNullOrWhiteSpace(hresult) ? "" : $" ({hresult})";
+        string records = skipped == 1 ? "entry was" : "entries were";
+        return $"Windows Update history was incomplete: {skipped} unreadable {records} skipped{code}. Saved history is included.";
+    }
+
+    private static UpdateEntry ToHistoryEntry(dynamic item)
+    {
+        int code = (int)item.ResultCode;
+        string title = Convert.ToString(item.Title) ?? "";
+        var matches = Regex.Matches(title, @"KB\d{5,9}", RegexOptions.IgnoreCase);
+        var kbs = matches.Select(m => m.Value.ToUpperInvariant()).Distinct();
+        int hr = (int)item.HResult;
+        string historyUpdateId = "";
+        try { historyUpdateId = Convert.ToString(item.UpdateIdentity.UpdateID) ?? ""; } catch { }
+        var entry = new UpdateEntry
+        {
+            KB = string.Join(", ", kbs), Title = title, UpdateId = historyUpdateId,
+            Status = code switch { 2 => "Vellykket", 3 => "Vellykket med feil", 4 => "Mislykket", 5 => "Avbrutt", _ => "Ukjent" },
+            Date = ((DateTime)item.Date).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"),
+            Source = "WUA-historikk", ErrorCode = hr == 0 ? "" : $"0x{unchecked((uint)hr):X8}"
+        };
+        OperationalPriority.Apply(entry);
+        return entry;
     }
 
     /// <summary>
@@ -802,9 +877,36 @@ public static class WindowsUpdateReader
     /// A failed row is omitted when the same update already succeeded. Other failures
     /// with a later success for the same KB are shown as Fixed.
     /// Fully identical rows (same title, KB, version, and status) collapse to the newest Date/Time.
+    /// When live history cannot be read, the saved copy is still shown.
     /// </summary>
-    public static List<UpdateEntry> HistoryForDisplay() =>
-        HistoryArchive.MergeForDisplay(History());
+    public static List<UpdateEntry> HistoryForDisplay()
+    {
+        List<UpdateEntry> live;
+        try
+        {
+            live = History();
+        }
+        catch (Exception ex)
+        {
+            HistoryReadNote = ex.Message + " Saved history from Update Express is shown instead.";
+            live = new List<UpdateEntry>();
+        }
+        return HistoryArchive.MergeForDisplay(live);
+    }
+
+    internal static string DownloadFailureMessage(int resultCode, int jobHResult, IEnumerable<int> itemHResults)
+    {
+        string Hex(int value) => $"0x{unchecked((uint)value):X8}";
+        var itemCodes = itemHResults.Select(Hex).Where(code => code != "0x00000000").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        bool forbidden = itemCodes.Contains("0x80244018") || Hex(jobHResult).Equals("0x80244018", StringComparison.OrdinalIgnoreCase);
+        string job = $"resultatkode {resultCode}, HResult={Hex(jobHResult)}";
+        if (forbidden)
+            return "Nedlasting feilet: oppdateringstjeneren avslo pakken (HTTP 403, 0x80244018). " +
+                   "Ingen filer ble lastet ned, så installasjonsprogrammet blir ikke startet. " + job + ".";
+        if (itemCodes.Count > 0)
+            return $"Nedlasting feilet: {job}. Oppdatering: {string.Join(", ", itemCodes)}. Se installasjonsloggen.";
+        return $"Nedlasting feilet: {job}. Se installasjonsloggen.";
+    }
     /// <summary>
     /// Category 1 automation / manual install: update Defender security intelligence via Microsoft Update.
     /// Does not reboot Windows.
@@ -1269,6 +1371,7 @@ public static class WindowsUpdateReader
         try { downloadHr = (int)download.HResult; } catch { }
         report?.Invoke($"WUA download result={downloadCode}, HResult=0x{unchecked((uint)downloadHr):X8}");
         int downloadedCount = 0;
+        var itemHResults = new List<int>();
         for (int i = 0; i < (int)collection.Count; i++)
         {
             try
@@ -1276,6 +1379,7 @@ public static class WindowsUpdateReader
                 dynamic itemResult = download.GetUpdateResult(i);
                 int itemCode = (int)itemResult.ResultCode;
                 int itemHr = (int)itemResult.HResult;
+                itemHResults.Add(itemHr);
                 if ((bool)collection.Item(i).IsDownloaded)
                 {
                     downloadedCount++;
@@ -1287,7 +1391,7 @@ public static class WindowsUpdateReader
         }
         report?.Invoke($"Download phase completed: {downloadedCount}/{collection.Count} updates downloaded.");
         if (downloadCode != 2 && downloadCode != 3)
-            throw new InvalidOperationException($"Nedlasting feilet: resultatkode {downloadCode}, HResult=0x{unchecked((uint)downloadHr):X8}. Se installasjonsloggen.");
+            throw new InvalidOperationException(DownloadFailureMessage(downloadCode, downloadHr, itemHResults));
         dynamic ready = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.UpdateColl")!)!;
         for (int i = 0; i < (int)collection.Count; i++)
         {
