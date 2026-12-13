@@ -1022,11 +1022,21 @@ public partial class MainWindow : Window
             foreach (var app in selected)
             {
                 ScanProgressText.Text = $"Installing {app.Name}…";
-                int code; string output;
+                int code; string output; bool adminAttempted = false;
                 try
                 {
                     using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
-                    (code, output) = await WingetReader.UpgradeAsync(app.Id, timeout.Token);
+                    bool norwegian = _schedule.Language == "no";
+                    string name = app.DisplayName;
+                    var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
+                        app.Id,
+                        timeout.Token,
+                        beforeElevatedRetry: () => ScanProgressText.Text = norwegian
+                            ? name + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
+                            : name + " is installed for all users. Approve administrator access to update that copy…");
+                    code = upgraded.ExitCode;
+                    output = upgraded.Output;
+                    adminAttempted = upgraded.AdminAttempted;
                 }
                 catch (Exception ex) { code = -1; output = ex.Message; }
                 var record = new { Timestamp = DateTimeOffset.Now, app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output };
@@ -1036,7 +1046,7 @@ public partial class MainWindow : Window
                     logs.Add($"{app.Name}: Command completed");
                 else
                 {
-                    var (state, tip, _) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, _schedule.Language == "no");
+                    var (state, tip, _) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, _schedule.Language == "no", output, adminAttempted);
                     logs.Add($"{app.Name}: {state}" + (string.IsNullOrWhiteSpace(tip) ? "" : "\n  " + tip));
                 }
             }
@@ -2339,9 +2349,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Results expander title: “Søke resultater” / “Search results” plus three spaces and
-    /// “Sist sjekket: HH:mm - neste sjekk: HH:mm - Sist omstart: dd.MM.yyyy HH:mm
-    /// Siste planlagte vedlikehold: vellykket/feil” (language-aware).
+    /// Results expander title. First line is the search clock and last restart.
+    /// Second line is the last scheduled maintenance outcome and the next install window.
     /// </summary>
     private void RefreshResultsHeading()
     {
@@ -2356,12 +2365,22 @@ public partial class MainWindow : Window
             : "—";
         string restart = _bootedAt.ToString("dd.MM.yyyy HH:mm");
         string maintenance = LastScheduledMaintenanceResult(no);
+        string planned = NextPlannedAutomaticUpdate();
         string text = no
-            ? $"{title}   Sist sjekket: {last} - neste sjekk: {next} - Sist omstart: {restart} Siste planlagte vedlikehold: {maintenance}"
-            : $"{title}   Last checked: {last} - next check: {next} - Last restart: {restart} Last scheduled maintenance: {maintenance}";
+            ? $"{title}   Sist sjekket: {last} - neste sjekk: {next} - Sist omstart: {restart}\nSiste planlagte vedlikehold: {maintenance} - Neste planlagte automatiske oppdatering: {planned}"
+            : $"{title}   Last checked: {last} - next check: {next} - Last restart: {restart}\nLast scheduled maintenance: {maintenance} - Next planned automatic update: {planned}";
         ListHeading.Text = text;
-        // The heading trims with an ellipsis in a narrow window; keep the full line reachable.
         ListHeading.ToolTip = text;
+    }
+
+    /// <summary>Next shared install window (days + clock) while Windows automation is on.</summary>
+    private string NextPlannedAutomaticUpdate()
+    {
+        var policy = _policy;
+        if (policy?.WindowsAutomation is not { Enabled: true } automation) return "—";
+        if (!automation.Critical.Enabled && !automation.General.Enabled) return "—";
+        DateTime? when = MaintenanceSetup.NextInstallOccurrence(policy.InstallDaysMask, policy.InstallTime, DateTime.Now);
+        return when is DateTime at ? at.ToString("dd.MM.yyyy HH:mm") : "—";
     }
 
     /// <summary>
@@ -4414,15 +4433,28 @@ public partial class MainWindow : Window
             {
                 int idx = cursor++;
                 manager.BeginItem(idx, norwegian ? ("Installerer " + app.DisplayName + "…") : ("Installing " + app.DisplayName + "…"));
-                int code; string output;
-                try { using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20)); (code, output) = await WingetReader.UpgradeAsync(app.Id, timeout.Token); }
+                int code; string output; bool adminAttempted = false;
+                try
+                {
+                    using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
+                    string name = app.DisplayName;
+                    var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
+                        app.Id,
+                        timeout.Token,
+                        beforeElevatedRetry: () => manager.SetStage(norwegian
+                            ? name + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
+                            : name + " is installed for all users. Approve administrator access to update that copy…"));
+                    code = upgraded.ExitCode;
+                    output = upgraded.Output;
+                    adminAttempted = upgraded.AdminAttempted;
+                }
                 catch (Exception ex) { code = -1; output = ex.ToString(); }
                 Log("WinGet", code == 0 ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
                 if (code == 0)
                     manager.CompleteItem(idx, verifyingLabel, false);
                 else
                 {
-                    var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian);
+                    var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian, output, adminAttempted);
                     manager.CompleteItem(idx, state, true, tip);
                     if (!string.IsNullOrWhiteSpace(notice))
                     {

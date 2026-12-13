@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using UpdateExpress.Models;
@@ -29,6 +30,8 @@ public sealed class AppUpdate(string name, string id, string installed, string a
  public bool AutoUpdate { get; set; }
 }
 public sealed record WingetScanResult(List<AppUpdate> Updates, string Raw, string Message);
+/// <summary>Result of a WinGet upgrade, including whether an elevated all-users retry was used.</summary>
+public readonly record struct WingetUpgradeResult(int ExitCode, string Output, bool AdminAttempted);
 public static class WingetReader
 {
     // Winget is run only in read mode. The table format varies with winget version and locale;
@@ -61,9 +64,7 @@ public static class WingetReader
         CancellationToken cancellationToken,
         bool machineScope = true)
     {
-        // Never pass a package ID through a shell. Execute only the exact ID returned by the scan.
-        if (string.IsNullOrWhiteSpace(packageId) || packageId.Any(c => !(char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or '+')))
-            throw new ArgumentException("Invalid package ID.");
+        ValidatePackageId(packageId);
         var psi = new ProcessStartInfo("winget") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         // Automated/scheduled installs default to machine scope (all users) — never offer per-user.
         var args = new List<string> { "upgrade", "--id", packageId, "--exact", "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity" };
@@ -77,6 +78,37 @@ public static class WingetReader
         return (proc.ExitCode, (await outputTask) + Environment.NewLine + (await errorTask));
     }
 
+    /// <summary>
+    /// Runs the machine-scope upgrade. When the installer refuses because the app is already
+    /// installed for everyone and this process is not elevated, asks for administrator approval
+    /// and runs the same upgrade elevated so WinGet can pass ALLUSERS=1.
+    /// </summary>
+    public static async Task<WingetUpgradeResult> UpgradeWithAllUsersRetryAsync(
+        string packageId,
+        CancellationToken cancellationToken,
+        Action? beforeElevatedRetry = null)
+    {
+        var (code, output) = await UpgradeAsync(packageId, cancellationToken, machineScope: true);
+        bool admin = ElevationHelper.IsElevated;
+        if (code == 0 || IndicatesOsRebootRequired(code, output) || admin || !IsAllUsersScopeMismatch(code, output))
+            return new WingetUpgradeResult(code, output, admin);
+
+        beforeElevatedRetry?.Invoke();
+        var (code2, output2) = await UpgradeElevatedAsync(packageId, cancellationToken);
+        if (code2 == 0 || IndicatesOsRebootRequired(code2, output2) || IsAdministratorApprovalCancelled(output2))
+            return new WingetUpgradeResult(code2, output2, true);
+        string combined = string.IsNullOrWhiteSpace(output2) ? output : output + Environment.NewLine + output2;
+        return new WingetUpgradeResult(code2, combined, true);
+    }
+
+    /// <summary>Shown when the user dismisses the administrator prompt for an all-users upgrade.</summary>
+    public const string AdministratorApprovalCancelled = "Update Express: administrator approval was cancelled.";
+
+    public static bool IsAdministratorApprovalCancelled(string? output) =>
+        output?.Contains(AdministratorApprovalCancelled, StringComparison.Ordinal) == true;
+
+    /// <summary>winget APPINSTALLER_CLI_ERROR_INSTALL_FAILED (0x8A150006). The installer itself returned a failure, often MSI 1603.</summary>
+    public const int ExitInstallFailed = unchecked((int)0x8A150006); // -1978335226
     /// <summary>winget APPINSTALLER_CLI_ERROR_UPDATE_INSTALL_TECHNOLOGY_MISMATCH (0x8A15008E).</summary>
     public const int ExitInstallTechnologyMismatch = unchecked((int)0x8A15008E); // -1978335090
     /// <summary>Win32 ERROR_SUCCESS_REBOOT_REQUIRED.</summary>
@@ -112,9 +144,40 @@ public static class WingetReader
     /// <summary>
     /// Status label + tooltip/notice for a failed winget upgrade.
     /// Known codes get a clear EN/NO hint; others keep the raw exit code.
+    /// When <paramref name="output"/> includes the installer log, an all-users scope refusal
+    /// replaces the raw WinGet code.
     /// </summary>
-    public static (string State, string? Tip, string? Notice) DescribeUpgradeFailure(int exitCode, string packageLabel, bool norwegian)
+    public static (string State, string? Tip, string? Notice) DescribeUpgradeFailure(
+        int exitCode, string packageLabel, bool norwegian, string? output = null, bool adminAttempted = false)
     {
+        if (IsAdministratorApprovalCancelled(output))
+        {
+            string state = norwegian ? "Feilet (administrator avbrutt)" : "Failed (administrator cancelled)";
+            string tip = norwegian
+                ? "Oppdateringen for alle brukere krever administrator. Forespørselen ble avbrutt, så pakken ble ikke oppdatert."
+                : "Updating the all-users copy needs administrator approval. The request was cancelled, so the package was not updated.";
+            string notice = norwegian
+                ? $"{packageLabel}: administrator ble avbrutt — den felles installasjonen er uendret."
+                : $"{packageLabel}: administrator approval was cancelled — the all-users copy is unchanged.";
+            return (state, tip, notice);
+        }
+
+        if (IsAllUsersScopeMismatch(exitCode, output))
+        {
+            string state = norwegian ? "Feilet (alle brukere)" : "Failed (all users)";
+            string tip = adminAttempted
+                ? (norwegian
+                    ? "Appen er allerede installert for alle brukere. Oppgraderingen med administrator og maskinomfang stoppet likevel (MSI 1603). Avinstaller kopien under Program Files, eller oppdater den med ALLUSERS=1."
+                    : "This app is already installed for all users. The administrator machine-scope upgrade still stopped (MSI 1603). Uninstall the Program Files copy, or update that copy with ALLUSERS=1.")
+                : (norwegian
+                    ? "Appen er allerede installert for alle brukere. Oppgraderingen ble startet bare for denne brukeren, og MSI stoppet med 1603. Godta administrator så den kan oppdateres for alle (ALLUSERS=1)."
+                    : "This app is already installed for all users. The upgrade was started for the current user only, and the installer stopped with 1603. Approve administrator access so it can be updated for everyone (ALLUSERS=1).");
+            string notice = norwegian
+                ? $"{packageLabel}: allerede installert for alle brukere — oppdater den kopien som administrator."
+                : $"{packageLabel}: already installed for all users — update that copy as administrator.";
+            return (state, tip, notice);
+        }
+
         if (IsInstallTechnologyMismatch(exitCode))
         {
             string state = norwegian ? "Feilet (teknologi-mismatch)" : "Failed (tech mismatch)";
@@ -128,6 +191,144 @@ public static class WingetReader
         }
 
         return ($"Failed (exit {exitCode})", null, null);
+    }
+
+    /// <summary>
+    /// True when WinGet's installer log says the product is already installed for everyone
+    /// and this attempt ran per-user (MSI 1603 / WinGet 0x8A150006).
+    /// </summary>
+    public static bool IsAllUsersScopeMismatch(int exitCode, string? output)
+    {
+        if (exitCode == 0 || string.IsNullOrWhiteSpace(output)) return false;
+        bool installerFailed = exitCode == ExitInstallFailed
+            || output.Contains("Installer failed with exit code: 1603", StringComparison.OrdinalIgnoreCase);
+        if (!installerFailed) return false;
+        if (LogIndicatesAllUsersScopeMismatch(output)) return true;
+        if (!TryGetInstallerLogPath(output, out string? path)) return false;
+        return LogIndicatesAllUsersScopeMismatch(TryReadInstallerLog(path));
+    }
+
+    internal static bool LogIndicatesAllUsersScopeMismatch(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return text.Contains("already installed for everyone", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("pass ALLUSERS=1", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static string BuildElevatedUpgradeArguments(string wingetPath, string packageId, string outputPath)
+    {
+        ValidatePackageId(packageId);
+        if (!IsSafeCmdToken(wingetPath) || !IsSafeCmdToken(outputPath))
+            throw new InvalidOperationException("WinGet path cannot be passed to the elevated command.");
+        return "/c \"\"" + wingetPath + "\" upgrade --id " + packageId
+            + " --exact --scope machine --accept-source-agreements --accept-package-agreements --disable-interactivity > \""
+            + outputPath + "\" 2>&1\"";
+    }
+
+    private static async Task<(int ExitCode, string Output)> UpgradeElevatedAsync(
+        string packageId, CancellationToken cancellationToken)
+    {
+        ValidatePackageId(packageId);
+        string wingetPath = ResolveWingetExecutable();
+        string outputPath = Path.Combine(Path.GetTempPath(), "UpdateExpress-winget-" + Guid.NewGuid().ToString("N") + ".log");
+        if (!IsSafeCmdToken(outputPath))
+            outputPath = Path.Combine(Path.GetTempPath(), "UpdateExpress-winget-upgrade.log");
+        string arguments = BuildElevatedUpgradeArguments(wingetPath, packageId, outputPath);
+        var psi = new ProcessStartInfo(Environment.SystemDirectory + "\\cmd.exe")
+        {
+            Arguments = arguments,
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden,
+            WorkingDirectory = Environment.SystemDirectory
+        };
+        try
+        {
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Windows did not start the elevated WinGet upgrade.");
+            try { await proc.WaitForExitAsync(cancellationToken); }
+            catch (OperationCanceledException)
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                throw;
+            }
+            string captured = TryReadInstallerLog(outputPath) ?? "";
+            return (proc.ExitCode, captured);
+        }
+        catch (Exception ex) when (ex.HResult == unchecked((int)0x800704C7))
+        {
+            return (1223, AdministratorApprovalCancelled);
+        }
+        finally
+        {
+            try { if (File.Exists(outputPath)) File.Delete(outputPath); } catch { }
+        }
+    }
+
+    private static void ValidatePackageId(string packageId)
+    {
+        // Never pass a package ID through a shell. Execute only the exact ID returned by the scan.
+        if (string.IsNullOrWhiteSpace(packageId) || packageId.Any(c => !(char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or '+')))
+            throw new ArgumentException("Invalid package ID.");
+    }
+
+    private static string ResolveWingetExecutable()
+    {
+        string local = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Microsoft", "WindowsApps", "winget.exe");
+        if (File.Exists(local) && IsSafeCmdToken(local)) return local;
+        return "winget";
+    }
+
+    private static bool IsSafeCmdToken(string value) =>
+        value.Length > 0 && value.IndexOfAny(['"', '&', '|', '%', '!', '\r', '\n', '^', '<', '>']) < 0;
+
+    private static readonly Regex InstallerLogPathRegex = new(
+        @"Installer log is available at:\s*(?<path>[^\r\n]+)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static bool TryGetInstallerLogPath(string output, out string path)
+    {
+        var match = InstallerLogPathRegex.Match(output);
+        path = match.Success ? match.Groups["path"].Value.Trim().Trim('"') : "";
+        return path.Length > 0;
+    }
+
+    private static string? TryReadInstallerLog(string path)
+    {
+        try
+        {
+            string full = Path.GetFullPath(path.Trim().Trim('"'));
+            if (!full.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) return null;
+            var info = new FileInfo(full);
+            if (!info.Exists || info.Length <= 0 || info.Length > 2_000_000) return null;
+            using var stream = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            int take = (int)Math.Min(stream.Length, 262_144);
+            var buffer = new byte[take];
+            int read = stream.Read(buffer, 0, take);
+            return DecodeInstallerLog(buffer, read);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static string DecodeInstallerLog(byte[] buffer, int count)
+    {
+        if (count >= 2 && buffer[0] == 0xFF && buffer[1] == 0xFE)
+            return Encoding.Unicode.GetString(buffer, 2, count - 2);
+        if (count >= 2 && buffer[0] == 0xFE && buffer[1] == 0xFF)
+            return Encoding.BigEndianUnicode.GetString(buffer, 2, count - 2);
+        if (count >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF)
+            return Encoding.UTF8.GetString(buffer, 3, count - 3);
+        int zeros = 0;
+        int sample = Math.Min(count, 64);
+        for (int i = 1; i < sample; i += 2)
+            if (buffer[i] == 0) zeros++;
+        if (sample > 8 && zeros > sample / 4)
+            return Encoding.Unicode.GetString(buffer, 0, count);
+        return Encoding.UTF8.GetString(buffer, 0, count);
     }
     private static List<AppUpdate> ParseTable(string output)
     {

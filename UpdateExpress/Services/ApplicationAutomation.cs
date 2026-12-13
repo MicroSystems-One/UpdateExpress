@@ -594,8 +594,16 @@ internal static class ApplicationAutomation
                     try
                     {
                         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(20));
-                        // Automated installs: machine scope (all users) — never per-user.
-                        var (code, output) = await WingetReader.UpgradeAsync(id, timeout.Token, machineScope: true).ConfigureAwait(true);
+                        // Automated installs: machine scope (all users). A per-user refusal retries elevated.
+                        bool norwegian = AppLanguage.IsNorwegian;
+                        var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
+                            id,
+                            timeout.Token,
+                            beforeElevatedRetry: () => manager.SetStage(norwegian
+                                ? id + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
+                                : id + " is installed for all users. Approve administrator access to update that copy…")).ConfigureAwait(true);
+                        int code = upgraded.ExitCode;
+                        string output = upgraded.Output;
                         AgentLog.Write($"Applications install {id}: exit={code}");
                         if (!string.IsNullOrWhiteSpace(output))
                             AgentLog.Write("Applications install output: " + output.Trim());
@@ -612,8 +620,7 @@ internal static class ApplicationAutomation
                         }
                         else
                         {
-                            bool norwegian = AppLanguage.IsNorwegian;
-                            var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, id, norwegian);
+                            var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, id, norwegian, output, upgraded.AdminAttempted);
                             manager.CompleteItem(i, state, true, tip);
                             CategoryPromptState.MarkInstallQueueItemDone(Category, id, success: false);
                             UnattendedUntilClear.RecordItem(id, itemTitle, DisplayName, success: false,
