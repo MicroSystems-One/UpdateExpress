@@ -427,9 +427,9 @@ public sealed class SetupWizardWindow : Window
                 _body.Text = _norwegian
                     ? "Firmware forblir alltid manuelt. Du kan endre dette senere."
                     : "Firmware always stays manual. You can change this later.";
-                _content.Children.Add(RebootRadio("confirm", _norwegian ? "Spør meg om bekreftelse" : "Ask me for confirmation"));
-                _content.Children.Add(RebootRadio("outsideActiveHours", _norwegian ? "Bare utenom arbeidstid" : "Only outside active hours"));
-                _content.Children.Add(RebootRadio("off", _norwegian ? "Jeg restarter selv (ingen auto-omstart)" : "I’ll restart myself (no auto-reboot)"));
+                _content.Children.Add(RebootRadio("confirm", _norwegian ? "Spør meg før omstart" : "Ask me before restarting"));
+                _content.Children.Add(RebootRadio("outsideActiveHours", _norwegian ? "Automatisk omstart utenom arbeidstid" : "Restart automatically outside active hours"));
+                _content.Children.Add(RebootRadio("off", _norwegian ? "Jeg starter på nytt selv" : "I'll restart myself"));
                 break;
 
             case 5:

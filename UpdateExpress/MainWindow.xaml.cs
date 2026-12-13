@@ -2999,8 +2999,8 @@ public partial class MainWindow : Window
             "Tillat valgfri auto-omstart etter kritisk/generell installasjon (standard av)",
         ["Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual."] =
             "Update Express: Defender-signaturer kan auto-oppdateres når det er aktivert. Kritiske og generelle Windows-oppdateringer lastes ned automatisk og krever bekreftelse før installasjon. Valgfri auto-omstart etter kritiske oppdateringer / generell Windows-oppdatering er av som standard (bekreft eller utenfor arbeidstid). Drivere og WinGet-programmer bruker samme spør-før-installasjon-løp når de er aktivert; fastvare forblir manuell.",
-        ["Ask for confirmation"] = "Spør om bekreftelse",
-        ["Only outside active hours"] = "Kun utenfor arbeidstid",
+        ["Ask me before restarting"] = "Spør meg før omstart",
+        ["Restart automatically outside active hours"] = "Automatisk omstart utenom arbeidstid",
         ["Active hours"] = "Arbeidstid",
         ["Countdown (sec)"] = "Nedtelling (sek)",
         ["Critical and general updates download in the background and ask before install. Default preferred time is 12:00. Auto-reboot is optional and off by default. Drivers and applications follow the same ask-before-install path when enabled below."] =

@@ -238,9 +238,9 @@ public sealed class InstallationOptionsWindow : Window
         _serviceHint.Text = _norwegian
             ? "Tjenesten «Update Express» (internt MicroSystemsUpdateExpress) kjører bakgrunnsautomatisering med systemrettigheter. UI og spørsmål forblir i brukersesjonen via bakgrunnsagenten. Eksplisitt samtykke kreves."
             : "The “Update Express” service (internal name MicroSystemsUpdateExpress) runs background automation with system rights. UI and prompts stay in the user session via the tray agent. Explicit consent required.";
-        _rebootConfirm.Content = _norwegian ? "Spør meg om bekreftelse" : "Ask me for confirmation";
-        _rebootOutside.Content = _norwegian ? "Bare utenom arbeidstid" : "Only outside active hours";
-        _rebootOff.Content = _norwegian ? "Jeg restarter selv (ingen auto-omstart)" : "I’ll restart myself (no auto-reboot)";
+        _rebootConfirm.Content = _norwegian ? "Spør meg før omstart" : "Ask me before restarting";
+        _rebootOutside.Content = _norwegian ? "Automatisk omstart utenom arbeidstid" : "Restart automatically outside active hours";
+        _rebootOff.Content = _norwegian ? "Jeg starter på nytt selv" : "I'll restart myself";
     }
 
     private void ShowPage(int page)

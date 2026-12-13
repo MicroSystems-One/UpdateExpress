@@ -722,8 +722,8 @@
         <TextBlock Text="Optional auto-reboot (critical updates / general Windows update only)" FontWeight="SemiBold" Margin="0,0,0,6"/>
         <CheckBox x:Name="AutoRebootEnabled" Content="Allow optional auto-reboot after Critical/General installs (default off)" Margin="0,0,0,6"/>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-          <RadioButton x:Name="AutoRebootConfirmOption" Content="Ask for confirmation" GroupName="AutoRebootMode" IsChecked="True" Margin="0,0,16,0" VerticalAlignment="Center"/>
-          <RadioButton x:Name="AutoRebootOutsideOption" Content="Only outside active hours" GroupName="AutoRebootMode" VerticalAlignment="Center"/>
+          <RadioButton x:Name="AutoRebootConfirmOption" Content="Ask me before restarting" GroupName="AutoRebootMode" IsChecked="True" Margin="0,0,16,0" VerticalAlignment="Center"/>
+          <RadioButton x:Name="AutoRebootOutsideOption" Content="Restart automatically outside active hours" GroupName="AutoRebootMode" VerticalAlignment="Center"/>
         </StackPanel>
         <WrapPanel Margin="0,2,0,0">
           <TextBlock Text="Active hours" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,6,0"/>

@@ -309,7 +309,7 @@ public class ServerSetupTests
             var restart = Radios(wizard, "Reboot");
             Assert.Equal(3, restart.Count);
             Assert.Equal(new[] { false, false, true }, restart.Select(r => r.IsChecked == true));
-            Assert.Contains("no auto-reboot", (string)restart[2].Content);
+            Assert.Equal("I'll restart myself", (string)restart[2].Content);
         });
 
         RunSta(() =>
