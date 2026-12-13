@@ -1,7 +1,7 @@
 {
-  "version": "0.7.2.65",
-  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.65/UpdateExpress_v0.7.2.65.exe",
-  "sha256": "503c08d74261456a1a08ce82756c6c2ea5e4cd2b7ec26691adf6166c3016c7af",
-  "publishedAt": "2026-11-27T18:53:38Z",
-  "releaseNotes": "Scheduled-install and restart notices restyled like the restart window; the title says \"this evening\" only when the install is today; dates use the app's language (EN/NO). The maintenance reminder's scheduled-time line says Today/I dag when the date is today. Security Overview summary cards are toggle buttons that filter the check list (#170, #171, #172) on 0.7.2.64. Tip 20c9037. Keep 0.7.2.64 for rollback."
+  "version": "0.7.2.66",
+  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.66/UpdateExpress_v0.7.2.66.exe",
+  "sha256": "e7894f93c3198fb8506d2c60755764404b5381a8d57d8072278e149839f3c602",
+  "publishedAt": "2026-12-13T19:40:00Z",
+  "releaseNotes": "Server feature updates are labeled Windows Server. History stays readable when one record fails, and can be cleared down to successful installs. HTTP 403 downloads say the update server refused the file. Deep fix can continue RestoreHealth from a Windows image. Large downloads show size, a filling bar, and a timer on 0.7.2.65. Tip cc883dc. Keep 0.7.2.65 for rollback."
 }
