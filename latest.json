@@ -1,7 +1,7 @@
 {
-  "version": "0.7.2.66",
-  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.66/UpdateExpress_v0.7.2.66.exe",
-  "sha256": "e7894f93c3198fb8506d2c60755764404b5381a8d57d8072278e149839f3c602",
-  "publishedAt": "2026-12-13T19:40:00Z",
-  "releaseNotes": "Server feature updates are labeled Windows Server. History stays readable when one record fails, and can be cleared down to successful installs. HTTP 403 downloads say the update server refused the file. Deep fix can continue RestoreHealth from a Windows image. Large downloads show size, a filling bar, and a timer on 0.7.2.65. Tip cc883dc. Keep 0.7.2.65 for rollback."
+  "version": "0.7.2.67",
+  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.67/UpdateExpress_v0.7.2.67.exe",
+  "sha256": "305f974e9560073ead5fbf675cf0a10d19f6ba426ceb7376875757994a71c8dc",
+  "publishedAt": "2026-12-13T20:54:49Z",
+  "releaseNotes": "Server feature updates are labeled Windows Server. History stays readable when one record fails, and can be cleared down to successful installs. HTTP 403 downloads say the update server refused the file. Deep fix can continue RestoreHealth from a Windows image. Large downloads show size, a filling bar, and a timer. Restart choices say ask before restarting, restart automatically outside active hours, or restart yourself. Tip 43c173f. Keep 0.7.2.65 for rollback."
 }
