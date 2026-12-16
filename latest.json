@@ -1,7 +1,7 @@
 {
-  "version": "0.7.2.68",
-  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.68/UpdateExpress_v0.7.2.68.exe",
-  "sha256": "70d2824b0d12c3427bf56f37d6ecb95856fe0f3b72377d6becfb949da23e79ec",
-  "publishedAt": "2026-12-13T21:36:23Z",
-  "releaseNotes": "Search results heading is blue and shows the next planned automatic update. A WinGet upgrade already installed for all users is named as such and retried with administrator rights and machine scope. Tip 5e1a7ac. Keep 0.7.2.67 for rollback."
+  "version": "0.7.2.69",
+  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.69/UpdateExpress_v0.7.2.69.exe",
+  "sha256": "ac206e81ab991e399e13b6e999a06fa135c72c70d034b2558e309520e7401853",
+  "publishedAt": "2026-12-16T19:27:26Z",
+  "releaseNotes": "Lists keep the newest driver for each device, and This PC shows installed firmware. Updates that do not match this computer stay hidden, with firmware rejected when the identity is unsafe. Known Windows issues are shown when Microsoft advisory data is available, and the maintenance page uses one schedule and one save. Tip 1f8154a. Keep 0.7.2.68 for rollback."
 }
