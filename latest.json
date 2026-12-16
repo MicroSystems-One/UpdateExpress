@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.72",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.72/UpdateExpress_v0.7.2.72.exe",
-    "sha256":  "086417b74d6400a58d56256b097c39a354cfb2c7843a065022b4901616d48dfa",
-    "publishedAt":  "2026-12-16T21:05:38Z",
-    "releaseNotes":  "Install window vs planned restart clarified; postpone is 30 minutes; tip for updates without reboot. Tip e61b53f74a2e3a7a9abb6f17a1865f8c3a91bcee. Keep 0.7.2.71 for rollback."
+    "version":  "0.7.2.73",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.73/UpdateExpress_v0.7.2.73.exe",
+    "sha256":  "569a506e217be34a5537be2d032c12259b64d7de9148c6792a25507b815ce4a7",
+    "publishedAt":  "2026-12-16T22:13:19Z",
+    "releaseNotes":  "WinGet ALLUSERS=1 retry, maintenance button colors, Fix Update on card, internet speedtest, harddrive health. Tip 46145b124d06235ac16524086a249a1cc153a450. Keep 0.7.2.72 for rollback."
 }
