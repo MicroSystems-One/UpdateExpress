@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-16T22:35:32Z",
-    "sha256":  "08f813eca05b8eebc97c13346a0d8efc02b821466b757978ebe80cbfc1313263",
-    "releaseNotes":  "Dark NetworkSpeedWindow: nonlinear gauge, ~10s download + upload, results cards. Tip 1cc69297c11e71e1749a971a58d0cd5a8e30f837. Keep 0.7.2.73 for rollback.",
-    "version":  "0.7.2.74",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.74/UpdateExpress_v0.7.2.74.exe"
+    "version":  "0.7.2.75",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.75/UpdateExpress_v0.7.2.75.exe",
+    "sha256":  "988e0c1c29f0c6cded8f6ba62d21e323503af422d1eaab0f7ba1db540527507b",
+    "publishedAt":  "2026-12-16T22:46:00Z",
+    "releaseNotes":  "Speedtest 403 fix, color bands, live gauge. Tip 0ed3d229f9628fc885a5924d86d4d09aab20bf55. Keep 0.7.2.74 for rollback."
 }
