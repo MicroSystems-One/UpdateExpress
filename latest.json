@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.75",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.75/UpdateExpress_v0.7.2.75.exe",
-    "sha256":  "988e0c1c29f0c6cded8f6ba62d21e323503af422d1eaab0f7ba1db540527507b",
-    "publishedAt":  "2026-12-16T22:46:00Z",
-    "releaseNotes":  "Speedtest 403 fix, color bands, live gauge. Tip 0ed3d229f9628fc885a5924d86d4d09aab20bf55. Keep 0.7.2.74 for rollback."
+    "version":  "0.7.2.76",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.76/UpdateExpress_v0.7.2.76.exe",
+    "sha256":  "8bdfae6fde044d82d6e42276a160ed94c537983cb350adefce54bc044a1c4883",
+    "publishedAt":  "2026-12-16T22:53:45Z",
+    "releaseNotes":  "Speedtest Start/busy button contrast (dark theme). Tip 2b29576be5ce1b2671bd5950fb77e07de2df96fb. Keep 0.7.2.75 for rollback."
 }
