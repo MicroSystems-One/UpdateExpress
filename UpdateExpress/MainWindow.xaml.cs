@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     private bool _healthCheckRunning;
     private bool _diagnosticsRunning;
     private FixItWindow? _fixItWindow;
+    private NetworkSpeedWindow? _networkSpeedWindow;
     private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
     private bool _installSelectionBlinkOn;
     private static bool IsManuallyInstallableDriver(UpdateEntry e) =>
@@ -3065,6 +3066,7 @@ public partial class MainWindow : Window
         ["Windows Update Status – Health Check"] = "Windows Update-status – helsesjekk",
         ["Fix your Windows update issues here...."] = "Fiks Windows Update-problemene dine her....",
         ["Fix Update issues here"] = "Fiks oppdateringsproblemer her",
+        ["Internet speed"] = "Internett-hastighet",
         ["Repair stuck updates, open Windows Settings, or review installation help."] =
             "Reparer fastlåste oppdateringer, åpne Windows-innstillinger, eller se installasjonshjelp.",
         ["Open FIX IT!"] = "Åpne FIX IT!",
@@ -3306,6 +3308,12 @@ public partial class MainWindow : Window
             StatusFixItCta.ToolTip = norwegian && Norwegian.TryGetValue(fixItTipEn, out var fixItTipNo) ? fixItTipNo : fixItTipEn;
             System.Windows.Automation.AutomationProperties.SetName(StatusFixItCta, (string)StatusFixItCta.ToolTip);
         }
+        if (NetworkSpeedCta is not null)
+        {
+            const string speedTipEn = "Internet speed";
+            NetworkSpeedCta.ToolTip = norwegian && Norwegian.TryGetValue(speedTipEn, out var speedTipNo) ? speedTipNo : speedTipEn;
+            System.Windows.Automation.AutomationProperties.SetName(NetworkSpeedCta, (string)NetworkSpeedCta.ToolTip);
+        }
         RefreshOptionalParityHint();
         RefreshScheduleStatus();
         RefreshUpdateUntilCurrentUi();
@@ -3343,6 +3351,7 @@ public partial class MainWindow : Window
             FooterSafetyText.Text = norwegian && Norwegian.TryGetValue(footerEn, out var footerNo) ? footerNo : footerEn;
         }
         _fixItWindow?.ApplyLanguage(norwegian);
+        _networkSpeedWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
         UpdatesGrid.Items.Refresh();
         AppsGrid.Items.Refresh();
@@ -3979,10 +3988,33 @@ public partial class MainWindow : Window
         _fixItWindow.Show();
     }
 
+    private void NetworkSpeedOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_networkSpeedWindow is { IsLoaded: true })
+        {
+            if (_networkSpeedWindow.WindowState == WindowState.Minimized)
+                _networkSpeedWindow.WindowState = WindowState.Normal;
+            _networkSpeedWindow.Activate();
+            return;
+        }
+
+        _networkSpeedWindow = new NetworkSpeedWindow(this);
+        _networkSpeedWindow.Show();
+    }
+
+    internal bool ScheduleLanguageIsNorwegian() =>
+        string.Equals(_schedule.Language, "no", StringComparison.OrdinalIgnoreCase);
+
     internal void DetachFixItWindow(FixItWindow window)
     {
         if (ReferenceEquals(_fixItWindow, window))
             _fixItWindow = null;
+    }
+
+    internal void DetachNetworkSpeedWindow(NetworkSpeedWindow window)
+    {
+        if (ReferenceEquals(_networkSpeedWindow, window))
+            _networkSpeedWindow = null;
     }
 
     private void SetHistoryActionsEnabled(bool enabled)

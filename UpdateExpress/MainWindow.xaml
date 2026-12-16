@@ -762,32 +762,76 @@
           <TextBlock Text="Complete Windows Update" FontSize="15" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center"/>
           <Button Style="{StaticResource MaintenanceInfoButton}" Tag="updateUntilCurrent" Click="MaintenanceInfo_Click" AutomationProperties.Name="Complete Windows Update information"/>
         </StackPanel>
-        <Button x:Name="StatusFixItCta" HorizontalAlignment="Right" VerticalAlignment="Center"
-                Margin="0" Padding="4" Cursor="Hand" Background="Transparent" BorderThickness="0"
-                Focusable="True" Click="FixItOpen_Click" PreviewMouseLeftButtonDown="StatusFixItCta_PreviewMouseDown"
-                ToolTip="Fix Update issues here"
-                AutomationProperties.Name="Fix Update issues here">
-          <Button.Template>
-            <ControlTemplate TargetType="Button">
-              <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                <Image Source="Assets/HelpRowTools.png" Width="24" Height="24" Stretch="Uniform"
-                       VerticalAlignment="Center"
-                       RenderOptions.BitmapScalingMode="HighQuality"/>
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                  <Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/>
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                  <Setter Property="Opacity" Value="0.45"/>
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Button.Template>
-        </Button>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button x:Name="NetworkSpeedCta" Margin="0,0,4,0" Padding="4" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                  Focusable="True" Click="NetworkSpeedOpen_Click"
+                  ToolTip="Internet speed"
+                  AutomationProperties.Name="Internet speed">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                  <Viewbox Width="24" Height="24" Stretch="Uniform">
+                    <Canvas Width="24" Height="24">
+                      <Path Stroke="#1C1C1C" StrokeThickness="1.4" Fill="Transparent"
+                            Data="M3,18 A9,9 0 0 1 21,18"/>
+                      <Path Stroke="#8B0000" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M3.4,17.6 A8.6,8.6 0 0 1 5.6,11.2"/>
+                      <Path Stroke="#E53935" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M5.6,11.2 A8.6,8.6 0 0 1 9.2,7.4"/>
+                      <Path Stroke="#C9A227" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M9.2,7.4 A8.6,8.6 0 0 1 12.8,6.0"/>
+                      <Path Stroke="#FDD835" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M12.8,6.0 A8.6,8.6 0 0 1 16.4,7.4"/>
+                      <Path Stroke="#81C784" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M16.4,7.4 A8.6,8.6 0 0 1 19.6,12.4"/>
+                      <Path Stroke="#1B5E20" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M19.6,12.4 A8.6,8.6 0 0 1 20.6,17.6"/>
+                      <Line X1="12" Y1="18" X2="12" Y2="9.5" Stroke="#1C1C1C" StrokeThickness="1.5"
+                            StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <Ellipse Canvas.Left="10.2" Canvas.Top="16.2" Width="3.6" Height="3.6" Fill="#1C1C1C"/>
+                    </Canvas>
+                  </Viewbox>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/>
+                  </Trigger>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/>
+                  </Trigger>
+                  <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <Button x:Name="StatusFixItCta" Margin="0" Padding="4" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                  Focusable="True" Click="FixItOpen_Click" PreviewMouseLeftButtonDown="StatusFixItCta_PreviewMouseDown"
+                  ToolTip="Fix Update issues here"
+                  AutomationProperties.Name="Fix Update issues here">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                  <Image Source="Assets/HelpRowTools.png" Width="24" Height="24" Stretch="Uniform"
+                         VerticalAlignment="Center"
+                         RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/>
+                  </Trigger>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/>
+                  </Trigger>
+                  <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+        </StackPanel>
       </Grid>
       <TextBlock x:Name="UpdateUntilCurrentDetail" Text="Not running" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,8"/>
       <StackPanel Orientation="Horizontal">
