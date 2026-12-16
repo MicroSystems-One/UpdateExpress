@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.73",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.73/UpdateExpress_v0.7.2.73.exe",
-    "sha256":  "569a506e217be34a5537be2d032c12259b64d7de9148c6792a25507b815ce4a7",
-    "publishedAt":  "2026-12-16T22:13:19Z",
-    "releaseNotes":  "WinGet ALLUSERS=1 retry, maintenance button colors, Fix Update on card, internet speedtest, harddrive health. Tip 46145b124d06235ac16524086a249a1cc153a450. Keep 0.7.2.72 for rollback."
+    "publishedAt":  "2026-12-16T22:35:32Z",
+    "sha256":  "08f813eca05b8eebc97c13346a0d8efc02b821466b757978ebe80cbfc1313263",
+    "releaseNotes":  "Dark NetworkSpeedWindow: nonlinear gauge, ~10s download + upload, results cards. Tip 1cc69297c11e71e1749a971a58d0cd5a8e30f837. Keep 0.7.2.73 for rollback.",
+    "version":  "0.7.2.74",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.74/UpdateExpress_v0.7.2.74.exe"
 }
