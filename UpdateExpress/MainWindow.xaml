@@ -225,6 +225,48 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <!-- Maintenance footer actions: same size as PilotRowButton; hover dims via opacity so fill colors stay. -->
+  <Style x:Key="MaintenanceActionButton" TargetType="Button" BasedOn="{StaticResource PilotRowButton}">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"
+                  Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                              RecognizesAccessKey="True" SnapsToDevicePixels="True"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Bd" Property="Opacity" Value="0.78"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.5"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="MaintenanceSaveButton" TargetType="Button" BasedOn="{StaticResource MaintenanceActionButton}">
+    <Setter Property="Background" Value="#107C10"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#0B6A0B"/>
+  </Style>
+  <Style x:Key="MaintenanceCancelButton" TargetType="Button" BasedOn="{StaticResource MaintenanceActionButton}">
+    <Setter Property="Background" Value="#5D5D5D"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#4A4A4A"/>
+  </Style>
+  <Style x:Key="MaintenanceRestoreButton" TargetType="Button" BasedOn="{StaticResource MaintenanceActionButton}">
+    <Setter Property="Background" Value="#CA5010"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderBrush" Value="#A8430D"/>
+  </Style>
   <Style x:Key="IdentityValue" TargetType="TextBox">
    <Setter Property="IsReadOnly" Value="True"/>
    <Setter Property="IsReadOnlyCaretVisible" Value="True"/>
@@ -1025,12 +1067,12 @@
         </StackPanel>
       </Expander>
 
-      <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-        <Button Content="Save changes" Style="{StaticResource PilotRowButton}" Click="SaveMaintenance_Click" Margin="0,0,4,0"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+        <Button Content="Save changes" Style="{StaticResource MaintenanceSaveButton}" Click="SaveMaintenance_Click" Margin="0,0,4,0"/>
         <Button Style="{StaticResource MaintenanceInfoButton}" Tag="saveChanges" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Save changes information"/>
-        <Button Content="Cancel changes" Style="{StaticResource PilotRowButton}" Click="CancelMaintenance_Click" Margin="0,0,4,0"/>
+        <Button Content="Cancel changes" Style="{StaticResource MaintenanceCancelButton}" Click="CancelMaintenance_Click" Margin="0,0,4,0"/>
         <Button Style="{StaticResource MaintenanceInfoButton}" Tag="cancelChanges" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Cancel changes information"/>
-        <Button Content="Restore defaults" Style="{StaticResource PilotRowButton}" Click="RestoreMaintenanceDefaults_Click" Margin="0,0,4,0"/>
+        <Button Content="Restore defaults" Style="{StaticResource MaintenanceRestoreButton}" Click="RestoreMaintenanceDefaults_Click" Margin="0,0,4,0"/>
         <Button Style="{StaticResource MaintenanceInfoButton}" Tag="restoreDefaults" Click="MaintenanceInfo_Click" AutomationProperties.Name="Restore defaults information"/>
       </StackPanel>
 
