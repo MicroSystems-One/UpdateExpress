@@ -40,26 +40,55 @@ internal sealed class NetworkSpeedResult
 }
 
 /// <summary>
-/// Real ICMP ping + timed Cloudflare download (~10s) + timed Cloudflare upload (~10s).
-/// Nonlinear gauge scale matches common speedtest dials (0–1000 Mbps).
+/// Real ICMP ping + timed download (~10s) + timed upload (~10s).
+/// Prefers Cloudflare speed endpoints with browser-like headers; falls back to public mirrors.
+/// Nonlinear gauge scale 0–1000 Mbps with legacy color-band semantics.
 /// </summary>
 internal static class NetworkSpeedTest
 {
     internal const string PingHost = "1.1.1.1";
     internal const string LatencyUrl = "https://www.cloudflare.com/cdn-cgi/trace";
-    /// <summary>Large enough that a typical link does not finish before the timed window.</summary>
-    internal const string DownloadUrl = "https://speed.cloudflare.com/__down?bytes=200000000";
-    internal const string UploadUrl = "https://speed.cloudflare.com/__up";
+
+    /// <summary>Cloudflare rejects non-browser UAs with 403 on large __down payloads.</summary>
+    internal const string BrowserUserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    /// <summary>Tried in order until a timed download succeeds.</summary>
+    internal static readonly string[] DownloadUrls =
+    [
+        "https://speed.cloudflare.com/__down?bytes=250000000",
+        "https://speed.cloudflare.com/__down?bytes=100000000&measId=0",
+        "https://ash-speed.hetzner.com/100MB.bin",
+        "https://proof.ovh.net/files/100Mb.dat"
+    ];
+
+    /// <summary>Tried in order until a timed upload succeeds.</summary>
+    internal static readonly string[] UploadUrls =
+    [
+        "https://speed.cloudflare.com/__up"
+    ];
+
     internal static readonly TimeSpan PhaseDuration = TimeSpan.FromSeconds(10);
 
     /// <summary>Nonlinear dial marks (Mbps), evenly spaced along the arc.</summary>
     internal static readonly double[] ScaleMarks = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
 
+    /// <summary>Full-arc color bands (Mbps range → hex). Edges use the same thresholds as ColorForMbps.</summary>
+    internal static readonly (double FromMbps, double ToMbps, string Hex)[] ColorBands =
+    [
+        (0, 25, "#8B0000"),
+        (25, 50, "#E53935"),
+        (50, 75, "#C9A227"),
+        (75, 100, "#FDD835"),
+        (100, 190, "#81C784"),
+        (190, 1000, "#1B5E20")
+    ];
+
     /// <summary>Arc start (7 o'clock) → end (5 o'clock), degrees with 0° = east, 90° = north.</summary>
     internal const double ArcStartDegrees = 225;
     internal const double ArcSweepDegrees = 270;
 
-    /// <summary>Legacy band colors kept for accents / activity heuristics.</summary>
+    /// <summary>Legacy band colors for needle / readout accents.</summary>
     internal static string ColorForMbps(double mbps)
     {
         if (mbps < 25) return "#8B0000";
@@ -151,6 +180,7 @@ internal static class NetworkSpeedTest
             downLat ??= down.LatencyMs;
             progress?.Report(new(NetworkSpeedPhase.Download, downMbps, idlePing, downLat, null));
 
+            // Keep the gauge live into upload — report a starting tick, then stream live Mbps.
             progress?.Report(new(NetworkSpeedPhase.Upload, 0, idlePing, downLat, null));
             double liveUp = 0;
             var up = await MeasureTimedUploadAsync(
@@ -169,6 +199,7 @@ internal static class NetworkSpeedTest
             upMbps = up.Mbps;
             upBytes = up.Bytes;
             upLat ??= up.LatencyMs;
+            progress?.Report(new(NetworkSpeedPhase.Upload, upMbps, idlePing, downLat, upLat));
 
             return new NetworkSpeedResult
             {
@@ -239,13 +270,47 @@ internal static class NetworkSpeedTest
         Action<double> onLatency,
         CancellationToken cancellationToken)
     {
+        Exception? last = null;
+        foreach (string url in DownloadUrls)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                return await DownloadOnceAsync(url, duration, onLiveMbps, onLatency, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+        }
+
+        throw last ?? new InvalidOperationException("Download failed.");
+    }
+
+    private static async Task<(double Mbps, long Bytes, double? LatencyMs)> DownloadOnceAsync(
+        string url,
+        TimeSpan duration,
+        Action<double> onLiveMbps,
+        Action<double> onLatency,
+        CancellationToken cancellationToken)
+    {
         using var client = CreateClient(TimeSpan.FromSeconds(45));
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        ApplyCloudflareHints(request, url);
+
         var swHeaders = Stopwatch.StartNew();
-        using var response = await client.GetAsync(
-            DownloadUrl,
+        using var response = await client.SendAsync(
+            request,
             HttpCompletionOption.ResponseHeadersRead,
             cancellationToken).ConfigureAwait(false);
         swHeaders.Stop();
+        if ((int)response.StatusCode == 403)
+            throw new HttpRequestException($"Response status code does not indicate success: 403 (Forbidden).");
         response.EnsureSuccessStatusCode();
         onLatency(swHeaders.Elapsed.TotalMilliseconds);
 
@@ -268,6 +333,8 @@ internal static class NetworkSpeedTest
             }
         }
         sw.Stop();
+        if (total <= 0)
+            throw new InvalidOperationException("Download returned no data.");
         double elapsed = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
         return (total * 8.0 / elapsed / 1_000_000.0, total, swHeaders.Elapsed.TotalMilliseconds);
     }
@@ -278,36 +345,86 @@ internal static class NetworkSpeedTest
         Action<double> onLatency,
         CancellationToken cancellationToken)
     {
-        using var client = CreateClient(TimeSpan.FromSeconds(45));
-        // Pre-generate a reusable chunk; Cloudflare __up accepts arbitrary POST bodies.
+        Exception? last = null;
         var chunk = new byte[256 * 1024];
         Random.Shared.NextBytes(chunk);
 
+        foreach (string url in UploadUrls)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                return await UploadOnceAsync(url, chunk, duration, onLiveMbps, onLatency, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+        }
+
+        throw last ?? new InvalidOperationException("Upload failed.");
+    }
+
+    private static async Task<(double Mbps, long Bytes, double? LatencyMs)> UploadOnceAsync(
+        string url,
+        byte[] chunk,
+        TimeSpan duration,
+        Action<double> onLiveMbps,
+        Action<double> onLatency,
+        CancellationToken cancellationToken)
+    {
+        using var client = CreateClient(TimeSpan.FromSeconds(45));
         var content = new TimedUploadContent(chunk, duration, onLiveMbps, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+        ApplyCloudflareHints(request, url);
+
         var swHeaders = Stopwatch.StartNew();
-        using var request = new HttpRequestMessage(HttpMethod.Post, UploadUrl) { Content = content };
         using var response = await client.SendAsync(
             request,
             HttpCompletionOption.ResponseHeadersRead,
             cancellationToken).ConfigureAwait(false);
         swHeaders.Stop();
-        // Cloudflare may return 200 even mid-stream; treat transport success as enough.
-        if (!response.IsSuccessStatusCode && (int)response.StatusCode is not (>= 200 and < 500))
+        if ((int)response.StatusCode == 403)
+            throw new HttpRequestException($"Response status code does not indicate success: 403 (Forbidden).");
+        // Cloudflare __up and httpbin accept the body; treat 2xx/3xx/4xx-except-403 as transport OK once bytes moved.
+        if (!response.IsSuccessStatusCode && (int)response.StatusCode >= 500)
             response.EnsureSuccessStatusCode();
         onLatency(swHeaders.Elapsed.TotalMilliseconds);
 
-        // Ensure the content finished producing (or was cancelled by duration).
         await content.Completion.ConfigureAwait(false);
+        if (content.BytesSent <= 0)
+            throw new InvalidOperationException("Upload sent no data.");
         double elapsed = Math.Max(content.ElapsedSeconds, 0.05);
         return (content.BytesSent * 8.0 / elapsed / 1_000_000.0, content.BytesSent, swHeaders.Elapsed.TotalMilliseconds);
     }
 
     private static HttpClient CreateClient(TimeSpan timeout)
     {
-        var client = new HttpClient { Timeout = timeout };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("UpdateExpress/" + ProductVersion.Display);
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = true,
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+        };
+        var client = new HttpClient(handler) { Timeout = timeout };
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", BrowserUserAgent);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "*/*");
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Language", "en-US,en;q=0.9");
         client.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
         return client;
+    }
+
+    private static void ApplyCloudflareHints(HttpRequestMessage request, string url)
+    {
+        if (!url.Contains("cloudflare.com", StringComparison.OrdinalIgnoreCase))
+            return;
+        request.Headers.TryAddWithoutValidation("Origin", "https://speed.cloudflare.com");
+        request.Headers.TryAddWithoutValidation("Referer", "https://speed.cloudflare.com/");
     }
 
     /// <summary>Streams random chunks for a fixed duration so upload Mbps is a true timed measurement.</summary>

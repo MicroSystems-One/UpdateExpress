@@ -59,6 +59,25 @@ public class NetworkSpeedTestTests
         Assert.Equal(10, NetworkSpeedTest.PhaseDuration.TotalSeconds, 3);
     }
 
+    [Fact]
+    public void Color_bands_cover_the_full_nonlinear_dial()
+    {
+        Assert.Equal(0, NetworkSpeedTest.ColorBands[0].FromMbps, 3);
+        Assert.Equal(1000, NetworkSpeedTest.ColorBands[^1].ToMbps, 3);
+        Assert.Equal("#8B0000", NetworkSpeedTest.ColorBands[0].Hex);
+        Assert.Equal("#1B5E20", NetworkSpeedTest.ColorBands[^1].Hex);
+        for (int i = 0; i < NetworkSpeedTest.ColorBands.Length - 1; i++)
+            Assert.Equal(NetworkSpeedTest.ColorBands[i].ToMbps, NetworkSpeedTest.ColorBands[i + 1].FromMbps, 3);
+    }
+
+    [Fact]
+    public void Download_urls_prefer_cloudflare_then_mirrors()
+    {
+        Assert.Contains("speed.cloudflare.com", NetworkSpeedTest.DownloadUrls[0]);
+        Assert.Contains(NetworkSpeedTest.DownloadUrls, u => u.Contains("hetzner", StringComparison.OrdinalIgnoreCase));
+        Assert.StartsWith("Mozilla/", NetworkSpeedTest.BrowserUserAgent);
+    }
+
     [Theory]
     [InlineData("browsing", 100, 50, 20, 5)]
     [InlineData("gaming", 20, 10, 25, 5)]

@@ -15,10 +15,7 @@ public partial class NetworkSpeedWindow : Window
     private const double Radius = 145;
     private const double NeedleLength = 118;
 
-    private static readonly Color TrackColor = Color.FromRgb(0x1E, 0x2A, 0x3A);
     private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
-    private static readonly Color Mint = Color.FromRgb(0x7C, 0xFF, 0xB2);
-    private static readonly Color NeedleColor = Color.FromArgb(0xC0, 0xC5, 0xCD, 0xD6);
     private static readonly Color LabelColor = Color.FromRgb(0xC5, 0xCD, 0xD6);
     private static readonly Color DotOn = Color.FromRgb(0xF2, 0xF5, 0xF8);
     private static readonly Color DotOff = Color.FromRgb(0x3A, 0x46, 0x54);
@@ -26,7 +23,6 @@ public partial class NetworkSpeedWindow : Window
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
     private bool _detachOnClose = true;
-    private Canvas? _fillLayer;
     private Line? _needle;
     private Ellipse? _hub;
     private bool _norwegian;
@@ -94,6 +90,10 @@ public partial class NetworkSpeedWindow : Window
 
     private void OnProgress(NetworkSpeedProgress p)
     {
+        // Keep the live gauge visible for the entire download + upload run.
+        LivePanel.Visibility = Visibility.Visible;
+        ResultsPanel.Visibility = Visibility.Collapsed;
+
         switch (p.Phase)
         {
             case NetworkSpeedPhase.IdlePing:
@@ -102,22 +102,22 @@ public partial class NetworkSpeedWindow : Window
             case NetworkSpeedPhase.Download:
                 SetPhaseIcon(download: true);
                 StatusText.Text = _norwegian ? "Nedlasting (~10 s)…" : "Download (~10 s)…";
-                if (p.LiveMbps is double down)
-                {
-                    MbpsText.Text = $"{down:0.00}";
-                    SetGaugeValue(down);
-                }
+                ApplyLiveMbps(p.LiveMbps);
                 break;
             case NetworkSpeedPhase.Upload:
                 SetPhaseIcon(download: false);
                 StatusText.Text = _norwegian ? "Opplasting (~10 s)…" : "Upload (~10 s)…";
-                if (p.LiveMbps is double up)
-                {
-                    MbpsText.Text = $"{up:0.00}";
-                    SetGaugeValue(up);
-                }
+                ApplyLiveMbps(p.LiveMbps);
                 break;
         }
+    }
+
+    private void ApplyLiveMbps(double? mbps)
+    {
+        if (mbps is not double value) return;
+        MbpsText.Text = $"{value:0.00}";
+        MbpsText.Foreground = BrushFromHex(NetworkSpeedTest.ColorForMbps(value));
+        SetGaugeValue(value);
     }
 
     private void ShowResults(NetworkSpeedResult result)
@@ -163,6 +163,7 @@ public partial class NetworkSpeedWindow : Window
     private void ResetLiveReadouts()
     {
         MbpsText.Text = "—";
+        MbpsText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
         ResultDownloadValue.Text = "—";
         ResultUploadValue.Text = "—";
         IdlePingValue.Text = "—";
@@ -212,24 +213,16 @@ public partial class NetworkSpeedWindow : Window
     private void DrawGaugeBase()
     {
         GaugeCanvas.Children.Clear();
-        _fillLayer = null;
         _needle = null;
         _hub = null;
 
-        // Dark track (full 270° arc)
-        GaugeCanvas.Children.Add(CreateArc(Cx, Cy, Radius,
-            NetworkSpeedTest.ArcStartDegrees,
-            NetworkSpeedTest.ArcStartDegrees - NetworkSpeedTest.ArcSweepDegrees,
-            TrackColor, thickness: 18));
-
-        // Soft inner glow track
-        GaugeCanvas.Children.Add(CreateArc(Cx, Cy, Radius - 1,
-            NetworkSpeedTest.ArcStartDegrees,
-            NetworkSpeedTest.ArcStartDegrees - NetworkSpeedTest.ArcSweepDegrees,
-            Color.FromArgb(0x40, 0x1A, 0xD4, 0xFF), thickness: 4));
-
-        _fillLayer = new Canvas { Width = GaugeCanvas.Width, Height = GaugeCanvas.Height, IsHitTestVisible = false };
-        GaugeCanvas.Children.Add(_fillLayer);
+        // Multi-color spectrum arc (dark red → dark green) on the nonlinear scale.
+        foreach (var band in NetworkSpeedTest.ColorBands)
+        {
+            double a0 = NetworkSpeedTest.NeedleAngleDegrees(band.FromMbps);
+            double a1 = NetworkSpeedTest.NeedleAngleDegrees(band.ToMbps);
+            GaugeCanvas.Children.Add(CreateArc(Cx, Cy, Radius, a0, a1, ParseColor(band.Hex), thickness: 18));
+        }
 
         // Scale marks + labels
         foreach (double mark in NetworkSpeedTest.ScaleMarks)
@@ -264,7 +257,7 @@ public partial class NetworkSpeedWindow : Window
 
         _needle = new Line
         {
-            Stroke = new SolidColorBrush(NeedleColor),
+            Stroke = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
             StrokeThickness = 3.5,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round
@@ -272,9 +265,9 @@ public partial class NetworkSpeedWindow : Window
         _hub = new Ellipse
         {
             Width = 16, Height = 16,
-            Fill = new SolidColorBrush(Color.FromRgb(0x2A, 0x34, 0x41)),
-            Stroke = new SolidColorBrush(NeedleColor),
-            StrokeThickness = 2
+            Fill = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
+            Stroke = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF8)),
+            StrokeThickness = 1.5
         };
         Canvas.SetLeft(_hub, Cx - 8);
         Canvas.SetTop(_hub, Cy - 8);
@@ -284,36 +277,16 @@ public partial class NetworkSpeedWindow : Window
 
     private void SetGaugeValue(double mbps)
     {
-        if (_fillLayer is not null)
-        {
-            _fillLayer.Children.Clear();
-            double t = Math.Clamp(NetworkSpeedTest.MbpsToScaleT(mbps), 0, 1);
-            if (t > 0.0001)
-            {
-                const int segments = 28;
-                double start = NetworkSpeedTest.ArcStartDegrees;
-                for (int i = 0; i < segments; i++)
-                {
-                    double t0 = (double)i / segments;
-                    double t1 = (double)(i + 1) / segments;
-                    if (t0 >= t) break;
-                    double localEnd = Math.Min(t1, t);
-                    double a0 = start - t0 * NetworkSpeedTest.ArcSweepDegrees;
-                    double a1 = start - localEnd * NetworkSpeedTest.ArcSweepDegrees;
-                    Color c = Lerp(Cyan, Mint, (t0 + localEnd) * 0.5);
-                    _fillLayer.Children.Add(CreateArc(Cx, Cy, Radius, a0, a1, c, 18));
-                }
-            }
-        }
-
-        if (_needle is not null)
-        {
-            double angle = NetworkSpeedTest.NeedleAngleDegrees(mbps) * Math.PI / 180.0;
-            _needle.X1 = Cx;
-            _needle.Y1 = Cy;
-            _needle.X2 = Cx + Math.Cos(angle) * NeedleLength;
-            _needle.Y2 = Cy - Math.Sin(angle) * NeedleLength;
-        }
+        if (_needle is null) return;
+        double angle = NetworkSpeedTest.NeedleAngleDegrees(mbps) * Math.PI / 180.0;
+        _needle.X1 = Cx;
+        _needle.Y1 = Cy;
+        _needle.X2 = Cx + Math.Cos(angle) * NeedleLength;
+        _needle.Y2 = Cy - Math.Sin(angle) * NeedleLength;
+        var brush = BrushFromHex(NetworkSpeedTest.ColorForMbps(mbps));
+        _needle.Stroke = brush;
+        if (_hub is not null)
+            _hub.Fill = brush;
     }
 
     private void EnsureActivityDots()
@@ -350,14 +323,11 @@ public partial class NetworkSpeedWindow : Window
         }
     }
 
-    private static Color Lerp(Color a, Color b, double t)
-    {
-        t = Math.Clamp(t, 0, 1);
-        return Color.FromRgb(
-            (byte)(a.R + (b.R - a.R) * t),
-            (byte)(a.G + (b.G - a.G) * t),
-            (byte)(a.B + (b.B - a.B) * t));
-    }
+    private static SolidColorBrush BrushFromHex(string hex) =>
+        new(ParseColor(hex));
+
+    private static Color ParseColor(string hex) =>
+        (Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)!;
 
     private static Path CreateArc(double cx, double cy, double r, double startDeg, double endDeg, Color color, double thickness)
     {
