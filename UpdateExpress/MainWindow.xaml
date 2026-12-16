@@ -756,37 +756,23 @@
   <StackPanel Grid.Row="3">
   <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
     <StackPanel>
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Foreground="#0067C0" VerticalAlignment="Center" Margin="0,0,8,0"/>
-        <TextBlock Text="Complete Windows Update" FontSize="15" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center"/>
-        <Button Style="{StaticResource MaintenanceInfoButton}" Tag="updateUntilCurrent" Click="MaintenanceInfo_Click" AutomationProperties.Name="Complete Windows Update information"/>
-      </StackPanel>
-      <TextBlock x:Name="UpdateUntilCurrentDetail" Text="Not running" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,8"/>
-      <StackPanel Orientation="Horizontal">
-        <Button x:Name="UpdateUntilCurrentButton" Content="Start update cycle" Click="UpdateUntilCurrent_Click" Padding="10,4" MinHeight="29" Margin="0,0,10,0"/>
-        <TextBlock x:Name="UpdateUntilCurrentStatus" Text="Not running" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center" TextWrapping="Wrap"/>
-      </StackPanel>
-    </StackPanel>
-  </Border>
-  <Border x:Name="MaintenanceSection" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,0"><Expander x:Name="MaintenanceExpander" Style="{StaticResource SectionExpander}" IsExpanded="False" Expanded="MaintenanceExpander_Expanded"><Expander.Header>
-      <Grid VerticalAlignment="Center" MinHeight="28">
-        <TextBlock Text="Maintenance &amp; Automation" FontSize="15" FontWeight="Medium" Foreground="#1C1C1C"
-                   HorizontalAlignment="Left" VerticalAlignment="Center"/>
-        <Button x:Name="StatusFixItCta" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Margin="0,0,0,0" Padding="8,2" Cursor="Hand" Background="Transparent" BorderThickness="0"
+      <Grid Margin="0,0,0,6" MinHeight="28">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Foreground="#0067C0" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <TextBlock Text="Complete Windows Update" FontSize="15" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+          <Button Style="{StaticResource MaintenanceInfoButton}" Tag="updateUntilCurrent" Click="MaintenanceInfo_Click" AutomationProperties.Name="Complete Windows Update information"/>
+        </StackPanel>
+        <Button x:Name="StatusFixItCta" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Margin="0" Padding="4" Cursor="Hand" Background="Transparent" BorderThickness="0"
                 Focusable="True" Click="FixItOpen_Click" PreviewMouseLeftButtonDown="StatusFixItCta_PreviewMouseDown"
-                ToolTip="Repair and diagnose Windows Update problems"
+                ToolTip="Fix Update issues here"
                 AutomationProperties.Name="Fix Update issues here">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock Text="Fix Update issues here" FontSize="13" FontWeight="SemiBold"
-                             Foreground="#1C1C1C" VerticalAlignment="Center"/>
-                  <Image Source="Assets/HelpRowTools.png" Width="24" Height="24" Stretch="Uniform"
-                         Margin="8,0,0,0" VerticalAlignment="Center"
-                         RenderOptions.BitmapScalingMode="HighQuality"/>
-                </StackPanel>
+                <Image Source="Assets/HelpRowTools.png" Width="24" Height="24" Stretch="Uniform"
+                       VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -803,6 +789,16 @@
           </Button.Template>
         </Button>
       </Grid>
+      <TextBlock x:Name="UpdateUntilCurrentDetail" Text="Not running" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,8"/>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="UpdateUntilCurrentButton" Content="Start update cycle" Click="UpdateUntilCurrent_Click" Padding="10,4" MinHeight="29" Margin="0,0,10,0"/>
+        <TextBlock x:Name="UpdateUntilCurrentStatus" Text="Not running" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center" TextWrapping="Wrap"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+  <Border x:Name="MaintenanceSection" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,0"><Expander x:Name="MaintenanceExpander" Style="{StaticResource SectionExpander}" IsExpanded="False" Expanded="MaintenanceExpander_Expanded"><Expander.Header>
+      <TextBlock Text="Maintenance &amp; Automation" FontSize="15" FontWeight="Medium" Foreground="#1C1C1C"
+                 HorizontalAlignment="Left" VerticalAlignment="Center"/>
     </Expander.Header><StackPanel Margin="8,12,8,8">
       <DockPanel Margin="0,0,0,8" LastChildFill="False">
         <TextBlock x:Name="MaintenanceDirtyText" DockPanel.Dock="Right" Text="" FontSize="12" Foreground="#B7791F" VerticalAlignment="Center" Margin="12,0,0,0"/>

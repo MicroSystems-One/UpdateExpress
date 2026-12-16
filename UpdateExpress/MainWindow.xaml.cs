@@ -3064,6 +3064,7 @@ public partial class MainWindow : Window
     {
         ["Windows Update Status – Health Check"] = "Windows Update-status – helsesjekk",
         ["Fix your Windows update issues here...."] = "Fiks Windows Update-problemene dine her....",
+        ["Fix Update issues here"] = "Fiks oppdateringsproblemer her",
         ["Repair stuck updates, open Windows Settings, or review installation help."] =
             "Reparer fastlåste oppdateringer, åpne Windows-innstillinger, eller se installasjonshjelp.",
         ["Open FIX IT!"] = "Åpne FIX IT!",
@@ -3298,11 +3299,13 @@ public partial class MainWindow : Window
         RefreshLongUptimeHint();
         RefreshAppChromeLanguage();
         RefreshSecurityShield();
-        // StatusFixItCta label stays English ("Fix Update issues here") per SVHA.
+        // Fix-it icon tooltip uses the former label (English per SVHA; NO translation when Norwegian UI).
         if (StatusFixItCta is not null)
-            StatusFixItCta.ToolTip = norwegian
-                ? "Reparer og diagnostiser Windows Update-problemer"
-                : "Repair and diagnose Windows Update problems";
+        {
+            const string fixItTipEn = "Fix Update issues here";
+            StatusFixItCta.ToolTip = norwegian && Norwegian.TryGetValue(fixItTipEn, out var fixItTipNo) ? fixItTipNo : fixItTipEn;
+            System.Windows.Automation.AutomationProperties.SetName(StatusFixItCta, (string)StatusFixItCta.ToolTip);
+        }
         RefreshOptionalParityHint();
         RefreshScheduleStatus();
         RefreshUpdateUntilCurrentUi();
