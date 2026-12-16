@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -24,6 +25,9 @@ internal static class PcHardwareReader
 
     internal sealed record GpuAdapter(string Name, double? Celsius);
 
+    /// <summary>Installed firmware Windows reports. Kind is bios, disk, or tpm.</summary>
+    internal sealed record FirmwareItem(string Kind, string Name, string Version, string Detail);
+
     internal sealed record Snapshot
     {
         public string ProcessorName { get; init; } = "";
@@ -36,12 +40,18 @@ internal static class PcHardwareReader
         public IReadOnlyList<DriveUse> Drives { get; init; } = Array.Empty<DriveUse>();
         public IReadOnlyList<ThermalZone> ThermalZones { get; init; } = Array.Empty<ThermalZone>();
         public IReadOnlyList<GpuAdapter> GpuAdapters { get; init; } = Array.Empty<GpuAdapter>();
+        public IReadOnlyList<FirmwareItem> Firmware { get; init; } = Array.Empty<FirmwareItem>();
     }
 
     /// <summary>One row of the window: the text, its tooltip, and whether it is a real reading.</summary>
     internal sealed record Row(string Value, string Tooltip, bool Available);
 
-    internal sealed record Display(Row Processor, Row Memory, Row Storage, Row CpuTemperature, Row GpuTemperature);
+    /// <summary>A labeled row under GPU temperature: BIOS, a disk, TPM, or one unavailable line.</summary>
+    internal sealed record FirmwareLine(string Label, Row Row);
+
+    internal sealed record Display(
+        Row Processor, Row Memory, Row Storage, Row CpuTemperature, Row GpuTemperature,
+        IReadOnlyList<FirmwareLine> Firmware);
 
     internal static Snapshot Read()
     {
@@ -55,7 +65,8 @@ internal static class PcHardwareReader
             MemoryUsedBytes = memory?.Used,
             Drives = Try(ReadDrives) ?? Array.Empty<DriveUse>(),
             ThermalZones = Try(ReadThermalZones) ?? Array.Empty<ThermalZone>(),
-            GpuAdapters = Try(ReadGpuAdapters) ?? Array.Empty<GpuAdapter>()
+            GpuAdapters = Try(ReadGpuAdapters) ?? Array.Empty<GpuAdapter>(),
+            Firmware = Try(ReadFirmware) ?? Array.Empty<FirmwareItem>()
         };
     }
 
@@ -72,7 +83,60 @@ internal static class PcHardwareReader
             : new Row(processor, processor, true);
 
         return new Display(processorRow, DescribeMemory(s, norwegian, culture), DescribeStorage(s, norwegian, culture),
-            DescribeCpuTemperature(s, norwegian, culture), DescribeGpuTemperature(s, norwegian, culture));
+            DescribeCpuTemperature(s, norwegian, culture), DescribeGpuTemperature(s, norwegian, culture),
+            DescribeFirmware(s, norwegian));
+    }
+
+    private static IReadOnlyList<FirmwareLine> DescribeFirmware(Snapshot s, bool norwegian)
+    {
+        var lines = new List<FirmwareLine>();
+        int disks = s.Firmware.Count(f => f.Kind == "disk" && !string.IsNullOrWhiteSpace(f.Version));
+        foreach (var item in s.Firmware)
+        {
+            if (string.IsNullOrWhiteSpace(item.Version)) continue;
+            string version = item.Version.Trim();
+            string name = (item.Name ?? "").Trim();
+            string detail = (item.Detail ?? "").Trim();
+            switch (item.Kind)
+            {
+                case "bios":
+                {
+                    string tip = norwegian ? "Systemfastvare slik Windows oppgir den." : "System firmware as Windows reports it.";
+                    if (name.Length > 0) tip += "\n" + name;
+                    if (detail.Length > 0)
+                        tip += (norwegian ? "\nUtgitt: " : "\nReleased: ") + detail;
+                    lines.Add(new FirmwareLine("BIOS", new Row(version, tip, true)));
+                    break;
+                }
+                case "disk":
+                {
+                    string value = disks > 1 && name.Length > 0 ? name + " · " + version : version;
+                    string tip = norwegian ? "Fastvare på den faste disken." : "Firmware on the fixed disk.";
+                    if (name.Length > 0) tip += "\n" + name;
+                    if (detail.Length > 0) tip += "\n" + detail;
+                    lines.Add(new FirmwareLine(norwegian ? "Harddisk" : "Hard drive", new Row(value, tip, true)));
+                    break;
+                }
+                case "tpm":
+                {
+                    string tip = norwegian ? "TPM-fastvare slik Windows oppgir den." : "TPM firmware as Windows reports it.";
+                    if (detail.Length > 0) tip += "\n" + detail;
+                    lines.Add(new FirmwareLine("TPM", new Row(version, tip, true)));
+                    break;
+                }
+            }
+        }
+
+        if (lines.Count > 0) return lines;
+        return new[]
+        {
+            new FirmwareLine(norwegian ? "Fastvare" : "Firmware", new Row(
+                Unavailable(norwegian),
+                norwegian
+                    ? "Windows oppgir ingen BIOS-, disk- eller TPM-fastvare."
+                    : "Windows reports no BIOS, disk, or TPM firmware.",
+                false))
+        };
     }
 
     private static Row DescribeMemory(Snapshot s, bool norwegian, CultureInfo culture)
@@ -243,6 +307,142 @@ internal static class PcHardwareReader
         }
         return drives;
     }
+
+    private static IReadOnlyList<FirmwareItem> ReadFirmware()
+    {
+        var items = new List<FirmwareItem>();
+        try
+        {
+        string? json = RunFirmwareQuery();
+        if (!string.IsNullOrWhiteSpace(json))
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            string bios = JsonText(root, "Bios");
+            if (bios.Length > 0)
+                items.Add(new FirmwareItem("bios", JsonText(root, "BiosVendor"), bios.Trim(), JsonText(root, "BiosDate")));
+
+            if (root.TryGetProperty("Disks", out var disks))
+            {
+                var elements = disks.ValueKind == JsonValueKind.Array
+                    ? disks.EnumerateArray().ToArray()
+                    : disks.ValueKind == JsonValueKind.Object ? new[] { disks } : Array.Empty<JsonElement>();
+                foreach (var disk in elements)
+                {
+                    if (disk.ValueKind != JsonValueKind.Object) continue;
+                    string model = JsonText(disk, "Model").Trim();
+                    string firmware = JsonText(disk, "Firmware").Trim();
+                    string media = JsonText(disk, "Media");
+                    string iface = JsonText(disk, "Interface");
+                    if (firmware.Length == 0 || !IsFixedDisk(model, media, iface)) continue;
+                    string detail = string.Join(" · ", new[] { iface, media }.Where(s => s.Length > 0));
+                    items.Add(new FirmwareItem("disk", model, firmware, detail));
+                }
+            }
+
+            string tpm = JsonText(root, "Tpm").Trim();
+            if (tpm.Length > 0)
+                items.Add(new FirmwareItem("tpm", "", tpm, JsonText(root, "TpmSpec")));
+        }
+        }
+        catch { /* registry BIOS below still applies */ }
+
+        if (!items.Any(i => i.Kind == "bios"))
+        {
+            string registry = ReadBiosVersionFromRegistry();
+            if (registry.Length > 0)
+                items.Insert(0, new FirmwareItem("bios", "", registry, ""));
+        }
+
+        return items;
+    }
+
+    private static bool IsFixedDisk(string model, string media, string iface)
+    {
+        if (model.Contains("Virtual", StringComparison.OrdinalIgnoreCase)) return false;
+        if (iface.Equals("USB", StringComparison.OrdinalIgnoreCase)) return false;
+        if (media.Contains("Removable", StringComparison.OrdinalIgnoreCase)) return false;
+        if (media.Contains("Fixed", StringComparison.OrdinalIgnoreCase)) return true;
+        return iface.Equals("SCSI", StringComparison.OrdinalIgnoreCase) ||
+               iface.Equals("IDE", StringComparison.OrdinalIgnoreCase) ||
+               iface.Equals("SATA", StringComparison.OrdinalIgnoreCase) ||
+               iface.Equals("NVMe", StringComparison.OrdinalIgnoreCase) ||
+               iface.Equals("RAID", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ReadBiosVersionFromRegistry()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            if (key is null) return "";
+            if (key.GetValue("BIOSVersion") is string version && version.Trim().Length > 0)
+                return version.Trim();
+            if (key.GetValue("SystemBiosVersion") is string[] lines)
+            {
+                string joined = string.Join(" ", lines.Where(s => !string.IsNullOrWhiteSpace(s))).Trim();
+                if (joined.Length > 0) return joined;
+            }
+        }
+        catch { }
+        return "";
+    }
+
+    private static string? RunFirmwareQuery()
+    {
+        const string script = """
+            $ErrorActionPreference='SilentlyContinue'
+            $bios = Get-CimInstance -ClassName Win32_BIOS
+            $date = ''
+            if ($bios -and $bios.ReleaseDate) { $date = $bios.ReleaseDate.ToString('yyyy-MM-dd') }
+            $disks = @(Get-CimInstance -ClassName Win32_DiskDrive | ForEach-Object {
+              [pscustomobject]@{ Model=[string]$_.Model; Firmware=[string]$_.FirmwareRevision; Media=[string]$_.MediaType; Interface=[string]$_.InterfaceType }
+            })
+            $tpmVer = ''; $tpmSpec = ''
+            try {
+              $tpm = Get-CimInstance -Namespace 'root\cimv2\security\microsofttpm' -ClassName Win32_Tpm
+              if ($tpm) { $tpmVer = [string]$tpm.ManufacturerVersion; $tpmSpec = [string]$tpm.SpecVersion }
+            } catch {}
+            [pscustomobject]@{
+              Bios = if ($bios) { [string]$bios.SMBIOSBIOSVersion } else { '' }
+              BiosVendor = if ($bios) { [string]$bios.Manufacturer } else { '' }
+              BiosDate = $date
+              Disks = $disks
+              Tpm = $tpmVer
+              TpmSpec = $tpmSpec
+            } | ConvertTo-Json -Compress -Depth 4
+            """;
+        var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = "-NoProfile -NonInteractive -EncodedCommand " + encoded,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = false,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
+            }
+        };
+        process.Start();
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        if (!process.WaitForExit(12000))
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return null;
+        }
+        string output = outputTask.GetAwaiter().GetResult();
+        return process.ExitCode == 0 ? output : null;
+    }
+
+    private static string JsonText(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object &&
+        root.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? ""
+            : "";
 
     private const string ThermalCategory = "Thermal Zone Information";
 

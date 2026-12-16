@@ -16,6 +16,13 @@ public sealed class ReminderSchedule
     /// </summary>
     public bool VerboseInstallLogging { get; set; }
     public bool Enabled { get; set; }
+    /// <summary>Missing values stay on, so older schedule files keep every notice.</summary>
+    public bool NotifyAvailableUpdates { get; set; } = true;
+    public bool NotifyRestartRequired { get; set; } = true;
+    public bool NotifyKnownIssues { get; set; } = true;
+    public bool NotifyRemediation { get; set; } = true;
+    public bool NotifyInstallFailures { get; set; } = true;
+    public bool NotifyAgentFailures { get; set; } = true;
     // Monday = 0, Sunday = 6, Every day = 7
     public int Weekday { get; set; } = 2;
     public string Time { get; set; } = "20:00";

@@ -106,6 +106,9 @@ internal sealed class PcInfoWindow : Window
         var storage = AddHardwareRow(body, norwegian ? "Lokal lagring" : "Local storage", copy: true);
         var cpuTemperature = AddHardwareRow(body, norwegian ? "CPU-temperatur" : "CPU temperature", copy: false);
         var gpuTemperature = AddHardwareRow(body, norwegian ? "GPU-temperatur" : "GPU temperature", copy: false);
+        var firmwareHost = new StackPanel();
+        firmwareHost.Children.Add(Field(norwegian ? "Fastvare" : "Firmware", "…", copy: false));
+        body.Children.Add(firmwareHost);
         Loaded += async (_, _) =>
         {
             PcHardwareReader.Display display;
@@ -123,6 +126,9 @@ internal sealed class PcInfoWindow : Window
             storage.Show(display.Storage);
             cpuTemperature.Show(display.CpuTemperature);
             gpuTemperature.Show(display.GpuTemperature);
+            firmwareHost.Children.Clear();
+            foreach (var line in display.Firmware)
+                firmwareHost.Children.Add(Field(line.Label, line.Row.Value, copy: line.Row.Available, valueTooltip: line.Row.Tooltip));
             HardwareLoaded = true;
         };
 

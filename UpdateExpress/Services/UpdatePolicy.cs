@@ -75,6 +75,8 @@ public sealed class UpdatePolicy
     public int InstallDaysMask { get; set; }
     /// <summary>Shared HH:mm install clock for Critical/General (and reminders).</summary>
     public string InstallTime { get; set; } = "";
+    /// <summary>When true, an install clock inside working hours is an explicit choice. Existing schedules are not rewritten.</summary>
+    public bool AllowInstallDuringActiveHours { get; set; }
 
     private static string PathName => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

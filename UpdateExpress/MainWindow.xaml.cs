@@ -90,7 +90,14 @@ public partial class MainWindow : Window
         Priority = "Unrated",
         PriorityExplanation = app.PriorityExplanation,
         Source = WinGetSource,
-        KB = app.KB
+        KB = app.KB,
+        ShowVerification = app.ShowVerification,
+        VerificationLabel = app.VerificationLabel,
+        VerificationColorHex = app.VerificationColorHex,
+        VerificationTooltip = app.VerificationTooltip,
+        VerificationChecks = app.VerificationChecks.ToList(),
+        VerificationSource = app.VerificationSource,
+        VerifiedAt = app.VerifiedAt
     };
 
     private void SyncWingetSelectionFromAllEntries()
@@ -176,17 +183,22 @@ public partial class MainWindow : Window
         _entriesView.Refresh();
         // All tabs share the same visible column order. Empty values remain blank.
         AllTab.FontWeight = SoftwareTab.FontWeight = DriversTab.FontWeight = HistoryTab.FontWeight = AppsTab.FontWeight = FontWeights.Normal;
+        if (UpdateHealthTab != null) UpdateHealthTab.FontWeight = FontWeights.Normal;
         PaintResultTab(AllTab, tab == "all");
         PaintResultTab(SoftwareTab, tab == "software");
         PaintResultTab(DriversTab, tab == "drivers");
         PaintResultTab(AppsTab, tab == "apps");
         PaintResultTab(HistoryTab, tab == "history");
-        bool showWindowsGrid = tab is not "apps";
+        if (UpdateHealthTab != null) PaintResultTab(UpdateHealthTab, tab == "health");
+        bool showHealth = tab == "health";
+        bool showWindowsGrid = tab is not "apps" and not "health";
         bool showAppsGrid = tab == "apps";
         bool showAppsToolbar = tab is "apps" or "all";
         WindowsUpdatesTable.Visibility = showWindowsGrid ? Visibility.Visible : Visibility.Collapsed;
+        if (UpdateHealthPanel != null)
+            UpdateHealthPanel.Visibility = showHealth ? Visibility.Visible : Visibility.Collapsed;
         AppsActions.Visibility = showAppsGrid ? Visibility.Visible : Visibility.Collapsed;
-        WindowsResultsRow.Height = showWindowsGrid ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        WindowsResultsRow.Height = showWindowsGrid || showHealth ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         AppsResultsRow.Height = showAppsGrid ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         // Strip stays hidden; WinGet actions appear in the gear menu on apps/all tabs.
         AppsToolbar.Visibility = Visibility.Collapsed;
@@ -200,6 +212,13 @@ public partial class MainWindow : Window
         // History must not expose the OEM DOC download (even if a row still has URLs).
         if (OemDocColumn != null)
             OemDocColumn.Visibility = tab == "history" ? Visibility.Collapsed : Visibility.Visible;
+        // Active lists show compatibility. History keeps the date and time column.
+        if (VerificationColumn != null)
+            VerificationColumn.Visibility = _showingHistory ? Visibility.Collapsed : Visibility.Visible;
+        if (PendingDateColumn != null)
+            PendingDateColumn.Visibility = _showingHistory ? Visibility.Visible : Visibility.Collapsed;
+        if (AppsDateColumn != null)
+            AppsDateColumn.Visibility = Visibility.Collapsed;
         UpdatesGrid.Items.Refresh();
         UpdateSelectionControls();
         if (_languageReady) ApplyLanguage();
@@ -302,6 +321,19 @@ public partial class MainWindow : Window
     private async Task InstallSelectedOemAsync(IReadOnlyList<UpdateEntry> selected, bool confirm)
     {
         if (selected.Count == 0 || _busy) return;
+        var blockedReasons = new List<string>();
+        var allowed = UpdateCompatibility.WithoutBlocked(selected.ToList(), blockedReasons);
+        if (allowed.Count == 0)
+        {
+            if (blockedReasons.Count > 0)
+            {
+                MessageBox.Show(this, string.Join("\n", blockedReasons.Take(8)),
+                    _schedule.Language == "no" ? "Kompatibilitet avvist" : "Compatibility rejected",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return;
+        }
+        selected = allowed;
         bool norwegian = _schedule.Language == "no";
         string title = norwegian ? "OEM-installasjon" : "OEM install";
         static string Bullets(IReadOnlyList<UpdateEntry> items, bool norwegian)
@@ -928,6 +960,8 @@ public partial class MainWindow : Window
         if (raw is not null) _rawWinget = raw;
         _appEntries.Clear();
         LoadAppPreferences(updates);
+        foreach (var app in _appEntries)
+            UpdateCompatibility.RefreshApp(app, _schedule.Language == "no");
         if (cacheWrittenAt is DateTimeOffset at)
             _appliedWingetCacheAt = at;
         else
@@ -1008,6 +1042,15 @@ public partial class MainWindow : Window
     {
         var selected = _appEntries.Where(a => a.IsSelected).ToList();
         if (selected.Count == 0) return;
+        var blockedApps = new List<string>();
+        selected = UpdateCompatibility.WithoutBlockedApps(selected, blockedApps);
+        if (selected.Count == 0)
+        {
+            AppDialog.Show(this, string.Join("\n", blockedApps.Take(8)),
+                _schedule.Language == "no" ? "Kompatibilitet avvist" : "Compatibility rejected",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         var names = string.Join("\n", selected.Select(a => $"• {a.Name} ({a.Id}): {a.Installed} → {a.Available}"));
         if (AppDialog.Show(this, $"Install {selected.Count} selected application updates?\n\n{names}\n\nSave your work and close affected applications. Remote support software may disconnect. No automatic restart will be initiated by Update Express.", "Confirm WinGet Installation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _busy = true; AppsScanButton.IsEnabled = false; UpdateAppSelection();
@@ -1028,6 +1071,8 @@ public partial class MainWindow : Window
                     using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
                     bool norwegian = _schedule.Language == "no";
                     string name = app.DisplayName;
+                    if (!UpdateCompatibility.TryPermitApplication(name, app.Id, app.Installed, app.Available, out var why))
+                        throw new InvalidOperationException("Compatibility rejected: " + why);
                     var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
                         app.Id,
                         timeout.Token,
@@ -1044,6 +1089,8 @@ public partial class MainWindow : Window
                 ActivityLog.TryWrite("WinGetUpgrade", code == 0 ? "Command completed - verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output }, source: "WinGet", runId: activityRunId);
                 if (code == 0)
                     logs.Add($"{app.Name}: Command completed");
+                else if (output.StartsWith("Compatibility rejected:", StringComparison.Ordinal))
+                    logs.Add($"{app.Name}: {output}");
                 else
                 {
                     var (state, tip, _) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, _schedule.Language == "no", output, adminAttempted);
@@ -1076,8 +1123,12 @@ public partial class MainWindow : Window
         File.WriteAllText(path, _rawWinget, new UTF8Encoding(true));
         MessageBox.Show(this, "Report saved: " + path);
     }
+    private bool _quietMaintenanceSave;
+    private bool _policySaveSucceeded;
+
     private void SavePolicy_Click(object sender, RoutedEventArgs e)
     {
+        _policySaveSucceeded = false;
         if (!int.TryParse(DefenderIntervalMinutes.Text.Trim(), out int defenderMinutes) || defenderMinutes < 15)
         {
             MessageBox.Show(this, "Defender interval must be at least 15 minutes.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -1146,6 +1197,8 @@ public partial class MainWindow : Window
         _policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = activeEnd;
         _policy.WindowsAutomation.AutoReboot.CountdownSeconds = countdown;
         _policy.WindowsAutomation.NeverAutoReboot = !_policy.WindowsAutomation.AutoReboot.Enabled;
+        if (AllowInstallDuringWork is not null)
+            _policy.AllowInstallDuringActiveHours = AllowInstallDuringWork.IsChecked == true;
 
         int daysMask = ReadInstallDaysMaskFromUi();
         if (daysMask == 0) daysMask = MaintenanceSetup.AllDaysMask;
@@ -1166,22 +1219,27 @@ public partial class MainWindow : Window
         _policy.Save();
         MaintenanceSetup.SyncReminderFromPolicy(_policy);
         _schedule = ReminderSchedule.Load();
-        RemindersEnabled.IsChecked = _schedule.Enabled;
+        if (!_quietMaintenanceSave)
+            RemindersEnabled.IsChecked = _schedule.Enabled;
         RefreshMaintenanceSummary();
         RefreshScheduleStatus();
         RefreshAutomationStatusTexts();
-        MessageBox.Show(this,
-            "Windows automation policy saved.\n\n" +
-            "Defender (K1) can auto-install via the background agent.\n" +
-            "Critical updates and general Windows update download in the background and ask before install.\n" +
-            "Drivers: " + (_policy.AutomaticDrivers ? "automatic (download + ask; firmware manual)" : "manual only") + ".\n" +
-            "Applications: " + (_policy.AutomaticApplications ? "automatic (WinGet ask before install)" : "manual only") + ".\n" +
-            "Optional auto-reboot: " + (_policy.WindowsAutomation.AutoReboot.Enabled
-                ? (_policy.WindowsAutomation.AutoReboot.Mode == "outsideActiveHours"
-                    ? "outside active hours"
-                    : "ask for confirmation")
-                : "off") + ".",
-            "Update Express");
+        if (!_quietMaintenanceSave)
+        {
+            MessageBox.Show(this,
+                "Windows automation policy saved.\n\n" +
+                "Defender (K1) can auto-install via the background agent.\n" +
+                "Critical updates and general Windows update download in the background and ask before install.\n" +
+                "Drivers: " + (_policy.AutomaticDrivers ? "automatic (download + ask; firmware manual)" : "manual only") + ".\n" +
+                "Applications: " + (_policy.AutomaticApplications ? "automatic (WinGet ask before install)" : "manual only") + ".\n" +
+                "Optional auto-reboot: " + (_policy.WindowsAutomation.AutoReboot.Enabled
+                    ? (_policy.WindowsAutomation.AutoReboot.Mode == "outsideActiveHours"
+                        ? "outside active hours"
+                        : "ask for confirmation")
+                    : "off") + ".",
+                "Update Express");
+        }
+        _policySaveSucceeded = true;
     }
 
     private void LoadAutomationPolicyIntoUi()
@@ -1217,7 +1275,10 @@ public partial class MainWindow : Window
             DriversCheckHours.Text = Math.Max(24, (_policy.DriversIntervalMinutes + 59) / 60).ToString();
         if (WindowsMonitorHours is not null)
             WindowsMonitorHours.Text = Math.Max(1, (_policy.WindowsMonitorIntervalMinutes + 59) / 60).ToString();
-        BuildInstallDayChips();
+        if (!wa.AutoReboot.Enabled && RebootNeverOption is not null)
+            RebootNeverOption.IsChecked = true;
+        BindMaintenanceEditors();
+        BuildInstallDayChips(MaintenanceSetup.ClampMask(_policy.InstallDaysMask));
         RefreshMaintenanceSummary();
         RefreshAutomationStatusTexts();
     }
@@ -1274,13 +1335,14 @@ public partial class MainWindow : Window
 
     private readonly System.Windows.Controls.CheckBox[] _installDayBoxes = new System.Windows.Controls.CheckBox[7];
 
-    private void BuildInstallDayChips()
+    private void BuildInstallDayChips(int? maskOverride = null)
     {
         if (InstallDayChips is null) return;
+        int? kept = InstallDayChips.Children.Count == 7 ? ReadInstallDaysMaskFromUi() : null;
         InstallDayChips.Children.Clear();
         bool no = _schedule.Language == "no";
         var labels = no ? MaintenanceSetup.DayLabelsNo : MaintenanceSetup.DayLabelsEn;
-        int mask = MaintenanceSetup.ClampMask(_policy.InstallDaysMask);
+        int mask = maskOverride ?? kept ?? MaintenanceSetup.ClampMask(_policy.InstallDaysMask);
         if (mask == 0) mask = MaintenanceSetup.AllDaysMask;
         for (int i = 0; i < 7; i++)
         {
@@ -1288,9 +1350,12 @@ public partial class MainWindow : Window
             {
                 Content = labels[i],
                 IsChecked = MaintenanceSetup.HasDay(mask, i),
-                Margin = new Thickness(0, 0, 10, 4),
+                Margin = new Thickness(0, 0, 6, 6),
+                Style = TryFindResource("DayChip") as Style,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
+            box.Checked += MaintenanceEdited;
+            box.Unchecked += MaintenanceEdited;
             _installDayBoxes[i] = box;
             InstallDayChips.Children.Add(box);
         }
@@ -1738,12 +1803,15 @@ public partial class MainWindow : Window
 
     private void ReplacePendingSnapshot(IEnumerable<UpdateEntry> items)
     {
+        var applicable = UpdateCompatibility.KeepApplicable(
+            items.ToList(), UpdateCompatibility.Current(), _schedule.Language == "no", logRejections: true);
         _pendingSnapshot.Clear();
-        foreach (var item in items) _pendingSnapshot.Add(item);
+        foreach (var item in applicable.Updates) _pendingSnapshot.Add(item);
         _pendingSnapshotAt = _pendingSnapshot.Count == 0 ? null : DateTime.Now;
         // Every caller passes the result of a finished Windows Update search.
         UpdateExpress.Services.Security.WindowsUpdateSearchMemory.Record(_pendingSnapshot, DateTimeOffset.Now);
         RefreshFeatureUpdateButton();
+        try { RefreshUpdateHealthUi(); } catch { /* health panel is optional until the window is ready */ }
     }
 
     /// <summary>
@@ -1756,6 +1824,7 @@ public partial class MainWindow : Window
         IReadOnlyList<InstallationQueueItem> queue)
     {
         if (queue.Count == 0 || (software.Count == 0 && drivers.Count == 0)) return;
+        try { _ = RefreshUpdateHealthAsync(force: true); } catch { /* the next scheduled check still runs */ }
         var removeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var removeTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < software.Count; i++)
@@ -2435,6 +2504,7 @@ public partial class MainWindow : Window
         ProxyStatusText.ToolTip = no
             ? "Proxy-konfigurasjon fra .NET. DNS/TCP/ICMP-prober bruker direkte tilkoblinger og tester ikke proxyen. Windows Update kan bruke WinHTTP eller andre proxy-innstillinger."
             : "Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.";
+        PaintUhpHeader(UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.Latest, no);
     }
     private MachineIdentityReader.Identity _machineIdentity = new("—", "—", "—", "—", "—");
     private void RefreshUptime()
@@ -2632,6 +2702,8 @@ public partial class MainWindow : Window
             }
             catch (Exception ex) { AgentLog.Write("Fleet policy startup apply failed: " + ex.Message); }
             RmmStatusExport.WriteBestEffort("mainwindow-loaded", force: true);
+            try { StartUpdateHealth(); }
+            catch (Exception ex) { AgentLog.Write("Update health startup failed: " + ex.Message); }
             CheckReminder();
             _ = LoadMachineIdentityAsync();
             _ = LoadWindows11EligibilityAsync();
@@ -2982,13 +3054,64 @@ public partial class MainWindow : Window
         ["Search results"] = "Søke resultater", ["Check for Updates & Results"] = "Søke resultater", ["Application Updates (WinGet)"] = "Programoppdateringer (WinGet)",
         ["All"] = "Alle",
         ["Windows Updates"] = "Windows-oppdateringer", ["Drivers / Firmware"] = "Drivere / fastvare",
-        ["Applications"] = "Programmer", ["History"] = "Historikk", ["Select All"] = "Velg alle",
+        ["Applications"] = "Programmer", ["History"] = "Historikk", ["Update health"] = "Oppdateringshelse", ["Select All"] = "Velg alle",
+        ["Check again"] = "Sjekk på nytt", ["Install fix"] = "Installer feilretting", ["View Microsoft article"] = "Vis Microsoft-artikkel",
+        ["View mitigation"] = "Vis midlertidig løsning", ["Uninstall update"] = "Avinstaller oppdatering", ["Snooze notice"] = "Utsett varsel",
+        ["Interval (minutes)"] = "Intervall (minutter)", ["Issue"] = "Problem", ["Microsoft status"] = "Microsoft-status",
+        ["Local applicability"] = "Lokal relevans", ["Severity"] = "Alvorlighet", ["Recommended action"] = "Anbefalt tiltak",
+        ["Resolution KB"] = "Feilrettings-KB", ["Verified"] = "Verifisert",
         ["Select"] = "Velg", ["Category"] = "Kategori", ["Update"] = "Oppdatering",
-        ["Status"] = "Status", ["Date / Time"] = "Dato / tid", ["Error Code"] = "Feilkode",
+        ["Status"] = "Status", ["Date / Time"] = "Dato / tid", ["Verification"] = "Verifisering", ["Error Code"] = "Feilkode",
         ["Priority"] = "Prioritet", ["Version"] = "Versjon", ["Application"] = "Program", ["Package ID"] = "Pakke-ID", ["Installed"] = "Installert",
         ["Available"] = "Tilgjengelig", ["Check Application Updates (WinGet)"] = "Søk etter programoppdateringer (WinGet)",
         ["Export Raw WinGet Report"] = "Eksporter WinGet-rapport", ["Install Selected Applications"] = "Installer valgte programmer",
-        ["Maintenance & Notifications"] = "Vedlikehold og varsler", ["Weekday:"] = "Ukedag:",
+        ["Maintenance & Notifications"] = "Vedlikehold og automatisering",
+        ["Maintenance & Automation"] = "Vedlikehold og automatisering",
+        ["Complete Windows Update"] = "Fullstendig Windows-oppdatering",
+        ["Maintenance schedule"] = "Vedlikeholdsplan",
+        ["Enable scheduled maintenance"] = "Aktiver planlagt vedlikehold",
+        ["Active working hours"] = "Aktiv arbeidstid",
+        ["Installation days"] = "Installasjonsdager",
+        ["Preferred installation time"] = "Foretrukket installasjonstid",
+        ["Allow installation during working hours"] = "Tillat installasjon i arbeidstiden",
+        ["Update policy"] = "Oppdateringspolicy",
+        ["Check interval"] = "Sjekkintervall",
+        ["Microsoft Defender signatures"] = "Microsoft Defender-signaturer",
+        ["Critical Windows updates"] = "Kritiske Windows-oppdateringer",
+        ["General Windows updates"] = "Generelle Windows-oppdateringer",
+        ["BIOS and firmware"] = "BIOS og fastvare",
+        ["Manual only"] = "Kun manuelt",
+        ["Restart policy"] = "Omstartspolicy",
+        ["Never restart automatically"] = "Start aldri på nytt automatisk",
+        ["Always ask before restarting"] = "Spør alltid før omstart",
+        ["Restart automatically outside active working hours"] = "Start på nytt automatisk utenom arbeidstiden",
+        ["Restart notification"] = "Omstartsvarsel",
+        ["Update protection"] = "Oppdateringsbeskyttelse",
+        ["Enable advisory monitoring"] = "Aktiver rådgivningsovervåking",
+        ["Advisory refresh interval"] = "Oppdateringsintervall for rådgivning",
+        ["Notifications"] = "Varsler",
+        ["Available updates"] = "Tilgjengelige oppdateringer",
+        ["Scheduled maintenance"] = "Planlagt vedlikehold",
+        ["Restart required"] = "Omstart kreves",
+        ["Known update issues"] = "Kjente oppdateringsproblemer",
+        ["Available remediation"] = "Tilgjengelig feilretting",
+        ["Installation failures"] = "Installasjonsfeil",
+        ["Critical background agent failures"] = "Kritiske feil i bakgrunnsagenten",
+        ["Test notification"] = "Testvarsel",
+        ["Notification history"] = "Varslingshistorikk",
+        ["Advanced settings"] = "Avanserte innstillinger",
+        ["Windows Update discovery interval"] = "Oppdagelsesintervall for Windows Update",
+        ["Background agent diagnostics"] = "Diagnose for bakgrunnsagenten",
+        ["Save changes"] = "Lagre endringer",
+        ["Cancel changes"] = "Avbryt endringer",
+        ["Restore defaults"] = "Gjenopprett standard",
+        ["Review profile"] = "Se over profil",
+        ["Profile"] = "Profil",
+        ["Business"] = "Bedrift",
+        ["Personal"] = "Personlig",
+        ["Custom"] = "Egendefinert",
+        ["Mission Critical / Healthcare"] = "Samfunnskritisk / helse",
+        ["Weekday:"] = "Ukedag:",
         ["Time:"] = "Tid:", ["Time format:"] = "Klokkeformat:", ["Language:"] = "Språk:",
         ["Enable Reminders"] = "Aktiver påminnelser", ["Save Schedule"] = "Lagre tidsplan",
         ["Test Notification"] = "Test varsel", ["Notification History"] = "Varselhistorikk",
@@ -3074,6 +3197,11 @@ public partial class MainWindow : Window
         HistoryStatusDisplay.NorwegianUi = _schedule.Language == "no";
         _languageReady = true;
         bool norwegian = _schedule.Language == "no";
+        UpdateCompatibility.RefreshPresentation(_pendingSnapshot, norwegian);
+        UpdateCompatibility.RefreshPresentation(Entries, norwegian);
+        try { RefreshUpdateHealthUi(); } catch { /* health controls are created with the window */ }
+        foreach (var app in _appEntries)
+            UpdateCompatibility.RefreshApp(app, norwegian);
         void Translate(object? element)
         {
             if (element is System.Windows.Controls.ContentControl control && control.Content is string content)
@@ -3092,7 +3220,7 @@ public partial class MainWindow : Window
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
-                    or "WuaStatusText" or "ProxyStatusText" or "OsVersionLabel" or "OsSupportIcon"
+                    or "WuaStatusText" or "ProxyStatusText" or "HcpStatusText" or "UhpStatusText" or "UhpSummaryText" or "OsVersionLabel" or "OsSupportIcon"
                     or "MaintenanceSummaryText")
                 && !string.IsNullOrEmpty(block.Text))
             {
@@ -3180,6 +3308,8 @@ public partial class MainWindow : Window
         }
         _fixItWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
+        UpdatesGrid.Items.Refresh();
+        AppsGrid.Items.Refresh();
     }
 
     private void RefreshAppChromeLanguage()
@@ -3230,6 +3360,13 @@ public partial class MainWindow : Window
         _schedule.Weekday = mask == MaintenanceSetup.AllDaysMask ? 7 : MaintenanceSetup.FirstSelectedWeekday(mask);
         _schedule.Time = timeText;
         _schedule.Enabled = RemindersEnabled.IsChecked == true;
+        if (NotifyAvailableUpdates is not null) _schedule.NotifyAvailableUpdates = NotifyAvailableUpdates.IsChecked == true;
+        if (NotifyRestartRequired is not null) _schedule.NotifyRestartRequired = NotifyRestartRequired.IsChecked == true;
+        if (NotifyKnownIssues is not null) _schedule.NotifyKnownIssues = NotifyKnownIssues.IsChecked == true;
+        if (NotifyRemediation is not null) _schedule.NotifyRemediation = NotifyRemediation.IsChecked == true;
+        if (NotifyInstallFailures is not null) _schedule.NotifyInstallFailures = NotifyInstallFailures.IsChecked == true;
+        if (NotifyAgentFailures is not null) _schedule.NotifyAgentFailures = NotifyAgentFailures.IsChecked == true;
+        if (VerboseAgentLogging is not null) _schedule.VerboseInstallLogging = VerboseAgentLogging.IsChecked == true;
         _schedule.LastPromptedOccurrence = null;
         _schedule.ConfirmedOccurrence = null;
         _schedule.SnoozedUntil = null;
@@ -4220,6 +4357,32 @@ public partial class MainWindow : Window
         // OEM catalog rows never go through WUA (empty UpdateId): each package is downloaded
         // and its own installer is run.
         var oem = _pendingSnapshot.Where(x => x.IsSelected && IsOemDownloadable(x)).ToList();
+        var blockedReasons = new List<string>();
+        var compatibility = await Task.Run(UpdateCompatibility.Current);
+        software = UpdateCompatibility.WithoutBlocked(software, blockedReasons, compatibility);
+        drivers = UpdateCompatibility.WithoutBlocked(drivers, blockedReasons, compatibility);
+        apps = UpdateCompatibility.WithoutBlockedApps(apps, blockedReasons, compatibility);
+        oem = UpdateCompatibility.WithoutBlocked(oem, blockedReasons, compatibility);
+        if (software.Count + drivers.Count + apps.Count + oem.Count == 0)
+        {
+            if (blockedReasons.Count > 0)
+            {
+                AppDialog.Show(this,
+                    string.Join("\n", blockedReasons.Take(8)),
+                    _schedule.Language == "no" ? "Kompatibilitet avvist" : "Compatibility rejected",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return;
+        }
+        try { await RefreshUpdateHealthAsync(force: false); } catch { /* the hold uses the last saved advisory check */ }
+        var healthHeld = software.Concat(drivers).Where(entry => !UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.Allows(entry)).ToList();
+        if (healthHeld.Count > 0 && !ConfirmHealthHold(healthHeld))
+        {
+            var skip = healthHeld.Select(entry => entry.UpdateId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            software = software.Where(entry => !skip.Contains(entry.UpdateId)).ToList();
+            drivers = drivers.Where(entry => !skip.Contains(entry.UpdateId)).ToList();
+            if (software.Count + drivers.Count + apps.Count + oem.Count == 0) return;
+        }
         if (software.Count + drivers.Count + apps.Count == 0)
         {
             // No restart-as-administrator step, like the per-row button: the installer is
@@ -4275,6 +4438,9 @@ public partial class MainWindow : Window
         string oemLines = oem.Count == 0 ? "" : norwegian
             ? $"\nOEM-pakker: {oem.Count}\n\nEtter de andre installasjonene lastes hver OEM-pakke ned, og installasjonsprogrammet kjøres, én om gangen. Pakker uten installasjonsprogram (f.eks. zip) blir bare lagret."
             : $"\nOEM packages: {oem.Count}\n\nAfter the other installations, each OEM package is downloaded and its installer is run, one at a time. Packages without an installer (e.g. zip) are only saved.";
+        string blockedLine = blockedReasons.Count == 0 ? "" : norwegian
+            ? $"\n\n{blockedReasons.Count} valgte oppdateringer ble avvist av kompatibilitetskontrollen og blir ikke installert."
+            : $"\n\n{blockedReasons.Count} selected updates were rejected by compatibility validation and will not be installed.";
         string restartLine = oem.Count == 0
             ? (norwegian ? "Ingen automatisk omstart." : "No automatic restart will be performed.")
             : (norwegian
@@ -4282,8 +4448,8 @@ public partial class MainWindow : Window
                 : "Update Express does not restart automatically, but an OEM installer may require or perform a restart itself.");
         if (AppDialog.Show(this,
                 norwegian
-                    ? $"Installere {queue.Count + oem.Count} valgte oppdateringer fra alle faner?\n\nWindows-oppdateringer: {software.Count}\nDrivere: {drivers.Count}\nWinGet: {apps.Count}{oemLines}\n\n{restartLine}"
-                    : $"Install {queue.Count + oem.Count} selected updates from all tabs?\n\nWindows Updates: {software.Count}\nDrivers: {drivers.Count}\nWinGet: {apps.Count}{oemLines}\n\n{restartLine}",
+                    ? $"Installere {queue.Count + oem.Count} valgte oppdateringer fra alle faner?\n\nWindows-oppdateringer: {software.Count}\nDrivere: {drivers.Count}\nWinGet: {apps.Count}{oemLines}\n\n{restartLine}{blockedLine}"
+                    : $"Install {queue.Count + oem.Count} selected updates from all tabs?\n\nWindows Updates: {software.Count}\nDrivers: {drivers.Count}\nWinGet: {apps.Count}{oemLines}\n\n{restartLine}{blockedLine}",
                 norwegian ? "Bekreft kombinert installasjon" : "Confirm combined installation",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _busy = true;
@@ -4438,6 +4604,8 @@ public partial class MainWindow : Window
                 {
                     using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
                     string name = app.DisplayName;
+                    if (!UpdateCompatibility.TryPermitApplication(name, app.Id, app.Installed, app.Available, out var why))
+                        throw new InvalidOperationException("Compatibility rejected: " + why);
                     var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
                         app.Id,
                         timeout.Token,
@@ -4448,10 +4616,16 @@ public partial class MainWindow : Window
                     output = upgraded.Output;
                     adminAttempted = upgraded.AdminAttempted;
                 }
-                catch (Exception ex) { code = -1; output = ex.ToString(); }
+                catch (Exception ex)
+                {
+                    code = -1;
+                    output = ex.Message.StartsWith("Compatibility rejected:", StringComparison.Ordinal) ? ex.Message : ex.ToString();
+                }
                 Log("WinGet", code == 0 ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
                 if (code == 0)
                     manager.CompleteItem(idx, verifyingLabel, false);
+                else if (output.StartsWith("Compatibility rejected:", StringComparison.Ordinal))
+                    manager.CompleteItem(idx, norwegian ? "Avvist" : "Rejected", true, output);
                 else
                 {
                     var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian, output, adminAttempted);
@@ -4856,6 +5030,13 @@ public partial class MainWindow : Window
         UpdateUntilCurrentStatus.Text = string.IsNullOrWhiteSpace(state.Message)
             ? (norwegian ? "Kjører ikke" : "Not running")
             : state.Message;
+        if (UpdateUntilCurrentDetail is null) return;
+        string restart = state.ResumeAfterReboot
+            ? (norwegian ? "Omstart venter" : "Restart pending")
+            : (norwegian ? "Ingen ventende omstart" : "No restart pending");
+        UpdateUntilCurrentDetail.Text = norwegian
+            ? $"Status: {state.Phase}   Runde: {state.Round} av {Math.Max(state.MaxRounds, 1)}   Installert: {state.InstalledCount}   {restart}"
+            : $"Status: {state.Phase}   Cycle: {state.Round} of {Math.Max(state.MaxRounds, 1)}   Installed: {state.InstalledCount}   {restart}";
     }
 
     private async void UpdateUntilCurrent_Click(object sender, RoutedEventArgs e)
@@ -5090,6 +5271,8 @@ public partial class MainWindow : Window
                 }
 
                 state = UpdateUntilCurrent.Load();
+                state.InstalledCount += results.Count(result => string.Equals(result.Status, "Installert", StringComparison.Ordinal));
+                UpdateUntilCurrent.Save(state);
                 if (!state.Active)
                 {
                     RefreshUpdateUntilCurrentUi();

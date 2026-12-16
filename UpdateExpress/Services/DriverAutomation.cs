@@ -392,6 +392,12 @@ internal static class DriverAutomation
             for (int i = 0; i < selected.Count; i++)
             {
                 var d = selected[i];
+                if (!UpdateHealth.UpdateHealthMonitor.Allows(d))
+                {
+                    manager.CompleteItem(i, "Rejected", true, "Update Health Protection deferred this update. It is not blocked permanently.");
+                    AgentLog.Write("Drivers install held by Update Health Protection: " + d.Title);
+                    continue;
+                }
                 manager.BeginItem(i, "Rechecking / installing " + d.Title + "…");
                 try
                 {

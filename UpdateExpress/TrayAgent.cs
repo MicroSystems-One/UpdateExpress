@@ -95,6 +95,13 @@ internal sealed class TrayAgent : IDisposable
             catch (Exception ex) { AgentLog.Write("Unattended until-clear result poll failed: " + ex.Message); }
             try { MaybeBalloonSharedSchedule(); }
             catch (Exception ex) { AgentLog.Write("Shared schedule notice poll failed: " + ex.Message); }
+            try
+            {
+                _ = UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.RefreshAsync(Array.Empty<string>(), Array.Empty<string>(), false, CancellationToken.None);
+                foreach (var notice in UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.TakePendingNotices())
+                    ShowAppBalloon(notice.Title, notice.Text, System.Windows.Forms.ToolTipIcon.Warning);
+            }
+            catch (Exception ex) { AgentLog.Write("Update health poll failed: " + ex.Message); }
             try { RmmStatusExport.WriteBestEffort("tray-poll"); }
             catch (Exception ex) { AgentLog.Write("RMM status export failed: " + ex.Message); }
         }, null, TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(5));
@@ -304,6 +311,7 @@ internal sealed class TrayAgent : IDisposable
         try
         {
             if (_disposed) return;
+            if (!MaintenanceNoticeAllowed(title, text, icon)) return;
             _tray.BalloonTipTitle = title;
             _tray.BalloonTipText = text;
             _tray.BalloonTipIcon = icon;
@@ -316,6 +324,30 @@ internal sealed class TrayAgent : IDisposable
     /// Any interactive user session can see Install-at / unattended schedule notices
     /// published to ProgramData (not only the user who confirmed).
     /// </summary>
+    private static bool MaintenanceNoticeAllowed(string title, string text, ToolTipIcon icon)
+    {
+        var schedule = ReminderSchedule.Load();
+        string blob = (title ?? "") + "\n" + (text ?? "");
+        if (blob.Contains("Scheduled install", StringComparison.OrdinalIgnoreCase) ||
+            blob.Contains("Planlagt installasjon", StringComparison.OrdinalIgnoreCase))
+            return schedule.Enabled;
+        if (blob.Contains("Update Health", StringComparison.OrdinalIgnoreCase))
+        {
+            bool fix = blob.Contains("Resolving", StringComparison.OrdinalIgnoreCase) ||
+                       blob.Contains("Feilrett", StringComparison.OrdinalIgnoreCase);
+            return fix ? schedule.NotifyRemediation : schedule.NotifyKnownIssues;
+        }
+        if (icon == ToolTipIcon.Error || blob.Contains("failed", StringComparison.OrdinalIgnoreCase) || blob.Contains("feilet", StringComparison.OrdinalIgnoreCase))
+        {
+            if (blob.Contains("agent", StringComparison.OrdinalIgnoreCase))
+                return schedule.NotifyAgentFailures;
+            return schedule.NotifyInstallFailures;
+        }
+        if (blob.Contains("restart", StringComparison.OrdinalIgnoreCase) || blob.Contains("omstart", StringComparison.OrdinalIgnoreCase) || blob.Contains("reboot", StringComparison.OrdinalIgnoreCase))
+            return schedule.NotifyRestartRequired;
+        return schedule.NotifyAvailableUpdates;
+    }
+
     private void MaybeBalloonSharedSchedule()
     {
         var notice = AutomationStatePaths.LoadSharedScheduleNotice();

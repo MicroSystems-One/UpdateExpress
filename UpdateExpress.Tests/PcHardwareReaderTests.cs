@@ -111,6 +111,8 @@ public class PcHardwareReaderTests
                 Assert.False(row.Available);
                 Assert.False(string.IsNullOrWhiteSpace(row.Tooltip));
             }
+            Assert.Equal(expected, display.Firmware[0].Row.Value);
+            Assert.False(display.Firmware[0].Row.Available);
         }
     }
 
@@ -217,6 +219,35 @@ public class PcHardwareReaderTests
     }
 
     [Fact]
+    public void Describe_Firmware_ListsBiosDiskAndTpm_UnderTheirOwnLabels()
+    {
+        var snapshot = FullSnapshot() with
+        {
+            Firmware = new[]
+            {
+                new PcHardwareReader.FirmwareItem("bios", "LENOVO", "M65KT18A", "2025-11-12"),
+                new PcHardwareReader.FirmwareItem("disk", "Samsung SSD 980", "3B4Q", "NVMe"),
+                new PcHardwareReader.FirmwareItem("disk", "WDC WD10", "01.01A01", "SATA"),
+                new PcHardwareReader.FirmwareItem("tpm", "", "7.85.4555.0", "2.0"),
+                new PcHardwareReader.FirmwareItem("disk", "Ignored", "  ", "")
+            }
+        };
+
+        var english = PcHardwareReader.Describe(snapshot, norwegian: false);
+        Assert.Equal(new[] { "BIOS", "Hard drive", "Hard drive", "TPM" }, english.Firmware.Select(f => f.Label));
+        Assert.Equal("M65KT18A", english.Firmware[0].Row.Value);
+        Assert.Contains("LENOVO", english.Firmware[0].Row.Tooltip);
+        Assert.Contains("2025-11-12", english.Firmware[0].Row.Tooltip);
+        Assert.Equal("Samsung SSD 980 · 3B4Q", english.Firmware[1].Row.Value);
+        Assert.Equal("WDC WD10 · 01.01A01", english.Firmware[2].Row.Value);
+        Assert.Equal("7.85.4555.0", english.Firmware[3].Row.Value);
+        Assert.All(english.Firmware, line => Assert.True(line.Row.Available));
+
+        var norwegian = PcHardwareReader.Describe(snapshot, norwegian: true);
+        Assert.Equal(new[] { "BIOS", "Harddisk", "Harddisk", "TPM" }, norwegian.Firmware.Select(f => f.Label));
+    }
+
+    [Fact]
     public void Read_OnThisMachine_ReturnsConsistentValues_AndNoImplausibleTemperatureIsShown()
     {
         var snapshot = PcHardwareReader.Read();
@@ -249,7 +280,15 @@ public class PcHardwareReaderTests
                 hardwareReader: () =>
                 {
                     readerThread = Environment.CurrentManagedThreadId;
-                    return FullSnapshot() with { ThermalZones = Array.Empty<PcHardwareReader.ThermalZone>() };
+                    return FullSnapshot() with
+                    {
+                        ThermalZones = Array.Empty<PcHardwareReader.ThermalZone>(),
+                        Firmware = new[]
+                        {
+                            new PcHardwareReader.FirmwareItem("bios", "LENOVO", "M65KT18A", "2025-11-12"),
+                            new PcHardwareReader.FirmwareItem("disk", "Samsung SSD 980", "3B4Q", "NVMe")
+                        }
+                    };
                 })
             {
                 WindowStartupLocation = WindowStartupLocation.Manual,
@@ -291,9 +330,11 @@ public class PcHardwareReaderTests
                     "Memory", "9.5 GB used of 16 GB",
                     "Local storage", "301 GB used of 1.37 TB",
                     "CPU temperature", "unavailable",
-                    "GPU temperature", "52 °C"
+                    "GPU temperature", "52 °C",
+                    "BIOS", "M65KT18A",
+                    "Hard drive", "3B4Q"
                 },
-                texts.Skip(hardware + 1).Take(10));
+                texts.Skip(hardware + 1).Take(14));
             Assert.Equal(0, copyButtonsInHardware);
         });
     }

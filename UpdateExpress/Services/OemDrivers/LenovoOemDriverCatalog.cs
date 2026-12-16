@@ -240,7 +240,8 @@ internal sealed class LenovoOemDriverCatalog : IOemDriverCatalog
             DetailsUrl: detailsUrl,
             ReleasedAt: released,
             Reason: $"Lenovo PC Support catalog (MT {machineType}). Select the row and use Install Selected to download the package and run its installer; DOC ↓ downloads the readme when available. Not installed through WUA.",
-            ReadmeUrl: readmeUrl);
+            ReadmeUrl: readmeUrl,
+            MachineType: machineType);
     }
 
     /// <summary>Installer / archive / image — not readme, HTML, or PDF.</summary>

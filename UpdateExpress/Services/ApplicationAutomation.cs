@@ -591,6 +591,15 @@ internal static class ApplicationAutomation
                 {
                     string id = ids[i];
                     manager.BeginItem(i, "Installing " + id + "…");
+                    if (!UpdateCompatibility.TryPermitApplication(queue[i].Name, id, "", "", out var compatibilityReason))
+                    {
+                        manager.CompleteItem(i, "Rejected", true, "Compatibility rejected: " + compatibilityReason);
+                        CategoryPromptState.MarkInstallQueueItemDone(Category, id, success: false);
+                        UnattendedUntilClear.RecordItem(id, queue[i].Name, DisplayName, success: false,
+                            detail: "Compatibility rejected: " + compatibilityReason);
+                        AgentLog.Write($"Applications install {id}: compatibility rejected ({compatibilityReason})");
+                        continue;
+                    }
                     try
                     {
                         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(20));

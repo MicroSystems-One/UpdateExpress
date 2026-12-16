@@ -531,7 +531,35 @@ internal static class DownloadPromptAutomation
             manager.SetStage(norwegian ? "Forbereder nedlasting…" : "Preparing download…");
             try
             {
-                var selected = ids.Select(id => new UpdateEntry { UpdateId = id }).ToList();
+                var selected = ids.Select(id =>
+                {
+                    var meta = prompt.Updates.FirstOrDefault(u =>
+                        u.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
+                    return new UpdateEntry
+                    {
+                        UpdateId = id,
+                        Title = meta?.Title ?? "",
+                        KB = meta?.KB ?? "",
+                        Category = "Programvare / sikkerhet",
+                        Source = "WUA / Software",
+                        SafeDefault = true
+                    };
+                }).ToList();
+                var blocked = new List<string>();
+                selected = UpdateCompatibility.WithoutBlocked(selected, blocked);
+                var blockedIds = new HashSet<string>(
+                    ids.Where(id => selected.All(entry => !entry.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase))),
+                    StringComparer.OrdinalIgnoreCase);
+                var healthHeld = selected.Where(entry => !UpdateHealth.UpdateHealthMonitor.Allows(entry)).ToList();
+                if (healthHeld.Count > 0)
+                {
+                    foreach (var entry in healthHeld)
+                    {
+                        blockedIds.Add(entry.UpdateId);
+                        blocked.Add(entry.UpdateId + ": Update Health Protection deferred this update.");
+                    }
+                    selected = selected.Where(entry => !healthHeld.Contains(entry)).ToList();
+                }
                 IProgress<WuaActivity> activity = new Progress<WuaActivity>(update =>
                 {
                     try { manager.ApplyActivity(update, norwegian); }
@@ -539,15 +567,27 @@ internal static class DownloadPromptAutomation
                 });
                 IProgress<string> progress = new Progress<string>(stage => AgentLog.Write($"{displayName} install: " + stage));
 
-                var results = await WindowsUpdateReader.RunStaAsync(() =>
+                var results = selected.Count == 0
+                    ? new List<UpdateEntry>()
+                    : await WindowsUpdateReader.RunStaAsync(() =>
                         WindowsUpdateReader.InstallSelected(selected, progress.Report, activity.Report))
                     .ConfigureAwait(true);
 
                 for (int i = 0; i < ids.Count; i++)
                 {
                     string id = ids[i];
-                    var requested = selected[i];
-                    var result = WindowsUpdateReader.MatchInstallResult(results, requested, i, ids.Count)
+                    string title = queue[i].Name;
+                    if (blockedIds.Contains(id))
+                    {
+                        string reason = blocked.FirstOrDefault(line => line.Contains(id, StringComparison.OrdinalIgnoreCase))
+                                        ?? "Compatibility rejected";
+                        manager.CompleteItem(i, "Rejected", true, reason);
+                        UnattendedUntilClear.RecordItem(id, title, displayName, success: false, detail: reason);
+                        continue;
+                    }
+                    var requested = selected.First(entry => entry.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
+                    int allowedIndex = selected.FindIndex(entry => entry.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
+                    var result = WindowsUpdateReader.MatchInstallResult(results, requested, allowedIndex, selected.Count)
                                  ?? results.FirstOrDefault(x =>
                                      !string.IsNullOrWhiteSpace(x.UpdateId) &&
                                      x.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -557,7 +597,6 @@ internal static class DownloadPromptAutomation
                         "Failed" + (string.IsNullOrWhiteSpace(result.ErrorCode) ? "" : " " + result.ErrorCode);
                     bool failed = state.StartsWith("Failed", StringComparison.Ordinal);
                     manager.CompleteItem(i, state, failed);
-                    string title = queue[i].Name;
                     if (failed)
                         UnattendedUntilClear.RecordItem(id, title, displayName, success: false, detail: state);
                     else if (state is "Completed" or "Not verified")

@@ -28,6 +28,13 @@ public sealed class AppUpdate(string name, string id, string installed, string a
  public string PriorityExplanation =>
   "WinGet reports an available application version but does not provide verified security severity. Shown as Unrated, not a recommendation to skip the update.";
  public bool AutoUpdate { get; set; }
+ public bool ShowVerification { get; set; }
+ public string VerificationLabel { get; set; } = "";
+ public string VerificationColorHex { get; set; } = "#107C10";
+ public string VerificationTooltip { get; set; } = "";
+ public List<string> VerificationChecks { get; set; } = new();
+ public string VerificationSource { get; set; } = "";
+ public DateTimeOffset? VerifiedAt { get; set; }
 }
 public sealed record WingetScanResult(List<AppUpdate> Updates, string Raw, string Message);
 /// <summary>Result of a WinGet upgrade, including whether an elevated all-users retry was used.</summary>
@@ -53,7 +60,7 @@ public static class WingetReader
         var output = await outputTask;
         var error = await errorTask;
         var raw = output + Environment.NewLine + error;
-        var updates = ParseTable(output);
+        var updates = UpdateCompatibility.KeepApplicableApps(ParseTable(output), UpdateCompatibility.Current(), logRejections: true).Updates;
         var message = process.ExitCode == 0
             ? $"WinGet found {updates.Count} available updates."
             : $"WinGet exited with code {process.ExitCode}; results may be incomplete.";

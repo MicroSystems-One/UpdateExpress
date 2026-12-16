@@ -173,6 +173,17 @@ public sealed class UpdateEntry
     public bool OpensExternalReadme => !string.IsNullOrWhiteSpace(ReadmeUrl);
     /// <summary>Stable OEM catalog package id (e.g. lenovo:…). Not a WUA UpdateID.</summary>
     public string OemPackageId { get; set; } = "";
+    /// <summary>Machine type the OEM catalog was queried for. Empty when the catalog did not resolve one.</summary>
+    public string CatalogMachineType { get; set; } = "";
+    /// <summary>True when this row passed the mandatory compatibility checks for its category.</summary>
+    public bool ShowVerification { get; set; }
+    public string VerificationLabel { get; set; } = "";
+    /// <summary>Shield and label color for the verification column. Green only after the checks that color represents.</summary>
+    public string VerificationColorHex { get; set; } = "#107C10";
+    public string VerificationTooltip { get; set; } = "";
+    public List<string> VerificationChecks { get; set; } = new();
+    public string VerificationSource { get; set; } = "";
+    public DateTimeOffset? VerifiedAt { get; set; }
 
     internal UpdateEntry Clone() => new()
     {
@@ -205,6 +216,14 @@ public sealed class UpdateEntry
         OpensWindowsUpdate = OpensWindowsUpdate,
         ExternalUrl = ExternalUrl,
         ReadmeUrl = ReadmeUrl,
-        OemPackageId = OemPackageId
+        OemPackageId = OemPackageId,
+        CatalogMachineType = CatalogMachineType,
+        ShowVerification = ShowVerification,
+        VerificationLabel = VerificationLabel,
+        VerificationColorHex = VerificationColorHex,
+        VerificationTooltip = VerificationTooltip,
+        VerificationChecks = VerificationChecks.ToList(),
+        VerificationSource = VerificationSource,
+        VerifiedAt = VerifiedAt
     };
 }

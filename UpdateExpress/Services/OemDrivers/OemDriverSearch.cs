@@ -1,4 +1,5 @@
 using UpdateExpress.Models;
+using UpdateExpress.Services;
 
 namespace UpdateExpress.Services.OemDrivers;
 
@@ -41,6 +42,7 @@ internal static class OemDriverSearch
         int afterHandled = entries.Count;
         // Before showing results: drop ≤ installed and older siblings for the same component.
         entries = OemInstalledVersionFilter.Filter(entries, report).ToList();
+        entries = UpdateCompatibility.KeepApplicable(entries, UpdateCompatibility.Current(), logRejections: true).Updates;
         entries.Sort(CompareOemPriorityThenTitle);
         int handledDropped = afterCatalog - afterHandled;
         int versionDropped = afterHandled - entries.Count;
@@ -82,6 +84,7 @@ internal static class OemDriverSearch
             ExternalUrl = openUrl,
             ReadmeUrl = offer.ReadmeUrl?.Trim() ?? "",
             OemPackageId = offer.Id?.Trim() ?? "",
+            CatalogMachineType = offer.MachineType?.Trim() ?? "",
             // Leave Date empty so DisplayStatus keeps DriverStatus (Recommended/Firmware).
             // Catalog release time goes in DateDisplay for the Date/Time column only.
             Date = "",

@@ -14,4 +14,6 @@ internal sealed record OemDriverOffer(
     DateTimeOffset? ReleasedAt,
     string Reason,
     /// <summary>Optional Lenovo (or similar) TXT / README companion — not the installer.</summary>
-    string ReadmeUrl = "");
+    string ReadmeUrl = "",
+    /// <summary>Machine type the catalog query used. Empty when the catalog did not resolve one.</summary>
+    string MachineType = "");

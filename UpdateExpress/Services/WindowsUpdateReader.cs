@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
 using UpdateExpress.Models;
+using UpdateExpress.Services.OemDrivers;
 namespace UpdateExpress.Services;
 public static class WindowsUpdateReader
 {
@@ -233,6 +234,9 @@ public static class WindowsUpdateReader
         // Collapse verified lookalike WUA driver offers before Search / Installation Manager.
         // Only UpdateId and Title+DriverVersion+HardwareId — never drop a different HWID.
         entries = DedupePendingDrivers(entries);
+        // Same title and hardware id: keep the newest version. Drop offers already equal
+        // to or behind the one installed device, unless Windows Update assigned them.
+        entries = KeepNewestDriverVersions(entries);
         // Drivers that already installed with Restart required stay hidden while reboot is pending.
         // Do not hard-drop Older/Same vs PnP — Extension INF packages share HWID with base drivers.
         entries = DriverRebootHoldStore.FilterAvailable(entries);
@@ -245,11 +249,12 @@ public static class WindowsUpdateReader
         // unattended — collapse same-product feature upgrades to the newest verified offer.
         FeatureUpdateOfferReader.TryReadInstalled(out string installedDisplay, out int installedBuild);
         entries = FeatureUpdateSelection.KeepNewest(entries, installedDisplay, installedBuild);
-        return entries
+        var ordered = entries
             .OrderBy(entry => entry.Category == "Versjonsoppgradering" ? 0 : 1)
             .ThenBy(entry => entry.Category)
             .ThenBy(entry => entry.Title)
             .ToList();
+        return UpdateCompatibility.KeepApplicable(ordered, UpdateCompatibility.Current(), logRejections: true).Updates;
     }
 
     // Collapse only when package identity is the same UpdateId, or the same Title+Version+HardwareId.
@@ -285,6 +290,52 @@ public static class WindowsUpdateReader
             .ToList();
 
         return others.Concat(collapsed).ToList();
+    }
+
+    /// <summary>
+    /// One pending row per driver title and hardware id. An older dotted or Lenovo version
+    /// of that same target is removed. A different hardware id stays.
+    /// </summary>
+    internal static List<UpdateEntry> KeepNewestDriverVersions(List<UpdateEntry> entries)
+    {
+        var drivers = entries.Where(e => e.Category == "Driver / firmware").ToList();
+        if (drivers.Count == 0) return entries;
+        var others = entries.Where(e => e.Category != "Driver / firmware").ToList();
+
+        drivers = drivers.Where(d =>
+            d.DriverAssigned ||
+            (!string.Equals(d.DriverStatus, "Older", StringComparison.OrdinalIgnoreCase) &&
+             !string.Equals(d.DriverStatus, "Same version", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var indexed = drivers.Select((entry, index) => (entry, index)).ToList();
+        var drop = new HashSet<int>();
+        foreach (var group in indexed.GroupBy(x => DriverVersionGroupKey(x.entry)))
+        {
+            var members = group.ToList();
+            if (members.Count < 2) continue;
+            for (int i = 0; i < members.Count; i++)
+            {
+                for (int j = 0; j < members.Count; j++)
+                {
+                    if (i == j) continue;
+                    int? cmp = OemVersionComparer.TryCompare(
+                        members[i].entry.UnifiedVersion, members[j].entry.UnifiedVersion);
+                    if (cmp < 0)
+                        drop.Add(members[i].index);
+                }
+            }
+        }
+
+        var kept = drivers.Where((_, index) => !drop.Contains(index)).ToList();
+        return others.Concat(kept).ToList();
+    }
+
+    private static string DriverVersionGroupKey(UpdateEntry entry)
+    {
+        string title = OemVersionComparer.NormalizeComponentTitle(entry.Title);
+        string hwid = (entry.DriverHardwareId ?? "").Trim().ToUpperInvariant();
+        return title + "\u001f" + hwid;
     }
     private static string ValueOrUnknown(string value) => string.IsNullOrWhiteSpace(value) ? "Unknown" : value;
 
@@ -1038,6 +1089,8 @@ public static class WindowsUpdateReader
     public static List<UpdateEntry> InstallSelected(List<UpdateEntry> selectedUpdates, Action<string>? report = null, Action<WuaActivity>? activity = null)
     {
         if (selectedUpdates.Count == 0) throw new InvalidOperationException("Ingen oppdateringer valgt.");
+        foreach (var selected in selectedUpdates)
+            UpdateCompatibility.EnsureInstallable(selected, report);
         var entries = new List<UpdateEntry>();
         var defender = selectedUpdates.Where(x => x.KB.Split(',', StringSplitOptions.TrimEntries)
             .Any(kb => kb.Equals("KB2267602", StringComparison.OrdinalIgnoreCase))).ToList();
@@ -1145,6 +1198,7 @@ public static class WindowsUpdateReader
     // and hardware-ID check. Never automatically install or reboot.
     public static List<UpdateEntry> InstallSelectedDriver(UpdateEntry selected, Action<string>? report = null, bool allowInteractive = false, Action<WuaActivity>? activity = null)
     {
+        UpdateCompatibility.EnsureInstallable(selected, report);
         if (selected.Category != "Driver / firmware")
             throw new InvalidOperationException("Only driver and firmware updates can be installed in driver mode.");
         if (string.IsNullOrWhiteSpace(selected.DriverHardwareId))

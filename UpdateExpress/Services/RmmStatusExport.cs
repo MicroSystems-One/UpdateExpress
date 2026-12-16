@@ -133,7 +133,11 @@ internal static class RmmStatusExport
             PmeStartMode = pme.StartMode,
             ConflictLevel = conflict.Level,
             ConflictSummary = conflict.Summary,
-            FleetPolicyApplied = FleetPolicy.LastAppliedSource ?? ""
+            FleetPolicyApplied = FleetPolicy.LastAppliedSource ?? "",
+            UhpStatus = UpdateHealth.UpdateHealthMonitor.Latest.HeaderStatus,
+            UhpApplicable = UpdateHealth.UpdateHealthMonitor.Latest.ApplicableIssues,
+            UhpPotential = UpdateHealth.UpdateHealthMonitor.Latest.PotentialIssues,
+            UhpResolutions = UpdateHealth.UpdateHealthMonitor.Latest.ResolutionsAvailable
         };
     }
 
@@ -164,6 +168,10 @@ internal static class RmmStatusExport
         sb.AppendLine("ue.conflict.level=" + Sanitize(p.ConflictLevel));
         sb.AppendLine("ue.conflict.summary=" + Sanitize(p.ConflictSummary));
         sb.AppendLine("ue.fleetPolicy=" + Sanitize(p.FleetPolicyApplied));
+        sb.AppendLine("ue.uhp.status=" + Sanitize(p.UhpStatus));
+        sb.AppendLine("ue.uhp.applicable=" + p.UhpApplicable);
+        sb.AppendLine("ue.uhp.potential=" + p.UhpPotential);
+        sb.AppendLine("ue.uhp.resolutions=" + p.UhpResolutions);
         if (!string.IsNullOrWhiteSpace(p.Note))
             sb.AppendLine("ue.note=" + Sanitize(p.Note));
         return sb.ToString();
@@ -205,5 +213,9 @@ internal sealed class RmmStatusPayload
     public string ConflictLevel { get; set; } = "none";
     public string ConflictSummary { get; set; } = "";
     public string FleetPolicyApplied { get; set; } = "";
+    public string UhpStatus { get; set; } = "";
+    public int UhpApplicable { get; set; }
+    public int UhpPotential { get; set; }
+    public int UhpResolutions { get; set; }
     public string Note { get; set; } = "";
 }

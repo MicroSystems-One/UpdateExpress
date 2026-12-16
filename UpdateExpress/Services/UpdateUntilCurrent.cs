@@ -200,5 +200,6 @@ internal sealed class UpdateUntilCurrentState
     public string Message { get; set; } = "";
     public DateTime StartedAt { get; set; }
     public bool ResumeAfterReboot { get; set; }
+    public int InstalledCount { get; set; }
     public DateTime? LastResumeLaunch { get; set; }
 }
