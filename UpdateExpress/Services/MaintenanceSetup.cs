@@ -66,6 +66,8 @@ internal static class MaintenanceSetup
 
     internal static string NormalizeTime(string? value, string fallback = "18:00")
     {
+        if (MaintenancePresentation.TryParseClock(value, out int hour, out int minute))
+            return MaintenancePresentation.FormatClock(hour, minute);
         string t = (value ?? "").Trim();
         if (TimeSpan.TryParseExact(t, @"hh\:mm", CultureInfo.InvariantCulture, out _))
             return t;

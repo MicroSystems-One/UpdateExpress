@@ -62,4 +62,36 @@ public class MaintenancePresentationTests
         Assert.True(schedule.NotifyInstallFailures);
         Assert.True(schedule.NotifyAgentFailures);
     }
+
+    [Fact]
+    public void MaintenanceHelp_ReturnsNorwegianAndEnglishCopy()
+    {
+        Assert.True(MaintenanceHelp.TryGet("activeHours", norwegian: true, out string titleNo, out string bodyNo));
+        Assert.Equal("Aktiv arbeidstid", titleNo);
+        Assert.Contains("TT:MM", bodyNo, StringComparison.Ordinal);
+        Assert.True(MaintenanceHelp.TryGet("uhp", norwegian: false, out string titleEn, out string bodyEn));
+        Assert.Equal("Enable advisory monitoring", titleEn);
+        Assert.Contains("honestly", bodyEn, StringComparison.OrdinalIgnoreCase);
+        Assert.False(MaintenanceHelp.TryGet("missing-key", norwegian: true, out _, out _));
+    }
+
+    [Fact]
+    public void ClockTyping_InsertsColon_AndKeepsTtMmWidth()
+    {
+        Assert.Equal("", MaintenancePresentation.FormatClockTyping(""));
+        Assert.Equal("17", MaintenancePresentation.FormatClockTyping("17"));
+        Assert.Equal("17:3", MaintenancePresentation.FormatClockTyping("173"));
+        Assert.Equal("17:30", MaintenancePresentation.FormatClockTyping("1730"));
+        Assert.Equal("17:30", MaintenancePresentation.FormatClockTyping("17:30"));
+        Assert.Equal("08:00", MaintenancePresentation.FormatClockTyping("0800"));
+        Assert.True(MaintenancePresentation.TryParseClock("1730", out int hour, out int minute));
+        Assert.Equal(17, hour);
+        Assert.Equal(30, minute);
+        Assert.True(MaintenancePresentation.TryParseClock("8", out hour, out minute));
+        Assert.Equal((8, 0), (hour, minute));
+        Assert.Equal("08:00", MaintenancePresentation.FormatClock(8));
+        Assert.Equal(2, MaintenancePresentation.CountDigitsBefore("17:30", 3));
+        Assert.Equal(2, MaintenancePresentation.CaretAfterDigitCount("17:30", 2));
+        Assert.Equal(4, MaintenancePresentation.CaretAfterDigitCount("17:30", 3));
+    }
 }

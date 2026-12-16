@@ -26,10 +26,22 @@ public sealed class InstallationOptionsWindow : Window
     private readonly System.Windows.Controls.RadioButton _profileBusiness = new() { GroupName = "InstallProfile", Margin = new Thickness(0, 4, 0, 2) };
     private readonly System.Windows.Controls.RadioButton _profileBoth = new() { GroupName = "InstallProfile", Margin = new Thickness(0, 4, 0, 2) };
     private readonly System.Windows.Controls.RadioButton _profileServer = new() { GroupName = "InstallProfile", Margin = new Thickness(0, 4, 0, 2) };
-    private readonly System.Windows.Controls.TextBox _activeStart = new() { Width = 48, Height = 28, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 12, 0) };
-    private readonly System.Windows.Controls.TextBox _activeEnd = new() { Width = 48, Height = 28, Padding = new Thickness(6, 3, 6, 3) };
+    private readonly System.Windows.Controls.TextBox _activeStart = new()
+    {
+        Width = 56, Height = 28, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 12, 0),
+        MaxLength = 5, HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center
+    };
+    private readonly System.Windows.Controls.TextBox _activeEnd = new()
+    {
+        Width = 56, Height = 28, Padding = new Thickness(6, 3, 6, 3),
+        MaxLength = 5, HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center
+    };
     private readonly System.Windows.Controls.CheckBox[] _dayBoxes = new System.Windows.Controls.CheckBox[7];
-    private readonly System.Windows.Controls.TextBox _installTime = new() { Width = 72, Height = 28, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(8, 0, 0, 0) };
+    private readonly System.Windows.Controls.TextBox _installTime = new()
+    {
+        Width = 56, Height = 28, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(8, 0, 0, 0),
+        MaxLength = 5, HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center
+    };
     private readonly System.Windows.Controls.RadioButton _rebootConfirm = new() { GroupName = "InstallReboot", Margin = new Thickness(0, 4, 0, 2) };
     private readonly System.Windows.Controls.RadioButton _rebootOutside = new() { GroupName = "InstallReboot", Margin = new Thickness(0, 4, 0, 2) };
     private readonly System.Windows.Controls.RadioButton _rebootOff = new() { GroupName = "InstallReboot", Margin = new Thickness(0, 4, 0, 8) };
@@ -220,6 +232,21 @@ public sealed class InstallationOptionsWindow : Window
             RefreshScopeUi();
         };
         _service.Unchecked += (_, _) => RefreshScopeUi();
+        WireClockField(_activeStart, hourOnly: true);
+        WireClockField(_activeEnd, hourOnly: true);
+        WireClockField(_installTime, hourOnly: false);
+    }
+
+    private static void WireClockField(System.Windows.Controls.TextBox box, bool hourOnly)
+    {
+        box.TextChanged += (_, _) =>
+        {
+            if (Equals(box.Tag, "clock-format")) return;
+            box.Tag = "clock-format";
+            try { MaintenancePresentation.ApplyClockTyping(box); }
+            finally { box.Tag = null; }
+        };
+        box.LostFocus += (_, _) => MaintenancePresentation.TryNormalizeClockField(box, hourOnly);
     }
 
     private void ApplyLocalizedLabels()
@@ -300,7 +327,7 @@ public sealed class InstallationOptionsWindow : Window
                 hours.Children.Add(_activeEnd);
                 hours.Children.Add(new TextBlock
                 {
-                    Text = _norwegian ? " (time 0–23)" : " (hour 0–23)",
+                    Text = _norwegian ? " (TT:MM)" : " (HH:mm)",
                     VerticalAlignment = VerticalAlignment.Center,
                     Foreground = Brushes.Gray,
                     Margin = new Thickness(8, 0, 0, 0)
@@ -421,8 +448,8 @@ public sealed class InstallationOptionsWindow : Window
         _profilePrivate.IsChecked = false;
         _profileBusiness.IsChecked = false;
         _profileServer.IsChecked = false;
-        _activeStart.Text = "8";
-        _activeEnd.Text = "16";
+        _activeStart.Text = MaintenancePresentation.FormatClock(8);
+        _activeEnd.Text = MaintenancePresentation.FormatClock(16);
         _daysMask = WeekdaysMask;
         for (int i = 0; i < 7; i++)
             _dayBoxes[i].IsChecked = MaintenanceSetup.HasDay(_daysMask, i);
@@ -455,8 +482,8 @@ public sealed class InstallationOptionsWindow : Window
 
         if (!string.IsNullOrWhiteSpace(policy.SetupProfile))
             _profile = policy.SetupProfile.Trim().ToLowerInvariant();
-        _activeStart.Text = policy.WindowsAutomation.AutoReboot.ActiveHoursStart.ToString(CultureInfo.InvariantCulture);
-        _activeEnd.Text = policy.WindowsAutomation.AutoReboot.ActiveHoursEnd.ToString(CultureInfo.InvariantCulture);
+        _activeStart.Text = MaintenancePresentation.FormatClock(policy.WindowsAutomation.AutoReboot.ActiveHoursStart);
+        _activeEnd.Text = MaintenancePresentation.FormatClock(policy.WindowsAutomation.AutoReboot.ActiveHoursEnd);
         _daysMask = policy.InstallDaysMask == 0 ? WeekdaysMask : policy.InstallDaysMask;
         _installTime.Text = MaintenanceSetup.NormalizeTime(policy.InstallTime, "17:00");
         if (!policy.WindowsAutomation.AutoReboot.Enabled) _rebootChoice = "off";
@@ -485,10 +512,10 @@ public sealed class InstallationOptionsWindow : Window
         var draft = new UpdatePolicy();
         draft.Normalize();
         MaintenanceSetup.ApplyProfileDefaults(draft, profile);
-        _activeStart.Text = draft.WindowsAutomation.AutoReboot.ActiveHoursStart.ToString(CultureInfo.InvariantCulture);
-        _activeEnd.Text = draft.WindowsAutomation.AutoReboot.ActiveHoursEnd.ToString(CultureInfo.InvariantCulture);
+        _activeStart.Text = MaintenancePresentation.FormatClock(draft.WindowsAutomation.AutoReboot.ActiveHoursStart);
+        _activeEnd.Text = MaintenancePresentation.FormatClock(draft.WindowsAutomation.AutoReboot.ActiveHoursEnd);
         _daysMask = draft.InstallDaysMask;
-        _installTime.Text = draft.InstallTime;
+        _installTime.Text = MaintenanceSetup.NormalizeTime(draft.InstallTime);
         for (int i = 0; i < 7; i++)
             _dayBoxes[i].IsChecked = MaintenanceSetup.HasDay(_daysMask, i);
         if (!draft.WindowsAutomation.AutoReboot.Enabled) _rebootChoice = "off";
@@ -514,13 +541,11 @@ public sealed class InstallationOptionsWindow : Window
 
     private bool TryValidateSchedule()
     {
-        if (!int.TryParse(_activeStart.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int start) ||
-            start is < 0 or > 23 ||
-            !int.TryParse(_activeEnd.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int end) ||
-            end is < 0 or > 23)
+        if (!MaintenancePresentation.TryParseClock(_activeStart.Text, out int start, out _) ||
+            !MaintenancePresentation.TryParseClock(_activeEnd.Text, out int end, out _))
         {
             MessageBox.Show(this,
-                _norwegian ? "Arbeidstid må være timer 0–23." : "Active hours must be integers 0–23.",
+                _norwegian ? "Arbeidstid må være TT:MM, f.eks. 08:00." : "Active hours must be HH:mm, e.g. 08:00.",
                 Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
@@ -536,15 +561,18 @@ public sealed class InstallationOptionsWindow : Window
             return false;
         }
 
-        string time = _installTime.Text.Trim();
-        if (!TimeSpan.TryParseExact(time, @"hh\:mm", CultureInfo.InvariantCulture, out _))
+        if (!MaintenancePresentation.TryParseClock(_installTime.Text, out int installHour, out int installMinute))
         {
             MessageBox.Show(this,
-                _norwegian ? "Klokkeslett må være TT:mm, f.eks. 17:00." : "Time must be HH:mm, e.g. 17:00.",
+                _norwegian ? "Klokkeslett må være TT:MM, f.eks. 17:00." : "Time must be HH:mm, e.g. 17:00.",
                 Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
+        string time = MaintenancePresentation.FormatClock(installHour, installMinute);
+        _activeStart.Text = MaintenancePresentation.FormatClock(start);
+        _activeEnd.Text = MaintenancePresentation.FormatClock(end);
+        _installTime.Text = time;
         ActiveHoursStart = start;
         ActiveHoursEnd = end;
         _daysMask = mask;

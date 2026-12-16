@@ -58,13 +58,115 @@ internal static class MaintenancePresentation
         return installHour >= activeStart || installHour < activeEnd;
     }
 
-    internal static bool TryInstallHour(string? hhmm, out int hour)
+    internal static bool TryInstallHour(string? hhmm, out int hour) =>
+        TryParseClock(hhmm, out hour, out _);
+
+    /// <summary>Displays a clock as TT:MM.</summary>
+    internal static string FormatClock(int hour, int minute = 0) =>
+        $"{Math.Clamp(hour, 0, 23):00}:{Math.Clamp(minute, 0, 59):00}";
+
+    /// <summary>
+    /// Accepts TT:MM, T:MM, bare hour, or digit runs such as 1730 → 17:30.
+    /// </summary>
+    internal static bool TryParseClock(string? text, out int hour, out int minute)
     {
         hour = 0;
-        if (!TimeSpan.TryParseExact((hhmm ?? "").Trim(), @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var at))
-            return false;
-        if (at < TimeSpan.Zero || at >= TimeSpan.FromDays(1)) return false;
-        hour = at.Hours;
+        minute = 0;
+        string raw = (text ?? "").Trim();
+        if (raw.Length == 0) return false;
+
+        if (TimeSpan.TryParseExact(raw, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var at) ||
+            TimeSpan.TryParseExact(raw, @"h\:mm", System.Globalization.CultureInfo.InvariantCulture, out at))
+        {
+            if (at < TimeSpan.Zero || at >= TimeSpan.FromDays(1)) return false;
+            hour = at.Hours;
+            minute = at.Minutes;
+            return true;
+        }
+
+        var digits = new string(raw.Where(char.IsDigit).ToArray());
+        if (digits.Length is 1 or 2)
+        {
+            if (!int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out hour) ||
+                hour is < 0 or > 23)
+                return false;
+            minute = 0;
+            return true;
+        }
+
+        if (digits.Length == 3)
+        {
+            hour = digits[0] - '0';
+            if (!int.TryParse(digits.AsSpan(1, 2), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out minute))
+                return false;
+            return hour is >= 0 and <= 23 && minute is >= 0 and <= 59;
+        }
+
+        if (digits.Length >= 4)
+        {
+            if (!int.TryParse(digits.AsSpan(0, 2), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out hour) ||
+                !int.TryParse(digits.AsSpan(2, 2), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out minute))
+                return false;
+            return hour is >= 0 and <= 23 && minute is >= 0 and <= 59;
+        }
+
+        return false;
+    }
+
+    /// <summary>Keeps only digits while typing and inserts the colon after the hour.</summary>
+    internal static string FormatClockTyping(string? text)
+    {
+        var digits = new string((text ?? "").Where(char.IsDigit).Take(4).ToArray());
+        return digits.Length switch
+        {
+            0 => "",
+            1 or 2 => digits,
+            3 => digits[..2] + ":" + digits[2],
+            _ => digits[..2] + ":" + digits[2..]
+        };
+    }
+
+    internal static int CountDigitsBefore(string text, int index)
+    {
+        int count = 0;
+        int limit = Math.Clamp(index, 0, text?.Length ?? 0);
+        for (int i = 0; i < limit; i++)
+        {
+            if (char.IsDigit(text![i])) count++;
+        }
+        return count;
+    }
+
+    internal static int CaretAfterDigitCount(string formatted, int digitCount)
+    {
+        if (digitCount <= 0) return 0;
+        int seen = 0;
+        for (int i = 0; i < formatted.Length; i++)
+        {
+            if (!char.IsDigit(formatted[i])) continue;
+            seen++;
+            if (seen >= digitCount) return i + 1;
+        }
+        return formatted.Length;
+    }
+
+    /// <summary>Rewrites a live TextBox to TT:MM while preserving the caret among the digits.</summary>
+    internal static void ApplyClockTyping(System.Windows.Controls.TextBox box)
+    {
+        if (box is null) return;
+        string formatted = FormatClockTyping(box.Text);
+        if (string.Equals(formatted, box.Text, StringComparison.Ordinal)) return;
+        int digitsBefore = CountDigitsBefore(box.Text ?? "", box.SelectionStart);
+        box.Text = formatted;
+        box.CaretIndex = CaretAfterDigitCount(formatted, digitsBefore);
+    }
+
+    /// <summary>Normalizes a completed clock field to TT:MM. Active-hour fields keep minutes at 00.</summary>
+    internal static bool TryNormalizeClockField(System.Windows.Controls.TextBox box, bool hourOnly)
+    {
+        if (box is null) return false;
+        if (!TryParseClock(box.Text, out int hour, out int minute)) return false;
+        box.Text = FormatClock(hour, hourOnly ? 0 : minute);
         return true;
     }
 

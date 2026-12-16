@@ -1145,19 +1145,23 @@ public partial class MainWindow : Window
             return;
         }
         string sharedTime = (SharedInstallTime?.Text ?? CriticalPreferredTime.Text).Trim();
-        if (!TimeSpan.TryParseExact(sharedTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out _))
+        if (!MaintenancePresentation.TryParseClock(sharedTime, out int sharedHour, out int sharedMinute))
         {
             MessageBox.Show(this, "Install time must be HH:mm, for example 18:00.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        sharedTime = MaintenancePresentation.FormatClock(sharedHour, sharedMinute);
         CriticalPreferredTime.Text = sharedTime;
         GeneralPreferredTime.Text = sharedTime;
-        if (!int.TryParse(ActiveHoursStart.Text.Trim(), out int activeStart) || activeStart < 0 || activeStart > 23 ||
-            !int.TryParse(ActiveHoursEnd.Text.Trim(), out int activeEnd) || activeEnd < 0 || activeEnd > 23)
+        if (SharedInstallTime is not null) SharedInstallTime.Text = sharedTime;
+        if (!MaintenancePresentation.TryParseClock(ActiveHoursStart.Text, out int activeStart, out _) ||
+            !MaintenancePresentation.TryParseClock(ActiveHoursEnd.Text, out int activeEnd, out _))
         {
-            MessageBox.Show(this, "Active hours must be integers from 0 to 23.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Active hours must be HH:mm, for example 08:00.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        ActiveHoursStart.Text = MaintenancePresentation.FormatClock(activeStart);
+        ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(activeEnd);
         if (!int.TryParse(RebootCountdownSeconds.Text.Trim(), out int countdown) || countdown < 60 || countdown > 3600)
         {
             MessageBox.Show(this, "Reboot countdown must be between 60 and 3600 seconds.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -1244,41 +1248,47 @@ public partial class MainWindow : Window
 
     private void LoadAutomationPolicyIntoUi()
     {
-        _policy.Normalize();
-        var wa = _policy.WindowsAutomation;
-        WindowsAutomationEnabled.IsChecked = wa.Enabled;
-        DefenderAutoEnabled.IsChecked = wa.Defender.Enabled;
-        DefenderIntervalMinutes.Text = wa.Defender.IntervalMinutes.ToString();
-        CriticalAutoEnabled.IsChecked = wa.Critical.Enabled;
-        CriticalIntervalMinutes.Text = wa.Critical.IntervalMinutes.ToString();
-        string installTime = string.IsNullOrWhiteSpace(_policy.InstallTime)
-            ? (string.IsNullOrWhiteSpace(wa.Critical.PreferredInstallTime) ? AutomationSchedule.DefaultPreferredTime : wa.Critical.PreferredInstallTime)
-            : _policy.InstallTime;
-        CriticalPreferredTime.Text = installTime;
-        if (SharedInstallTime is not null) SharedInstallTime.Text = installTime;
-        GeneralAutoEnabled.IsChecked = wa.General.Enabled;
-        GeneralIntervalMinutes.Text = wa.General.IntervalMinutes.ToString();
-        GeneralPreferredTime.Text = installTime;
-        AutoRebootEnabled.IsChecked = wa.AutoReboot.Enabled;
-        if (string.Equals(wa.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
-            AutoRebootOutsideOption.IsChecked = true;
-        else
-            AutoRebootConfirmOption.IsChecked = true;
-        ActiveHoursStart.Text = wa.AutoReboot.ActiveHoursStart.ToString();
-        ActiveHoursEnd.Text = wa.AutoReboot.ActiveHoursEnd.ToString();
-        RebootCountdownSeconds.Text = wa.AutoReboot.CountdownSeconds.ToString();
-        AutoDrivers.IsChecked = _policy.AutomaticDrivers;
-        AutoApplications.IsChecked = _policy.AutomaticApplications;
-        if (ApplicationsCheckHours is not null)
-            ApplicationsCheckHours.Text = Math.Max(1, (_policy.ApplicationsIntervalMinutes + 59) / 60).ToString();
-        if (DriversCheckHours is not null)
-            DriversCheckHours.Text = Math.Max(24, (_policy.DriversIntervalMinutes + 59) / 60).ToString();
-        if (WindowsMonitorHours is not null)
-            WindowsMonitorHours.Text = Math.Max(1, (_policy.WindowsMonitorIntervalMinutes + 59) / 60).ToString();
-        if (!wa.AutoReboot.Enabled && RebootNeverOption is not null)
-            RebootNeverOption.IsChecked = true;
+        _loadingMaintenance = true;
+        try
+        {
+            _policy.Normalize();
+            var wa = _policy.WindowsAutomation;
+            WindowsAutomationEnabled.IsChecked = wa.Enabled;
+            DefenderAutoEnabled.IsChecked = wa.Defender.Enabled;
+            DefenderIntervalMinutes.Text = wa.Defender.IntervalMinutes.ToString();
+            CriticalAutoEnabled.IsChecked = wa.Critical.Enabled;
+            CriticalIntervalMinutes.Text = wa.Critical.IntervalMinutes.ToString();
+            string installTime = string.IsNullOrWhiteSpace(_policy.InstallTime)
+                ? (string.IsNullOrWhiteSpace(wa.Critical.PreferredInstallTime) ? AutomationSchedule.DefaultPreferredTime : wa.Critical.PreferredInstallTime)
+                : _policy.InstallTime;
+            installTime = MaintenanceSetup.NormalizeTime(installTime);
+            CriticalPreferredTime.Text = installTime;
+            if (SharedInstallTime is not null) SharedInstallTime.Text = installTime;
+            GeneralAutoEnabled.IsChecked = wa.General.Enabled;
+            GeneralIntervalMinutes.Text = wa.General.IntervalMinutes.ToString();
+            GeneralPreferredTime.Text = installTime;
+            AutoRebootEnabled.IsChecked = wa.AutoReboot.Enabled;
+            if (string.Equals(wa.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
+                AutoRebootOutsideOption.IsChecked = true;
+            else
+                AutoRebootConfirmOption.IsChecked = true;
+            ActiveHoursStart.Text = MaintenancePresentation.FormatClock(wa.AutoReboot.ActiveHoursStart);
+            ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(wa.AutoReboot.ActiveHoursEnd);
+            RebootCountdownSeconds.Text = wa.AutoReboot.CountdownSeconds.ToString();
+            AutoDrivers.IsChecked = _policy.AutomaticDrivers;
+            AutoApplications.IsChecked = _policy.AutomaticApplications;
+            if (ApplicationsCheckHours is not null)
+                ApplicationsCheckHours.Text = Math.Max(1, (_policy.ApplicationsIntervalMinutes + 59) / 60).ToString();
+            if (DriversCheckHours is not null)
+                DriversCheckHours.Text = Math.Max(24, (_policy.DriversIntervalMinutes + 59) / 60).ToString();
+            if (WindowsMonitorHours is not null)
+                WindowsMonitorHours.Text = Math.Max(1, (_policy.WindowsMonitorIntervalMinutes + 59) / 60).ToString();
+            if (!wa.AutoReboot.Enabled && RebootNeverOption is not null)
+                RebootNeverOption.IsChecked = true;
+            BuildInstallDayChips(MaintenanceSetup.ClampMask(_policy.InstallDaysMask));
+        }
+        finally { _loadingMaintenance = false; }
         BindMaintenanceEditors();
-        BuildInstallDayChips(MaintenanceSetup.ClampMask(_policy.InstallDaysMask));
         RefreshMaintenanceSummary();
         RefreshAutomationStatusTexts();
     }
@@ -3282,6 +3292,7 @@ public partial class MainWindow : Window
         RefreshMaintenanceSummary();
         BuildInstallDayChips();
         RefreshAutomationStatusTexts();
+        try { RefreshMaintenanceInfoTips(); } catch { /* maintenance icons may not be loaded yet */ }
         if (ProductOverviewInfo is not null)
             ProductOverviewInfo.ToolTip = norwegian
                 ? "Om Update Express vs Windows Update"

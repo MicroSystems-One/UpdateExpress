@@ -30,6 +30,8 @@ public sealed class SetupWizardWindow : Window
     private readonly Button _skip;
     private readonly System.Windows.Controls.CheckBox[] _dayBoxes = new System.Windows.Controls.CheckBox[7];
     private System.Windows.Controls.TextBox? _installTimeBox;
+    private System.Windows.Controls.TextBox? _activeStartBox;
+    private System.Windows.Controls.TextBox? _activeEndBox;
 
     private readonly bool _server;
     private readonly bool _serverTestSwitch;
@@ -243,24 +245,18 @@ public sealed class SetupWizardWindow : Window
                 else _rebootChoice = "confirm";
                 break;
             case 2:
-                if (_content.Children.OfType<WrapPanel>().FirstOrDefault() is WrapPanel hours)
+                if (!MaintenancePresentation.TryParseClock(_activeStartBox?.Text ?? _activeStart.ToString(CultureInfo.InvariantCulture), out int s, out _) ||
+                    !MaintenancePresentation.TryParseClock(_activeEndBox?.Text ?? _activeEnd.ToString(CultureInfo.InvariantCulture), out int e, out _))
                 {
-                    var boxes = hours.Children.OfType<System.Windows.Controls.TextBox>().ToList();
-                    if (boxes.Count >= 2 &&
-                        int.TryParse(boxes[0].Text.Trim(), out int s) && s is >= 0 and <= 23 &&
-                        int.TryParse(boxes[1].Text.Trim(), out int e) && e is >= 0 and <= 23)
-                    {
-                        _activeStart = s;
-                        _activeEnd = e;
-                    }
-                    else
-                    {
-                        MessageBox.Show(this,
-                            _norwegian ? "Arbeidstid må være timer 0–23." : "Active hours must be integers 0–23.",
-                            Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return false;
-                    }
+                    MessageBox.Show(this,
+                        _norwegian ? "Arbeidstid må være TT:MM, f.eks. 08:00." : "Active hours must be HH:mm, e.g. 08:00.",
+                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
                 }
+                _activeStart = s;
+                _activeEnd = e;
+                if (_activeStartBox is not null) _activeStartBox.Text = MaintenancePresentation.FormatClock(s);
+                if (_activeEndBox is not null) _activeEndBox.Text = MaintenancePresentation.FormatClock(e);
                 break;
             case 3:
                 int mask = 0;
@@ -278,14 +274,15 @@ public sealed class SetupWizardWindow : Window
                 // _content.Children.OfType<TextBox>() never found it and _installTime
                 // stayed at the profile default (e.g. 17:00) no matter what the user typed.
                 string t = (_installTimeBox?.Text ?? _installTime).Trim();
-                if (!TimeSpan.TryParseExact(t, @"hh\:mm", CultureInfo.InvariantCulture, out _))
+                if (!MaintenancePresentation.TryParseClock(t, out int installHour, out int installMinute))
                 {
                     MessageBox.Show(this,
-                        _norwegian ? "Klokkeslett må være TT:mm, f.eks. 18:00." : "Time must be HH:mm, e.g. 18:00.",
+                        _norwegian ? "Klokkeslett må være TT:MM, f.eks. 18:00." : "Time must be HH:mm, e.g. 18:00.",
                         Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
-                _installTime = t;
+                _installTime = MaintenancePresentation.FormatClock(installHour, installMinute);
+                if (_installTimeBox is not null) _installTimeBox.Text = _installTime;
                 break;
             case 4:
                 // reboot radios
@@ -299,6 +296,8 @@ public sealed class SetupWizardWindow : Window
     private void Render()
     {
         _installTimeBox = null;
+        _activeStartBox = null;
+        _activeEndBox = null;
         _content.Children.Clear();
         _back.IsEnabled = _step > 0;
         _next.Content = _step >= 6
@@ -350,10 +349,13 @@ public sealed class SetupWizardWindow : Window
                     : "We avoid restarts in this period when possible. Updates may still download anytime.";
                 var hours = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
                 hours.Children.Add(new TextBlock { Text = _norwegian ? "Fra" : "From", VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                hours.Children.Add(new System.Windows.Controls.TextBox { Text = _activeStart.ToString(), Width = 48, Height = 28, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 12, 0) });
+                _activeStartBox = CreateClockBox(MaintenancePresentation.FormatClock(_activeStart), hourOnly: true);
+                _activeStartBox.Margin = new Thickness(0, 0, 12, 0);
+                hours.Children.Add(_activeStartBox);
                 hours.Children.Add(new TextBlock { Text = _norwegian ? "til" : "to", VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                hours.Children.Add(new System.Windows.Controls.TextBox { Text = _activeEnd.ToString(), Width = 48, Height = 28, Padding = new Thickness(6, 3, 6, 3) });
-                hours.Children.Add(new TextBlock { Text = _norwegian ? " (time 0–23)" : " (hour 0–23)", VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
+                _activeEndBox = CreateClockBox(MaintenancePresentation.FormatClock(_activeEnd), hourOnly: true);
+                hours.Children.Add(_activeEndBox);
+                hours.Children.Add(new TextBlock { Text = _norwegian ? " (TT:MM)" : " (HH:mm)", VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
                 _content.Children.Add(hours);
                 break;
 
@@ -410,13 +412,7 @@ public sealed class SetupWizardWindow : Window
                     VerticalAlignment = System.Windows.VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 8, 0)
                 });
-                _installTimeBox = new System.Windows.Controls.TextBox
-                {
-                    Text = _installTime,
-                    Width = 72,
-                    Height = 28,
-                    Padding = new Thickness(6, 3, 6, 3)
-                };
+                _installTimeBox = CreateClockBox(_installTime, hourOnly: false);
                 _installTimeBox.TextChanged += (_, _) => CaptureInstallTimeFromBox();
                 timeRow.Children.Add(_installTimeBox);
                 _content.Children.Add(timeRow);
@@ -492,6 +488,28 @@ public sealed class SetupWizardWindow : Window
         if (mask != 0) _daysMask = mask;
     }
 
+    private static System.Windows.Controls.TextBox CreateClockBox(string text, bool hourOnly)
+    {
+        var box = new System.Windows.Controls.TextBox
+        {
+            Text = text,
+            Width = 56,
+            Height = 28,
+            Padding = new Thickness(6, 3, 6, 3),
+            MaxLength = 5,
+            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center
+        };
+        box.TextChanged += (_, _) =>
+        {
+            if (Equals(box.Tag, "clock-format")) return;
+            box.Tag = "clock-format";
+            try { MaintenancePresentation.ApplyClockTyping(box); }
+            finally { box.Tag = null; }
+        };
+        box.LostFocus += (_, _) => MaintenancePresentation.TryNormalizeClockField(box, hourOnly);
+        return box;
+    }
+
     /// <summary>
     /// Keep <see cref="_installTime"/> in sync while typing so Next/Back/presets do not
     /// discard the TextBox value (previously never read because it was nested in a WrapPanel).
@@ -499,9 +517,8 @@ public sealed class SetupWizardWindow : Window
     private void CaptureInstallTimeFromBox()
     {
         if (_installTimeBox is null) return;
-        string t = _installTimeBox.Text.Trim();
-        if (TimeSpan.TryParseExact(t, @"hh\:mm", CultureInfo.InvariantCulture, out _))
-            _installTime = t;
+        if (MaintenancePresentation.TryParseClock(_installTimeBox.Text, out int hour, out int minute))
+            _installTime = MaintenancePresentation.FormatClock(hour, minute);
     }
 
     private UIElement InfoLine(string text) => new TextBlock

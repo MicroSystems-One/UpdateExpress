@@ -14,6 +14,62 @@ public partial class MainWindow
         MaintenanceDirtyText.Text = _schedule.Language == "no" ? "Ulagrede endringer" : "Unsaved changes";
     }
 
+    private void MaintenanceInfo_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button button || button.Tag is not string key) return;
+        bool no = _schedule.Language == "no";
+        if (!MaintenanceHelp.TryGet(key, no, out string title, out string body)) return;
+        MessageBox.Show(this, body, title, MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void RefreshMaintenanceInfoTips()
+    {
+        string tip = _schedule.Language == "no" ? "Mer informasjon" : "More information";
+        var root = MaintenanceSection?.Parent as System.Windows.DependencyObject ?? MaintenanceSection;
+        ApplyMaintenanceInfoTips(root, tip);
+    }
+
+    private static void ApplyMaintenanceInfoTips(System.Windows.DependencyObject? root, string tip)
+    {
+        if (root is null) return;
+        if (root is System.Windows.Controls.Button button &&
+            button.Tag is string key &&
+            MaintenanceHelp.TryGet(key, norwegian: false, out _, out _))
+            button.ToolTip = tip;
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+            ApplyMaintenanceInfoTips(System.Windows.Media.VisualTreeHelper.GetChild(root, i), tip);
+    }
+
+    private void TimeClock_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (_loadingMaintenance || sender is not System.Windows.Controls.TextBox box) return;
+        if (Equals(box.Tag, "clock-format")) return;
+        box.Tag = "clock-format";
+        try { MaintenancePresentation.ApplyClockTyping(box); }
+        finally { box.Tag = null; }
+        MaintenanceEdited(sender, e);
+        if (ReferenceEquals(box, ActiveHoursStart) || ReferenceEquals(box, ActiveHoursEnd) || ReferenceEquals(box, SharedInstallTime))
+            RefreshRestartWindow();
+    }
+
+    private void TimeClock_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingMaintenance || sender is not System.Windows.Controls.TextBox box) return;
+        bool hourOnly = ReferenceEquals(box, ActiveHoursStart) || ReferenceEquals(box, ActiveHoursEnd);
+        if (!MaintenancePresentation.TryNormalizeClockField(box, hourOnly))
+        {
+            MessageBox.Show(this,
+                _schedule.Language == "no"
+                    ? "Klokkeslett må være TT:MM, for eksempel 08:00 eller 17:30."
+                    : "Time must be HH:mm, for example 08:00 or 17:30.",
+                "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        MaintenanceEdited(sender, e);
+        RefreshRestartWindow();
+    }
+
     private void MaintenanceInterval_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (_loadingMaintenance) return;
@@ -47,8 +103,8 @@ public partial class MainWindow
             FillCountdown(no);
             if (AllowInstallDuringWork is not null &&
                 MaintenancePresentation.TryInstallHour(SharedInstallTime?.Text, out int hour) &&
-                int.TryParse(ActiveHoursStart.Text, out int start) &&
-                int.TryParse(ActiveHoursEnd.Text, out int end))
+                MaintenancePresentation.TryParseClock(ActiveHoursStart.Text, out int start, out _) &&
+                MaintenancePresentation.TryParseClock(ActiveHoursEnd.Text, out int end, out _))
             {
                 AllowInstallDuringWork.IsChecked = _policy.AllowInstallDuringActiveHours ||
                     MaintenancePresentation.InstallsDuringActiveHours(hour, start, end);
@@ -65,6 +121,7 @@ public partial class MainWindow
             if (MaintenanceDirtyText is not null) MaintenanceDirtyText.Text = "";
             RefreshRestartWindow();
             RefreshProtectionTexts();
+            RefreshMaintenanceInfoTips();
         }
         finally { _loadingMaintenance = false; }
     }
@@ -146,8 +203,8 @@ public partial class MainWindow
     private void RefreshRestartWindow()
     {
         if (RestartWindowText is null) return;
-        int.TryParse(ActiveHoursStart?.Text, out int start);
-        int.TryParse(ActiveHoursEnd?.Text, out int end);
+        MaintenancePresentation.TryParseClock(ActiveHoursStart?.Text, out int start, out _);
+        MaintenancePresentation.TryParseClock(ActiveHoursEnd?.Text, out int end, out _);
         string mode = AutoRebootOutsideOption?.IsChecked == true ? "outsideActiveHours" : "confirm";
         RestartWindowText.Text = MaintenancePresentation.RestartWindow(
             AutoRebootEnabled?.IsChecked == true, mode, start, end, _schedule.Language == "no");
@@ -180,15 +237,20 @@ public partial class MainWindow
     private void SaveMaintenance_Click(object sender, RoutedEventArgs e)
     {
         SyncMaintenanceChoicesToFields();
-        if (!int.TryParse(ActiveHoursStart.Text.Trim(), out int start) ||
-            !int.TryParse(ActiveHoursEnd.Text.Trim(), out int end) ||
+        if (!MaintenancePresentation.TryParseClock(ActiveHoursStart.Text, out int start, out _) ||
+            !MaintenancePresentation.TryParseClock(ActiveHoursEnd.Text, out int end, out _) ||
             !MaintenancePresentation.TryInstallHour(SharedInstallTime.Text, out int hour))
         {
             MessageBox.Show(this,
-                _schedule.Language == "no" ? "Sjekk arbeidstid og installasjonstid (HH:mm)." : "Check the working hours and the installation time (HH:mm).",
+                _schedule.Language == "no" ? "Sjekk arbeidstid og installasjonstid (TT:MM)." : "Check the working hours and the installation time (HH:mm).",
                 "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        ActiveHoursStart.Text = MaintenancePresentation.FormatClock(start);
+        ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(end);
+        SharedInstallTime.Text = MaintenancePresentation.TryParseClock(SharedInstallTime.Text, out int installHour, out int installMinute)
+            ? MaintenancePresentation.FormatClock(installHour, installMinute)
+            : SharedInstallTime.Text;
         if (MaintenancePresentation.InstallsDuringActiveHours(hour, start, end) && AllowInstallDuringWork.IsChecked != true)
         {
             MessageBox.Show(this,
@@ -260,9 +322,9 @@ public partial class MainWindow
         try
         {
             WindowsAutomationEnabled.IsChecked = draft.WindowsAutomation.Enabled;
-            ActiveHoursStart.Text = draft.WindowsAutomation.AutoReboot.ActiveHoursStart.ToString();
-            ActiveHoursEnd.Text = draft.WindowsAutomation.AutoReboot.ActiveHoursEnd.ToString();
-            SharedInstallTime.Text = draft.InstallTime;
+            ActiveHoursStart.Text = MaintenancePresentation.FormatClock(draft.WindowsAutomation.AutoReboot.ActiveHoursStart);
+            ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(draft.WindowsAutomation.AutoReboot.ActiveHoursEnd);
+            SharedInstallTime.Text = MaintenanceSetup.NormalizeTime(draft.InstallTime);
             CriticalPreferredTime.Text = draft.InstallTime;
             GeneralPreferredTime.Text = draft.InstallTime;
             DefenderAutoEnabled.IsChecked = draft.WindowsAutomation.Defender.Enabled;

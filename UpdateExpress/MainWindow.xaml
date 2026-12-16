@@ -52,6 +52,29 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <Style x:Key="MaintenanceInfoButton" TargetType="Button">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="6,0,0,0"/>
+    <Setter Property="Width" Value="16"/>
+    <Setter Property="Height" Value="16"/>
+    <Setter Property="MinWidth" Value="16"/>
+    <Setter Property="MinHeight" Value="16"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Focusable" Value="True"/>
+    <Setter Property="ToolTip" Value="More information"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="Transparent" Width="16" Height="16" SnapsToDevicePixels="True">
+            <Image Source="Assets/InfoIcon.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <!-- Win11 Settings card: flat white on gray, thin border, modest radius (no drop shadow). -->
   <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#FFFFFF"/><Setter Property="BorderBrush" Value="#E5E5E5"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="12"/></Style>
   <!-- Win11 Settings accordion: header content left, thin stroke chevron far right (down=collapsed, up=expanded). -->
@@ -694,6 +717,7 @@
       <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Foreground="#0067C0" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <TextBlock Text="Complete Windows Update" FontSize="15" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+        <Button Style="{StaticResource MaintenanceInfoButton}" Tag="updateUntilCurrent" Click="MaintenanceInfo_Click" AutomationProperties.Name="Complete Windows Update information"/>
       </StackPanel>
       <TextBlock x:Name="UpdateUntilCurrentDetail" Text="Not running" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,8"/>
       <StackPanel Orientation="Horizontal">
@@ -747,6 +771,7 @@
           <ComboBoxItem Content="Personal"/>
           <ComboBoxItem Content="Custom"/>
         </ComboBox>
+        <Button Style="{StaticResource MaintenanceInfoButton}" Tag="profile" Click="MaintenanceInfo_Click" Margin="0,0,8,0" AutomationProperties.Name="Profile information"/>
         <Button Content="Review profile" Style="{StaticResource PilotRowButton}" Click="ReviewMaintenanceProfile_Click"/>
       </DockPanel>
 
@@ -756,19 +781,30 @@
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE787;" FontSize="16" Foreground="#0067C0" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Maintenance schedule" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
           </StackPanel>
-          <CheckBox x:Name="WindowsAutomationEnabled" Style="{StaticResource SwitchCheck}" Content="Enable scheduled maintenance" IsChecked="True" Margin="0,0,0,8" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-          <TextBlock Text="Active working hours" FontSize="12" Foreground="#5D5D5D" Margin="0,0,0,4"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <CheckBox x:Name="WindowsAutomationEnabled" Style="{StaticResource SwitchCheck}" Content="Enable scheduled maintenance" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="scheduledMaintenance" Click="MaintenanceInfo_Click" AutomationProperties.Name="Scheduled maintenance information"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+            <TextBlock Text="Active working hours" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="activeHours" Click="MaintenanceInfo_Click" AutomationProperties.Name="Active working hours information"/>
+          </StackPanel>
           <WrapPanel Margin="0,0,0,8">
-            <TextBox x:Name="ActiveHoursStart" Text="7" Width="48" Height="28" Padding="6,3" Margin="0,0,6,0" LostFocus="MaintenanceEdited" ToolTip="Start of the working day, 0 to 23."/>
+            <TextBox x:Name="ActiveHoursStart" Text="07:00" Width="56" Height="28" Padding="6,3" Margin="0,0,6,0" MaxLength="5" HorizontalContentAlignment="Center" TextChanged="TimeClock_TextChanged" LostFocus="TimeClock_LostFocus" ToolTip="Start of the working day as HH:mm, for example 08:00. Digits such as 800 become 08:00."/>
             <TextBlock Text="–" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <TextBox x:Name="ActiveHoursEnd" Text="18" Width="48" Height="28" Padding="6,3" LostFocus="MaintenanceEdited" ToolTip="End of the working day, 0 to 23. Restart outside these hours uses this window."/>
+            <TextBox x:Name="ActiveHoursEnd" Text="18:00" Width="56" Height="28" Padding="6,3" MaxLength="5" HorizontalContentAlignment="Center" TextChanged="TimeClock_TextChanged" LostFocus="TimeClock_LostFocus" ToolTip="End of the working day as HH:mm, for example 16:00. Restart outside these hours uses this window."/>
           </WrapPanel>
-          <TextBlock Text="Installation days" FontSize="12" Foreground="#5D5D5D" Margin="0,0,0,4"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+            <TextBlock Text="Installation days" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="installDays" Click="MaintenanceInfo_Click" AutomationProperties.Name="Installation days information"/>
+          </StackPanel>
           <WrapPanel x:Name="InstallDayChips" Margin="0,0,0,8"/>
           <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
-            <TextBlock Text="Preferred installation time" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"/>
-            <TextBox x:Name="SharedInstallTime" Text="18:00" Width="72" Height="28" Padding="6,3" Margin="0,0,16,0" LostFocus="MaintenanceEdited" ToolTip="HH:mm. Critical, general, driver and application installs use this clock."/>
+            <TextBlock Text="Preferred installation time" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="installTime" Click="MaintenanceInfo_Click" Margin="0,0,8,0" AutomationProperties.Name="Preferred installation time information"/>
+            <TextBox x:Name="SharedInstallTime" Text="18:00" Width="56" Height="28" Padding="6,3" Margin="0,0,16,0" MaxLength="5" HorizontalContentAlignment="Center" TextChanged="TimeClock_TextChanged" LostFocus="TimeClock_LostFocus" ToolTip="HH:mm. Digits such as 1730 become 17:30. Critical, general, driver and application installs use this clock."/>
             <CheckBox x:Name="AllowInstallDuringWork" Style="{StaticResource SwitchCheck}" Content="Allow installation during working hours" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Required when the installation time falls inside the working hours."/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="allowDuringWork" Click="MaintenanceInfo_Click" AutomationProperties.Name="Allow installation during working hours information"/>
           </WrapPanel>
           <TextBlock x:Name="MaintenanceSummaryText" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap"/>
           <TextBlock x:Name="ScheduleStatus" Foreground="#5D5D5D" Margin="0,6,0,0" TextWrapping="Wrap"/>
@@ -792,30 +828,48 @@
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="8">
               <StackPanel>
-                <TextBlock Text="Microsoft Defender signatures" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Microsoft Defender signatures" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="defender" Click="MaintenanceInfo_Click" AutomationProperties.Name="Defender information"/>
+                </StackPanel>
                 <CheckBox x:Name="DefenderAutoEnabled" Style="{StaticResource SwitchCheck}" Content="Enabled" Margin="0,6,0,4" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-                <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D"/>
-                <ComboBox x:Name="DefenderIntervalChoice" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="defenderInterval" Click="MaintenanceInfo_Click" AutomationProperties.Name="Defender interval information"/>
+                </StackPanel>
+                <ComboBox x:Name="DefenderIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
                 <TextBlock Text="Mode: Automatic installation" FontSize="12" Foreground="#5D5D5D"/>
                 <TextBlock x:Name="DefenderAutomationStatus" Text="Status: —" FontSize="12" Foreground="#5D5D5D" Margin="0,6,0,0" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
             <Border Grid.Column="2" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="8">
               <StackPanel>
-                <TextBlock Text="Critical Windows updates" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Critical Windows updates" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="critical" Click="MaintenanceInfo_Click" AutomationProperties.Name="Critical updates information"/>
+                </StackPanel>
                 <CheckBox x:Name="CriticalAutoEnabled" Style="{StaticResource SwitchCheck}" Content="Enabled" Margin="0,6,0,4" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-                <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D"/>
-                <ComboBox x:Name="CriticalIntervalChoice" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="criticalInterval" Click="MaintenanceInfo_Click" AutomationProperties.Name="Critical interval information"/>
+                </StackPanel>
+                <ComboBox x:Name="CriticalIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
                 <TextBlock Text="Mode: Download and ask" FontSize="12" Foreground="#5D5D5D"/>
                 <TextBlock x:Name="CriticalAutomationStatus" Text="Status: waiting for agent" FontSize="12" Foreground="#5D5D5D" Margin="0,6,0,0" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
             <Border Grid.Column="4" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="8">
               <StackPanel>
-                <TextBlock Text="General Windows updates" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="General Windows updates" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="general" Click="MaintenanceInfo_Click" AutomationProperties.Name="General updates information"/>
+                </StackPanel>
                 <CheckBox x:Name="GeneralAutoEnabled" Style="{StaticResource SwitchCheck}" Content="Enabled" Margin="0,6,0,4" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-                <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D"/>
-                <ComboBox x:Name="GeneralIntervalChoice" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="generalInterval" Click="MaintenanceInfo_Click" AutomationProperties.Name="General interval information"/>
+                </StackPanel>
+                <ComboBox x:Name="GeneralIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
                 <TextBlock Text="Mode: Download and ask" FontSize="12" Foreground="#5D5D5D"/>
                 <TextBlock x:Name="GeneralAutomationStatus" Text="Status: waiting for agent" FontSize="12" Foreground="#5D5D5D" Margin="0,6,0,0" TextWrapping="Wrap"/>
               </StackPanel>
@@ -831,25 +885,40 @@
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="8">
               <StackPanel>
-                <TextBlock Text="Drivers" FontWeight="SemiBold"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Drivers" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="drivers" Click="MaintenanceInfo_Click" AutomationProperties.Name="Drivers information"/>
+                </StackPanel>
                 <CheckBox x:Name="AutoDrivers" Style="{StaticResource SwitchCheck}" Content="Enabled" Margin="0,6,0,4" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Assigned Windows drivers download in the background and ask before install."/>
-                <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D"/>
-                <ComboBox x:Name="DriversIntervalChoice" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="driversInterval" Click="MaintenanceInfo_Click" AutomationProperties.Name="Driver interval information"/>
+                </StackPanel>
+                <ComboBox x:Name="DriversIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
                 <TextBlock Text="Mode: Download and ask" FontSize="12" Foreground="#5D5D5D"/>
               </StackPanel>
             </Border>
             <Border Grid.Column="2" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="8">
               <StackPanel>
-                <TextBlock Text="Applications" FontWeight="SemiBold"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Applications" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="applications" Click="MaintenanceInfo_Click" AutomationProperties.Name="Applications information"/>
+                </StackPanel>
                 <CheckBox x:Name="AutoApplications" Style="{StaticResource SwitchCheck}" Content="Enabled" Margin="0,6,0,4" Click="AutoApplications_Click" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="WinGet upgrades ask before install at the shared installation time."/>
-                <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D"/>
-                <ComboBox x:Name="ApplicationsIntervalChoice" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Check interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="applicationsInterval" Click="MaintenanceInfo_Click" AutomationProperties.Name="Application interval information"/>
+                </StackPanel>
+                <ComboBox x:Name="ApplicationsIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,4" SelectionChanged="MaintenanceInterval_Changed"/>
                 <TextBlock Text="Mode: Download and ask" FontSize="12" Foreground="#5D5D5D"/>
               </StackPanel>
             </Border>
             <Border Grid.Column="4" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="8" Background="#FAFAFA">
               <StackPanel>
-                <TextBlock Text="BIOS and firmware" FontWeight="SemiBold"/>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="BIOS and firmware" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                  <Button Style="{StaticResource MaintenanceInfoButton}" Tag="firmware" Click="MaintenanceInfo_Click" AutomationProperties.Name="Firmware information"/>
+                </StackPanel>
                 <CheckBox x:Name="FirmwareManualLock" Style="{StaticResource SwitchCheck}" Content="Manual only" IsChecked="False" IsEnabled="False" Margin="0,6,0,4" ToolTip="Firmware and BIOS installation stays manual. This switch cannot enable it."/>
                 <TextBlock Text="Mode: Manual only" FontSize="12" Foreground="#5D5D5D"/>
                 <TextBlock Text="Locked" FontSize="12" Foreground="#5D5D5D" Margin="0,6,0,0"/>
@@ -866,13 +935,17 @@
             <TextBlock Text="Restart policy" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <RadioButton x:Name="RebootNeverOption" Content="Never restart automatically" GroupName="AutoRebootMode" Margin="0,0,16,0" Checked="RebootMode_Changed"/>
-            <RadioButton x:Name="AutoRebootConfirmOption" Content="Always ask before restarting" GroupName="AutoRebootMode" IsChecked="True" Margin="0,0,16,0" Checked="RebootMode_Changed"/>
-            <RadioButton x:Name="AutoRebootOutsideOption" Content="Restart automatically outside active working hours" GroupName="AutoRebootMode" Checked="RebootMode_Changed"/>
+            <RadioButton x:Name="RebootNeverOption" Content="Never restart automatically" GroupName="AutoRebootMode" Margin="0,0,4,0" Checked="RebootMode_Changed"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="rebootNever" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Never restart information"/>
+            <RadioButton x:Name="AutoRebootConfirmOption" Content="Always ask before restarting" GroupName="AutoRebootMode" IsChecked="True" Margin="0,0,4,0" Checked="RebootMode_Changed"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="rebootAsk" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Ask before restart information"/>
+            <RadioButton x:Name="AutoRebootOutsideOption" Content="Restart automatically outside active working hours" GroupName="AutoRebootMode" Margin="0,0,4,0" Checked="RebootMode_Changed"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="rebootOutside" Click="MaintenanceInfo_Click" AutomationProperties.Name="Restart outside working hours information"/>
           </StackPanel>
           <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
-            <TextBlock Text="Restart notification" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"/>
-            <ComboBox x:Name="RebootCountdownChoice" Width="140" SelectionChanged="MaintenanceInterval_Changed"/>
+            <TextBlock Text="Restart notification" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="rebootCountdown" Click="MaintenanceInfo_Click" Margin="0,0,8,0" AutomationProperties.Name="Restart notification information"/>
+            <ComboBox x:Name="RebootCountdownChoice" Width="128" HorizontalAlignment="Left" SelectionChanged="MaintenanceInterval_Changed"/>
           </WrapPanel>
           <TextBlock x:Name="RestartWindowText" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap"/>
         </StackPanel>
@@ -884,10 +957,19 @@
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" FontSize="16" Foreground="#0067C0" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Update protection" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
           </StackPanel>
-          <TextBlock x:Name="HcpProtectionText" Text="HCP: …" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,6"/>
-          <CheckBox x:Name="UhpMonitoringEnabled" Style="{StaticResource SwitchCheck}" Content="Enable advisory monitoring" IsChecked="True" Margin="0,0,0,6" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Turns Microsoft advisory checks on or off. Firmware compatibility checks stay on."/>
-          <TextBlock Text="Advisory refresh interval" FontSize="12" Foreground="#5D5D5D"/>
-          <ComboBox x:Name="UhpIntervalChoice" Width="180" HorizontalAlignment="Left" Margin="0,2,0,6" SelectionChanged="MaintenanceInterval_Changed"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <TextBlock x:Name="HcpProtectionText" Text="HCP: …" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="hcp" Click="MaintenanceInfo_Click" AutomationProperties.Name="Hardware compatibility information"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <CheckBox x:Name="UhpMonitoringEnabled" Style="{StaticResource SwitchCheck}" Content="Enable advisory monitoring" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Turns Microsoft advisory checks on or off. Firmware compatibility checks stay on."/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="uhp" Click="MaintenanceInfo_Click" AutomationProperties.Name="Advisory monitoring information"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Advisory refresh interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="uhpInterval" Click="MaintenanceInfo_Click" AutomationProperties.Name="Advisory refresh interval information"/>
+          </StackPanel>
+          <ComboBox x:Name="UhpIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,6" SelectionChanged="MaintenanceInterval_Changed"/>
           <TextBlock x:Name="UhpProtectionText" Text="UHP: …" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap"/>
         </StackPanel>
       </Border>
@@ -898,36 +980,58 @@
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7E7;" FontSize="16" Foreground="#0067C0" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
           </StackPanel>
-          <WrapPanel Margin="0,0,0,8">
-            <CheckBox x:Name="NotifyAvailableUpdates" Style="{StaticResource SwitchCheck}" Content="Available updates" Margin="0,0,16,6" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-            <CheckBox x:Name="RemindersEnabled" Style="{StaticResource SwitchCheck}" Content="Scheduled maintenance" Margin="0,0,16,6" IsChecked="False" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-            <CheckBox x:Name="NotifyRestartRequired" Style="{StaticResource SwitchCheck}" Content="Restart required" Margin="0,0,16,6" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-            <CheckBox x:Name="NotifyKnownIssues" Style="{StaticResource SwitchCheck}" Content="Known update issues" Margin="0,0,16,6" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-            <CheckBox x:Name="NotifyRemediation" Style="{StaticResource SwitchCheck}" Content="Available remediation" Margin="0,0,16,6" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-            <CheckBox x:Name="NotifyInstallFailures" Style="{StaticResource SwitchCheck}" Content="Installation failures" Margin="0,0,16,6" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-            <CheckBox x:Name="NotifyAgentFailures" Style="{StaticResource SwitchCheck}" Content="Critical background agent failures" Margin="0,0,16,6" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
-          </WrapPanel>
+          <StackPanel Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
+              <CheckBox x:Name="NotifyAvailableUpdates" Style="{StaticResource SwitchCheck}" Content="Available updates" Margin="0,0,4,0" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyAvailable" Click="MaintenanceInfo_Click" Margin="0,0,16,0" AutomationProperties.Name="Available updates information"/>
+              <CheckBox x:Name="RemindersEnabled" Style="{StaticResource SwitchCheck}" Content="Scheduled maintenance" Margin="0,0,4,0" IsChecked="False" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyScheduled" Click="MaintenanceInfo_Click" Margin="0,0,16,0" AutomationProperties.Name="Scheduled maintenance notice information"/>
+              <CheckBox x:Name="NotifyRestartRequired" Style="{StaticResource SwitchCheck}" Content="Restart required" Margin="0,0,4,0" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyRestart" Click="MaintenanceInfo_Click" Margin="0,0,16,0" AutomationProperties.Name="Restart required information"/>
+              <CheckBox x:Name="NotifyKnownIssues" Style="{StaticResource SwitchCheck}" Content="Known update issues" Margin="0,0,4,0" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyKnown" Click="MaintenanceInfo_Click" AutomationProperties.Name="Known update issues information"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <CheckBox x:Name="NotifyRemediation" Style="{StaticResource SwitchCheck}" Content="Available remediation" Margin="0,0,4,0" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyRemediation" Click="MaintenanceInfo_Click" Margin="0,0,16,0" AutomationProperties.Name="Available remediation information"/>
+              <CheckBox x:Name="NotifyInstallFailures" Style="{StaticResource SwitchCheck}" Content="Installation failures" Margin="0,0,4,0" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyInstallFail" Click="MaintenanceInfo_Click" Margin="0,0,16,0" AutomationProperties.Name="Installation failures information"/>
+              <CheckBox x:Name="NotifyAgentFailures" Style="{StaticResource SwitchCheck}" Content="Critical background agent failures" Margin="0,0,4,0" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+              <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyAgentFail" Click="MaintenanceInfo_Click" AutomationProperties.Name="Critical agent failures information"/>
+            </StackPanel>
+          </StackPanel>
           <StackPanel Orientation="Horizontal">
-            <Button Content="Test notification" Style="{StaticResource PilotRowButton}" Click="TestReminder_Click" Margin="0,0,8,0"/>
-            <Button Content="Notification history" Style="{StaticResource PilotRowButton}" Click="ReminderHistory_Click"/>
+            <Button Content="Test notification" Style="{StaticResource PilotRowButton}" Click="TestReminder_Click" Margin="0,0,4,0"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyTest" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Test notification information"/>
+            <Button Content="Notification history" Style="{StaticResource PilotRowButton}" Click="ReminderHistory_Click" Margin="0,0,4,0"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyHistory" Click="MaintenanceInfo_Click" AutomationProperties.Name="Notification history information"/>
           </StackPanel>
         </StackPanel>
       </Border>
 
       <Expander Style="{StaticResource SectionExpander}" Header="Advanced settings" IsExpanded="False" Margin="0,0,0,8">
         <StackPanel Margin="0,8,0,0">
-          <TextBlock Text="Windows Update discovery interval" FontSize="12" Foreground="#5D5D5D"/>
-          <ComboBox x:Name="WindowsMonitorChoice" Width="180" HorizontalAlignment="Left" Margin="0,2,0,8" SelectionChanged="MaintenanceInterval_Changed" ToolTip="How often the tray agent looks for pending Windows updates. Separate from the category installation schedule."/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Windows Update discovery interval" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="windowsMonitor" Click="MaintenanceInfo_Click" AutomationProperties.Name="Windows Update discovery interval information"/>
+          </StackPanel>
+          <ComboBox x:Name="WindowsMonitorChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,8" SelectionChanged="MaintenanceInterval_Changed" ToolTip="How often the tray agent looks for pending Windows updates. Separate from the category installation schedule."/>
           <TextBlock Text="OEM catalogs are read when a driver search runs. There is no separate catalog timer." FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,6"/>
           <TextBlock Text="A failed check is tried again on the next interval for that category." FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,6"/>
-          <CheckBox x:Name="VerboseAgentLogging" Style="{StaticResource SwitchCheck}" Content="Background agent diagnostics" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Writes extra agent activity to the local verbose log. Install steps are always logged."/>
+          <StackPanel Orientation="Horizontal">
+            <CheckBox x:Name="VerboseAgentLogging" Style="{StaticResource SwitchCheck}" Content="Background agent diagnostics" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Writes extra agent activity to the local verbose log. Install steps are always logged."/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="verboseLogging" Click="MaintenanceInfo_Click" AutomationProperties.Name="Background agent diagnostics information"/>
+          </StackPanel>
         </StackPanel>
       </Expander>
 
       <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-        <Button Content="Save changes" Style="{StaticResource PilotRowButton}" Click="SaveMaintenance_Click" Margin="0,0,8,0"/>
-        <Button Content="Cancel changes" Style="{StaticResource PilotRowButton}" Click="CancelMaintenance_Click" Margin="0,0,8,0"/>
-        <Button Content="Restore defaults" Style="{StaticResource PilotRowButton}" Click="RestoreMaintenanceDefaults_Click"/>
+        <Button Content="Save changes" Style="{StaticResource PilotRowButton}" Click="SaveMaintenance_Click" Margin="0,0,4,0"/>
+        <Button Style="{StaticResource MaintenanceInfoButton}" Tag="saveChanges" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Save changes information"/>
+        <Button Content="Cancel changes" Style="{StaticResource PilotRowButton}" Click="CancelMaintenance_Click" Margin="0,0,4,0"/>
+        <Button Style="{StaticResource MaintenanceInfoButton}" Tag="cancelChanges" Click="MaintenanceInfo_Click" Margin="0,0,12,0" AutomationProperties.Name="Cancel changes information"/>
+        <Button Content="Restore defaults" Style="{StaticResource PilotRowButton}" Click="RestoreMaintenanceDefaults_Click" Margin="0,0,4,0"/>
+        <Button Style="{StaticResource MaintenanceInfoButton}" Tag="restoreDefaults" Click="MaintenanceInfo_Click" AutomationProperties.Name="Restore defaults information"/>
       </StackPanel>
 
       <StackPanel Visibility="Collapsed">
