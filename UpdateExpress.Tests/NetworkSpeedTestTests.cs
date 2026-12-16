@@ -24,11 +24,25 @@ public class NetworkSpeedTestTests
     }
 
     [Fact]
-    public void Needle_maps_zero_to_left_and_max_to_right()
+    public void Nonlinear_scale_places_marks_evenly_along_the_arc()
     {
-        Assert.Equal(180, NetworkSpeedTest.NeedleAngleDegrees(0), 3);
-        Assert.Equal(0, NetworkSpeedTest.NeedleAngleDegrees(250), 3);
-        Assert.InRange(NetworkSpeedTest.NeedleAngleDegrees(125), 89, 91);
+        Assert.Equal(0, NetworkSpeedTest.MbpsToScaleT(0), 5);
+        Assert.Equal(1, NetworkSpeedTest.MbpsToScaleT(1000), 5);
+        Assert.Equal(0.5, NetworkSpeedTest.MbpsToScaleT(100), 5); // mark index 4 of 0..8
+        Assert.InRange(NetworkSpeedTest.MbpsToScaleT(50), 0.35, 0.40); // between 10 and 50 → mid of segment 2–3
+    }
+
+    [Fact]
+    public void Needle_maps_zero_to_arc_start_and_max_to_arc_end()
+    {
+        Assert.Equal(NetworkSpeedTest.ArcStartDegrees, NetworkSpeedTest.NeedleAngleDegrees(0), 3);
+        Assert.Equal(
+            NetworkSpeedTest.ArcStartDegrees - NetworkSpeedTest.ArcSweepDegrees,
+            NetworkSpeedTest.NeedleAngleDegrees(1000),
+            3);
+        // Mid-scale (100 Mbps) sits halfway around the 270° sweep.
+        double mid = NetworkSpeedTest.NeedleAngleDegrees(100);
+        Assert.Equal(NetworkSpeedTest.ArcStartDegrees - NetworkSpeedTest.ArcSweepDegrees * 0.5, mid, 3);
     }
 
     [Fact]
@@ -37,5 +51,23 @@ public class NetworkSpeedTestTests
         // 1_000_000 bytes in 1 second = 8 Mbps
         double mbps = 1_000_000 * 8.0 / 1.0 / 1_000_000.0;
         Assert.Equal(8.0, mbps, 5);
+    }
+
+    [Fact]
+    public void Phase_duration_is_about_ten_seconds()
+    {
+        Assert.Equal(10, NetworkSpeedTest.PhaseDuration.TotalSeconds, 3);
+    }
+
+    [Theory]
+    [InlineData("browsing", 100, 50, 20, 5)]
+    [InlineData("gaming", 20, 10, 25, 5)]
+    [InlineData("streaming", 60, 10, 40, 5)]
+    [InlineData("video", 20, 10, 40, 5)]
+    [InlineData("browsing", 1, 1, 300, 1)]
+    public void Activity_ratings_score_good_links_high(string activity, double down, double up, double ping, int minExpected)
+    {
+        int rating = NetworkSpeedTest.ActivityRating(activity, down, up, ping);
+        Assert.InRange(rating, minExpected, 5);
     }
 }
