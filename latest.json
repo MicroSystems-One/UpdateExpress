@@ -1,7 +1,7 @@
 {
-  "version": "0.7.2.69",
-  "downloadUrl": "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.69/UpdateExpress_v0.7.2.69.exe",
-  "sha256": "ac206e81ab991e399e13b6e999a06fa135c72c70d034b2558e309520e7401853",
-  "publishedAt": "2026-12-16T19:27:26Z",
-  "releaseNotes": "Lists keep the newest driver for each device, and This PC shows installed firmware. Updates that do not match this computer stay hidden, with firmware rejected when the identity is unsafe. Known Windows issues are shown when Microsoft advisory data is available, and the maintenance page uses one schedule and one save. Tip 1f8154a. Keep 0.7.2.68 for rollback."
+    "version":  "0.7.2.70",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.70/UpdateExpress_v0.7.2.70.exe",
+    "sha256":  "70e36d74d2c221e983080b1727a68651b4cd7a0f744efad5d05b792c171452e1",
+    "publishedAt":  "2026-12-16T20:03:22Z",
+    "releaseNotes":  "Maintenance clocks use HH:mm with auto-colon, interval lists share one short width, notification switches sit in two centered rows, and each maintenance choice has a clickable information icon. Tip e7e981f2ba851fa8b4cc35b0b4144f2f57481098. Keep 0.7.2.69 for rollback."
 }
