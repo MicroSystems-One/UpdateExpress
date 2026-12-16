@@ -69,9 +69,12 @@ public class MaintenancePresentationTests
         Assert.True(MaintenanceHelp.TryGet("activeHours", norwegian: true, out string titleNo, out string bodyNo));
         Assert.Equal("Aktiv arbeidstid", titleNo);
         Assert.Contains("TT:MM", bodyNo, StringComparison.Ordinal);
+        Assert.Contains("Eksempel:", bodyNo, StringComparison.Ordinal);
+        Assert.Contains("08:00–16:00", bodyNo, StringComparison.Ordinal);
         Assert.True(MaintenanceHelp.TryGet("uhp", norwegian: false, out string titleEn, out string bodyEn));
         Assert.Equal("Enable advisory monitoring", titleEn);
         Assert.Contains("honestly", bodyEn, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Example:", bodyEn, StringComparison.Ordinal);
         Assert.False(MaintenanceHelp.TryGet("missing-key", norwegian: true, out _, out _));
     }
 
