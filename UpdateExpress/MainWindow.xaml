@@ -765,8 +765,8 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
           <Button x:Name="NetworkSpeedCta" Margin="0,0,4,0" Padding="4" Cursor="Hand" Background="Transparent" BorderThickness="0"
                   Focusable="True" Click="NetworkSpeedOpen_Click"
-                  ToolTip="Internet speed"
-                  AutomationProperties.Name="Internet speed">
+                  ToolTip="Internet speedtest"
+                  AutomationProperties.Name="Internet speedtest">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
@@ -789,6 +789,36 @@
                       <Line X1="12" Y1="18" X2="12" Y2="9.5" Stroke="#1C1C1C" StrokeThickness="1.5"
                             StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                       <Ellipse Canvas.Left="10.2" Canvas.Top="16.2" Width="3.6" Height="3.6" Fill="#1C1C1C"/>
+                    </Canvas>
+                  </Viewbox>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/>
+                  </Trigger>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/>
+                  </Trigger>
+                  <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <Button x:Name="DriveHealthCta" Margin="0,0,4,0" Padding="4" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                  Focusable="True" Click="DriveHealthOpen_Click"
+                  ToolTip="Harddrive health"
+                  AutomationProperties.Name="Harddrive health">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                  <Viewbox Width="24" Height="24" Stretch="Uniform">
+                    <Canvas Width="24" Height="24">
+                      <Path Fill="#5D5D5D" Data="M3,7 H21 A2,2 0 0 1 23,9 V15 A2,2 0 0 1 21,17 H3 A2,2 0 0 1 1,15 V9 A2,2 0 0 1 3,7 Z"/>
+                      <Ellipse Canvas.Left="17" Canvas.Top="10.5" Width="3" Height="3" Fill="#81C784"/>
+                      <Ellipse Canvas.Left="12.5" Canvas.Top="10.5" Width="3" Height="3" Fill="#C9A227"/>
+                      <Rectangle Canvas.Left="4" Canvas.Top="10" Width="6" Height="4" RadiusX="1" RadiusY="1" Fill="#F3F3F3"/>
                     </Canvas>
                   </Viewbox>
                 </Border>

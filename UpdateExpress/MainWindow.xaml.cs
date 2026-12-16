@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private bool _diagnosticsRunning;
     private FixItWindow? _fixItWindow;
     private NetworkSpeedWindow? _networkSpeedWindow;
+    private DriveHealthWindow? _driveHealthWindow;
     private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
     private bool _installSelectionBlinkOn;
     private static bool IsManuallyInstallableDriver(UpdateEntry e) =>
@@ -3067,6 +3068,8 @@ public partial class MainWindow : Window
         ["Fix your Windows update issues here...."] = "Fiks Windows Update-problemene dine her....",
         ["Fix Update issues here"] = "Fiks oppdateringsproblemer her",
         ["Internet speed"] = "Internett-hastighet",
+        ["Internet speedtest"] = "Internett-speedtest",
+        ["Harddrive health"] = "Harddiskhelse",
         ["Repair stuck updates, open Windows Settings, or review installation help."] =
             "Reparer fastlåste oppdateringer, åpne Windows-innstillinger, eller se installasjonshjelp.",
         ["Open FIX IT!"] = "Åpne FIX IT!",
@@ -3310,9 +3313,15 @@ public partial class MainWindow : Window
         }
         if (NetworkSpeedCta is not null)
         {
-            const string speedTipEn = "Internet speed";
+            const string speedTipEn = "Internet speedtest";
             NetworkSpeedCta.ToolTip = norwegian && Norwegian.TryGetValue(speedTipEn, out var speedTipNo) ? speedTipNo : speedTipEn;
             System.Windows.Automation.AutomationProperties.SetName(NetworkSpeedCta, (string)NetworkSpeedCta.ToolTip);
+        }
+        if (DriveHealthCta is not null)
+        {
+            const string driveTipEn = "Harddrive health";
+            DriveHealthCta.ToolTip = norwegian && Norwegian.TryGetValue(driveTipEn, out var driveTipNo) ? driveTipNo : driveTipEn;
+            System.Windows.Automation.AutomationProperties.SetName(DriveHealthCta, (string)DriveHealthCta.ToolTip);
         }
         RefreshOptionalParityHint();
         RefreshScheduleStatus();
@@ -3352,6 +3361,7 @@ public partial class MainWindow : Window
         }
         _fixItWindow?.ApplyLanguage(norwegian);
         _networkSpeedWindow?.ApplyLanguage(norwegian);
+        _driveHealthWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
         UpdatesGrid.Items.Refresh();
         AppsGrid.Items.Refresh();
@@ -4002,6 +4012,20 @@ public partial class MainWindow : Window
         _networkSpeedWindow.Show();
     }
 
+    private void DriveHealthOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_driveHealthWindow is { IsLoaded: true })
+        {
+            if (_driveHealthWindow.WindowState == WindowState.Minimized)
+                _driveHealthWindow.WindowState = WindowState.Normal;
+            _driveHealthWindow.Activate();
+            return;
+        }
+
+        _driveHealthWindow = new DriveHealthWindow(this);
+        _driveHealthWindow.Show();
+    }
+
     internal bool ScheduleLanguageIsNorwegian() =>
         string.Equals(_schedule.Language, "no", StringComparison.OrdinalIgnoreCase);
 
@@ -4015,6 +4039,12 @@ public partial class MainWindow : Window
     {
         if (ReferenceEquals(_networkSpeedWindow, window))
             _networkSpeedWindow = null;
+    }
+
+    internal void DetachDriveHealthWindow(DriveHealthWindow window)
+    {
+        if (ReferenceEquals(_driveHealthWindow, window))
+            _driveHealthWindow = null;
     }
 
     private void SetHistoryActionsEnabled(bool enabled)
