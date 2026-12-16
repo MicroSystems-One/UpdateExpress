@@ -66,10 +66,14 @@ public static class WingetReader
             : $"WinGet exited with code {process.ExitCode}; results may be incomplete.";
         return new(updates, raw, message);
     }
+    /// <summary>MSI property that upgrades the machine-wide (Program Files) product copy.</summary>
+    public const string MsiAllUsersCustom = "ALLUSERS=1";
+
     public static async Task<(int ExitCode, string Output)> UpgradeAsync(
         string packageId,
         CancellationToken cancellationToken,
-        bool machineScope = true)
+        bool machineScope = true,
+        bool passMsiAllUsers = false)
     {
         ValidatePackageId(packageId);
         var psi = new ProcessStartInfo("winget") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
@@ -77,6 +81,9 @@ public static class WingetReader
         var args = new List<string> { "upgrade", "--id", packageId, "--exact", "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity" };
         if (machineScope)
             args.AddRange(new[] { "--scope", "machine" });
+        // Only after an MSI "already installed for everyone" refusal — some EXE installers reject unknown args.
+        if (passMsiAllUsers)
+            args.AddRange(new[] { "--custom", MsiAllUsersCustom });
         foreach (var arg in args) psi.ArgumentList.Add(arg);
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("WinGet could not start.");
         var outputTask = proc.StandardOutput.ReadToEndAsync(); var errorTask = proc.StandardError.ReadToEndAsync();
@@ -86,22 +93,32 @@ public static class WingetReader
     }
 
     /// <summary>
-    /// Runs the machine-scope upgrade. When the installer refuses because the app is already
-    /// installed for everyone and this process is not elevated, asks for administrator approval
-    /// and runs the same upgrade elevated so WinGet can pass ALLUSERS=1.
+    /// Runs the machine-scope upgrade. When the MSI refuses because the app is already installed
+    /// for everyone, retries with <c>--custom ALLUSERS=1</c> (elevating when this process is not admin)
+    /// so the Program Files copy is upgraded in place — no uninstall required.
     /// </summary>
     public static async Task<WingetUpgradeResult> UpgradeWithAllUsersRetryAsync(
         string packageId,
         CancellationToken cancellationToken,
         Action? beforeElevatedRetry = null)
     {
-        var (code, output) = await UpgradeAsync(packageId, cancellationToken, machineScope: true);
-        bool admin = ElevationHelper.IsElevated;
-        if (code == 0 || IndicatesOsRebootRequired(code, output) || admin || !IsAllUsersScopeMismatch(code, output))
-            return new WingetUpgradeResult(code, output, admin);
+        var (code, output) = await UpgradeAsync(packageId, cancellationToken, machineScope: true, passMsiAllUsers: false);
+        if (code == 0 || IndicatesOsRebootRequired(code, output) || !IsAllUsersScopeMismatch(code, output))
+            return new WingetUpgradeResult(code, output, ElevationHelper.IsElevated);
+
+        // Scope mismatch: MSI needs ALLUSERS=1 against the existing machine install.
+        if (ElevationHelper.IsElevated)
+        {
+            var (codeAdmin, outputAdmin) = await UpgradeAsync(
+                packageId, cancellationToken, machineScope: true, passMsiAllUsers: true);
+            string combinedAdmin = string.IsNullOrWhiteSpace(outputAdmin)
+                ? output
+                : output + Environment.NewLine + outputAdmin;
+            return new WingetUpgradeResult(codeAdmin, combinedAdmin, true);
+        }
 
         beforeElevatedRetry?.Invoke();
-        var (code2, output2) = await UpgradeElevatedAsync(packageId, cancellationToken);
+        var (code2, output2) = await UpgradeElevatedAsync(packageId, cancellationToken, passMsiAllUsers: true);
         if (code2 == 0 || IndicatesOsRebootRequired(code2, output2) || IsAdministratorApprovalCancelled(output2))
             return new WingetUpgradeResult(code2, output2, true);
         string combined = string.IsNullOrWhiteSpace(output2) ? output : output + Environment.NewLine + output2;
@@ -174,14 +191,14 @@ public static class WingetReader
             string state = norwegian ? "Feilet (alle brukere)" : "Failed (all users)";
             string tip = adminAttempted
                 ? (norwegian
-                    ? "Appen er allerede installert for alle brukere. Oppgraderingen med administrator og maskinomfang stoppet likevel (MSI 1603). Avinstaller kopien under Program Files, eller oppdater den med ALLUSERS=1."
-                    : "This app is already installed for all users. The administrator machine-scope upgrade still stopped (MSI 1603). Uninstall the Program Files copy, or update that copy with ALLUSERS=1.")
+                    ? "Appen er allerede installert for alle brukere. Oppgradering med administrator, maskinomfang og ALLUSERS=1 stoppet likevel (MSI 1603). Lukk appen hvis den kjører, eller prøv igjen etter omstart. Avinstaller bare hvis oppdateringen fortsatt feiler."
+                    : "This app is already installed for all users. Upgrade with administrator, machine scope and ALLUSERS=1 still stopped (MSI 1603). Close the app if it is running, or retry after a restart. Uninstall only if the update keeps failing.")
                 : (norwegian
-                    ? "Appen er allerede installert for alle brukere. Oppgraderingen ble startet bare for denne brukeren, og MSI stoppet med 1603. Godta administrator så den kan oppdateres for alle (ALLUSERS=1)."
-                    : "This app is already installed for all users. The upgrade was started for the current user only, and the installer stopped with 1603. Approve administrator access so it can be updated for everyone (ALLUSERS=1).");
+                    ? "Appen er allerede installert for alle brukere. MSI stoppet med 1603 fordi oppgraderingen manglet ALLUSERS=1. Godta administrator — Update Express prøver på nytt mot Program Files-kopien uten å avinstallere."
+                    : "This app is already installed for all users. MSI stopped with 1603 because the upgrade lacked ALLUSERS=1. Approve administrator — Update Express retries against the Program Files copy without uninstalling.");
             string notice = norwegian
-                ? $"{packageLabel}: allerede installert for alle brukere — oppdater den kopien som administrator."
-                : $"{packageLabel}: already installed for all users — update that copy as administrator.";
+                ? $"{packageLabel}: allerede installert for alle brukere — oppdaterer Program Files-kopien (ALLUSERS=1)."
+                : $"{packageLabel}: already installed for all users — updating the Program Files copy (ALLUSERS=1).";
             return (state, tip, notice);
         }
 
@@ -202,7 +219,7 @@ public static class WingetReader
 
     /// <summary>
     /// True when WinGet's installer log says the product is already installed for everyone
-    /// and this attempt ran per-user (MSI 1603 / WinGet 0x8A150006).
+    /// and MSI refused the upgrade (1603 / WinGet 0x8A150006) until ALLUSERS=1 is passed.
     /// </summary>
     public static bool IsAllUsersScopeMismatch(int exitCode, string? output)
     {
@@ -219,28 +236,32 @@ public static class WingetReader
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
         return text.Contains("already installed for everyone", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("pass ALLUSERS=1", StringComparison.OrdinalIgnoreCase);
+            || text.Contains("pass ALLUSERS=1", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("Choose Everyone to update", StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static string BuildElevatedUpgradeArguments(string wingetPath, string packageId, string outputPath)
+    internal static string BuildElevatedUpgradeArguments(
+        string wingetPath, string packageId, string outputPath, bool passMsiAllUsers = true)
     {
         ValidatePackageId(packageId);
         if (!IsSafeCmdToken(wingetPath) || !IsSafeCmdToken(outputPath))
             throw new InvalidOperationException("WinGet path cannot be passed to the elevated command.");
+        string custom = passMsiAllUsers ? " --custom " + MsiAllUsersCustom : "";
         return "/c \"\"" + wingetPath + "\" upgrade --id " + packageId
-            + " --exact --scope machine --accept-source-agreements --accept-package-agreements --disable-interactivity > \""
+            + " --exact --scope machine" + custom
+            + " --accept-source-agreements --accept-package-agreements --disable-interactivity > \""
             + outputPath + "\" 2>&1\"";
     }
 
     private static async Task<(int ExitCode, string Output)> UpgradeElevatedAsync(
-        string packageId, CancellationToken cancellationToken)
+        string packageId, CancellationToken cancellationToken, bool passMsiAllUsers = true)
     {
         ValidatePackageId(packageId);
         string wingetPath = ResolveWingetExecutable();
         string outputPath = Path.Combine(Path.GetTempPath(), "UpdateExpress-winget-" + Guid.NewGuid().ToString("N") + ".log");
         if (!IsSafeCmdToken(outputPath))
             outputPath = Path.Combine(Path.GetTempPath(), "UpdateExpress-winget-upgrade.log");
-        string arguments = BuildElevatedUpgradeArguments(wingetPath, packageId, outputPath);
+        string arguments = BuildElevatedUpgradeArguments(wingetPath, packageId, outputPath, passMsiAllUsers);
         var psi = new ProcessStartInfo(Environment.SystemDirectory + "\\cmd.exe")
         {
             Arguments = arguments,

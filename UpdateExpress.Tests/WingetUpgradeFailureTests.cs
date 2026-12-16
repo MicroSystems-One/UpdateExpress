@@ -63,15 +63,43 @@ public class WingetUpgradeFailureTests
     }
 
     [Fact]
-    public void Elevated_command_uses_machine_scope_and_rejects_an_unsafe_id()
+    public void Elevated_command_uses_machine_scope_allusers_and_rejects_an_unsafe_id()
     {
         string args = WingetReader.BuildElevatedUpgradeArguments(
             @"C:\Users\DEV\AppData\Local\Microsoft\WindowsApps\winget.exe",
             "ArtCraft.WordCraft",
             @"C:\Users\DEV\AppData\Local\Temp\UpdateExpress-winget-test.log");
         Assert.Contains("--scope machine", args);
+        Assert.Contains("--custom " + WingetReader.MsiAllUsersCustom, args);
         Assert.Contains("ArtCraft.WordCraft", args);
+
+        string withoutCustom = WingetReader.BuildElevatedUpgradeArguments(
+            @"C:\Users\DEV\AppData\Local\Microsoft\WindowsApps\winget.exe",
+            "ArtCraft.WordCraft",
+            @"C:\Users\DEV\AppData\Local\Temp\UpdateExpress-winget-test.log",
+            passMsiAllUsers: false);
+        Assert.DoesNotContain("--custom", withoutCustom);
+
         Assert.Throws<ArgumentException>(() => WingetReader.BuildElevatedUpgradeArguments(
             "winget", "ArtCraft.WordCraft & calc", @"C:\Temp\out.log"));
+    }
+
+    [Fact]
+    public void All_users_tip_after_admin_does_not_demand_uninstall_first()
+    {
+        string body = "Product: WordCraft -- This app is already installed for everyone. Choose Everyone to update it, or pass ALLUSERS=1 to msiexec.";
+        string output = "Installer failed with exit code: 1603\r\n" + body;
+        var (_, tip, notice) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitInstallFailed, "WordCraft", norwegian: false, output, adminAttempted: true);
+        Assert.Contains("ALLUSERS=1", tip);
+        Assert.DoesNotContain("Uninstall the Program Files copy", tip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ALLUSERS=1", notice);
+    }
+
+    [Fact]
+    public void Choose_Everyone_phrase_counts_as_all_users_mismatch()
+    {
+        Assert.True(WingetReader.LogIndicatesAllUsersScopeMismatch(
+            "Choose Everyone to update it, or pass ALLUSERS=1 to msiexec."));
     }
 }

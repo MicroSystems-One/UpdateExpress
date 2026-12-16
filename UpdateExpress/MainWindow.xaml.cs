@@ -4789,7 +4789,10 @@ public partial class MainWindow : Window
                     foreach (var item in apps.Select((app, i) => new { app, i }))
                     {
                         int qi = software.Count + drivers.Count + item.i;
-                        if (queue[qi].State.StartsWith("Failed", StringComparison.Ordinal)) continue;
+                        // Keep Failed/Feilet (incl. all-users MSI 1603) — do not overwrite with Not verified.
+                        if (queue[qi].State.StartsWith("Failed", StringComparison.OrdinalIgnoreCase) ||
+                            queue[qi].State.StartsWith("Feilet", StringComparison.OrdinalIgnoreCase))
+                            continue;
                         bool remains = scan.Updates.Any(x => x.Id.Equals(item.app.Id, StringComparison.OrdinalIgnoreCase));
                         string next = remains ? notVerifiedLabel :
                             InstallationManagerWindow.IsVerifyingState(queue[qi].State) ? completedLabel : notVerifiedLabel;
