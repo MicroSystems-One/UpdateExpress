@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.70",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.70/UpdateExpress_v0.7.2.70.exe",
-    "sha256":  "70e36d74d2c221e983080b1727a68651b4cd7a0f744efad5d05b792c171452e1",
-    "publishedAt":  "2026-12-16T20:03:22Z",
-    "releaseNotes":  "Maintenance clocks use HH:mm with auto-colon, interval lists share one short width, notification switches sit in two centered rows, and each maintenance choice has a clickable information icon. Tip e7e981f2ba851fa8b4cc35b0b4144f2f57481098. Keep 0.7.2.69 for rollback."
+    "version":  "0.7.2.71",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.71/UpdateExpress_v0.7.2.71.exe",
+    "sha256":  "3bcc53bac7e3f8f61bb63e347e7d92959a455e54522da95b721ab6e767e2fbd9",
+    "publishedAt":  "2026-12-16T20:21:25Z",
+    "releaseNotes":  "Each Maintenance and Automation information icon keeps its explanation and adds a short concrete example. Tip b9c8381eb1e2ae6949aab4cc8ccc692b69a42ec7. Keep 0.7.2.70 for rollback."
 }
