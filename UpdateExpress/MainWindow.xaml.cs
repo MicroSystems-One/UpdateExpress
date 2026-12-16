@@ -2429,7 +2429,8 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Results expander title. First line is the search clock and last restart.
-    /// Second line is the last scheduled maintenance outcome and the next install window.
+    /// Second line is last scheduled maintenance, the next install window (schedule), and any planned reboot.
+    /// The install window is not moved when a restart countdown is postponed.
     /// </summary>
     private void RefreshResultsHeading()
     {
@@ -2444,22 +2445,43 @@ public partial class MainWindow : Window
             : "—";
         string restart = _bootedAt.ToString("dd.MM.yyyy HH:mm");
         string maintenance = LastScheduledMaintenanceResult(no);
-        string planned = NextPlannedAutomaticUpdate();
+        string planned = NextScheduledInstallWindow();
+        string plannedReboot = PlannedRebootSummary();
         string text = no
-            ? $"{title}   Sist sjekket: {last} - neste sjekk: {next} - Sist omstart: {restart}\nSiste planlagte vedlikehold: {maintenance} - Neste planlagte automatiske oppdatering: {planned}"
-            : $"{title}   Last checked: {last} - next check: {next} - Last restart: {restart}\nLast scheduled maintenance: {maintenance} - Next planned automatic update: {planned}";
+            ? $"{title}   Sist sjekket: {last} - neste sjekk: {next} - Sist omstart: {restart}\nSiste planlagte vedlikehold: {maintenance} - Neste installasjonsvindu (plan): {planned} - Planlagt omstart: {plannedReboot}"
+            : $"{title}   Last checked: {last} - next check: {next} - Last restart: {restart}\nLast scheduled maintenance: {maintenance} - Next install window (schedule): {planned} - Planned restart: {plannedReboot}";
         ListHeading.Text = text;
-        ListHeading.ToolTip = text;
+        ListHeading.ToolTip = no
+            ? text + "\n\n«Neste installasjonsvindu (plan)» er installasjonsplanen (dager + klokkeslett). Den endres ikke når du utsetter en omstartsnedtelling.\n«Planlagt omstart» fylles bare når en omstart er armert (nedtelling/utsettelse). Oppdateringer uten omstart bruker bare installasjonsvinduet."
+            : text + "\n\n“Next install window (schedule)” is the installation schedule (days + clock). Postponing a restart countdown does not change it.\n“Planned restart” only fills when a reboot is armed (countdown/postpone). Updates that do not need a reboot use only the install window.";
     }
 
-    /// <summary>Next shared install window (days + clock) while Windows automation is on.</summary>
-    private string NextPlannedAutomaticUpdate()
+    /// <summary>Next shared install window (days + clock) while Windows automation is on. Not the reboot postpone clock.</summary>
+    private string NextScheduledInstallWindow()
     {
         var policy = _policy;
         if (policy?.WindowsAutomation is not { Enabled: true } automation) return "—";
         if (!automation.Critical.Enabled && !automation.General.Enabled) return "—";
         DateTime? when = MaintenanceSetup.NextInstallOccurrence(policy.InstallDaysMask, policy.InstallTime, DateTime.Now);
         return when is DateTime at ? at.ToString("dd.MM.yyyy HH:mm") : "—";
+    }
+
+    /// <summary>Armed restart from pending-reboot.json, if any. Separate from the install schedule window.</summary>
+    private static string PlannedRebootSummary()
+    {
+        try
+        {
+            var pending = RebootCoordinator.LoadPending();
+            if (pending is null || pending.Cancelled) return "—";
+            DateTime? when = pending.RestartAt ?? pending.EarliestRebootAt;
+            if (when is null) return "—";
+            if (when.Value < DateTime.Now.AddMinutes(-2)) return "—";
+            return when.Value.ToString("dd.MM.yyyy HH:mm");
+        }
+        catch
+        {
+            return "—";
+        }
     }
 
     /// <summary>

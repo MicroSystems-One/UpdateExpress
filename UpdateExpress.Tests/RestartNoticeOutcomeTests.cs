@@ -17,6 +17,12 @@ public class RestartNoticeOutcomeTests
         Assert.False(KeepsArmed(nameof(RebootCountdownWindow.Choice.Stop)));
     }
 
+    [Fact]
+    public void Postpone_moves_the_restart_thirty_minutes()
+    {
+        Assert.Equal(30, RebootCountdownWindow.PostponeMinutes);
+    }
+
     [Theory]
     [InlineData(nameof(RebootCountdownWindow.Choice.None))]
     [InlineData(nameof(RebootCountdownWindow.Choice.Elapsed))]

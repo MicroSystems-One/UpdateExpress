@@ -12,7 +12,7 @@ namespace UpdateExpress;
 
 /// <summary>
 /// Update Express restart notice: DEVICE\user, a live countdown to the restart, and
-/// Stop | Omstart nå | Utsett 15 minutter. The notice owns the countdown and restarts at 0, so Windows
+/// Stop | Omstart nå | Utsett 30 minutter. The notice owns the countdown and restarts at 0, so Windows
 /// shows no sign-out notice of its own. Topmost for its whole lifetime, ownerless (shows
 /// with the main window minimised or closed), one per user session.
 /// </summary>
@@ -29,7 +29,7 @@ internal sealed class RebootCountdownWindow : Window
         CancelledElsewhere
     }
 
-    internal const int PostponeMinutes = 15;
+    internal const int PostponeMinutes = 30;
     private const string SlotName = @"Local\MicroSystems.UpdateExpress.RebootNotice";
     private const string CancelName = @"Local\MicroSystems.UpdateExpress.RebootNoticeCancel";
 
@@ -62,7 +62,7 @@ internal sealed class RebootCountdownWindow : Window
         _countdownText = NoticeLook.Highlight();
         var subText = NoticeLook.Body(
             AppLanguage.T("Save your work now. This PC restarts when the countdown reaches 0.")
-            + "\n" + AppLanguage.T("Stop cancels the restart. Postpone moves it 15 minutes out."));
+            + "\n" + AppLanguage.T("Stop cancels the restart. Postpone moves it 30 minutes out."));
 
         // No button is default/cancel: the notice takes the foreground while the user may
         // be typing, and a stray Enter or Esc must not decide for them.
@@ -72,10 +72,10 @@ internal sealed class RebootCountdownWindow : Window
         var now = NoticeLook.ChromeButton(AppLanguage.T("Restart now"), primary: false);
         now.Click += (_, _) => Finish(Choice.RestartNow);
 
-        var postpone = NoticeLook.ChromeButton(AppLanguage.T("Postpone 15 minutes"), primary: true);
+        var postpone = NoticeLook.ChromeButton(AppLanguage.T("Postpone 30 minutes"), primary: true);
         postpone.Click += (_, _) => Finish(Choice.Postpone);
 
-        // Left → right: Stop | Omstart nå | Utsett 15 minutter (same order as the old dialog).
+        // Left → right: Stop | Omstart nå | Utsett 30 minutter (same order as the old dialog).
         Content = NoticeLook.Card(heading, identity, _countdownText, subText, NoticeLook.ButtonRow(stop, now, postpone));
 
         UpdateCountdown();
@@ -278,14 +278,14 @@ internal sealed class RebootCountdownWindow : Window
                     break;
 
                 case Choice.Postpone:
-                    // Restart exactly 15 minutes from now; the notice reopens for the last part.
+                    // Restart exactly PostponeMinutes from now; the notice reopens for the last part.
                     DateTime postponedTo = DateTime.Now.AddMinutes(PostponeMinutes);
                     int lead = Math.Min(seconds, PostponeMinutes * 60);
-                    RebootCoordinator.AbortWindowsCountdown("user postponed 15 minutes in the restart notice");
+                    RebootCoordinator.AbortWindowsCountdown($"user postponed {PostponeMinutes} minutes in the restart notice");
                     RebootCoordinator.SchedulePending(
                         source,
                         postponedTo.AddSeconds(-lead),
-                        "Postponed 15 minutes from the restart notice.",
+                        $"Postponed {PostponeMinutes} minutes from the restart notice.",
                         postponedTo);
                     break;
 

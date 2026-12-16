@@ -54,11 +54,11 @@ internal static class AppLanguage
         ["Restart in {0}"] = "Omstart om {0}",
         ["Save your work now. This PC restarts when the countdown reaches 0."] =
             "Lagre arbeidet ditt nå. PC-en starter på nytt når nedtellingen når 0.",
-        ["Stop cancels the restart. Postpone moves it 15 minutes out."] =
-            "Stop avbryter omstarten. Utsett flytter den 15 minutter frem.",
+        ["Stop cancels the restart. Postpone moves it 30 minutes out."] =
+            "Stop avbryter omstarten. Utsett flytter den 30 minutter frem.",
         ["Stop"] = "Stop",
         ["Restart now"] = "Omstart nå",
-        ["Postpone 15 minutes"] = "Utsett 15 minutter",
+        ["Postpone 30 minutes"] = "Utsett 30 minutter",
         ["Update Express: restart now."] = "Update Express: omstart nå.",
     };
 

@@ -19,10 +19,10 @@ internal static class MaintenanceHelp
             "Eksempel: Velg Bedrift, trykk Se over profil, godta utkastet, og trykk deretter Lagre endringer. Frem til da er den lagrede planen uendret."),
         ["scheduledMaintenance"] = new(
             "Enable scheduled maintenance",
-            "Turns on the shared installation schedule for critical, general, driver and application updates. Defender signatures can still update on their own interval.\n\n" +
+            "Turns on the shared installation schedule for critical, general, driver and application updates. Defender signatures can still update on their own interval. The dashboard “Next install window (schedule)” follows this plan; postponing a restart countdown does not move it.\n\n" +
             "Example: On with Mon–Fri at 17:00 — critical updates may be offered at 17:00 on weekdays. Off — those installs wait for a manual start.",
             "Aktiver planlagt vedlikehold",
-            "Slår på den felles installasjonsplanen for kritiske, generelle, driver- og programvareoppdateringer. Defender-signaturer kan fortsatt oppdateres på eget intervall.\n\n" +
+            "Slår på den felles installasjonsplanen for kritiske, generelle, driver- og programvareoppdateringer. Defender-signaturer kan fortsatt oppdateres på eget intervall. Dashboardteksten «Neste installasjonsvindu (plan)» følger denne planen; å utsette en omstartsnedtelling flytter den ikke.\n\n" +
             "Eksempel: På med man–fre kl. 17:00 — kritiske oppdateringer kan tilbys kl. 17:00 på hverdager. Av — disse installasjonene venter på manuell start."),
         ["activeHours"] = new(
             "Active working hours",
@@ -40,10 +40,10 @@ internal static class MaintenanceHelp
             "Eksempel: Bare man–fre er valgt og tiden er 17:00 — installasjon tilbys ikke lørdag eller søndag."),
         ["installTime"] = new(
             "Preferred installation time",
-            "The shared clock for critical, general, driver and application installs. Type digits such as 1730 to get 17:30.\n\n" +
+            "The shared clock for critical, general, driver and application installs. Type digits such as 1730 to get 17:30. This is the install schedule window on the dashboard, not the restart postpone timer.\n\n" +
             "Example: 17:00 with Mon–Fri — the agent may ask to install around 17:00 on those days. Typing 1730 becomes 17:30.",
             "Foretrukket installasjonstid",
-            "Felles klokkeslett for kritiske, generelle, driver- og programinstallasjoner. Skriv sifre som 1730 for å få 17:30.\n\n" +
+            "Felles klokkeslett for kritiske, generelle, driver- og programinstallasjoner. Skriv sifre som 1730 for å få 17:30. Dette er installasjonsvinduet på dashbordet, ikke omstartsutsettelsen.\n\n" +
             "Eksempel: 17:00 med man–fre — agenten kan spørre om installasjon rundt kl. 17:00 disse dagene. Skriver du 1730, blir det 17:30."),
         ["allowDuringWork"] = new(
             "Allow installation during working hours",
@@ -152,11 +152,11 @@ internal static class MaintenanceHelp
             "Eksempel: Arbeidstid 08:00–16:00 og omstart trengs kl. 15:00 — omstart planlegges rundt kl. 16:00, ikke midt i møtet."),
         ["rebootCountdown"] = new(
             "Restart notification",
-            "How long the restart countdown notice waits before restarting, when automatic restart is allowed.\n\n" +
-            "Example: 5 minutes — the notice counts down for five minutes; you can still stop or postpone.",
+            "How long the restart countdown notice waits before restarting, when automatic restart is allowed. Postpone on that notice moves the restart 30 minutes; it does not change the next install window on the dashboard.\n\n" +
+            "Example: 5 minutes — the notice counts down for five minutes; Postpone moves the restart 30 minutes out.",
             "Omstartsvarsel",
-            "Hvor lenge nedtellingen for omstart venter før omstart, når automatisk omstart er tillatt.\n\n" +
-            "Eksempel: 5 minutter — varselet teller ned i fem minutter; du kan fortsatt stoppe eller utsette."),
+            "Hvor lenge nedtellingen for omstart venter før omstart, når automatisk omstart er tillatt. Utsett på det varselet flytter omstarten 30 minutter; det endrer ikke neste installasjonsvindu på dashbordet.\n\n" +
+            "Eksempel: 5 minutter — varselet teller ned i fem minutter; Utsett flytter omstarten 30 minutter frem."),
         ["hcp"] = new(
             "Hardware compatibility (HCP)",
             "Always on. Updates that do not match this PC stay hidden, and firmware without a safe identity is rejected before install. You cannot turn this off here.\n\n" +

@@ -106,7 +106,7 @@ internal static class RebootCoordinator
 
     private static bool PromptConfirmAndMaybeReboot(string source, AutoRebootPolicy reboot, System.Windows.Window? owner)
     {
-        // Countdown notice lets the signed-in user Stop or Postpone 15 minutes.
+        // Countdown notice lets the signed-in user Stop or Postpone 30 minutes.
         // False after Stop: no restart is armed, and the caller must not wait for one.
         return StartCountdownReboot(
             source,
