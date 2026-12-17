@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using UpdateExpress.Services;
 using MediaBrush = System.Windows.Media.Brush;
 
@@ -9,11 +10,19 @@ namespace UpdateExpress;
 
 public partial class DriveHealthWindow : Window
 {
+    private static readonly MediaBrush StatusIdleBrush =
+        (MediaBrush)new BrushConverter().ConvertFromString("#5D5D5D")!;
+    private static readonly MediaBrush StatusBusyBrush =
+        (MediaBrush)new BrushConverter().ConvertFromString("#0067C0")!;
+
     private readonly MainWindow _owner;
     private bool _detachOnClose = true;
     private IReadOnlyList<DriveHealthInfo> _drives = Array.Empty<DriveHealthInfo>();
     private readonly ObservableCollection<DriveListItem> _listItems = new();
     private bool _norwegian;
+    private DispatcherTimer? _readingStatusTimer;
+    private int _readingEllipsisStep;
+    private string _readingStatusBase = "Reading disks";
 
     private sealed class DriveListItem
     {
@@ -38,6 +47,7 @@ public partial class DriveHealthWindow : Window
 
     private void Window_Closed(object sender, EventArgs e)
     {
+        StopReadingStatusAnimation();
         if (_detachOnClose)
             _owner.DetachDriveHealthWindow(this);
     }
@@ -50,8 +60,9 @@ public partial class DriveHealthWindow : Window
 
     private async Task ReloadAsync()
     {
-        StatusText.Text = _norwegian ? "Leser disker…" : "Reading disks…";
+        StartReadingStatusAnimation();
         RefreshButton.IsEnabled = false;
+        string? idleStatus = null;
         try
         {
             _drives = await DriveHealthReader.ReadAsync(CancellationToken.None).ConfigureAwait(true);
@@ -60,19 +71,62 @@ public partial class DriveHealthWindow : Window
                 DriveList.SelectedIndex = 0;
             else
                 ClearDetail();
-            StatusText.Text = _norwegian
+            idleStatus = _norwegian
                 ? $"{_drives.Count} disk(er) funnet."
                 : $"{_drives.Count} disk(s) found.";
         }
         catch (Exception ex)
         {
-            StatusText.Text = ex.Message;
+            idleStatus = ex.Message;
             ClearDetail();
         }
         finally
         {
+            SetIdleStatus(idleStatus ?? "");
             RefreshButton.IsEnabled = true;
         }
+    }
+
+    private void StartReadingStatusAnimation()
+    {
+        StopReadingStatusAnimation();
+        _readingStatusBase = _norwegian ? "Leser disker" : "Reading disks";
+        _readingEllipsisStep = 0;
+        StatusText.FontWeight = FontWeights.Bold;
+        StatusText.Foreground = StatusBusyBrush;
+        ApplyReadingStatusText();
+        _readingStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        _readingStatusTimer.Tick += ReadingStatusTimer_Tick;
+        _readingStatusTimer.Start();
+    }
+
+    private void StopReadingStatusAnimation()
+    {
+        if (_readingStatusTimer is null) return;
+        _readingStatusTimer.Stop();
+        _readingStatusTimer.Tick -= ReadingStatusTimer_Tick;
+        _readingStatusTimer = null;
+    }
+
+    private void ReadingStatusTimer_Tick(object? sender, EventArgs e)
+    {
+        _readingEllipsisStep = (_readingEllipsisStep + 1) % 5;
+        ApplyReadingStatusText();
+    }
+
+    private void ApplyReadingStatusText()
+    {
+        // Cycle: "." → ".." → "..." → "...." → "....." then loop.
+        int dots = _readingEllipsisStep + 1;
+        StatusText.Text = _readingStatusBase + new string('.', dots);
+    }
+
+    private void SetIdleStatus(string text)
+    {
+        StopReadingStatusAnimation();
+        StatusText.FontWeight = FontWeights.Normal;
+        StatusText.Foreground = StatusIdleBrush;
+        StatusText.Text = text;
     }
 
     private void RebuildList()
