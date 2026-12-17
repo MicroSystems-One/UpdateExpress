@@ -1,7 +1,35 @@
 {
-    "version":  "0.7.2.77",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.77/UpdateExpress_v0.7.2.77.exe",
-    "sha256":  "d5b4c2b5fc9ad3905b2adcb3841b0b152a3d3c72e5c395929ee72c2a5ccce22e",
-    "publishedAt":  "2026-12-17T14:32:07Z",
-    "releaseNotes":  "Update health toolbar height + Harddrive health single-disk fix. PRs #180/#181. Tip 1cffe5a189afd538fc6dd53ad8210a6f3463ce30. Keep 0.7.2.76 for rollback."
+    "version":  "0.7.2.78",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.78/UpdateExpress_v0.7.2.78.exe",
+    "sha256":  {
+                   "value":  "eec550114c633a707a0c5c107a1d545980bb1aa512ba4dd44e05bcccb3d61199",
+                   "PSPath":  "C:\\Users\\DEV\\AppData\\Local\\Temp\\ue-0.7.2.78.sha256",
+                   "PSParentPath":  "C:\\Users\\DEV\\AppData\\Local\\Temp",
+                   "PSChildName":  "ue-0.7.2.78.sha256",
+                   "PSDrive":  {
+                                   "CurrentLocation":  "Users\\DEV\\Dropbox\\Felles område\\Android project 2026\\Android apps\\UpdateExpress-v0.7.2.65-source",
+                                   "Name":  "C",
+                                   "Provider":  "Microsoft.PowerShell.Core\\FileSystem",
+                                   "Root":  "C:\\",
+                                   "Description":  "",
+                                   "MaximumSize":  null,
+                                   "Credential":  "System.Management.Automation.PSCredential",
+                                   "DisplayRoot":  null
+                               },
+                   "PSProvider":  {
+                                      "ImplementingType":  "Microsoft.PowerShell.Commands.FileSystemProvider",
+                                      "HelpFile":  "System.Management.Automation.dll-Help.xml",
+                                      "Name":  "FileSystem",
+                                      "PSSnapIn":  "Microsoft.PowerShell.Core",
+                                      "ModuleName":  "Microsoft.PowerShell.Core",
+                                      "Module":  null,
+                                      "Description":  "",
+                                      "Capabilities":  52,
+                                      "Home":  "C:\\Users\\DEV",
+                                      "Drives":  "C D"
+                                  },
+                   "ReadCount":  1
+               },
+    "publishedAt":  "2026-12-17T20:45:04Z",
+    "releaseNotes":  "All WUA drivers default on, Harddrive Reading disks animation, OEM download progress in Results. PRs #182/#183/#184. Tip 1bcfce874a7caab2153e9cfc25939df43bf1511b. Keep 0.7.2.77 for rollback."
 }
