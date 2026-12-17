@@ -719,15 +719,18 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <TextBlock x:Name="UhpSummaryText" Text="Monitored updates: —" FontSize="12" Foreground="#5D5D5D" TextWrapping="Wrap"/>
-          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
             <TextBlock Text="Interval (minutes)" FontSize="12" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBox x:Name="UhpIntervalBox" Width="48" Text="60" LostFocus="UhpInterval_LostFocus"/>
-            <Button x:Name="UhpRecheckButton" Content="Check again" Margin="12,0,0,0" Padding="8,2" Click="UhpRecheck_Click"/>
-            <Button x:Name="UhpInstallFixButton" Content="Install fix" Margin="8,0,0,0" Padding="8,2" Click="UhpInstallFix_Click"/>
-            <Button x:Name="UhpArticleButton" Content="View Microsoft article" Margin="8,0,0,0" Padding="8,2" Click="UhpArticle_Click"/>
-            <Button x:Name="UhpMitigationButton" Content="View mitigation" Margin="8,0,0,0" Padding="8,2" Click="UhpMitigation_Click"/>
-            <Button x:Name="UhpUninstallButton" Content="Uninstall update" Margin="8,0,0,0" Padding="8,2" Click="UhpUninstall_Click"/>
-            <Button x:Name="UhpSnoozeButton" Content="Snooze notice" Margin="8,0,0,0" Padding="8,2" Click="UhpSnooze_Click"/>
+            <TextBox x:Name="UhpIntervalBox" Text="60" Width="52" MaxWidth="52" MaxLength="6"
+                     Height="27" MinHeight="27" MaxHeight="27" Padding="6,0"
+                     VerticalAlignment="Center" VerticalContentAlignment="Center"
+                     HorizontalContentAlignment="Center" LostFocus="UhpInterval_LostFocus"/>
+            <Button x:Name="UhpRecheckButton" Content="Check again" Style="{StaticResource RowButton}" Margin="12,0,6,0" Click="UhpRecheck_Click"/>
+            <Button x:Name="UhpInstallFixButton" Content="Install fix" Style="{StaticResource RowButton}" Click="UhpInstallFix_Click"/>
+            <Button x:Name="UhpArticleButton" Content="View Microsoft article" Style="{StaticResource RowButton}" Click="UhpArticle_Click"/>
+            <Button x:Name="UhpMitigationButton" Content="View mitigation" Style="{StaticResource RowButton}" Click="UhpMitigation_Click"/>
+            <Button x:Name="UhpUninstallButton" Content="Uninstall update" Style="{StaticResource RowButton}" Click="UhpUninstall_Click"/>
+            <Button x:Name="UhpSnoozeButton" Content="Snooze notice" Style="{StaticResource RowButton}" Margin="0" Click="UhpSnooze_Click"/>
           </StackPanel>
         </StackPanel>
         <DataGrid x:Name="UhpGrid" ItemsSource="{Binding HealthRows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" SelectionChanged="UhpGrid_SelectionChanged">
