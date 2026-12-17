@@ -85,7 +85,8 @@ internal static class OemPackageDownload
                 if (read <= 0) break;
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                 done += read;
-                if ((DateTime.UtcNow - lastUi).TotalMilliseconds >= 400)
+                // ~5 Hz so large OEM EXEs (audio/GPU/chipset) visibly advance the Results bar.
+                if ((DateTime.UtcNow - lastUi).TotalMilliseconds >= 200)
                 {
                     lastUi = DateTime.UtcNow;
                     onTransfer?.Invoke(done, expected);
