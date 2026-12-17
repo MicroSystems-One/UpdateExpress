@@ -58,4 +58,31 @@ public class DownloadProgressTextTests
         Assert.Contains("MB", text);
         Assert.Contains("downloaded", text);
     }
+
+    [Fact]
+    public void Oem_package_label_shows_size_and_percent()
+    {
+        long downloaded = 300L * 1024 * 1024;
+        long total = 1200L * 1024 * 1024;
+        string text = WuaProgressText.OemPackage(
+            norwegian: false, "Realtek Audio", 1, 1, downloaded, total);
+
+        Assert.Contains("OEM package", text);
+        Assert.Contains("Realtek Audio", text);
+        Assert.Contains("MB", text);
+        Assert.Contains("25%", text);
+        Assert.DoesNotContain("updates", text);
+    }
+
+    [Fact]
+    public void Oem_package_batch_index_is_included()
+    {
+        string text = WuaProgressText.OemPackage(
+            norwegian: true, "NVIDIA Graphics", 2, 3, 10L * 1024 * 1024, 0);
+
+        Assert.Contains("OEM-pakke", text);
+        Assert.Contains("2 av 3", text);
+        Assert.Contains("NVIDIA Graphics", text);
+        Assert.Contains("lastet ned", text);
+    }
 }

@@ -68,6 +68,30 @@ public static class WuaProgressText
             : $"{FormatBytes(downloaded)} downloaded";
     }
 
+    /// <summary>Main-window label for OEM HTTP package downloads (Lenovo/Dell/HP EXE, etc.).</summary>
+    public static string OemPackage(
+        bool norwegian,
+        string title,
+        int number,
+        int total,
+        long bytesDownloaded,
+        long bytesTotal)
+    {
+        string label = string.IsNullOrWhiteSpace(title) ? "OEM" : title.Trim();
+        int percent = ResolvePercent(-1, bytesDownloaded, bytesTotal);
+        string transfer = Transfer(norwegian, bytesDownloaded, bytesTotal, percent);
+        if (total > 1)
+        {
+            return norwegian
+                ? $"Laster ned OEM-pakke ({label}) {number} av {total} — {transfer}"
+                : $"Downloading OEM package ({label}) {number} of {total} — {transfer}";
+        }
+
+        return norwegian
+            ? $"Laster ned OEM-pakke ({label}) — {transfer}"
+            : $"Downloading OEM package ({label}) — {transfer}";
+    }
+
     public static string Stage(bool norwegian, string phase, string kb, int number, int total, int percent,
         long bytesDownloaded = 0, long bytesTotal = 0, TimeSpan? elapsed = null)
     {

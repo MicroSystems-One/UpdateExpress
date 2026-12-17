@@ -375,7 +375,9 @@ public partial class MainWindow : Window
             {
                 var entry = selected[i];
                 StatusText.Text = $"OEM {i + 1}/{selected.Count}: {entry.DisplayTitle}";
-                switch (await DownloadOemEntryAsync(entry, package: true, quiet: true).ConfigureAwait(true))
+                switch (await DownloadOemEntryAsync(
+                    entry, package: true, quiet: true, oemIndex: i + 1, oemCount: selected.Count)
+                    .ConfigureAwait(true))
                 {
                     case OemPackageOutcome.InstallerRan: ran++; break;
                     case OemPackageOutcome.Saved: savedOnly.Add(entry); break;
@@ -434,14 +436,14 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Main-window bar beside the results, so a long download is visible even if Installation Manager is behind.</summary>
+    /// <summary>Main-window bar in Results, so a long download is visible even if Installation Manager is behind.</summary>
     private void ShowTransferProgress(WuaActivity update, bool norwegian)
     {
         string text = WuaProgressText.Stage(
             norwegian, update.Phase, update.Kb, update.Number, update.Total, update.Percent,
             update.BytesDownloaded, update.BytesTotal);
         bool waiting = update.Phase == "download"
-            ? update.BytesTotal <= 0
+            ? update.BytesTotal <= 0 && update.BytesDownloaded <= 0
             : update.Percent < 0 && update.BytesTotal <= 0;
         double value = update.BytesTotal > 0
             ? Math.Clamp(update.BytesDownloaded * 100.0 / update.BytesTotal, 0, 100)
@@ -449,9 +451,29 @@ public partial class MainWindow : Window
         ShowTransferMessage(text, waiting, value);
     }
 
+    private void ShowOemTransferProgress(
+        string title,
+        int number,
+        int total,
+        long bytesDownloaded,
+        long bytesTotal,
+        bool norwegian)
+    {
+        int percent = WuaProgressText.ResolvePercent(-1, bytesDownloaded, bytesTotal);
+        string text = WuaProgressText.OemPackage(norwegian, title, number, total, bytesDownloaded, bytesTotal);
+        // Unknown Content-Length: keep the bar indeterminate but still refresh MB text.
+        bool indeterminate = bytesTotal <= 0;
+        double value = bytesTotal > 0
+            ? Math.Clamp(bytesDownloaded * 100.0 / bytesTotal, 0, 100)
+            : percent < 0 ? 0 : percent;
+        ShowTransferMessage(text, indeterminate, value);
+    }
+
     private void ShowTransferMessage(string text, bool indeterminate, double value = 0)
     {
         if (InstallProgressPanel is null || InstallProgressLabel is null || InstallProgressBar is null) return;
+        if (ResultsExpander is not null && !ResultsExpander.IsExpanded)
+            ResultsExpander.IsExpanded = true;
         InstallProgressPanel.Visibility = Visibility.Visible;
         InstallProgressLabel.Text = text;
         InstallProgressBar.IsIndeterminate = indeterminate;
@@ -480,7 +502,12 @@ public partial class MainWindow : Window
     /// True from Install Selected, which asked once for the whole selection: nothing is asked
     /// per package, and a saved installer is run straight away.
     /// </param>
-    private async Task<OemPackageOutcome> DownloadOemEntryAsync(UpdateEntry entry, bool package, bool quiet)
+    private async Task<OemPackageOutcome> DownloadOemEntryAsync(
+        UpdateEntry entry,
+        bool package,
+        bool quiet,
+        int oemIndex = 1,
+        int oemCount = 1)
     {
         bool norwegian = _schedule.Language == "no";
         string url = package ? entry.ExternalUrl : entry.ReadmeUrl;
@@ -524,23 +551,20 @@ public partial class MainWindow : Window
         string? path = null;
         try
         {
-            if (!quiet)
-                ShowTransferMessage(norwegian ? "Laster ned OEM-pakke…" : "Downloading OEM package…", indeterminate: true);
+            // Always show the Results transfer bar (quiet Install Selected and per-row open).
+            ShowOemTransferProgress(entry.DisplayTitle, oemIndex, Math.Max(1, oemCount), 0, 0, norwegian);
             path = await OemPackageDownload.DownloadAsync(
                 url,
                 preferredFileName: null,
                 allowTextReadme: !package,
-                progress: msg => Dispatcher.Invoke(() =>
+                progress: msg => Dispatcher.BeginInvoke(() =>
                 {
                     if (StatusText is not null) StatusText.Text = msg;
                 }),
-                onTransfer: (downloaded, total) => Dispatcher.Invoke(() =>
+                onTransfer: (downloaded, total) => Dispatcher.BeginInvoke(() =>
                 {
-                    string line = WuaProgressText.Stage(
-                        norwegian, "download", entry.DisplayTitle, 1, 1,
-                        WuaProgressText.ResolvePercent(-1, downloaded, total), downloaded, total);
-                    double value = total > 0 ? Math.Clamp(downloaded * 100.0 / total, 0, 100) : 0;
-                    ShowTransferMessage(line, indeterminate: total <= 0, value);
+                    ShowOemTransferProgress(
+                        entry.DisplayTitle, oemIndex, Math.Max(1, oemCount), downloaded, total, norwegian);
                 })).ConfigureAwait(true);
         }
         catch (Exception ex)
