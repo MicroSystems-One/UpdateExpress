@@ -1170,24 +1170,21 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "General interval must be at least 1440 minutes (1 day).", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        string sharedTime = (SharedInstallTime?.Text ?? CriticalPreferredTime.Text).Trim();
-        if (!MaintenancePresentation.TryParseClock(sharedTime, out int sharedHour, out int sharedMinute))
+        EnsureTimeClocks();
+        string sharedTime = ReadSharedInstallClock();
+        if (!MaintenancePresentation.TryParseClock(sharedTime, out _, out _))
         {
             MessageBox.Show(this, "Install time must be HH:mm, for example 18:00.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        sharedTime = MaintenancePresentation.FormatClock(sharedHour, sharedMinute);
-        CriticalPreferredTime.Text = sharedTime;
-        GeneralPreferredTime.Text = sharedTime;
-        if (SharedInstallTime is not null) SharedInstallTime.Text = sharedTime;
-        if (!MaintenancePresentation.TryParseClock(ActiveHoursStart.Text, out int activeStart, out _) ||
-            !MaintenancePresentation.TryParseClock(ActiveHoursEnd.Text, out int activeEnd, out _))
+        WriteSharedInstallClock(sharedTime);
+        if (_activeStartClock is null || _activeEndClock is null)
         {
             MessageBox.Show(this, "Active hours must be HH:mm, for example 08:00.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        ActiveHoursStart.Text = MaintenancePresentation.FormatClock(activeStart);
-        ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(activeEnd);
+        int activeStart = _activeStartClock.GetActiveStored();
+        int activeEnd = _activeEndClock.GetActiveStored();
         if (!int.TryParse(RebootCountdownSeconds.Text.Trim(), out int countdown) || countdown < 60 || countdown > 3600)
         {
             MessageBox.Show(this, "Reboot countdown must be between 60 and 3600 seconds.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -1288,18 +1285,15 @@ public partial class MainWindow : Window
                 ? (string.IsNullOrWhiteSpace(wa.Critical.PreferredInstallTime) ? AutomationSchedule.DefaultPreferredTime : wa.Critical.PreferredInstallTime)
                 : _policy.InstallTime;
             installTime = MaintenanceSetup.NormalizeTime(installTime);
-            CriticalPreferredTime.Text = installTime;
-            if (SharedInstallTime is not null) SharedInstallTime.Text = installTime;
+            WriteSharedInstallClock(installTime);
             GeneralAutoEnabled.IsChecked = wa.General.Enabled;
             GeneralIntervalMinutes.Text = wa.General.IntervalMinutes.ToString();
-            GeneralPreferredTime.Text = installTime;
             AutoRebootEnabled.IsChecked = wa.AutoReboot.Enabled;
             if (string.Equals(wa.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
                 AutoRebootOutsideOption.IsChecked = true;
             else
                 AutoRebootConfirmOption.IsChecked = true;
-            ActiveHoursStart.Text = MaintenancePresentation.FormatClock(wa.AutoReboot.ActiveHoursStart);
-            ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(wa.AutoReboot.ActiveHoursEnd);
+            WriteActiveHoursClocks(wa.AutoReboot.ActiveHoursStart, wa.AutoReboot.ActiveHoursEnd);
             RebootCountdownSeconds.Text = wa.AutoReboot.CountdownSeconds.ToString();
             AutoDrivers.IsChecked = _policy.AutomaticDrivers;
             AutoApplications.IsChecked = _policy.AutomaticApplications;
@@ -3415,8 +3409,8 @@ public partial class MainWindow : Window
     }
     private void SaveSchedule_Click(object sender, RoutedEventArgs e)
     {
-        string timeText = (SharedInstallTime?.Text ?? TimeChoice.Text).Trim();
-        if (!TimeSpan.TryParseExact(timeText, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var at) || at >= TimeSpan.FromDays(1))
+        string timeText = ReadSharedInstallClock();
+        if (!MaintenancePresentation.TryParseClock(timeText, out _, out _))
         {
             MessageBox.Show(this, "Enter time as HH:mm, for example 18:00.", "Invalid time", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -3431,10 +3425,8 @@ public partial class MainWindow : Window
         MaintenanceSetup.ApplyToPolicy(_policy, mask, timeText);
         _policy.SetupCompleted = true;
         _policy.Save();
-        TimeChoice.Text = timeText;
-        if (SharedInstallTime is not null) SharedInstallTime.Text = timeText;
-        CriticalPreferredTime.Text = timeText;
-        GeneralPreferredTime.Text = timeText;
+        WriteSharedInstallClock(timeText);
+        if (TimeChoice is not null) TimeChoice.Text = timeText;
         DayChoice.SelectedIndex = mask == MaintenanceSetup.AllDaysMask ? 0 : MaintenanceSetup.FirstSelectedWeekday(mask) + 1;
         _schedule.Weekday = mask == MaintenanceSetup.AllDaysMask ? 7 : MaintenanceSetup.FirstSelectedWeekday(mask);
         _schedule.Time = timeText;

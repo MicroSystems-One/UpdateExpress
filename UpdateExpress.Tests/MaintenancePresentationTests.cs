@@ -68,7 +68,7 @@ public class MaintenancePresentationTests
     {
         Assert.True(MaintenanceHelp.TryGet("activeHours", norwegian: true, out string titleNo, out string bodyNo));
         Assert.Equal("Aktiv arbeidstid", titleNo);
-        Assert.Contains("TT:MM", bodyNo, StringComparison.Ordinal);
+        Assert.Contains("15-minutters", bodyNo, StringComparison.Ordinal);
         Assert.Contains("Eksempel:", bodyNo, StringComparison.Ordinal);
         Assert.Contains("08:00–16:00", bodyNo, StringComparison.Ordinal);
         Assert.True(MaintenanceHelp.TryGet("uhp", norwegian: false, out string titleEn, out string bodyEn));
@@ -96,5 +96,19 @@ public class MaintenancePresentationTests
         Assert.Equal(2, MaintenancePresentation.CountDigitsBefore("17:30", 3));
         Assert.Equal(2, MaintenancePresentation.CaretAfterDigitCount("17:30", 2));
         Assert.Equal(4, MaintenancePresentation.CaretAfterDigitCount("17:30", 3));
+    }
+
+    [Fact]
+    public void ActiveHours_PackKeepsLegacyHour_AndQuarterMinutesUseMinutesFromMidnight()
+    {
+        Assert.Equal(8, MaintenancePresentation.PackActiveStored(8, 0));
+        Assert.Equal(8 * 60 + 15, MaintenancePresentation.PackActiveStored(8, 15));
+        Assert.Equal(15, MaintenancePresentation.SnapQuarterMinute(14));
+        Assert.Equal(15, MaintenancePresentation.SnapQuarterMinute(20));
+        Assert.Equal("08:15", MaintenancePresentation.FormatActiveStored(8 * 60 + 15));
+        Assert.Equal("08:00", MaintenancePresentation.FormatActiveStored(8));
+        Assert.True(MaintenancePresentation.InstallsDuringActiveHours(8, 15, 8, 16));
+        Assert.False(MaintenancePresentation.InstallsDuringActiveHours(8, 0, 8 * 60 + 15, 16));
+        Assert.Equal("17:15", MaintenancePresentation.NormalizeQuarterClock("17:14", "18:00"));
     }
 }
