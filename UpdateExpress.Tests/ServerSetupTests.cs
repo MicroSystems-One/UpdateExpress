@@ -298,12 +298,12 @@ public class ServerSetupTests
             var wizard = new SetupWizardWindow(null, new UpdatePolicy(), serverOs: true, serverTestSwitch: false, norwegian: false);
             Next(wizard); // the choice
             Next(wizard); // active hours
-            Assert.Equal(new[] { "8", "16" }, Descendants<TextBox>(wizard).Select(t => t.Text));
+            Assert.Equal(new[] { "08", "00", "16", "00" }, SelectedClockComboTexts(wizard));
             Next(wizard); // install days
             Assert.Equal(
                 new[] { true, true, true, true, true, false, false },
                 Descendants<CheckBox>(wizard).Select(c => c.IsChecked == true));
-            Assert.Equal("17:00", Descendants<TextBox>(wizard).Single().Text);
+            Assert.Equal(new[] { "17", "00" }, SelectedClockComboTexts(wizard));
             Next(wizard); // restart
 
             var restart = Radios(wizard, "Reboot");
@@ -455,6 +455,11 @@ public class ServerSetupTests
             foreach (var deeper in Descendants<T>(element)) yield return deeper;
         }
     }
+
+    private static string[] SelectedClockComboTexts(DependencyObject root) =>
+        Descendants<ComboBox>(root)
+            .Select(box => box.SelectedItem is ComboBoxItem item ? item.Content?.ToString() ?? "" : box.Text)
+            .ToArray();
 
     private static void RunSta(Action body)
     {

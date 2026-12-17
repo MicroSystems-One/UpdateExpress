@@ -43,29 +43,34 @@ internal static class RebootCoordinator
 
     internal static bool IsInsideActiveHours(AutoRebootPolicy policy, DateTime now)
     {
-        int start = Math.Clamp(policy.ActiveHoursStart, 0, 23);
-        int end = Math.Clamp(policy.ActiveHoursEnd, 0, 23);
+        int start = MaintenancePresentation.NormalizeActiveMinutes(policy.ActiveHoursStart);
+        int end = MaintenancePresentation.NormalizeActiveMinutes(policy.ActiveHoursEnd);
         if (start == end) return false; // 24h outside = always allow
-        int hour = now.Hour;
+        int minutes = now.Hour * 60 + now.Minute;
         if (start < end)
-            return hour >= start && hour < end;
+            return minutes >= start && minutes < end;
         // Overnight window e.g. 22–06 means active 22..23 and 0..5
-        return hour >= start || hour < end;
+        return minutes >= start || minutes < end;
     }
 
     internal static DateTime NextOutsideActiveHours(AutoRebootPolicy policy, DateTime from)
     {
-        int start = Math.Clamp(policy.ActiveHoursStart, 0, 23);
-        int end = Math.Clamp(policy.ActiveHoursEnd, 0, 23);
+        int start = MaintenancePresentation.NormalizeActiveMinutes(policy.ActiveHoursStart);
+        int end = MaintenancePresentation.NormalizeActiveMinutes(policy.ActiveHoursEnd);
         if (start == end) return from;
         if (!IsInsideActiveHours(policy, from)) return from;
 
         // Jump to ActiveHoursEnd today (or tomorrow if overnight config).
         DateTime candidate;
         if (start < end)
-            candidate = from.Date.AddHours(end);
+            candidate = from.Date.AddMinutes(end);
         else
-            candidate = from.Hour >= start ? from.Date.AddDays(1).AddHours(end) : from.Date.AddHours(end);
+        {
+            int fromMinutes = from.Hour * 60 + from.Minute;
+            candidate = fromMinutes >= start
+                ? from.Date.AddDays(1).AddMinutes(end)
+                : from.Date.AddMinutes(end);
+        }
 
         if (candidate <= from) candidate = candidate.AddDays(1);
         return candidate;
@@ -119,7 +124,7 @@ internal static class RebootCoordinator
     internal static InformationNotice DeferredRestartNotice(DateTime when, AutoRebootPolicy reboot, bool norwegian)
     {
         string title = norwegian ? "Update Express – omstart planlagt" : "Update Express – restart scheduled";
-        string hours = $"{reboot.ActiveHoursStart:00}:00–{reboot.ActiveHoursEnd:00}:00";
+        string hours = $"{MaintenancePresentation.FormatActiveStored(reboot.ActiveHoursStart)}–{MaintenancePresentation.FormatActiveStored(reboot.ActiveHoursEnd)}";
         string whenText = NoticeDates.DayAndTimeInline(when, norwegian);
         if (norwegian)
         {

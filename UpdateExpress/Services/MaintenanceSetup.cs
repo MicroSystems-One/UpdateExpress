@@ -64,15 +64,8 @@ internal static class MaintenanceSetup
 
     internal static int TodayMondayBased(DateTime now) => ((int)now.DayOfWeek + 6) % 7;
 
-    internal static string NormalizeTime(string? value, string fallback = "18:00")
-    {
-        if (MaintenancePresentation.TryParseClock(value, out int hour, out int minute))
-            return MaintenancePresentation.FormatClock(hour, minute);
-        string t = (value ?? "").Trim();
-        if (TimeSpan.TryParseExact(t, @"hh\:mm", CultureInfo.InvariantCulture, out _))
-            return t;
-        return fallback;
-    }
+    internal static string NormalizeTime(string? value, string fallback = "18:00") =>
+        MaintenancePresentation.NormalizeQuarterClock(value, fallback);
 
     internal static int FirstSelectedWeekday(int mask)
     {
@@ -225,8 +218,11 @@ internal static class MaintenanceSetup
         var policy = UpdatePolicy.Load();
         policy.Normalize();
         ApplyProfileDefaults(policy, profile);
-        policy.WindowsAutomation.AutoReboot.ActiveHoursStart = Math.Clamp(activeStart, 0, 23);
-        policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = Math.Clamp(activeEnd, 0, 23);
+        // Accept legacy hour (0–23) or minutes-from-midnight; always store packed quarter steps.
+        MaintenancePresentation.SplitActiveStored(activeStart, out int startHour, out int startMinute);
+        MaintenancePresentation.SplitActiveStored(activeEnd, out int endHour, out int endMinute);
+        policy.WindowsAutomation.AutoReboot.ActiveHoursStart = MaintenancePresentation.PackActiveStored(startHour, startMinute);
+        policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = MaintenancePresentation.PackActiveStored(endHour, endMinute);
         ApplyToPolicy(policy, daysMask, installTime);
         policy.WindowsAutomation.AutoReboot.Enabled = !string.Equals(rebootChoice, "off", StringComparison.OrdinalIgnoreCase);
         policy.WindowsAutomation.AutoReboot.Mode =
