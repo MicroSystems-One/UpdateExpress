@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.76",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.76/UpdateExpress_v0.7.2.76.exe",
-    "sha256":  "8bdfae6fde044d82d6e42276a160ed94c537983cb350adefce54bc044a1c4883",
-    "publishedAt":  "2026-12-16T22:53:45Z",
-    "releaseNotes":  "Speedtest Start/busy button contrast (dark theme). Tip 2b29576be5ce1b2671bd5950fb77e07de2df96fb. Keep 0.7.2.75 for rollback."
+    "version":  "0.7.2.77",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.77/UpdateExpress_v0.7.2.77.exe",
+    "sha256":  "d5b4c2b5fc9ad3905b2adcb3841b0b152a3d3c72e5c395929ee72c2a5ccce22e",
+    "publishedAt":  "2026-12-17T14:32:07Z",
+    "releaseNotes":  "Update health toolbar height + Harddrive health single-disk fix. PRs #180/#181. Tip 1cffe5a189afd538fc6dd53ad8210a6f3463ce30. Keep 0.7.2.76 for rollback."
 }
