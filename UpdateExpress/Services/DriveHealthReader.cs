@@ -117,13 +117,22 @@ internal static class DriveHealthReader
         _ => "#5D5D5D"
     };
 
-    private static IReadOnlyList<DriveHealthInfo> Parse(string json)
+    /// <summary>
+    /// Windows PowerShell 5.1's ConvertTo-Json emits a bare object for one disk and an array for
+    /// two or more. Accept both shapes so a single NVMe (common on ThinkCentre) is not dropped.
+    /// </summary>
+    internal static IReadOnlyList<DriveHealthInfo> Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        if (root.ValueKind != JsonValueKind.Array) return Array.Empty<DriveHealthInfo>();
+        IEnumerable<JsonElement> elements = root.ValueKind switch
+        {
+            JsonValueKind.Array => root.EnumerateArray(),
+            JsonValueKind.Object => new[] { root },
+            _ => Array.Empty<JsonElement>()
+        };
         var list = new List<DriveHealthInfo>();
-        foreach (var el in root.EnumerateArray())
+        foreach (var el in elements)
         {
             bool? predict = el.TryGetProperty("PredictFailure", out var pf) && pf.ValueKind is JsonValueKind.True or JsonValueKind.False
                 ? pf.GetBoolean()
@@ -362,7 +371,8 @@ internal static class DriveHealthReader
                 }
               }
             }
-            $disks | ConvertTo-Json -Compress -Depth 4
+            # PS 5.1 pipes a single object as {} (not [{}]); -InputObject @(...) always emits an array.
+            ConvertTo-Json -InputObject @($disks) -Compress -Depth 4
             """;
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
         using var process = new Process
