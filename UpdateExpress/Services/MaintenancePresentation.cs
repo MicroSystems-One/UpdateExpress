@@ -47,23 +47,90 @@ internal static class MaintenancePresentation
     }
 
     /// <summary>True when the install clock falls inside the active working window. A window with equal start and end is not an active period.</summary>
-    internal static bool InstallsDuringActiveHours(int installHour, int activeStart, int activeEnd)
+    internal static bool InstallsDuringActiveHours(int installHour, int activeStart, int activeEnd) =>
+        InstallsDuringActiveHours(installHour, 0, activeStart, activeEnd);
+
+    /// <summary>Active start/end may be legacy hour (0–23) or minutes-from-midnight (≥ 24).</summary>
+    internal static bool InstallsDuringActiveHours(int installHour, int installMinute, int activeStartStored, int activeEndStored)
     {
-        installHour = Math.Clamp(installHour, 0, 23);
-        activeStart = Math.Clamp(activeStart, 0, 23);
-        activeEnd = Math.Clamp(activeEnd, 0, 23);
-        if (activeStart == activeEnd) return false;
-        if (activeStart < activeEnd)
-            return installHour >= activeStart && installHour < activeEnd;
-        return installHour >= activeStart || installHour < activeEnd;
+        int install = Math.Clamp(installHour, 0, 23) * 60 + SnapQuarterMinute(installMinute);
+        int start = NormalizeActiveMinutes(activeStartStored);
+        int end = NormalizeActiveMinutes(activeEndStored);
+        if (start == end) return false;
+        if (start < end)
+            return install >= start && install < end;
+        return install >= start || install < end;
     }
 
     internal static bool TryInstallHour(string? hhmm, out int hour) =>
         TryParseClock(hhmm, out hour, out _);
 
+    /// <summary>Snaps minutes to 00 / 15 / 30 / 45 (nearest).</summary>
+    internal static int SnapQuarterMinute(int minute)
+    {
+        minute = Math.Clamp(minute, 0, 59);
+        int best = 0;
+        int bestDist = int.MaxValue;
+        foreach (int step in TimeClockCombos.QuarterMinutes)
+        {
+            int dist = Math.Abs(step - minute);
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                best = step;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Active-hours policy: 0–23 means hour:00 (legacy); ≥ 24 means minutes from midnight.
+    /// 00:15 is stored as 39 so it is not read back as the legacy hour 15.
+    /// </summary>
+    internal static int NormalizeActiveMinutes(int stored)
+    {
+        if (stored <= 23)
+            return Math.Clamp(stored, 0, 23) * 60;
+        // 00:15 cannot use minutes-from-midnight 15, which collides with legacy hour 15.
+        if (stored == 15 + 24)
+            return 15;
+        int clamped = Math.Clamp(stored, 0, 23 * 60 + 45);
+        int hour = clamped / 60;
+        int minute = SnapQuarterMinute(clamped % 60);
+        return hour * 60 + minute;
+    }
+
+    internal static void SplitActiveStored(int stored, out int hour, out int minute)
+    {
+        int total = NormalizeActiveMinutes(stored);
+        hour = total / 60;
+        minute = total % 60;
+    }
+
+    /// <summary>
+    /// Stores active hours. Exact hour:00 stays as legacy 0–23 so older files and tests keep working;
+    /// non-zero quarter minutes use minutes-from-midnight. 00:15 packs as 39 because 15 is a legacy hour.
+    /// </summary>
+    internal static int PackActiveStored(int hour, int minute)
+    {
+        hour = Math.Clamp(hour, 0, 23);
+        minute = SnapQuarterMinute(minute);
+        if (minute == 0) return hour;
+        int packed = hour * 60 + minute;
+        // 00:15 → 15 would be decoded as 15:00. Offset that one colliding value by 24.
+        return packed <= 23 ? packed + 24 : packed;
+    }
+
     /// <summary>Displays a clock as TT:MM.</summary>
     internal static string FormatClock(int hour, int minute = 0) =>
-        $"{Math.Clamp(hour, 0, 23):00}:{Math.Clamp(minute, 0, 59):00}";
+        $"{Math.Clamp(hour, 0, 23):00}:{SnapQuarterMinute(minute):00}";
+
+    /// <summary>Formats an active-hours stored value (legacy hour or minutes-from-midnight).</summary>
+    internal static string FormatActiveStored(int stored)
+    {
+        SplitActiveStored(stored, out int hour, out int minute);
+        return FormatClock(hour, minute);
+    }
 
     /// <summary>
     /// Accepts TT:MM, T:MM, bare hour, or digit runs such as 1730 → 17:30.
@@ -161,27 +228,35 @@ internal static class MaintenancePresentation
         box.CaretIndex = CaretAfterDigitCount(formatted, digitsBefore);
     }
 
-    /// <summary>Normalizes a completed clock field to TT:MM. Active-hour fields keep minutes at 00.</summary>
+    /// <summary>Normalizes a completed clock field to TT:MM with quarter-hour minutes.</summary>
     internal static bool TryNormalizeClockField(System.Windows.Controls.TextBox box, bool hourOnly)
     {
         if (box is null) return false;
         if (!TryParseClock(box.Text, out int hour, out int minute)) return false;
-        box.Text = FormatClock(hour, hourOnly ? 0 : minute);
+        box.Text = FormatClock(hour, hourOnly ? 0 : SnapQuarterMinute(minute));
         return true;
     }
 
-    internal static string RestartWindow(bool rebootEnabled, string? mode, int start, int end, bool norwegian)
+    /// <summary>Snaps a HH:mm string to quarter-hour minutes when parseable.</summary>
+    internal static string NormalizeQuarterClock(string? hhmm, string fallback = "00:00")
     {
-        start = Math.Clamp(start, 0, 23);
-        end = Math.Clamp(end, 0, 23);
+        if (!TryParseClock(hhmm, out int hour, out int minute))
+            return fallback;
+        return FormatClock(hour, SnapQuarterMinute(minute));
+    }
+
+    internal static string RestartWindow(bool rebootEnabled, string? mode, int startStored, int endStored, bool norwegian)
+    {
+        string startLabel = FormatActiveStored(startStored);
+        string endLabel = FormatActiveStored(endStored);
         if (!rebootEnabled)
             return norwegian
                 ? "Omstart skjer bare når noen velger den."
                 : "Restart happens only when someone chooses it.";
         if (string.Equals(mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
             return norwegian
-                ? $"Automatisk omstart er tillatt utenom {start:00}:00–{end:00}:00."
-                : $"Automatic restart is allowed outside {start:00}:00–{end:00}:00.";
+                ? $"Automatisk omstart er tillatt utenom {startLabel}–{endLabel}."
+                : $"Automatic restart is allowed outside {startLabel}–{endLabel}.";
         return norwegian
             ? "Omstart spør alltid først. Arbeidstiden brukes ikke til å starte den."
             : "Restart always asks first. Working hours do not start it.";

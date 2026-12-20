@@ -62,15 +62,8 @@ internal static class MaintenanceSetup
 
     internal static int TodayMondayBased(DateTime now) => ((int)now.DayOfWeek + 6) % 7;
 
-    internal static string NormalizeTime(string? value, string fallback = "18:00")
-    {
-        if (MaintenancePresentation.TryParseClock(value, out int hour, out int minute))
-            return MaintenancePresentation.FormatClock(hour, minute);
-        string t = (value ?? "").Trim();
-        if (TimeSpan.TryParseExact(t, @"hh\:mm", CultureInfo.InvariantCulture, out _))
-            return t;
-        return fallback;
-    }
+    internal static string NormalizeTime(string? value, string fallback = "18:00") =>
+        MaintenancePresentation.NormalizeQuarterClock(value, fallback);
 
     internal static int FirstSelectedWeekday(int mask)
     {
@@ -224,8 +217,11 @@ internal static class MaintenanceSetup
         var policy = UpdatePolicy.Load();
         policy.Normalize();
         ApplyProfileDefaults(policy, profile);
-        policy.WindowsAutomation.AutoReboot.ActiveHoursStart = Math.Clamp(activeStart, 0, 23);
-        policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = Math.Clamp(activeEnd, 0, 23);
+        // Accept legacy hour (0–23) or minutes-from-midnight; always store packed quarter steps.
+        MaintenancePresentation.SplitActiveStored(activeStart, out int startHour, out int startMinute);
+        MaintenancePresentation.SplitActiveStored(activeEnd, out int endHour, out int endMinute);
+        policy.WindowsAutomation.AutoReboot.ActiveHoursStart = MaintenancePresentation.PackActiveStored(startHour, startMinute);
+        policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = MaintenancePresentation.PackActiveStored(endHour, endMinute);
         ApplyToPolicy(policy, daysMask, installTime);
         policy.WindowsAutomation.AutoReboot.Enabled = !string.Equals(rebootChoice, "off", StringComparison.OrdinalIgnoreCase);
         policy.WindowsAutomation.AutoReboot.Mode =
@@ -311,13 +307,15 @@ internal static class MaintenanceSetup
         string time = NormalizeTime(policy.InstallTime);
         int a0 = policy.WindowsAutomation.AutoReboot.ActiveHoursStart;
         int a1 = policy.WindowsAutomation.AutoReboot.ActiveHoursEnd;
+        string start = MaintenancePresentation.FormatActiveStored(a0);
+        string end = MaintenancePresentation.FormatActiveStored(a1);
         string reboot = !policy.WindowsAutomation.AutoReboot.Enabled
             ? (norwegian ? "manuell omstart" : "manual restart")
             : string.Equals(policy.WindowsAutomation.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase)
                 ? (norwegian ? "omstart utenom arbeidstid" : "restart outside active hours")
                 : (norwegian ? "spør før omstart" : "ask before restart");
         if (norwegian)
-            return $"Profil: {policy.SetupProfile}\nArbeidstid: {a0:00}:00–{a1:00}:00\nInstallasjon: {days} kl. {time}\nOmstart: {reboot}\nDefender-signaturer: kontinuerlig (uansett).";
-        return $"Profile: {policy.SetupProfile}\nActive hours: {a0:00}:00–{a1:00}:00\nInstall: {days} at {time}\nRestart: {reboot}\nDefender signatures: continuous (always).";
+            return $"Profil: {policy.SetupProfile}\nArbeidstid: {start}–{end}\nInstallasjon: {days} kl. {time}\nOmstart: {reboot}\nDefender-signaturer: kontinuerlig (uansett).";
+        return $"Profile: {policy.SetupProfile}\nActive hours: {start}–{end}\nInstall: {days} at {time}\nRestart: {reboot}\nDefender signatures: continuous (always).";
     }
 }

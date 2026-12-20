@@ -26,10 +26,10 @@ internal static class MaintenanceHelp
             "Eksempel: På med man–fre kl. 17:00 — kritiske oppdateringer kan tilbys kl. 17:00 på hverdager. Av — disse installasjonene venter på manuell start."),
         ["activeHours"] = new(
             "Active working hours",
-            "The period when people normally use this PC. Automatic restart outside working hours waits until after this window. Use HH:mm, for example 08:00.\n\n" +
+            "The period when people normally use this PC. Automatic restart outside working hours waits until after this window. Choose hour and minutes in 15-minute steps (00 / 15 / 30 / 45).\n\n" +
             "Example: 08:00–16:00. A restart required at 14:00 is deferred until 16:00 when restart outside working hours is selected.",
             "Aktiv arbeidstid",
-            "Perioden når PC-en normalt er i bruk. Automatisk omstart utenom arbeidstid venter til etter dette vinduet. Bruk TT:MM, for eksempel 08:00.\n\n" +
+            "Perioden når PC-en normalt er i bruk. Automatisk omstart utenom arbeidstid venter til etter dette vinduet. Velg time og minutter i 15-minutters steg (00 / 15 / 30 / 45).\n\n" +
             "Eksempel: 08:00–16:00. Omstart som kreves kl. 14:00 utsettes til 16:00 når omstart utenom arbeidstid er valgt."),
         ["installDays"] = new(
             "Installation days",
@@ -40,11 +40,11 @@ internal static class MaintenanceHelp
             "Eksempel: Bare man–fre er valgt og tiden er 17:00 — installasjon tilbys ikke lørdag eller søndag."),
         ["installTime"] = new(
             "Preferred installation time",
-            "The shared clock for critical, general, driver and application installs. Type digits such as 1730 to get 17:30. This is the install schedule window on the dashboard, not the restart postpone timer.\n\n" +
-            "Example: 17:00 with Mon–Fri — the agent may ask to install around 17:00 on those days. Typing 1730 becomes 17:30.",
+            "The shared clock for critical, general, driver and application installs. Choose hour and minutes in 15-minute steps (00 / 15 / 30 / 45). This is the install schedule window on the dashboard, not the restart postpone timer.\n\n" +
+            "Example: 17:00 with Mon–Fri — the agent may ask to install around 17:00 on those days. 17:15 is also available from the minute dropdown.",
             "Foretrukket installasjonstid",
-            "Felles klokkeslett for kritiske, generelle, driver- og programinstallasjoner. Skriv sifre som 1730 for å få 17:30. Dette er installasjonsvinduet på dashbordet, ikke omstartsutsettelsen.\n\n" +
-            "Eksempel: 17:00 med man–fre — agenten kan spørre om installasjon rundt kl. 17:00 disse dagene. Skriver du 1730, blir det 17:30."),
+            "Felles klokkeslett for kritiske, generelle, driver- og programinstallasjoner. Velg time og minutter i 15-minutters steg (00 / 15 / 30 / 45). Dette er installasjonsvinduet på dashbordet, ikke omstartsutsettelsen.\n\n" +
+            "Eksempel: 17:00 med man–fre — agenten kan spørre om installasjon rundt kl. 17:00 disse dagene. 17:15 er også tilgjengelig fra minuttene."),
         ["allowDuringWork"] = new(
             "Allow installation during working hours",
             "Required when the installation time falls inside the working hours. Without it, Save changes asks you to move the time or turn this on.\n\n" +

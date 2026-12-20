@@ -168,8 +168,11 @@ public sealed class UpdatePolicy
         if (!string.Equals(WindowsAutomation.AutoReboot.Mode, "confirm", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(WindowsAutomation.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
             WindowsAutomation.AutoReboot.Mode = "confirm";
-        WindowsAutomation.AutoReboot.ActiveHoursStart = Math.Clamp(WindowsAutomation.AutoReboot.ActiveHoursStart, 0, 23);
-        WindowsAutomation.AutoReboot.ActiveHoursEnd = Math.Clamp(WindowsAutomation.AutoReboot.ActiveHoursEnd, 0, 23);
+        // Legacy 0–23 = hour:00; ≥ 24 = minutes-from-midnight. Always re-pack to quarter steps.
+        MaintenancePresentation.SplitActiveStored(WindowsAutomation.AutoReboot.ActiveHoursStart, out int startH, out int startM);
+        MaintenancePresentation.SplitActiveStored(WindowsAutomation.AutoReboot.ActiveHoursEnd, out int endH, out int endM);
+        WindowsAutomation.AutoReboot.ActiveHoursStart = MaintenancePresentation.PackActiveStored(startH, startM);
+        WindowsAutomation.AutoReboot.ActiveHoursEnd = MaintenancePresentation.PackActiveStored(endH, endM);
         WindowsAutomation.AutoReboot.CountdownSeconds = Math.Clamp(WindowsAutomation.AutoReboot.CountdownSeconds, 60, 3600);
         // Keep legacy flag in sync (true when optional auto-reboot is off).
         WindowsAutomation.NeverAutoReboot = !WindowsAutomation.AutoReboot.Enabled;

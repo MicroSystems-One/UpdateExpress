@@ -879,10 +879,18 @@
             <TextBlock Text="Active working hours" FontSize="14" Foreground="#5D5D5D" VerticalAlignment="Center"/>
             <Button Style="{StaticResource MaintenanceInfoButton}" Tag="activeHours" Click="MaintenanceInfo_Click" AutomationProperties.Name="Active working hours information"/>
           </StackPanel>
-          <WrapPanel Margin="0,0,0,8">
-            <TextBox x:Name="ActiveHoursStart" Text="07:00" Width="56" Height="28" Padding="6,3" Margin="0,0,6,0" MaxLength="5" HorizontalContentAlignment="Center" TextChanged="TimeClock_TextChanged" LostFocus="TimeClock_LostFocus" ToolTip="Start of the working day as HH:mm, for example 08:00. Digits such as 800 become 08:00."/>
+          <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Margin="0,0,6,0" ToolTip="Start of the working day. Hour and minutes in 15-minute steps (00 / 15 / 30 / 45).">
+              <ComboBox x:Name="ActiveHoursStartHour" Width="52" Height="28" HorizontalContentAlignment="Center" SelectionChanged="TimeClockCombo_Changed"/>
+              <TextBlock Text=":" VerticalAlignment="Center" Margin="3,0" FontWeight="SemiBold"/>
+              <ComboBox x:Name="ActiveHoursStartMinute" Width="52" Height="28" HorizontalContentAlignment="Center" SelectionChanged="TimeClockCombo_Changed"/>
+            </StackPanel>
             <TextBlock Text="–" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <TextBox x:Name="ActiveHoursEnd" Text="18:00" Width="56" Height="28" Padding="6,3" MaxLength="5" HorizontalContentAlignment="Center" TextChanged="TimeClock_TextChanged" LostFocus="TimeClock_LostFocus" ToolTip="End of the working day as HH:mm, for example 16:00. Restart outside these hours uses this window."/>
+            <StackPanel Orientation="Horizontal" ToolTip="End of the working day. Hour and minutes in 15-minute steps (00 / 15 / 30 / 45). Restart outside these hours uses this window.">
+              <ComboBox x:Name="ActiveHoursEndHour" Width="52" Height="28" HorizontalContentAlignment="Center" SelectionChanged="TimeClockCombo_Changed"/>
+              <TextBlock Text=":" VerticalAlignment="Center" Margin="3,0" FontWeight="SemiBold"/>
+              <ComboBox x:Name="ActiveHoursEndMinute" Width="52" Height="28" HorizontalContentAlignment="Center" SelectionChanged="TimeClockCombo_Changed"/>
+            </StackPanel>
           </WrapPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
             <TextBlock Text="Installation days" FontSize="14" Foreground="#5D5D5D" VerticalAlignment="Center"/>
@@ -892,7 +900,11 @@
           <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
             <TextBlock Text="Preferred installation time" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="14"/>
             <Button Style="{StaticResource MaintenanceInfoButton}" Tag="installTime" Click="MaintenanceInfo_Click" Margin="0,0,8,0" AutomationProperties.Name="Preferred installation time information"/>
-            <TextBox x:Name="SharedInstallTime" Text="18:00" Width="56" Height="28" Padding="6,3" Margin="0,0,16,0" MaxLength="5" HorizontalContentAlignment="Center" TextChanged="TimeClock_TextChanged" LostFocus="TimeClock_LostFocus" ToolTip="HH:mm. Digits such as 1730 become 17:30. Critical, general, driver and application installs use this clock."/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,0" ToolTip="Preferred installation time. Hour and minutes in 15-minute steps (00 / 15 / 30 / 45). Critical, general, driver and application installs use this clock.">
+              <ComboBox x:Name="SharedInstallHour" Width="52" Height="28" HorizontalContentAlignment="Center" SelectionChanged="TimeClockCombo_Changed"/>
+              <TextBlock Text=":" VerticalAlignment="Center" Margin="3,0" FontWeight="SemiBold"/>
+              <ComboBox x:Name="SharedInstallMinute" Width="52" Height="28" HorizontalContentAlignment="Center" SelectionChanged="TimeClockCombo_Changed"/>
+            </StackPanel>
             <CheckBox x:Name="AllowInstallDuringWork" Style="{StaticResource SwitchCheck}" Content="Allow installation during working hours" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited" ToolTip="Required when the installation time falls inside the working hours."/>
             <Button Style="{StaticResource MaintenanceInfoButton}" Tag="allowDuringWork" Click="MaintenanceInfo_Click" AutomationProperties.Name="Allow installation during working hours information"/>
           </WrapPanel>

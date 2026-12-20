@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -30,9 +29,9 @@ public sealed class SetupWizardWindow : Window
     private readonly Button _next;
     private readonly Button _skip;
     private readonly System.Windows.Controls.CheckBox[] _dayBoxes = new System.Windows.Controls.CheckBox[7];
-    private System.Windows.Controls.TextBox? _installTimeBox;
-    private System.Windows.Controls.TextBox? _activeStartBox;
-    private System.Windows.Controls.TextBox? _activeEndBox;
+    private TimeClockCombos? _installTimeClock;
+    private TimeClockCombos? _activeStartClock;
+    private TimeClockCombos? _activeEndClock;
 
     private readonly bool _server;
     private readonly bool _serverTestSwitch;
@@ -247,18 +246,15 @@ public sealed class SetupWizardWindow : Window
                 else _rebootChoice = "confirm";
                 break;
             case 2:
-                if (!MaintenancePresentation.TryParseClock(_activeStartBox?.Text ?? _activeStart.ToString(CultureInfo.InvariantCulture), out int s, out _) ||
-                    !MaintenancePresentation.TryParseClock(_activeEndBox?.Text ?? _activeEnd.ToString(CultureInfo.InvariantCulture), out int e, out _))
+                if (_activeStartClock is null || _activeEndClock is null)
                 {
                     UiPrompt.Show(this,
-                        W("Active hours must be HH:mm, e.g. 08:00."),
+                        W("Check the active hours."),
                         Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
-                _activeStart = s;
-                _activeEnd = e;
-                if (_activeStartBox is not null) _activeStartBox.Text = MaintenancePresentation.FormatClock(s);
-                if (_activeEndBox is not null) _activeEndBox.Text = MaintenancePresentation.FormatClock(e);
+                _activeStart = _activeStartClock.GetActiveStored();
+                _activeEnd = _activeEndClock.GetActiveStored();
                 break;
             case 3:
                 int mask = 0;
@@ -272,19 +268,7 @@ public sealed class SetupWizardWindow : Window
                     return false;
                 }
                 _daysMask = mask;
-                // Read from the live TextBox field — it lives inside a WrapPanel, so
-                // _content.Children.OfType<TextBox>() never found it and _installTime
-                // stayed at the profile default (e.g. 17:00) no matter what the user typed.
-                string t = (_installTimeBox?.Text ?? _installTime).Trim();
-                if (!MaintenancePresentation.TryParseClock(t, out int installHour, out int installMinute))
-                {
-                    UiPrompt.Show(this,
-                        W("Time must be HH:mm, e.g. 18:00."),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return false;
-                }
-                _installTime = MaintenancePresentation.FormatClock(installHour, installMinute);
-                if (_installTimeBox is not null) _installTimeBox.Text = _installTime;
+                CaptureInstallTimeFromClock();
                 break;
             case 4:
                 // reboot radios
@@ -297,9 +281,9 @@ public sealed class SetupWizardWindow : Window
 
     private void Render()
     {
-        _installTimeBox = null;
-        _activeStartBox = null;
-        _activeEndBox = null;
+        _installTimeClock = null;
+        _activeStartClock = null;
+        _activeEndClock = null;
         _content.Children.Clear();
         _back.IsEnabled = _step > 0;
         _next.Content = _step >= 6
@@ -340,22 +324,21 @@ public sealed class SetupWizardWindow : Window
 
             case 2:
                 _title.Text = W("Normal work / active hours");
-                _body.Text = W("We avoid restarts in this period when possible. Updates may still download anytime.");
+                _body.Text = W("We avoid restarts in this period when possible. Updates may still download anytime. Choose hour and 15-minute steps.");
                 var hours = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
                 hours.Children.Add(new TextBlock { Text = W("From"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                _activeStartBox = CreateClockBox(MaintenancePresentation.FormatClock(_activeStart), hourOnly: true);
-                _activeStartBox.Margin = new Thickness(0, 0, 12, 0);
-                hours.Children.Add(_activeStartBox);
+                _activeStartClock = TimeClockCombos.Create(MaintenancePresentation.FormatActiveStored(_activeStart), new Thickness(0, 0, 12, 0));
+                hours.Children.Add(_activeStartClock.Panel);
                 hours.Children.Add(new TextBlock { Text = W("to"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                _activeEndBox = CreateClockBox(MaintenancePresentation.FormatClock(_activeEnd), hourOnly: true);
-                hours.Children.Add(_activeEndBox);
-                hours.Children.Add(new TextBlock { Text = W(" (HH:mm)"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
+                _activeEndClock = TimeClockCombos.Create(MaintenancePresentation.FormatActiveStored(_activeEnd));
+                hours.Children.Add(_activeEndClock.Panel);
+                hours.Children.Add(new TextBlock { Text = W(" (15 min)"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
                 _content.Children.Add(hours);
                 break;
 
             case 3:
                 _title.Text = W("When may updates be installed?");
-                _body.Text = W("Pick one or more days and one clock time. Same time for all selected days. Defender still runs continuously.");
+                _body.Text = W("Pick one or more days and one clock time (hour + 15-minute steps). Same time for all selected days. Defender still runs continuously.");
                 var days = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
                 var labels = MaintenanceSetup.DayLabelsEn.Select(day => W(day)).ToArray();
                 for (int i = 0; i < 7; i++)
@@ -377,21 +360,21 @@ public sealed class SetupWizardWindow : Window
                 var presets = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
                 presets.Children.Add(PresetButton(W("Weeknights 18:00"), () =>
                 {
-                    CaptureInstallTimeFromBox();
+                    CaptureInstallTimeFromClock();
                     _daysMask = 0b0011111; // Mon-Fri
                     _installTime = "18:00";
                     Render();
                 }));
                 presets.Children.Add(PresetButton(W("Tue + Fri 18:00"), () =>
                 {
-                    CaptureInstallTimeFromBox();
+                    CaptureInstallTimeFromClock();
                     _daysMask = (1 << 1) | (1 << 4);
                     _installTime = "18:00";
                     Render();
                 }));
                 presets.Children.Add(PresetButton(W("Weekend morning 10:00"), () =>
                 {
-                    CaptureInstallTimeFromBox();
+                    CaptureInstallTimeFromClock();
                     _daysMask = (1 << 5) | (1 << 6);
                     _installTime = "10:00";
                     Render();
@@ -404,9 +387,9 @@ public sealed class SetupWizardWindow : Window
                     VerticalAlignment = System.Windows.VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 8, 0)
                 });
-                _installTimeBox = CreateClockBox(_installTime, hourOnly: false);
-                _installTimeBox.TextChanged += (_, _) => CaptureInstallTimeFromBox();
-                timeRow.Children.Add(_installTimeBox);
+                _installTimeClock = TimeClockCombos.Create(_installTime);
+                _installTimeClock.Changed += CaptureInstallTimeFromClock;
+                timeRow.Children.Add(_installTimeClock.Panel);
                 _content.Children.Add(timeRow);
                 break;
 
@@ -474,37 +457,14 @@ public sealed class SetupWizardWindow : Window
         if (mask != 0) _daysMask = mask;
     }
 
-    private static System.Windows.Controls.TextBox CreateClockBox(string text, bool hourOnly)
-    {
-        var box = new System.Windows.Controls.TextBox
-        {
-            Text = text,
-            Width = 56,
-            Height = 28,
-            Padding = new Thickness(6, 3, 6, 3),
-            MaxLength = 5,
-            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center
-        };
-        box.TextChanged += (_, _) =>
-        {
-            if (Equals(box.Tag, "clock-format")) return;
-            box.Tag = "clock-format";
-            try { MaintenancePresentation.ApplyClockTyping(box); }
-            finally { box.Tag = null; }
-        };
-        box.LostFocus += (_, _) => MaintenancePresentation.TryNormalizeClockField(box, hourOnly);
-        return box;
-    }
-
     /// <summary>
-    /// Keep <see cref="_installTime"/> in sync while typing so Next/Back/presets do not
-    /// discard the TextBox value (previously never read because it was nested in a WrapPanel).
+    /// Keep <see cref="_installTime"/> in sync when the dropdowns change so Next/Back/presets
+    /// do not discard the selected clock.
     /// </summary>
-    private void CaptureInstallTimeFromBox()
+    private void CaptureInstallTimeFromClock()
     {
-        if (_installTimeBox is null) return;
-        if (MaintenancePresentation.TryParseClock(_installTimeBox.Text, out int hour, out int minute))
-            _installTime = MaintenancePresentation.FormatClock(hour, minute);
+        if (_installTimeClock is null) return;
+        _installTime = _installTimeClock.GetClock();
     }
 
     private UIElement InfoLine(string text) => new TextBlock

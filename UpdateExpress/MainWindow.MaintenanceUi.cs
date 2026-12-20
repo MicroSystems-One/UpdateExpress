@@ -7,11 +7,56 @@ namespace UpdateExpress;
 public partial class MainWindow
 {
     private bool _loadingMaintenance;
+    private TimeClockCombos? _activeStartClock;
+    private TimeClockCombos? _activeEndClock;
+    private TimeClockCombos? _sharedInstallClock;
 
     private void MaintenanceEdited(object sender, RoutedEventArgs e)
     {
         if (_loadingMaintenance || MaintenanceDirtyText is null) return;
         MaintenanceDirtyText.Text = Ui("Unsaved changes");
+    }
+
+    private void EnsureTimeClocks()
+    {
+        if (ActiveHoursStartHour is null || ActiveHoursEndHour is null || SharedInstallHour is null) return;
+        if (_activeStartClock is null)
+            _activeStartClock = TimeClockCombos.Attach(ActiveHoursStartHour, ActiveHoursStartMinute, "07:00");
+        if (_activeEndClock is null)
+            _activeEndClock = TimeClockCombos.Attach(ActiveHoursEndHour, ActiveHoursEndMinute, "18:00");
+        if (_sharedInstallClock is null)
+            _sharedInstallClock = TimeClockCombos.Attach(SharedInstallHour, SharedInstallMinute, "18:00");
+    }
+
+    private void TimeClockCombo_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingMaintenance) return;
+        MaintenanceEdited(sender, e);
+        RefreshRestartWindow();
+    }
+
+    private string ReadSharedInstallClock()
+    {
+        EnsureTimeClocks();
+        return _sharedInstallClock?.GetClock()
+            ?? MaintenancePresentation.NormalizeQuarterClock(CriticalPreferredTime?.Text, "18:00");
+    }
+
+    private void WriteSharedInstallClock(string hhmm)
+    {
+        EnsureTimeClocks();
+        string clock = MaintenancePresentation.NormalizeQuarterClock(hhmm, "18:00");
+        _sharedInstallClock?.SetClock(clock);
+        if (CriticalPreferredTime is not null) CriticalPreferredTime.Text = clock;
+        if (GeneralPreferredTime is not null) GeneralPreferredTime.Text = clock;
+        if (TimeChoice is not null) TimeChoice.Text = clock;
+    }
+
+    private void WriteActiveHoursClocks(int startStored, int endStored)
+    {
+        EnsureTimeClocks();
+        _activeStartClock?.SetFromActiveStored(startStored);
+        _activeEndClock?.SetFromActiveStored(endStored);
     }
 
     private void MaintenanceInfo_Click(object sender, RoutedEventArgs e)
@@ -39,33 +84,6 @@ public partial class MainWindow
         int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
         for (int i = 0; i < count; i++)
             ApplyMaintenanceInfoTips(System.Windows.Media.VisualTreeHelper.GetChild(root, i), tip);
-    }
-
-    private void TimeClock_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
-    {
-        if (_loadingMaintenance || sender is not System.Windows.Controls.TextBox box) return;
-        if (Equals(box.Tag, "clock-format")) return;
-        box.Tag = "clock-format";
-        try { MaintenancePresentation.ApplyClockTyping(box); }
-        finally { box.Tag = null; }
-        MaintenanceEdited(sender, e);
-        if (ReferenceEquals(box, ActiveHoursStart) || ReferenceEquals(box, ActiveHoursEnd) || ReferenceEquals(box, SharedInstallTime))
-            RefreshRestartWindow();
-    }
-
-    private void TimeClock_LostFocus(object sender, RoutedEventArgs e)
-    {
-        if (_loadingMaintenance || sender is not System.Windows.Controls.TextBox box) return;
-        bool hourOnly = ReferenceEquals(box, ActiveHoursStart) || ReferenceEquals(box, ActiveHoursEnd);
-        if (!MaintenancePresentation.TryNormalizeClockField(box, hourOnly))
-        {
-            UiPrompt.Show(this,
-                Ui("Time must be HH:mm, for example 08:00 or 17:30."),
-                "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-        MaintenanceEdited(sender, e);
-        RefreshRestartWindow();
     }
 
     private void MaintenanceInterval_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -99,13 +117,16 @@ public partial class MainWindow
             FillInterval(WindowsMonitorChoice, 60, ReadHours(WindowsMonitorHours, 6) * 60, no);
             FillInterval(UhpIntervalChoice, 15, UpdateHealthMonitor.IntervalMinutes, no, 1440);
             FillCountdown(no);
+            EnsureTimeClocks();
             if (AllowInstallDuringWork is not null &&
-                MaintenancePresentation.TryInstallHour(SharedInstallTime?.Text, out int hour) &&
-                MaintenancePresentation.TryParseClock(ActiveHoursStart.Text, out int start, out _) &&
-                MaintenancePresentation.TryParseClock(ActiveHoursEnd.Text, out int end, out _))
+                _sharedInstallClock is not null &&
+                _activeStartClock is not null &&
+                _activeEndClock is not null)
             {
+                _sharedInstallClock.GetHourMinute(out int hour, out int minute);
                 AllowInstallDuringWork.IsChecked = _policy.AllowInstallDuringActiveHours ||
-                    MaintenancePresentation.InstallsDuringActiveHours(hour, start, end);
+                    MaintenancePresentation.InstallsDuringActiveHours(
+                        hour, minute, _activeStartClock.GetActiveStored(), _activeEndClock.GetActiveStored());
             }
             if (UhpMonitoringEnabled is not null)
                 UhpMonitoringEnabled.IsChecked = UpdateHealthMonitor.MonitoringEnabled;
@@ -201,8 +222,9 @@ public partial class MainWindow
     private void RefreshRestartWindow()
     {
         if (RestartWindowText is null) return;
-        MaintenancePresentation.TryParseClock(ActiveHoursStart?.Text, out int start, out _);
-        MaintenancePresentation.TryParseClock(ActiveHoursEnd?.Text, out int end, out _);
+        EnsureTimeClocks();
+        int start = _activeStartClock?.GetActiveStored() ?? MaintenancePresentation.PackActiveStored(7, 0);
+        int end = _activeEndClock?.GetActiveStored() ?? MaintenancePresentation.PackActiveStored(18, 0);
         string mode = AutoRebootOutsideOption?.IsChecked == true ? "outsideActiveHours" : "confirm";
         RestartWindowText.Text = MaintenancePresentation.RestartWindow(
             AutoRebootEnabled?.IsChecked == true, mode, start, end, _schedule.Language == "no");
@@ -233,21 +255,20 @@ public partial class MainWindow
     private void SaveMaintenance_Click(object sender, RoutedEventArgs e)
     {
         SyncMaintenanceChoicesToFields();
-        if (!MaintenancePresentation.TryParseClock(ActiveHoursStart.Text, out int start, out _) ||
-            !MaintenancePresentation.TryParseClock(ActiveHoursEnd.Text, out int end, out _) ||
-            !MaintenancePresentation.TryInstallHour(SharedInstallTime.Text, out int hour))
+        EnsureTimeClocks();
+        if (_activeStartClock is null || _activeEndClock is null || _sharedInstallClock is null)
         {
             UiPrompt.Show(this,
-                Ui("Check the working hours and the installation time (HH:mm)."),
+                Ui("Check the working hours and the installation time."),
                 "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        ActiveHoursStart.Text = MaintenancePresentation.FormatClock(start);
-        ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(end);
-        SharedInstallTime.Text = MaintenancePresentation.TryParseClock(SharedInstallTime.Text, out int installHour, out int installMinute)
-            ? MaintenancePresentation.FormatClock(installHour, installMinute)
-            : SharedInstallTime.Text;
-        if (MaintenancePresentation.InstallsDuringActiveHours(hour, start, end) && AllowInstallDuringWork.IsChecked != true)
+        int startStored = _activeStartClock.GetActiveStored();
+        int endStored = _activeEndClock.GetActiveStored();
+        _sharedInstallClock.GetHourMinute(out int hour, out int minute);
+        WriteSharedInstallClock(_sharedInstallClock.GetClock());
+        if (MaintenancePresentation.InstallsDuringActiveHours(hour, minute, startStored, endStored) &&
+            AllowInstallDuringWork.IsChecked != true)
         {
             UiPrompt.Show(this,
                 Ui("The installation time is inside working hours. Turn on the permission, or move the time."),
@@ -316,11 +337,10 @@ public partial class MainWindow
         try
         {
             WindowsAutomationEnabled.IsChecked = draft.WindowsAutomation.Enabled;
-            ActiveHoursStart.Text = MaintenancePresentation.FormatClock(draft.WindowsAutomation.AutoReboot.ActiveHoursStart);
-            ActiveHoursEnd.Text = MaintenancePresentation.FormatClock(draft.WindowsAutomation.AutoReboot.ActiveHoursEnd);
-            SharedInstallTime.Text = MaintenanceSetup.NormalizeTime(draft.InstallTime);
-            CriticalPreferredTime.Text = draft.InstallTime;
-            GeneralPreferredTime.Text = draft.InstallTime;
+            WriteActiveHoursClocks(
+                draft.WindowsAutomation.AutoReboot.ActiveHoursStart,
+                draft.WindowsAutomation.AutoReboot.ActiveHoursEnd);
+            WriteSharedInstallClock(MaintenanceSetup.NormalizeTime(draft.InstallTime));
             DefenderAutoEnabled.IsChecked = draft.WindowsAutomation.Defender.Enabled;
             DefenderIntervalMinutes.Text = draft.WindowsAutomation.Defender.IntervalMinutes.ToString();
             CriticalAutoEnabled.IsChecked = draft.WindowsAutomation.Critical.Enabled;
