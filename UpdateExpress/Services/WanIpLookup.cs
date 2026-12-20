@@ -103,6 +103,8 @@ internal static class WanIpLookup
                         if (named is not null) return named;
                     }
                 }
+                // A JSON object is not itself a provider name, even when org/isp is empty.
+                return null;
             }
         }
         catch (JsonException)

@@ -27,16 +27,39 @@ public partial class NetworkStabilityWindow : Window
         AppIcon.Apply(this);
         FontFamily = ShellChrome.BodyFont;
         FontSize = 14;
-        ShellChrome.FitToWorkArea(this);
+        FitToWorkArea();
         Owner = owner;
         ApplyAppearance();
         Loaded += (_, _) =>
         {
+            FitToWorkArea();
             ApplyAppearance();
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
-            ShowIdle();
+            if (_lastResult is null && _run is null)
+                ShowIdle();
             _ = LoadWanIpAsync();
         };
+    }
+
+    /// <summary>
+    /// Open as large as the work area allows. Min sizes shrink with the work area
+    /// so Start and Close stay above the taskbar on a short screen.
+    /// </summary>
+    private void FitToWorkArea()
+    {
+        var area = SystemParameters.WorkArea;
+        double maxWidth = Math.Max(640, area.Width - 16);
+        double maxHeight = Math.Max(480, area.Height - 16);
+        MinWidth = Math.Min(900, maxWidth);
+        MinHeight = Math.Min(520, maxHeight);
+        Width = Math.Min(Math.Max(double.IsNaN(Width) ? MinWidth : Width, MinWidth), maxWidth);
+        Height = maxHeight;
+        if (!double.IsNaN(Left) && Left + Width > area.Right)
+            Left = Math.Max(area.Left, area.Right - Width);
+        if (!double.IsNaN(Top) && Top + Height > area.Bottom)
+            Top = Math.Max(area.Top, area.Bottom - Height);
+        if (!double.IsNaN(Top) && Top < area.Top) Top = area.Top;
+        if (!double.IsNaN(Left) && Left < area.Left) Left = area.Left;
     }
 
     private async Task LoadWanIpAsync()
@@ -70,10 +93,19 @@ public partial class NetworkStabilityWindow : Window
         StartButton.Style = (Style)FindResource("LightPrimaryButton");
         CloseButton.Style = (Style)FindResource("LightSecondaryButton");
         RetestButton.Style = (Style)FindResource("LightPrimaryButton");
-        if (_lastProgress is NetworkStabilityProgress live)
+        RestoreVisiblePanel();
+    }
+
+    /// <summary>Keep the finished report on screen when light/dark appearance changes.</summary>
+    private void RestoreVisiblePanel()
+    {
+        if (_run is null && _lastResult is { Succeeded: true })
+        {
+            ShowResults(_lastResult);
+            return;
+        }
+        if (_run is not null && _lastProgress is NetworkStabilityProgress live)
             ApplyLive(live);
-        if (_lastResult?.Metrics is NetworkStabilityMetrics metrics && ResultsPanel.Visibility == Visibility.Visible)
-            DrawScoreRing(ResultScoreCanvas, metrics.Score, metrics.StatusKey);
     }
 
     internal void ApplyLanguage(bool norwegian)
@@ -146,6 +178,7 @@ public partial class NetworkStabilityWindow : Window
         if (_run is not null) return;
         _norwegian = _owner.ScheduleLanguageIsNorwegian();
         _run = new CancellationTokenSource();
+        _lastResult = null;
         StartButton.IsEnabled = false;
         RetestButton.IsEnabled = false;
         StartButton.Content = T("Measuring…");
@@ -291,7 +324,7 @@ public partial class NetworkStabilityWindow : Window
     private void AddActivityRow(string titleKey, string activity, int score, NetworkStabilityMetrics metrics)
     {
         bool dark = AppTheme.IsDark;
-        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
         var header = new DockPanel();
         header.Children.Add(new TextBlock
         {
@@ -309,19 +342,19 @@ public partial class NetworkStabilityWindow : Window
         });
         row.Children.Add(header);
 
-        var barHost = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 4) };
+        var barHost = new Grid { Height = 6, Margin = new Thickness(0, 2, 0, 2) };
         barHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(score, 0.01), GridUnitType.Star) });
         barHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(100 - score, 0.01), GridUnitType.Star) });
         var fill = new Border
         {
-            Height = 8,
-            CornerRadius = new CornerRadius(4),
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
             Background = Brush(NetworkStabilityTest.ScoreColorHex(score, dark))
         };
         var track = new Border
         {
-            Height = 8,
-            CornerRadius = new CornerRadius(4),
+            Height = 6,
+            CornerRadius = new CornerRadius(3),
             Background = Brush(dark ? "#3F3F3F" : "#E5E5E5")
         };
         Grid.SetColumn(track, 0);
