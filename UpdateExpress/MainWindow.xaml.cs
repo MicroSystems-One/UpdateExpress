@@ -472,6 +472,7 @@ public partial class MainWindow : Window
     private void ShowTransferMessage(string text, bool indeterminate, double value = 0)
     {
         if (InstallProgressPanel is null || InstallProgressLabel is null || InstallProgressBar is null) return;
+        ShowShellPage("updates");
         if (ResultsExpander is not null && !ResultsExpander.IsExpanded)
             ResultsExpander.IsExpanded = true;
         InstallProgressPanel.Visibility = Visibility.Visible;
@@ -1345,6 +1346,7 @@ public partial class MainWindow : Window
             TimeChoice.Text = _schedule.Time;
             DayChoice.SelectedIndex = _schedule.Weekday == 7 ? 0 : Math.Clamp(_schedule.Weekday, 0, 6) + 1;
             RefreshScheduleStatus();
+            ShowShellPage("maintenance");
             if (MaintenanceExpander is not null)
                 MaintenanceExpander.IsExpanded = true;
             try { InstallationManager.EnsureBackgroundAgentRunning(); }
@@ -2676,6 +2678,7 @@ public partial class MainWindow : Window
         // First paint: Results starts collapsed — force Auto row (Collapsed event does not run at init).
         ApplyResultsRowLayout();
         HeaderGrid.LayoutUpdated += (_, _) => UpdateThisPcLabelVisibility();
+        ShowShellPage("updates");
         AppIcon.Apply(this);
         // Tray skips Påminnelse while this Main UI session is open.
         MaintenanceReminderPromptGate.RegisterMainUiSession();
@@ -3279,6 +3282,7 @@ public partial class MainWindow : Window
                     or "DefenderAutomationStatus" or "CriticalAutomationStatus" or "GeneralAutomationStatus"
                     or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
+                    or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
@@ -3400,9 +3404,8 @@ public partial class MainWindow : Window
                 ? $"Windows Update-administrasjon · Bakgrunnsovervåking v{ProductVersion.Display}"
                 : $"Windows Update Management · Background Monitoring v{ProductVersion.Display}";
         }
-        Title = norwegian
-            ? "Update Express – Windows Update-administrasjon"
-            : "Update Express – Windows Update Management";
+        Title = "Windows Update Express";
+        RefreshShellPageChrome();
     }
     private void RefreshScheduleStatus()
     {
@@ -3906,6 +3909,7 @@ public partial class MainWindow : Window
     }
     private async void Scan_Click(object sender, RoutedEventArgs e)
     {
+        ShowShellPage("updates");
         if (_busy) return;
         ClearInstallOutcomeHighlight();
         _busy = true;
@@ -5088,7 +5092,8 @@ public partial class MainWindow : Window
     private void ApplyResultsRowLayout()
     {
         if (ResultsRow is null || ResultsExpander is null) return;
-        ResultsRow.Height = ResultsExpander.IsExpanded
+        bool resultsVisible = ResultsSection is null || ResultsSection.Visibility == Visibility.Visible;
+        ResultsRow.Height = resultsVisible && ResultsExpander.IsExpanded
             ? new GridLength(1, GridUnitType.Star)
             : GridLength.Auto;
     }
@@ -5120,28 +5125,11 @@ public partial class MainWindow : Window
     {
         if (MainScroll is null || MaintenanceExpander is null || !MaintenanceExpander.IsExpanded)
             return;
-
-        FrameworkElement target = MaintenanceSection ?? (FrameworkElement)MaintenanceExpander;
-        target.UpdateLayout();
-        MainScroll.UpdateLayout();
-
-        if (!ReferenceEquals(target, MainScroll) && !IsAncestor(MainScroll, target))
+        if (MaintenanceSection is null || MaintenanceSection.Visibility != Visibility.Visible)
             return;
 
-        System.Windows.Point relative = target.TransformToAncestor(MainScroll).Transform(new System.Windows.Point(0, 0));
-        double offset = MainScroll.VerticalOffset + relative.Y;
-        if (offset < 0) offset = 0;
-        MainScroll.ScrollToVerticalOffset(offset);
-    }
-
-    private static bool IsAncestor(DependencyObject ancestor, DependencyObject? node)
-    {
-        while (node is not null)
-        {
-            if (ReferenceEquals(node, ancestor)) return true;
-            node = VisualTreeHelper.GetParent(node);
-        }
-        return false;
+        // Shell pages keep the page title above the section, so stay at the top of the viewport.
+        MainScroll.ScrollToHome();
     }
 
     private void RefreshUpdateUntilCurrentUi()
@@ -5208,6 +5196,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ShowShellPage("updates");
         MaintenanceExpander.IsExpanded = true;
         if (!UpdateUntilCurrent.TryEnter())
         {
