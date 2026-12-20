@@ -56,6 +56,7 @@ public sealed class InstallationManagerWindow : Window
     private readonly TextBlock _autoCloseCountdown;
     private DispatcherTimer? _autoCloseTimer;
     private readonly bool _norwegian;
+    private readonly bool _unattended;
     private DateTime _started;
     private bool _running;
     private readonly System.Windows.Controls.ListView _list;
@@ -64,9 +65,10 @@ public sealed class InstallationManagerWindow : Window
 
     /// <summary>Matches Installation Manager's existing post-finish auto-close (15 s).</summary>
     private const int AutoCloseSeconds = 15;
-    public InstallationManagerWindow(List<InstallationQueueItem> items, string? subtitle = null, bool norwegian = false)
+    public InstallationManagerWindow(List<InstallationQueueItem> items, string? subtitle = null, bool norwegian = false, bool unattended = false)
     {
         _norwegian = norwegian;
+        _unattended = unattended;
         Title = AppLanguage.ForLanguage("Update Express – Installation Manager", norwegian ? "no" : "en");
         AppIcon.Apply(this);
         Width = 940; Height = 580; MinWidth = 760; MinHeight = 460;
@@ -603,12 +605,20 @@ public sealed class InstallationManagerWindow : Window
         _cancel.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
         _cancel.IsEnabled = true;
         Dispatcher.BeginInvoke(RefreshStatusCellVisuals, DispatcherPriority.Loaded);
-        // Failed rows stay open so the user can read Installation help. Auto-close
-        // while that modal is open froze the UI after a WinGet failure.
-        if (failed == 0)
+        // Interactive failed rows stay open so the user can read Installation help.
+        // Unattended helpers must still auto-close: ShowDialog() holds the helper
+        // mutex until the window closes. Auto-close while a modal is open froze the UI.
+        if (ShouldAutoCloseAfterFinish(failed, _unattended))
             ScheduleAutoClose(AutoCloseSeconds);
         return (completed, failed, unverified);
     }
+
+    /// <summary>
+    /// Interactive Installation Manager stays open after a failure. Unattended helpers
+    /// auto-close even then, so <c>ShowDialog()</c> returns and the helper mutex is released.
+    /// </summary>
+    internal static bool ShouldAutoCloseAfterFinish(int failed, bool unattended) =>
+        failed == 0 || unattended;
 
     /// <summary>
     /// Close stays enabled; show remaining seconds (same pattern as <see cref="AutoCloseInfoDialog"/>)

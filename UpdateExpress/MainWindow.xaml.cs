@@ -1080,7 +1080,7 @@ public partial class MainWindow : Window
             foreach (var app in selected)
             {
                 ScanProgressText.Text = $"Installing {app.Name}…";
-                int code; string output; bool adminAttempted = false;
+                int code; string output; string classificationOutput; bool adminAttempted = false;
                 try
                 {
                     using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
@@ -1096,9 +1096,10 @@ public partial class MainWindow : Window
                             : name + " is installed for all users. Approve administrator access to update that copy…");
                     code = upgraded.ExitCode;
                     output = upgraded.Output;
+                    classificationOutput = upgraded.OutputForClassification;
                     adminAttempted = upgraded.AdminAttempted;
                 }
-                catch (Exception ex) { code = -1; output = ex.Message; }
+                catch (Exception ex) { code = -1; output = ex.Message; classificationOutput = output; }
                 var record = new { Timestamp = DateTimeOffset.Now, app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output };
                 File.AppendAllText(logPath, JsonSerializer.Serialize(record) + Environment.NewLine, Encoding.UTF8);
                 ActivityLog.TryWrite("WinGetUpgrade", code == 0 ? "Command completed - verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output }, source: "WinGet", runId: activityRunId);
@@ -1108,7 +1109,7 @@ public partial class MainWindow : Window
                     logs.Add($"{app.Name}: {output}");
                 else
                 {
-                    var (state, tip, _) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, _schedule.Language == "no", output, adminAttempted);
+                    var (state, tip, _) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, _schedule.Language == "no", output, adminAttempted, classificationOutput);
                     logs.Add($"{app.Name}: {state}" + (string.IsNullOrWhiteSpace(tip) ? "" : "\n  " + tip));
                 }
             }
@@ -4482,7 +4483,7 @@ public partial class MainWindow : Window
             {
                 int idx = cursor++;
                 manager.BeginItem(idx, norwegian ? ("Installerer " + app.DisplayName + "…") : ("Installing " + app.DisplayName + "…"));
-                int code; string output; bool adminAttempted = false;
+                int code; string output; string classificationOutput; bool adminAttempted = false;
                 try
                 {
                     using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
@@ -4497,12 +4498,14 @@ public partial class MainWindow : Window
                             : name + " is installed for all users. Approve administrator access to update that copy…"));
                     code = upgraded.ExitCode;
                     output = upgraded.Output;
+                    classificationOutput = upgraded.OutputForClassification;
                     adminAttempted = upgraded.AdminAttempted;
                 }
                 catch (Exception ex)
                 {
                     code = -1;
                     output = ex.Message.StartsWith("Compatibility rejected:", StringComparison.Ordinal) ? ex.Message : ex.ToString();
+                    classificationOutput = output;
                 }
                 Log("WinGet", code == 0 ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
                 if (code == 0)
@@ -4511,7 +4514,7 @@ public partial class MainWindow : Window
                     manager.CompleteItem(idx, Ui("Rejected"), true, output);
                 else
                 {
-                    var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian, output, adminAttempted);
+                    var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian, output, adminAttempted, classificationOutput);
                     manager.CompleteItem(idx, state, true, tip);
                     if (!string.IsNullOrWhiteSpace(notice))
                     {

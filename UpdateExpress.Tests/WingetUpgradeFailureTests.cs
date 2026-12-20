@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using UpdateExpress;
 using UpdateExpress.Services;
 using Xunit;
 
@@ -125,6 +126,40 @@ public class WingetUpgradeFailureTests
         Assert.Contains("Windows Terminal", tip);
         Assert.Contains("No available upgrade found", tip);
         Assert.Contains("without --scope machine", notice);
+    }
+
+    [Fact]
+    public void Later_retry_failure_is_not_labelled_user_scope_from_earlier_machine_miss_text()
+    {
+        string machineMiss = "No available upgrade found.\r\nNo newer package versions are available from the configured sources.";
+        string retryFailure = "Installer failed with exit code: 0x80070005\r\nDownload request failed.";
+        string combined = machineMiss + "\r\n" + retryFailure;
+
+        Assert.False(WingetReader.IsMachineScopeMiss(WingetReader.ExitInstallFailed, combined));
+
+        var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitInstallFailed,
+            "Microsoft Windows Terminal",
+            norwegian: false,
+            combined,
+            classificationOutput: retryFailure);
+
+        Assert.Equal("Failed (exit " + WingetReader.ExitInstallFailed + ")", state);
+        Assert.DoesNotContain("Failed (user scope)", state);
+        Assert.DoesNotContain("0x8A15002B", tip);
+        Assert.Contains(WingetReader.ExitInstallFailed.ToString(), tip);
+        Assert.Contains("No available upgrade found", tip);
+        Assert.Contains("Download request failed", tip);
+        Assert.Null(notice);
+    }
+
+    [Fact]
+    public void Interactive_failure_stays_open_while_unattended_helper_still_auto_closes()
+    {
+        Assert.False(InstallationManagerWindow.ShouldAutoCloseAfterFinish(failed: 1, unattended: false));
+        Assert.True(InstallationManagerWindow.ShouldAutoCloseAfterFinish(failed: 0, unattended: false));
+        Assert.True(InstallationManagerWindow.ShouldAutoCloseAfterFinish(failed: 1, unattended: true));
+        Assert.True(InstallationManagerWindow.ShouldAutoCloseAfterFinish(failed: 0, unattended: true));
     }
 
     [Fact]
