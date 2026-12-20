@@ -321,54 +321,64 @@ public partial class NetworkInternetWindow : Window
         }
 
         var speed = result.Speed;
-        var metrics = result.Stability.Metrics!;
         LivePanel.Visibility = Visibility.Collapsed;
         BodyScroll.Visibility = Visibility.Collapsed;
         ResultsPanel.Visibility = Visibility.Visible;
 
         ResultDownloadValue.Text = speed.DownloadMbps is double d ? $"{d:0.00}" : "—";
         ResultUploadValue.Text = speed.UploadMbps is double u ? $"{u:0.00}" : "—";
-        IdlePingValue.Text = FormatMs(speed.IdlePingMs);
-        DownPingValue.Text = FormatMs(speed.DownloadLatencyMs);
-        UpPingValue.Text = FormatMs(speed.UploadLatencyMs);
-        _browsingRating = NetworkSpeedTest.ActivityRating("browsing", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
-        _gamingRating = NetworkSpeedTest.ActivityRating("gaming", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
-        _streamingRating = NetworkSpeedTest.ActivityRating("streaming", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
-        _videoRating = NetworkSpeedTest.ActivityRating("video", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
+        IdlePingValue.Text = FormatPing(speed.IdlePingMs);
+        DownPingValue.Text = FormatPing(speed.DownloadLatencyMs);
+        UpPingValue.Text = FormatPing(speed.UploadLatencyMs);
+        _browsingRating = SpeedActivityRating("browsing", speed);
+        _gamingRating = SpeedActivityRating("gaming", speed);
+        _streamingRating = SpeedActivityRating("streaming", speed);
+        _videoRating = SpeedActivityRating("video", speed);
         ApplyStoredActivityRatings();
-
-        DrawScoreRing(ResultScoreCanvas, metrics.Score, metrics.StatusKey);
-        ResultSentenceText.Text = T(NetworkStabilityTest.StatusSentenceKey(metrics.Score));
-        FillActivityRows(metrics);
-
-        ResultMedianValue.Text = FormatMs(metrics.MedianLatencyMs);
-        ResultJitterValue.Text = FormatMs(metrics.JitterMs);
-        ResultAverageValue.Text = FormatMs(metrics.AverageLatencyMs);
-        ResultP95Value.Text = FormatMs(metrics.P95LatencyMs);
-        ResultP99Value.Text = FormatMs(metrics.P99LatencyMs);
-        ResultLossValue.Text = FormatPercent(metrics.LossPercent);
-        ResultLossDetail.Text = string.Format(CultureInfo.InvariantCulture, T("{0} of {1} lost"), metrics.LostCount, metrics.SampleCount);
-        ResultMinValue.Text = FormatMs(metrics.MinLatencyMs);
-        ResultMaxValue.Text = FormatMs(metrics.MaxLatencyMs);
-        ResultSpikeValue.Text = metrics.SpikeCount.ToString(CultureInfo.InvariantCulture);
-        ResultDisconnectValue.Text = metrics.DisconnectCount.ToString(CultureInfo.InvariantCulture);
-        ResultDisconnectDetail.Text = metrics.DisconnectCount == 0 ? T("None detected") : T("Detected");
-        ResultIdleValue.Text = FormatMs(metrics.IdleMedianMs);
-        ResultIdleDetail.Text = T("median · your baseline");
-        ResultDownValue.Text = FormatMs(metrics.DownloadLoadMedianMs);
-        ResultDownDetail.Text = DeltaText(metrics.DownloadLoadMedianMs, metrics.IdleMedianMs);
-        ResultUpValue.Text = FormatMs(metrics.UploadLoadMedianMs);
-        ResultUpDetail.Text = DeltaText(metrics.UploadLoadMedianMs, metrics.IdleMedianMs);
 
         double downMb = speed.BytesDownloaded / (1024.0 * 1024.0);
         double upMb = speed.BytesUploaded / (1024.0 * 1024.0);
+        if (result.Stability.Succeeded && result.Stability.Metrics is { } metrics)
+        {
+            DrawScoreRing(ResultScoreCanvas, metrics.Score, metrics.StatusKey);
+            ResultSentenceText.Text = T(NetworkStabilityTest.StatusSentenceKey(metrics.Score));
+            FillActivityRows(metrics);
+
+            ResultMedianValue.Text = FormatMs(metrics.MedianLatencyMs);
+            ResultJitterValue.Text = FormatMs(metrics.JitterMs);
+            ResultAverageValue.Text = FormatMs(metrics.AverageLatencyMs);
+            ResultP95Value.Text = FormatMs(metrics.P95LatencyMs);
+            ResultP99Value.Text = FormatMs(metrics.P99LatencyMs);
+            ResultLossValue.Text = FormatPercent(metrics.LossPercent);
+            ResultLossDetail.Text = string.Format(CultureInfo.InvariantCulture, T("{0} of {1} lost"), metrics.LostCount, metrics.SampleCount);
+            ResultMinValue.Text = FormatMs(metrics.MinLatencyMs);
+            ResultMaxValue.Text = FormatMs(metrics.MaxLatencyMs);
+            ResultSpikeValue.Text = metrics.SpikeCount.ToString(CultureInfo.InvariantCulture);
+            ResultDisconnectValue.Text = metrics.DisconnectCount.ToString(CultureInfo.InvariantCulture);
+            ResultDisconnectDetail.Text = metrics.DisconnectCount == 0 ? T("None detected") : T("Detected");
+            ResultIdleValue.Text = FormatMs(metrics.IdleMedianMs);
+            ResultIdleDetail.Text = T("median · your baseline");
+            ResultDownValue.Text = FormatMs(metrics.DownloadLoadMedianMs);
+            ResultDownDetail.Text = DeltaText(metrics.DownloadLoadMedianMs, metrics.IdleMedianMs);
+            ResultUpValue.Text = FormatMs(metrics.UploadLoadMedianMs);
+            ResultUpDetail.Text = DeltaText(metrics.UploadLoadMedianMs, metrics.IdleMedianMs);
+
+            StatusText.Text = string.Format(
+                CultureInfo.InvariantCulture,
+                T("Done. Down {0} MB · Up {1} MB. {2} samples, score {3}."),
+                downMb.ToString("0.0", CultureInfo.InvariantCulture),
+                upMb.ToString("0.0", CultureInfo.InvariantCulture),
+                metrics.SampleCount,
+                metrics.Score);
+            return;
+        }
+
+        ShowUnavailableStability();
         StatusText.Text = string.Format(
             CultureInfo.InvariantCulture,
-            T("Done. Down {0} MB · Up {1} MB. {2} samples, score {3}."),
+            T("Done. Down {0} MB · Up {1} MB. Ping and stability unavailable."),
             downMb.ToString("0.0", CultureInfo.InvariantCulture),
-            upMb.ToString("0.0", CultureInfo.InvariantCulture),
-            metrics.SampleCount,
-            metrics.Score);
+            upMb.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     private void FillActivityRows(NetworkStabilityMetrics metrics)
@@ -543,6 +553,82 @@ public partial class NetworkInternetWindow : Window
 
     private string FormatMs(double? value) =>
         value is double ms ? $"{ms:0.0} {T("ms")}" : "—";
+
+    private string FormatPing(double? value) =>
+        value is double ms ? $"{ms:0.0} {T("ms")}" : T("Unavailable");
+
+    private static int SpeedActivityRating(string activity, NetworkSpeedResult speed)
+    {
+        if (speed.IdlePingMs is null && activity != "streaming")
+            return 0;
+        return NetworkSpeedTest.ActivityRating(activity, speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
+    }
+
+    private void ShowUnavailableStability()
+    {
+        DrawUnavailableScore(ResultScoreCanvas);
+        ResultSentenceText.Text = T("Ping and stability unavailable.");
+        ActivityRows.Children.Clear();
+        ActivityRows.Children.Add(new TextBlock
+        {
+            Text = T("Unavailable"),
+            Foreground = Brush(AppTheme.IsDark ? "#C8C8C8" : "#616161"),
+            FontSize = 12
+        });
+
+        string unavailable = T("Unavailable");
+        ResultMedianValue.Text = unavailable;
+        ResultJitterValue.Text = unavailable;
+        ResultAverageValue.Text = unavailable;
+        ResultP95Value.Text = unavailable;
+        ResultP99Value.Text = unavailable;
+        ResultLossValue.Text = unavailable;
+        ResultLossDetail.Text = "";
+        ResultMinValue.Text = unavailable;
+        ResultMaxValue.Text = unavailable;
+        ResultSpikeValue.Text = unavailable;
+        ResultDisconnectValue.Text = unavailable;
+        ResultDisconnectDetail.Text = "";
+        ResultIdleValue.Text = unavailable;
+        ResultIdleDetail.Text = "";
+        ResultDownValue.Text = unavailable;
+        ResultDownDetail.Text = "";
+        ResultUpValue.Text = unavailable;
+        ResultUpDetail.Text = "";
+    }
+
+    private void DrawUnavailableScore(Canvas canvas)
+    {
+        canvas.Children.Clear();
+        double size = canvas.Width;
+        double cx = size / 2;
+        double cy = size / 2;
+        double radius = (size / 2) - 10;
+        bool dark = AppTheme.IsDark;
+        canvas.Children.Add(CreateArc(cx, cy, radius, 225, 225 - 270, ParseColor(dark ? "#3F3F3F" : "#E5E5E5"), 10));
+        var value = new TextBlock
+        {
+            Text = "—",
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Brush(dark ? "#F3F3F3" : "#242424"),
+            Width = size,
+            TextAlignment = TextAlignment.Center
+        };
+        Canvas.SetTop(value, cy - 22);
+        canvas.Children.Add(value);
+        var caption = new TextBlock
+        {
+            Text = T("Unavailable"),
+            FontSize = 11,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Brush(dark ? "#C8C8C8" : "#616161"),
+            Width = size,
+            TextAlignment = TextAlignment.Center
+        };
+        Canvas.SetTop(caption, cy + 6);
+        canvas.Children.Add(caption);
+    }
 
     private string FormatPercent(double value) =>
         $"{value:0.0} %";

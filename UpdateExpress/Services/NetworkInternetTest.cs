@@ -32,10 +32,46 @@ internal sealed class NetworkInternetResult
     public NetworkSpeedResult Speed { get; init; } = new();
     public NetworkStabilityResult Stability { get; init; } = new();
     public string? Error { get; init; }
+    /// <summary>
+    /// Throughput is the combined success condition. Missing ICMP leaves ping and
+    /// stability unavailable without hiding a finished download and upload.
+    /// </summary>
     public bool Succeeded =>
         Speed.Succeeded
-        && Stability.Succeeded
         && string.IsNullOrWhiteSpace(Error);
+}
+
+/// <summary>
+/// Thread-safe sample list. Live Mbps callbacks and the loaded-ping loop both
+/// touch this store from thread-pool threads.
+/// </summary>
+internal sealed class NetworkInternetSamples
+{
+    private readonly object _gate = new();
+    private readonly List<NetworkStabilitySample> _samples = new(160);
+
+    internal int Count
+    {
+        get { lock (_gate) return _samples.Count; }
+    }
+
+    internal void Add(NetworkStabilitySample sample)
+    {
+        lock (_gate)
+            _samples.Add(sample);
+    }
+
+    internal void ReplacePhase(NetworkStabilityPhase phase, IReadOnlyList<LoadedPingSample> loaded)
+    {
+        lock (_gate)
+            NetworkInternetTest.ReplacePhase(_samples, phase, loaded);
+    }
+
+    internal NetworkStabilitySample[] Snapshot()
+    {
+        lock (_gate)
+            return _samples.ToArray();
+    }
 }
 
 /// <summary>
@@ -51,7 +87,7 @@ internal static class NetworkInternetTest
         IProgress<NetworkInternetProgress>? progress,
         CancellationToken cancellationToken)
     {
-        var samples = new List<NetworkStabilitySample>(160);
+        var samples = new NetworkInternetSamples();
         double? idlePing = null;
         double? downLat = null;
         double? upLat = null;
@@ -63,19 +99,25 @@ internal static class NetworkInternetTest
         try
         {
             Report(progress, NetworkInternetPhase.IdlePing, null, idlePing, downLat, upLat, samples);
-            await CollectIdleAsync(samples, idle =>
+            try
             {
-                idlePing = idle;
-                Report(progress, NetworkInternetPhase.IdlePing, null, idlePing, downLat, upLat, samples);
-            }, cancellationToken).ConfigureAwait(false);
-
-            idlePing = AverageSuccessfulMs(samples, NetworkStabilityPhase.IdlePing);
-            if (SuccessCount(samples, NetworkStabilityPhase.IdlePing) == 0)
-            {
-                return Fail(
-                    samples, idlePing, downLat, upLat, downMbps, upMbps, downBytes, upBytes,
-                    "No ping replies during the idle baseline.");
+                await CollectIdleAsync(samples, idle =>
+                {
+                    idlePing = idle;
+                    Report(progress, NetworkInternetPhase.IdlePing, null, idlePing, downLat, upLat, samples);
+                }, cancellationToken).ConfigureAwait(false);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // HTTPS can still work when ICMP cannot start. Keep going.
+                idlePing = null;
+            }
+
+            idlePing = AverageSuccessfulMs(samples.Snapshot(), NetworkStabilityPhase.IdlePing);
 
             Report(progress, NetworkInternetPhase.Download, 0, idlePing, downLat, upLat, samples);
             double liveDown = 0;
@@ -93,14 +135,14 @@ internal static class NetworkInternetTest
                 cancellationToken,
                 loaded =>
                 {
-                    ReplacePhase(samples, NetworkStabilityPhase.DownloadLoad, loaded);
+                    samples.ReplacePhase(NetworkStabilityPhase.DownloadLoad, loaded);
                     downLat = NetworkSpeedTest.MedianLoadedPingMs(loaded);
                     Report(progress, NetworkInternetPhase.Download, liveDown, idlePing, downLat, upLat, samples);
                 }).ConfigureAwait(false);
 
             downMbps = downLoaded.Load.Mbps;
             downBytes = downLoaded.Load.Bytes;
-            ReplacePhase(samples, NetworkStabilityPhase.DownloadLoad, downLoaded.Samples);
+            samples.ReplacePhase(NetworkStabilityPhase.DownloadLoad, downLoaded.Samples);
             downLat = downLoaded.LatencyMs;
             Report(progress, NetworkInternetPhase.Download, downMbps, idlePing, downLat, upLat, samples);
 
@@ -120,19 +162,20 @@ internal static class NetworkInternetTest
                 cancellationToken,
                 loaded =>
                 {
-                    ReplacePhase(samples, NetworkStabilityPhase.UploadLoad, loaded);
+                    samples.ReplacePhase(NetworkStabilityPhase.UploadLoad, loaded);
                     upLat = NetworkSpeedTest.MedianLoadedPingMs(loaded);
                     Report(progress, NetworkInternetPhase.Upload, liveUp, idlePing, downLat, upLat, samples);
                 }).ConfigureAwait(false);
 
             upMbps = upLoaded.Load.Mbps;
             upBytes = upLoaded.Load.Bytes;
-            ReplacePhase(samples, NetworkStabilityPhase.UploadLoad, upLoaded.Samples);
+            samples.ReplacePhase(NetworkStabilityPhase.UploadLoad, upLoaded.Samples);
             upLat = upLoaded.LatencyMs;
             Report(progress, NetworkInternetPhase.Upload, upMbps, idlePing, downLat, upLat, samples);
 
+            var snapshot = samples.Snapshot();
             var result = Compose(
-                samples,
+                snapshot,
                 downMbps,
                 upMbps,
                 downBytes,
@@ -143,7 +186,7 @@ internal static class NetworkInternetTest
                 result.Speed.IdlePingMs,
                 result.Speed.DownloadLatencyMs,
                 result.Speed.UploadLatencyMs,
-                samples.Count,
+                snapshot.Length,
                 NetworkStabilityTest.ExpectedSampleCount(),
                 result.Stability.Metrics));
             return result;
@@ -165,7 +208,8 @@ internal static class NetworkInternetTest
     /// <summary>
     /// Builds the combined result from one sample list. Speed loaded ping is the
     /// median of successful download and upload body samples. Stability metrics
-    /// use those same samples.
+    /// use those same samples. No successful ICMP leaves ping and stability
+    /// unavailable; throughput can still succeed.
     /// </summary>
     internal static NetworkInternetResult Compose(
         IReadOnlyList<NetworkStabilitySample> samples,
@@ -179,8 +223,9 @@ internal static class NetworkInternetTest
         double? downLat = NetworkSpeedTest.MedianLoadedPingMs(LoadedSamples(samples, NetworkStabilityPhase.DownloadLoad));
         double? upLat = NetworkSpeedTest.MedianLoadedPingMs(LoadedSamples(samples, NetworkStabilityPhase.UploadLoad));
         var metrics = samples.Count == 0 ? null : NetworkStabilityTest.ComputeMetrics(samples);
+        bool pingAvailable = metrics is { SuccessCount: > 0 };
         string? stabilityError = error;
-        if (stabilityError is null && (metrics is null || metrics.SuccessCount <= 0))
+        if (stabilityError is null && !pingAvailable)
             stabilityError = "No ping replies during the idle baseline.";
 
         var speed = new NetworkSpeedResult
@@ -196,15 +241,13 @@ internal static class NetworkInternetTest
         };
         var stability = new NetworkStabilityResult
         {
-            Metrics = metrics,
+            Metrics = pingAvailable ? metrics : null,
             Error = stabilityError
         };
 
         string? combinedError = error;
         if (combinedError is null && !speed.Succeeded)
             combinedError = speed.Error ?? "Measurement failed.";
-        if (combinedError is null && !stability.Succeeded)
-            combinedError = stability.Error ?? "Measurement failed.";
 
         return new NetworkInternetResult
         {
@@ -255,7 +298,7 @@ internal static class NetworkInternetTest
     }
 
     private static NetworkInternetResult Fail(
-        List<NetworkStabilitySample> samples,
+        NetworkInternetSamples samples,
         double? idlePing,
         double? downLat,
         double? upLat,
@@ -265,7 +308,7 @@ internal static class NetworkInternetTest
         long upBytes,
         string error)
     {
-        var composed = Compose(samples, downMbps, upMbps, downBytes, upBytes, error);
+        var composed = Compose(samples.Snapshot(), downMbps, upMbps, downBytes, upBytes, error);
         return new NetworkInternetResult
         {
             Speed = new NetworkSpeedResult
@@ -291,31 +334,22 @@ internal static class NetworkInternetTest
         double? idlePing,
         double? downLat,
         double? upLat,
-        List<NetworkStabilitySample> samples)
+        NetworkInternetSamples samples)
     {
+        var snapshot = samples.Snapshot();
         progress?.Report(new(
             phase,
             liveMbps,
             idlePing,
             downLat,
             upLat,
-            samples.Count,
+            snapshot.Length,
             NetworkStabilityTest.ExpectedSampleCount(),
-            samples.Count == 0 ? null : NetworkStabilityTest.ComputeMetrics(samples)));
-    }
-
-    private static int SuccessCount(IReadOnlyList<NetworkStabilitySample> samples, NetworkStabilityPhase phase)
-    {
-        int count = 0;
-        foreach (var sample in samples)
-        {
-            if (sample.Phase == phase && sample.Success) count++;
-        }
-        return count;
+            snapshot.Length == 0 ? null : NetworkStabilityTest.ComputeMetrics(snapshot)));
     }
 
     private static async Task CollectIdleAsync(
-        List<NetworkStabilitySample> samples,
+        NetworkInternetSamples samples,
         Action<double?> onIdlePing,
         CancellationToken cancellationToken)
     {
@@ -324,7 +358,7 @@ internal static class NetworkInternetTest
         {
             cancellationToken.ThrowIfCancellationRequested();
             samples.Add(await PingSampleAsync(ping, NetworkStabilityPhase.IdlePing, cancellationToken).ConfigureAwait(false));
-            onIdlePing(AverageSuccessfulMs(samples, NetworkStabilityPhase.IdlePing));
+            onIdlePing(AverageSuccessfulMs(samples.Snapshot(), NetworkStabilityPhase.IdlePing));
             if (i < IdleSampleCount - 1)
                 await Task.Delay(NetworkStabilityTest.PingInterval, cancellationToken).ConfigureAwait(false);
         }

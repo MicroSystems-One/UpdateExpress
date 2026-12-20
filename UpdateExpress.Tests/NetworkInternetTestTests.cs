@@ -111,18 +111,92 @@ public class NetworkInternetTestTests
     }
 
     [Fact]
-    public void Idle_baseline_with_no_replies_fails_the_combined_result()
+    public void Idle_baseline_with_no_replies_keeps_throughput_and_marks_ping_unavailable()
     {
         var samples = new List<NetworkStabilitySample>
         {
             new(NetworkStabilityPhase.IdlePing, false, null),
+            new(NetworkStabilityPhase.IdlePing, false, null),
+            new(NetworkStabilityPhase.DownloadLoad, false, null),
+            new(NetworkStabilityPhase.UploadLoad, false, null)
+        };
+
+        var result = NetworkInternetTest.Compose(samples, 90, 70, 1000, 2000);
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.Speed.Succeeded);
+        Assert.False(result.Stability.Succeeded);
+        Assert.Null(result.Stability.Metrics);
+        Assert.Null(result.Speed.IdlePingMs);
+        Assert.Null(result.Speed.DownloadLatencyMs);
+        Assert.Null(result.Speed.UploadLatencyMs);
+        Assert.Equal(90, result.Speed.DownloadMbps!.Value, 5);
+        Assert.Equal(70, result.Speed.UploadMbps!.Value, 5);
+        Assert.Equal("No ping replies during the idle baseline.", result.Stability.Error);
+        Assert.True(string.IsNullOrWhiteSpace(result.Error));
+    }
+
+    [Fact]
+    public void Missing_throughput_still_fails_when_idle_ping_also_has_no_replies()
+    {
+        var samples = new List<NetworkStabilitySample>
+        {
             new(NetworkStabilityPhase.IdlePing, false, null)
         };
 
-        var result = NetworkInternetTest.Compose(samples, 10, 10);
+        var result = NetworkInternetTest.Compose(samples, null, null);
         Assert.False(result.Succeeded);
-        Assert.Equal("No ping replies during the idle baseline.", result.Error);
-        Assert.Null(result.Speed.IdlePingMs);
+        Assert.False(result.Speed.Succeeded);
+        Assert.Equal("Measurement failed.", result.Error);
+    }
+
+    [Fact]
+    public async Task Concurrent_sample_writes_and_metric_snapshots_stay_consistent()
+    {
+        var samples = new NetworkInternetSamples();
+        samples.Add(new NetworkStabilitySample(NetworkStabilityPhase.IdlePing, true, 8));
+        samples.Add(new NetworkStabilitySample(NetworkStabilityPhase.IdlePing, true, 9));
+
+        const int rounds = 400;
+        var writer = Task.Run(() =>
+        {
+            for (int i = 0; i < rounds; i++)
+            {
+                samples.ReplacePhase(
+                    NetworkStabilityPhase.DownloadLoad,
+                    [
+                        new LoadedPingSample(true, 30 + (i % 5)),
+                        new LoadedPingSample(false, null),
+                        new LoadedPingSample(true, 34 + (i % 3))
+                    ]);
+                samples.ReplacePhase(
+                    NetworkStabilityPhase.UploadLoad,
+                    [
+                        new LoadedPingSample(true, 28 + (i % 4)),
+                        new LoadedPingSample(true, 31 + (i % 2))
+                    ]);
+            }
+        });
+        var reader = Task.Run(() =>
+        {
+            for (int i = 0; i < rounds; i++)
+            {
+                var snapshot = samples.Snapshot();
+                var result = NetworkInternetTest.Compose(snapshot, 80, 40);
+                Assert.True(result.Speed.Succeeded);
+                if (result.Stability.Metrics is { } metrics)
+                    Assert.True(metrics.SampleCount >= 2);
+            }
+        });
+
+        await Task.WhenAll(writer, reader);
+
+        var final = NetworkInternetTest.Compose(samples.Snapshot(), 80, 40);
+        Assert.True(final.Succeeded);
+        Assert.Equal(8.5, final.Speed.IdlePingMs!.Value, 5);
+        Assert.NotNull(final.Speed.DownloadLatencyMs);
+        Assert.NotNull(final.Speed.UploadLatencyMs);
+        Assert.DoesNotContain(samples.Snapshot(), s => s.Phase == NetworkStabilityPhase.DownloadLoad && s.RoundtripMs is null && s.Success);
     }
 
     [Fact]
@@ -139,6 +213,9 @@ public class NetworkInternetTestTests
             "Download latency",
             "Upload latency",
             "Done. Down {0} MB · Up {1} MB. {2} samples, score {3}.",
+            "Done. Down {0} MB · Up {1} MB. Ping and stability unavailable.",
+            "Ping and stability unavailable.",
+            "Unavailable",
             "Download",
             "Upload",
             "Idle ping",

@@ -24,6 +24,9 @@ internal static class UiStrings
         ["Upload latency"] = "Opplastingslatens",
         ["Done. Down {0} MB · Up {1} MB. {2} samples, score {3}."] =
             "Ferdig. Ned {0} MB · Opp {1} MB. {2} målinger, poeng {3}.",
+        ["Done. Down {0} MB · Up {1} MB. Ping and stability unavailable."] =
+            "Ferdig. Ned {0} MB · Opp {1} MB. Ping og stabilitet er utilgjengelig.",
+        ["Ping and stability unavailable."] = "Ping og stabilitet er utilgjengelig.",
         ["Measures latency, jitter, packet loss, disconnects, and latency under download and upload load."] =
             "Måler latens, jitter, pakketap, frakoblinger og latens under nedlastings- og opplastingsbelastning.",
         ["Press Start to measure internet stability."] = "Trykk Start for å måle internettstabilitet.",
