@@ -520,10 +520,10 @@
         <TextBlock x:Name="NavSecurityLabel" Text="Security Overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavNetworkSpeedButton" Style="{StaticResource ShellNavButton}" Click="NetworkSpeedOpen_Click" AutomationProperties.Name="Internet speedtest">
+      <Button x:Name="NavInternetTestButton" Style="{StaticResource ShellNavButton}" Click="NetworkInternetOpen_Click" AutomationProperties.Name="Internet test">
        <StackPanel Orientation="Horizontal">
-        <!-- Speedometer replaces the Wi-Fi glyph; same 20px slot and nav gray as the other icons. -->
-        <Viewbox x:Name="NavNetworkSpeedIcon" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,12,0">
+        <!-- One gray speedometer in the same 20px slot as the other nav icons. -->
+        <Viewbox x:Name="NavInternetTestIcon" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,12,0">
          <Canvas Width="24" Height="24">
           <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                 StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
@@ -535,19 +535,7 @@
                    Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
          </Canvas>
         </Viewbox>
-        <TextBlock x:Name="NavNetworkSpeedLabel" Text="Internet speedtest" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
-       </StackPanel>
-      </Button>
-      <Button x:Name="NavNetworkStabilityButton" Style="{StaticResource ShellNavButton}" Click="NetworkStabilityOpen_Click" AutomationProperties.Name="Internet stability test">
-       <StackPanel Orientation="Horizontal">
-        <Viewbox x:Name="NavNetworkStabilityIcon" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,12,0">
-         <Canvas Width="24" Height="24">
-          <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
-                Data="M2.5,12 H6.2 L8.4,6.2 L12.2,18 L15.4,9.2 L17.2,12 H21.5"/>
-         </Canvas>
-        </Viewbox>
-        <TextBlock x:Name="NavNetworkStabilityLabel" Text="Internet stability test" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock x:Name="NavInternetTestLabel" Text="Internet test" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
        </StackPanel>
       </Button>
       <Button x:Name="NavDriveHealthButton" Style="{StaticResource ShellNavButton}" Click="DriveHealthOpen_Click" AutomationProperties.Name="Hard disk status">

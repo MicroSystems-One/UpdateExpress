@@ -40,7 +40,7 @@ public partial class MainWindow
         foreach (var label in new TextBlock?[]
         {
             NavUpdatesLabel, NavHealthLabel, NavCompleteLabel, NavMaintenanceLabel,
-            NavThisPcLabel, NavSecurityLabel, NavNetworkSpeedLabel, NavNetworkStabilityLabel, NavDriveHealthLabel,
+            NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
             NavFixItLabel, NavProxyLabel, NavSettingsLabel
         })
         {
@@ -51,7 +51,7 @@ public partial class MainWindow
         foreach (var button in new Button?[]
         {
             NavUpdatesButton, NavHealthButton, NavCompleteButton, NavMaintenanceButton,
-            NavThisPcButton, NavSecurityButton, NavNetworkSpeedButton, NavNetworkStabilityButton, NavDriveHealthButton,
+            NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
             NavFixItButton, NavProxyButton, NavSettingsButton
         })
         {
@@ -188,10 +188,8 @@ public partial class MainWindow
             NavThisPcLabel.Text = Ui("This PC");
         if (NavSecurityLabel is not null)
             NavSecurityLabel.Text = Ui("Security Overview");
-        if (NavNetworkSpeedLabel is not null)
-            NavNetworkSpeedLabel.Text = Ui("Internet speedtest");
-        if (NavNetworkStabilityLabel is not null)
-            NavNetworkStabilityLabel.Text = Ui("Internet stability test");
+        if (NavInternetTestLabel is not null)
+            NavInternetTestLabel.Text = Ui("Internet test");
         if (NavDriveHealthLabel is not null)
             NavDriveHealthLabel.Text = Ui("Hard disk status");
         if (NavFixItLabel is not null)
@@ -204,10 +202,8 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, NavThisPcLabel?.Text ?? Ui("This PC"));
         if (NavSecurityButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavSecurityButton, NavSecurityLabel?.Text ?? Ui("Security Overview"));
-        if (NavNetworkSpeedButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavNetworkSpeedButton, NavNetworkSpeedLabel?.Text ?? Ui("Internet speedtest"));
-        if (NavNetworkStabilityButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavNetworkStabilityButton, NavNetworkStabilityLabel?.Text ?? Ui("Internet stability test"));
+        if (NavInternetTestButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavInternetTestButton, NavInternetTestLabel?.Text ?? Ui("Internet test"));
         if (NavDriveHealthButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? Ui("Hard disk status"));
         if (NavFixItButton is not null)

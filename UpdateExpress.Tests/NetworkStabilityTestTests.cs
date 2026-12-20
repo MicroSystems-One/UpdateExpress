@@ -199,6 +199,7 @@ public class NetworkStabilityTestTests
     {
         string[] keys =
         [
+            "Internet test",
             "Internet stability test",
             "Measures latency, jitter, packet loss, disconnects, and latency under download and upload load.",
             "Press Start to measure internet stability.",
@@ -232,6 +233,7 @@ public class NetworkStabilityTestTests
             Assert.True(UiStrings.Norwegian.ContainsKey(key), key);
             Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]));
         }
+        Assert.Equal("Internett test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internett-stabilitetstest", UiStrings.Norwegian["Internet stability test"]);
         Assert.Equal("WAN-IP", UiStrings.Norwegian["WAN IP"]);
         Assert.Equal("Internettleverandør", UiStrings.Norwegian["Internet provider"]);

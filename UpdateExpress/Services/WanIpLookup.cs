@@ -10,7 +10,7 @@ namespace UpdateExpress.Services;
 internal readonly record struct WanIdentity(string? Ip, string? Provider);
 
 /// <summary>
-/// Public WAN address for the speed and stability windows.
+/// Public WAN address for the internet test window.
 /// Cloudflare trace (then ipify) supplies the IP. The same body is checked for a
 /// provider; Cloudflare does not return one, so IPinfo is queried for the ISP.
 /// </summary>
