@@ -49,6 +49,8 @@ internal static class AppTheme
         PaintTree(window);
         if (window is NetworkSpeedWindow speed)
             speed.ApplyAppearance();
+        if (window is NetworkStabilityWindow stability)
+            stability.ApplyAppearance();
     }
 
     private static void OnWindowLoaded(object sender, RoutedEventArgs e)

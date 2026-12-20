@@ -35,6 +35,8 @@ public partial class NetworkSpeedWindow : Window
     private Ellipse? _hub;
     private TextBlock? _gaugeUnit;
     private bool _norwegian;
+    private WanIdentity _wanIdentity;
+    private bool _wanIpResolved;
 
     public NetworkSpeedWindow(MainWindow owner)
     {
@@ -51,7 +53,22 @@ public partial class NetworkSpeedWindow : Window
             ApplyAppearance();
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
             EnsureActivityDots();
+            _ = LoadWanIpAsync();
         };
+    }
+
+    private async Task LoadWanIpAsync()
+    {
+        try
+        {
+            _wanIdentity = await WanIpLookup.LookupAsync(CancellationToken.None).ConfigureAwait(true);
+        }
+        catch
+        {
+            _wanIdentity = default;
+        }
+        _wanIpResolved = true;
+        WanIpText.Text = WanIpLookup.FormatLine(_wanIdentity, _owner.ScheduleLanguageIsNorwegian());
     }
 
     internal void ApplyAppearance()
@@ -68,6 +85,7 @@ public partial class NetworkSpeedWindow : Window
         SubtitleText.Foreground = secondary;
         UnitText.Foreground = secondary;
         StatusText.Foreground = secondary;
+        WanIpText.Foreground = secondary;
         PingRowLabel.Foreground = secondary;
         ResultDownloadLabel.Foreground = primary;
         ResultUploadLabel.Foreground = primary;
@@ -280,6 +298,9 @@ public partial class NetworkSpeedWindow : Window
         StreamingLabel.Text = AppLanguage.ForLanguage("Streaming", norwegian ? "no" : "en");
         VideoLabel.Text = AppLanguage.ForLanguage("Video", norwegian ? "no" : "en");
         CloseButton.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
+        WanIpText.Text = _wanIpResolved
+            ? WanIpLookup.FormatLine(_wanIdentity, norwegian)
+            : AppLanguage.ForLanguage("Looking up WAN IP…", norwegian ? "no" : "en");
         if (_run is null)
         {
             StartButton.Content = AppLanguage.ForLanguage("Start test", norwegian ? "no" : "en");
