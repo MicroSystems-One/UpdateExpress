@@ -20,8 +20,13 @@ public partial class NetworkInternetWindow : Window
 
     private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
     private Color _labelColor = Color.FromRgb(0x61, 0x61, 0x61);
+    private Color _dotOff = Color.FromRgb(0xD0, 0xD0, 0xD0);
     private Color _valueColor = Color.FromRgb(0x24, 0x24, 0x24);
     private double _lastMbps;
+    private int _browsingRating;
+    private int _gamingRating;
+    private int _streamingRating;
+    private int _videoRating;
 
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
@@ -50,6 +55,7 @@ public partial class NetworkInternetWindow : Window
             FitToWorkArea();
             ApplyAppearance();
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
+            EnsureActivityDots();
             if (_lastResult is null && _run is null)
                 ShowIdle();
             _ = LoadWanIpAsync();
@@ -85,7 +91,7 @@ public partial class NetworkInternetWindow : Window
             _wanIdentity = default;
         }
         _wanIpResolved = true;
-        WanIpText.Text = WanIpLookup.FormatLine(_wanIdentity, _owner.ScheduleLanguageIsNorwegian());
+        WanIpText.Text = HeaderWanLine(_wanIdentity, _owner.ScheduleLanguageIsNorwegian());
     }
 
     internal void ApplyAppearance()
@@ -95,6 +101,7 @@ public partial class NetworkInternetWindow : Window
         Background = Brush(dark ? "#202020" : "#F7F7F7");
         _valueColor = ParseColor(dark ? "#F3F3F3" : "#242424");
         _labelColor = ParseColor(dark ? "#C8C8C8" : "#616161");
+        _dotOff = ParseColor(dark ? "#3F3F3F" : "#D0D0D0");
         var primary = new SolidColorBrush(_valueColor);
         var secondary = new SolidColorBrush(_labelColor);
         TitleText.Foreground = primary;
@@ -115,8 +122,15 @@ public partial class NetworkInternetWindow : Window
         ResultDownloadCard.BorderBrush = Brush(dark ? "#3F3F3F" : "#F0F0F0");
         ResultUploadCard.Background = Brush(dark ? "#2C2C2C" : "#FFFFFF");
         ResultUploadCard.BorderBrush = Brush(dark ? "#3F3F3F" : "#F0F0F0");
+        ResultScoreCard.Background = Brush(dark ? "#2C2C2C" : "#FFFFFF");
+        ResultScoreCard.BorderBrush = Brush(dark ? "#3F3F3F" : "#F0F0F0");
+        BrowsingLabel.Foreground = secondary;
+        GamingLabel.Foreground = secondary;
+        StreamingLabel.Foreground = secondary;
+        VideoLabel.Foreground = secondary;
         DrawGaugeBase();
         SetGaugeValue(_lastMbps);
+        ApplyStoredActivityRatings();
         RestoreVisiblePanel();
     }
 
@@ -148,6 +162,10 @@ public partial class NetworkInternetWindow : Window
         ResultIdlePingLabel.Text = T("Idle ping");
         ResultDownPingLabel.Text = T("Download latency");
         ResultUpPingLabel.Text = T("Upload latency");
+        BrowsingLabel.Text = T("Browsing");
+        GamingLabel.Text = T("Gaming");
+        StreamingLabel.Text = T("Streaming");
+        VideoLabel.Text = T("Video");
         LiveTitleText.Text = T("Testing your connection");
         LiveBusyHeading.Text = T("Latency while your connection is busy");
         LiveLatencyLabel.Text = T("Latency");
@@ -185,7 +203,7 @@ public partial class NetworkInternetWindow : Window
         else
             StartButton.Content = T("Measuring…");
         WanIpText.Text = _wanIpResolved
-            ? WanIpLookup.FormatLine(_wanIdentity, norwegian)
+            ? HeaderWanLine(_wanIdentity, norwegian)
             : T("Looking up WAN IP…");
         if (_lastProgress is NetworkInternetProgress progress && LivePanel.Visibility == Visibility.Visible && _run is not null)
             ApplyLive(progress);
@@ -305,6 +323,7 @@ public partial class NetworkInternetWindow : Window
         var speed = result.Speed;
         var metrics = result.Stability.Metrics!;
         LivePanel.Visibility = Visibility.Collapsed;
+        BodyScroll.Visibility = Visibility.Collapsed;
         ResultsPanel.Visibility = Visibility.Visible;
 
         ResultDownloadValue.Text = speed.DownloadMbps is double d ? $"{d:0.00}" : "—";
@@ -312,6 +331,11 @@ public partial class NetworkInternetWindow : Window
         IdlePingValue.Text = FormatMs(speed.IdlePingMs);
         DownPingValue.Text = FormatMs(speed.DownloadLatencyMs);
         UpPingValue.Text = FormatMs(speed.UploadLatencyMs);
+        _browsingRating = NetworkSpeedTest.ActivityRating("browsing", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
+        _gamingRating = NetworkSpeedTest.ActivityRating("gaming", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
+        _streamingRating = NetworkSpeedTest.ActivityRating("streaming", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
+        _videoRating = NetworkSpeedTest.ActivityRating("video", speed.DownloadMbps, speed.UploadMbps, speed.IdlePingMs);
+        ApplyStoredActivityRatings();
 
         DrawScoreRing(ResultScoreCanvas, metrics.Score, metrics.StatusKey);
         ResultSentenceText.Text = T(NetworkStabilityTest.StatusSentenceKey(metrics.Score));
@@ -360,7 +384,7 @@ public partial class NetworkInternetWindow : Window
     private void AddActivityRow(string titleKey, string activity, int score, NetworkStabilityMetrics metrics)
     {
         bool dark = AppTheme.IsDark;
-        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
+        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 1) };
         var header = new DockPanel();
         header.Children.Add(new TextBlock
         {
@@ -405,7 +429,7 @@ public partial class NetworkInternetWindow : Window
         {
             Text = string.Format(CultureInfo.InvariantCulture, T(NetworkStabilityTest.ActivityReasonKey(activity)), factor),
             Foreground = Brush(dark ? "#C8C8C8" : "#616161"),
-            FontSize = 11,
+            FontSize = 10,
             TextWrapping = TextWrapping.Wrap
         });
         ActivityRows.Children.Add(row);
@@ -427,13 +451,13 @@ public partial class NetworkInternetWindow : Window
         var value = new TextBlock
         {
             Text = score.ToString(CultureInfo.InvariantCulture),
-            FontSize = 24,
+            FontSize = 22,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush(dark ? "#F3F3F3" : "#242424"),
             Width = size,
             TextAlignment = TextAlignment.Center
         };
-        Canvas.SetTop(value, cy - 24);
+        Canvas.SetTop(value, cy - 22);
         canvas.Children.Add(value);
         var caption = new TextBlock
         {
@@ -451,6 +475,7 @@ public partial class NetworkInternetWindow : Window
     private void ShowIdle()
     {
         LivePanel.Visibility = Visibility.Visible;
+        BodyScroll.Visibility = Visibility.Visible;
         ResultsPanel.Visibility = Visibility.Collapsed;
         ResetLive();
         StatusText.Text = T("Press Start to run the internet test.");
@@ -459,6 +484,7 @@ public partial class NetworkInternetWindow : Window
     private void ShowLive()
     {
         LivePanel.Visibility = Visibility.Visible;
+        BodyScroll.Visibility = Visibility.Visible;
         ResultsPanel.Visibility = Visibility.Collapsed;
     }
 
@@ -477,6 +503,11 @@ public partial class NetworkInternetWindow : Window
                      LiveSpeedPingValue, LiveSpeedDownValue, LiveSpeedUpValue
                  })
             block.Text = "—";
+        _browsingRating = 0;
+        _gamingRating = 0;
+        _streamingRating = 0;
+        _videoRating = 0;
+        ApplyStoredActivityRatings();
         PaintPhaseBars(NetworkInternetPhase.IdlePing);
         SetGaugeValue(0);
     }
@@ -541,6 +572,68 @@ public partial class NetworkInternetWindow : Window
     };
 
     private string T(string key) => AppLanguage.ForLanguage(key, _norwegian ? "no" : "en");
+
+    private static string HeaderWanLine(WanIdentity identity, bool norwegian) =>
+        WanIpLookup.FormatLine(identity, norwegian).Replace(Environment.NewLine, "   ");
+
+    private void ApplyStoredActivityRatings()
+    {
+        SetActivity(BrowsingDots, _browsingRating, BrowsingIconFrame, BrowsingIconDot);
+        SetActivity(GamingDots, _gamingRating, GamingIcon);
+        SetActivity(StreamingDots, _streamingRating, StreamingIconRing, StreamingIconPlay);
+        SetActivity(VideoDots, _videoRating, VideoIconFrame, VideoIconHead, VideoIconBody);
+    }
+
+    private void EnsureActivityDots()
+    {
+        EnsureDots(BrowsingDots);
+        EnsureDots(GamingDots);
+        EnsureDots(StreamingDots);
+        EnsureDots(VideoDots);
+    }
+
+    private void EnsureDots(StackPanel panel)
+    {
+        if (panel.Children.Count == 5) return;
+        panel.Children.Clear();
+        for (int i = 0; i < 5; i++)
+        {
+            panel.Children.Add(new Ellipse
+            {
+                Width = 6, Height = 6,
+                Margin = new Thickness(2, 0, 2, 0),
+                Tag = false,
+                Fill = new SolidColorBrush(_dotOff)
+            });
+        }
+    }
+
+    private void SetActivity(StackPanel dots, int rating, params Shape[] iconParts)
+    {
+        EnsureDots(dots);
+        int on = Math.Clamp(rating, 0, 5);
+        Color color = ParseColor(NetworkSpeedTest.ActivityColorHex(on, AppTheme.IsDark));
+        var brush = new SolidColorBrush(color);
+        foreach (var part in iconParts)
+            PaintIconPart(part, brush);
+
+        for (int i = 0; i < 5; i++)
+        {
+            if (dots.Children[i] is Ellipse el)
+            {
+                el.Tag = i < on;
+                el.Fill = new SolidColorBrush(i < on ? color : _dotOff);
+            }
+        }
+    }
+
+    private static void PaintIconPart(Shape part, System.Windows.Media.Brush brush)
+    {
+        if (part.Stroke is not null)
+            part.Stroke = brush;
+        if (part.Fill is SolidColorBrush fill && fill.Color.A > 0)
+            part.Fill = brush;
+    }
 
     private void DrawGaugeBase()
     {
