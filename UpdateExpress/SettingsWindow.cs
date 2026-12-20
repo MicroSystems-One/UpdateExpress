@@ -225,8 +225,8 @@ public sealed class SettingsWindow : Window
         _exportLog.Content = norwegian ? "Eksporter logg…" : "Export log…";
         _close.Content = norwegian ? "Lukk" : "Close";
         _note.Text = norwegian
-            ? "Påminnelser, Windows-automatisering og proxy endres andre steder. Proxy ligger i tray-menyen. Påminnelser og automatisering ligger i hovedvinduet."
-            : "Reminders, Windows automation, and proxy stay elsewhere. Proxy is in the tray menu. Reminders and automation are in the main window.";
+            ? "Påminnelser, Windows-automatisering og proxy endres andre steder. Proxy ligger i venstremenyen og i tray-menyen. Påminnelser og automatisering ligger i hovedvinduet."
+            : "Reminders, Windows automation, and proxy stay elsewhere. Proxy is in the left menu and the tray menu. Reminders and automation are in the main window.";
         var sample = DateTime.Now;
         var savedLanguage = _schedule.Language;
         var savedClock = _schedule.Use24HourClock;

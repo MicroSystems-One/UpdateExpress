@@ -64,6 +64,14 @@ public partial class MainWindow
             button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;
         }
 
+        if (NavToggleButton is not null)
+        {
+            NavToggleButton.HorizontalAlignment = _navCollapsed
+                ? System.Windows.HorizontalAlignment.Center
+                : System.Windows.HorizontalAlignment.Left;
+            NavToggleButton.Width = _navCollapsed ? 40 : double.NaN;
+        }
+
         RefreshNavToggleChrome();
     }
 

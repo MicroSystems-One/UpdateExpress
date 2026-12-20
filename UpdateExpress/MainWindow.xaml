@@ -496,6 +496,11 @@
   <!-- PC Assist shell: full-height left nav. Brand stays in the window title bar. -->
   <Border x:Name="NavPane" Grid.Column="0" Padding="8,12,8,16" Background="White" BorderBrush="#EDEDED" BorderThickness="0,0,1,0">
     <DockPanel>
+     <Button x:Name="NavToggleButton" DockPanel.Dock="Top" Click="NavToggle_Click" Height="36" MinHeight="36" Padding="0" Margin="0,0,0,8"
+             Background="Transparent" BorderThickness="0" Cursor="Hand" Focusable="True" HorizontalAlignment="Left"
+             ToolTip="Collapse menu" AutomationProperties.Name="Collapse menu">
+      <TextBlock x:Name="NavToggleGlyph" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" FontSize="16" Foreground="#242424" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0"/>
+     </Button>
      <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
       <TextBlock x:Name="NavToolsHeading" Text="Tools" FontSize="12" FontWeight="SemiBold" Foreground="#616161" Margin="20,0,8,6"/>
       <Button x:Name="NavThisPcButton" Style="{StaticResource ShellNavButton}" Click="ThisPc_Click" AutomationProperties.Name="This PC">
@@ -580,11 +585,6 @@
     <Border x:Name="BrandLogo" Width="0" Height="0" Visibility="Collapsed"/>
     <StackPanel VerticalAlignment="Center">
      <StackPanel x:Name="BrandTitleRow" Orientation="Horizontal" VerticalAlignment="Center">
-      <Button x:Name="NavToggleButton" Click="NavToggle_Click" Width="36" Height="36" MinWidth="36" MinHeight="36" Padding="0" Margin="0,0,10,0"
-              Background="Transparent" BorderThickness="0" Cursor="Hand" Focusable="True" VerticalAlignment="Center"
-              ToolTip="Collapse menu" AutomationProperties.Name="Collapse menu">
-       <TextBlock x:Name="NavToggleGlyph" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" FontSize="16" Foreground="#242424" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Button>
       <TextBlock x:Name="ShellPageTitle" Text="Updates" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="28" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center"/>
       <Button x:Name="ProductOverviewInfo" Click="ProductOverviewInfo_Click"
               ToolTip="About Update Express vs Windows Update"
