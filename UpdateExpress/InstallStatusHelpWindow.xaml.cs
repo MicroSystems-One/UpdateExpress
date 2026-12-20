@@ -18,10 +18,13 @@ public partial class InstallStatusHelpWindow : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
-        Title = norwegian ? "Installasjonshjelp" : "Installation help";
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
+        string language = norwegian ? "no" : "en";
+        Title = AppLanguage.ForLanguage("Installation help", language);
         HeadingText.Text = item.Name;
-        StatusText.Text = norwegian ? $"Status: {item.State}" : $"Status: {item.State}";
-        SourceText.Text = norwegian ? $"Kilde: {item.Source}" : $"Source: {item.Source}";
+        StatusText.Text = AppLanguage.FormatLanguage("Status: {0}", language, item.State);
+        SourceText.Text = AppLanguage.FormatLanguage("Source: {0}", language, item.Source);
 
         string detail = item.Tip?.Trim() ?? "";
         string? hresult = null;
@@ -33,7 +36,7 @@ public partial class InstallStatusHelpWindow : Window
             if (string.IsNullOrWhiteSpace(detail))
             {
                 detail = string.IsNullOrWhiteSpace(info.Summary)
-                    ? (norwegian ? $"Feilkode {hresult}." : $"Error code {hresult}.")
+                    ? AppLanguage.FormatLanguage("Error code {0}.", language, hresult)
                     : $"{info.Code} — {info.Name}\n{info.Summary}";
                 if (!string.IsNullOrWhiteSpace(info.Guidance))
                     detail += "\n\n" + info.Guidance;
@@ -43,19 +46,17 @@ public partial class InstallStatusHelpWindow : Window
 
         if (string.IsNullOrWhiteSpace(detail))
         {
-            detail = norwegian
-                ? "Ingen detaljert feilmelding ble lagret for denne raden. Se Activity Log for mer teknisk output."
-                : "No detailed error text was stored for this row. Check the Activity Log for technical output.";
+            detail = AppLanguage.ForLanguage("No detailed error text was stored for this row. Check the Activity Log for technical output.", language);
         }
 
         DetailText.Text = detail;
-        StepsText.Text = BuildSteps(item, norwegian, hresult);
-        WhatLabel.Text = norwegian ? "Hva skjedde" : "What happened";
-        TryLabel.Text = norwegian ? "Hva du kan prøve" : "What you can try";
-        CloseButton.Content = norwegian ? "Lukk" : "Close";
-        CatalogButton.Content = norwegian ? "Åpne Update Catalog" : "Open Update Catalog";
-        StoreButton.Content = norwegian ? "Åpne Microsoft Store" : "Open Microsoft Store";
-        LearnMoreButton.Content = norwegian ? "Les mer" : "Learn more";
+        StepsText.Text = BuildSteps(item, language, hresult);
+        WhatLabel.Text = AppLanguage.ForLanguage("What happened", language);
+        TryLabel.Text = AppLanguage.ForLanguage("What you can try", language);
+        CloseButton.Content = AppLanguage.ForLanguage("Close", language);
+        CatalogButton.Content = AppLanguage.ForLanguage("Open Update Catalog", language);
+        StoreButton.Content = AppLanguage.ForLanguage("Open Microsoft Store", language);
+        LearnMoreButton.Content = AppLanguage.ForLanguage("Learn more", language);
 
         var kb = KbRegex.Match(item.Name);
         if (kb.Success)
@@ -81,7 +82,7 @@ public partial class InstallStatusHelpWindow : Window
             LearnMoreButton.Visibility = Visibility.Visible;
     }
 
-    private static string BuildSteps(InstallationQueueItem item, bool norwegian, string? hresult)
+    private static string BuildSteps(InstallationQueueItem item, string language, string? hresult)
     {
         bool winget = item.Source.Contains("WinGet", StringComparison.OrdinalIgnoreCase);
         bool mismatch = item.State.Contains("tech mismatch", StringComparison.OrdinalIgnoreCase)
@@ -91,52 +92,20 @@ public partial class InstallStatusHelpWindow : Window
 
         if (winget && mismatch)
         {
-            return norwegian
-                ? "1. Avinstaller den eksisterende installasjonen (Store-app eller MSI) hvis mulig.\n" +
-                  "2. Installer på nytt med winget, eller oppgrader i Microsoft Store hvis den kom derfra.\n" +
-                  "3. Kjør Check for Updates / Check WinGet på nytt etterpå.\n" +
-                  "4. Update Express kan ikke bytte installasjonskanal automatisk for denne feilen."
-                : "1. Uninstall the existing install (Store app or MSI) if possible.\n" +
-                  "2. Reinstall with winget, or upgrade in Microsoft Store if that was the original channel.\n" +
-                  "3. Run Check for Updates / Check WinGet again afterwards.\n" +
-                  "4. Update Express cannot switch install channels automatically for this error.";
+            return AppLanguage.ForLanguage("1. Uninstall the existing install (Store app or MSI) if possible.\n2. Reinstall with winget, or upgrade in Microsoft Store if that was the original channel.\n3. Run Check for Updates / Check WinGet again afterwards.\n4. Update Express cannot switch install channels automatically for this error.", language);
         }
 
         if (winget)
         {
-            return norwegian
-                ? "1. Prøv oppgradering på nytt som administrator.\n" +
-                  "2. Avinstaller/reinstaller pakken manuelt via winget eller leverandørens installer.\n" +
-                  "3. Sjekk Activity Log for winget-utdata.\n" +
-                  "4. Hvis pakken også finnes i Store, prøv oppgradering der."
-                : "1. Retry the upgrade as administrator.\n" +
-                  "2. Uninstall/reinstall the package manually via winget or the vendor installer.\n" +
-                  "3. Check the Activity Log for winget output.\n" +
-                  "4. If the package is also in the Store, try upgrading there.";
+            return AppLanguage.ForLanguage("1. Retry the upgrade as administrator.\n2. Uninstall/reinstall the package manually via winget or the vendor installer.\n3. Check the Activity Log for winget output.\n4. If the package is also in the Store, try upgrading there.", language);
         }
 
         if (!string.IsNullOrWhiteSpace(hresult))
         {
-            return norwegian
-                ? "1. Bruk Fix it / anbefalt Windows Update-fiks fra hovedvinduet hvis feilkoden er kjent.\n" +
-                  "2. Last ned/installer manuelt fra Microsoft Update Catalog (KB-søk).\n" +
-                  "3. Kjør Check for Updates på nytt etter fiks eller omstart.\n" +
-                  "4. Omstarten er ikke automatisk fra Installation Manager."
-                : "1. Use Fix it / the recommended Windows Update fix from the main window when the code is known.\n" +
-                  "2. Download/install manually from the Microsoft Update Catalog (KB search).\n" +
-                  "3. Run Check for Updates again after a fix or reboot.\n" +
-                  "4. Restart is not automatic from Installation Manager.";
+            return AppLanguage.ForLanguage("1. Use Fix update issues / the recommended Windows Update fix from the main window when the code is known.\n2. Download/install manually from the Microsoft Update Catalog (KB search).\n3. Run Check for Updates again after a fix or reboot.\n4. Restart is not automatic from Installation Manager.", language);
         }
 
-        return norwegian
-            ? "1. Les detaljene over og Activity Log.\n" +
-              "2. Prøv installasjon på nytt som administrator.\n" +
-              "3. For Windows-oppdateringer: søk KB i Update Catalog.\n" +
-              "4. For programmer: prøv manuelt via winget/Store/leverandør."
-            : "1. Read the details above and the Activity Log.\n" +
-              "2. Retry installation as administrator.\n" +
-              "3. For Windows updates: search the KB in the Update Catalog.\n" +
-              "4. For applications: try manually via winget/Store/vendor.";
+        return AppLanguage.ForLanguage("1. Read the details above and the Activity Log.\n2. Retry installation as administrator.\n3. For Windows updates: search the KB in the Update Catalog.\n4. For applications: try manually via winget/Store/vendor.", language);
     }
 
     private void Catalog_Click(object sender, RoutedEventArgs e)
@@ -160,7 +129,7 @@ public partial class InstallStatusHelpWindow : Window
     private static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { UiPrompt.Show(ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

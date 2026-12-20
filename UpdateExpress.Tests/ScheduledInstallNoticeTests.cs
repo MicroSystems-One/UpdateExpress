@@ -191,7 +191,7 @@ public class ScheduledInstallNoticeWindowTests
             Assert.Equal("OK", ok.Content);
             Assert.True(ok.IsDefault);
             Assert.True(ok.IsCancel);
-            Assert.Equal(Color.FromRgb(0x00, 0x67, 0xC0), ((SolidColorBrush)ok.Background).Color);
+            Assert.Equal(Color.FromRgb(0x00, 0x5F, 0xB8), ((SolidColorBrush)ok.Background).Color);
             notice.Close();
         });
     }
@@ -206,7 +206,7 @@ public class ScheduledInstallNoticeWindowTests
             Assert.Equal("OK", ok.Content);
             Assert.True(ok.IsDefault);
             Assert.True(ok.IsCancel);
-            Assert.Equal(Color.FromRgb(0x00, 0x67, 0xC0), ((SolidColorBrush)ok.Background).Color);
+            Assert.Equal(Color.FromRgb(0x00, 0x5F, 0xB8), ((SolidColorBrush)ok.Background).Color);
             Assert.Equal(Colors.White, ((SolidColorBrush)ok.Foreground).Color);
             window.Close();
         });

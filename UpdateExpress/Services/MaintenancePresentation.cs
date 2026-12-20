@@ -35,9 +35,9 @@ internal static class MaintenancePresentation
         foreach (var choice in Intervals)
         {
             if (choice.Minutes == minutes)
-                return norwegian ? choice.Norwegian : choice.English;
+                return AppLanguage.ForLanguage(choice.English, norwegian ? "no" : "en");
         }
-        return norwegian ? minutes + " minutter" : minutes + " minutes";
+        return AppLanguage.FormatLanguage("{0} minutes", norwegian ? "no" : "en", minutes);
     }
 
     internal static string CountdownLabel(int seconds, bool norwegian)

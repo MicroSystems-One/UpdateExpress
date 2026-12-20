@@ -103,15 +103,15 @@ internal static class DriveHealthReader
 
     internal static string HealthLabel(DriveHealthLevel level, bool norwegian) => level switch
     {
-        DriveHealthLevel.Good => norwegian ? "God" : "Good",
-        DriveHealthLevel.Caution => norwegian ? "Advarsel" : "Caution",
-        DriveHealthLevel.Bad => norwegian ? "Dårlig" : "Bad",
-        _ => norwegian ? "Ukjent" : "Unknown"
+        DriveHealthLevel.Good => AppLanguage.ForLanguage("Good", norwegian ? "no" : "en"),
+        DriveHealthLevel.Caution => AppLanguage.ForLanguage("Caution", norwegian ? "no" : "en"),
+        DriveHealthLevel.Bad => AppLanguage.ForLanguage("Bad", norwegian ? "no" : "en"),
+        _ => AppLanguage.ForLanguage("Unknown", norwegian ? "no" : "en")
     };
 
     internal static string HealthColorHex(DriveHealthLevel level) => level switch
     {
-        DriveHealthLevel.Good => "#0067C0",
+        DriveHealthLevel.Good => "#005FB8",
         DriveHealthLevel.Caution => "#C9A227",
         DriveHealthLevel.Bad => "#C62828",
         _ => "#5D5D5D"
@@ -183,14 +183,14 @@ internal static class DriveHealthReader
             new()
             {
                 Id = "HS",
-                Name = norwegian ? "Helsestatus (Windows)" : "Health status (Windows)",
-                Raw = string.IsNullOrWhiteSpace(drive.HealthStatus) ? "—" : drive.HealthStatus,
+                Name = AppLanguage.ForLanguage("Health status (Windows)", norwegian ? "no" : "en"),
+                Raw = string.IsNullOrWhiteSpace(drive.HealthStatus) ? "—" : AppLanguage.ForLanguage(drive.HealthStatus, norwegian ? "no" : "en"),
                 Level = drive.Level
             },
             new()
             {
                 Id = "OP",
-                Name = norwegian ? "Driftsstatus" : "Operational status",
+                Name = AppLanguage.ForLanguage("Operational status", norwegian ? "no" : "en"),
                 Raw = string.IsNullOrWhiteSpace(drive.OperationalStatus) ? "—" : drive.OperationalStatus,
                 Level = drive.Level
             }
@@ -200,10 +200,10 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "PF",
-                Name = norwegian ? "SMART feilprognose" : "SMART failure prediction",
+                Name = AppLanguage.ForLanguage("SMART failure prediction", norwegian ? "no" : "en"),
                 Raw = pred
-                    ? (norwegian ? "Feil forutsagt" : "Failure predicted")
-                    : (norwegian ? "Ingen feil forutsagt" : "No failure predicted"),
+                    ? (AppLanguage.ForLanguage("Failure predicted", norwegian ? "no" : "en"))
+                    : (AppLanguage.ForLanguage("No failure predicted", norwegian ? "no" : "en")),
                 Level = pred ? DriveHealthLevel.Bad : DriveHealthLevel.Good
             });
         }
@@ -212,7 +212,7 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "TC",
-                Name = norwegian ? "Temperatur" : "Temperature",
+                Name = AppLanguage.ForLanguage("Temperature", norwegian ? "no" : "en"),
                 Raw = temp.ToString("0", CultureInfo.InvariantCulture) + " °C",
                 Level = temp >= 70 ? DriveHealthLevel.Bad : temp >= 55 ? DriveHealthLevel.Caution : DriveHealthLevel.Good
             });
@@ -222,7 +222,7 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "WR",
-                Name = norwegian ? "Slitasje (brukt %)" : "Wear (used %)",
+                Name = AppLanguage.ForLanguage("Wear (used %)", norwegian ? "no" : "en"),
                 Raw = w.ToString(CultureInfo.InvariantCulture) + " %",
                 Level = w >= 90 ? DriveHealthLevel.Bad : w >= 70 ? DriveHealthLevel.Caution : DriveHealthLevel.Good
             });
@@ -232,7 +232,7 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "PH",
-                Name = norwegian ? "Timer påskrudd" : "Power-on hours",
+                Name = AppLanguage.ForLanguage("Power-on hours", norwegian ? "no" : "en"),
                 Raw = hours.ToString("N0", CultureInfo.CurrentCulture),
                 Level = DriveHealthLevel.Unknown
             });
@@ -242,7 +242,7 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "RE",
-                Name = norwegian ? "Lesefeil totalt" : "Read errors total",
+                Name = AppLanguage.ForLanguage("Read errors total", norwegian ? "no" : "en"),
                 Raw = re.ToString("N0", CultureInfo.CurrentCulture),
                 Level = re > 0 ? DriveHealthLevel.Caution : DriveHealthLevel.Good
             });
@@ -252,7 +252,7 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "WE",
-                Name = norwegian ? "Skrivefeil totalt" : "Write errors total",
+                Name = AppLanguage.ForLanguage("Write errors total", norwegian ? "no" : "en"),
                 Raw = we.ToString("N0", CultureInfo.CurrentCulture),
                 Level = we > 0 ? DriveHealthLevel.Caution : DriveHealthLevel.Good
             });
@@ -262,8 +262,8 @@ internal static class DriveHealthReader
             rows.Add(new DriveSmartRow
             {
                 Id = "RC",
-                Name = norwegian ? "Pålitelighetstellere" : "Reliability counters",
-                Raw = norwegian ? "Ikke tilgjengelig uten administrator" : "Unavailable without administrator",
+                Name = AppLanguage.ForLanguage("Reliability counters", norwegian ? "no" : "en"),
+                Raw = AppLanguage.ForLanguage("Unavailable without administrator", norwegian ? "no" : "en"),
                 Level = DriveHealthLevel.Unknown
             });
         }

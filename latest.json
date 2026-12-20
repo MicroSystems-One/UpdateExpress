@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.78",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.78/UpdateExpress_v0.7.2.78.exe",
-    "sha256":  "eec550114c633a707a0c5c107a1d545980bb1aa512ba4dd44e05bcccb3d61199",
-    "publishedAt":  "2026-12-17T20:45:04Z",
-    "releaseNotes":  "All WUA drivers default on, Harddrive Reading disks animation, OEM download progress in Results. PRs #182/#183/#184. Tip 1bcfce874a7caab2153e9cfc25939df43bf1511b. Keep 0.7.2.77 for rollback."
+    "version":  "0.7.2.79",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.79/UpdateExpress_v0.7.2.79.exe",
+    "sha256":  "78d0e907c2f8d6f92ba01221367d22aedfa1ecb5e3f0bb331c2bd67d428452d5",
+    "publishedAt":  "2026-12-20T22:09:53Z",
+    "releaseNotes":  "Restyle Update Express to match PC Assist. PR #187. Tip 7389e0d2fbb754c012013a948488f23c46ee229f. Keep 0.7.2.78 for rollback."
 }

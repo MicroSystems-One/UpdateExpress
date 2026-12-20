@@ -33,13 +33,13 @@ public static class HistoryStatusDisplay
         bool no = norwegian ?? NorwegianUi;
         return Classify(status) switch
         {
-            Kind.Success => no ? "Vellykket" : "Successful",
-            Kind.Partial => no ? "Vellykket med feil" : "Partial",
-            Kind.Failed => no ? "Mislykket" : "Failed",
-            Kind.Cancelled => no ? "Avbrutt" : "Cancelled",
-            Kind.Fixed => no ? "Fikset" : "Fixed",
-            Kind.Unknown => no ? "Ukjent" : "Unknown",
-            _ => status ?? ""
+            Kind.Success => UpdateExpress.Services.AppLanguage.ForLanguage("Successful", no ? "no" : "en"),
+            Kind.Partial => UpdateExpress.Services.AppLanguage.ForLanguage("Partial", no ? "no" : "en"),
+            Kind.Failed => UpdateExpress.Services.AppLanguage.ForLanguage("Failed", no ? "no" : "en"),
+            Kind.Cancelled => UpdateExpress.Services.AppLanguage.ForLanguage("Cancelled", no ? "no" : "en"),
+            Kind.Fixed => UpdateExpress.Services.AppLanguage.ForLanguage("Fixed", no ? "no" : "en"),
+            Kind.Unknown => UpdateExpress.Services.AppLanguage.ForLanguage("Unknown", no ? "no" : "en"),
+            _ => UpdateExpress.Services.AppLanguage.ForLanguage(status ?? "", no ? "no" : "en")
         };
     }
 

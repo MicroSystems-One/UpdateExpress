@@ -29,31 +29,26 @@ internal sealed class PcInfoWindow : Window
         Func<PcHardwareReader.Snapshot>? hardwareReader = null)
     {
         _norwegian = norwegian;
-        Title = norwegian ? "Denne PCen" : "This PC";
+        Title = AppLanguage.ForLanguage("This PC", norwegian ? "no" : "en");
         AppIcon.Apply(this);
-        Width = 560;
-        // Tall enough that default content + Lukk fit without a scrollbar (match desired-size screenshot),
-        // but never taller than the screen; the content scrolls when it does not fit.
-        MinWidth = 480;
-        MaxWidth = 640;
-        MinHeight = 520;
-        MaxHeight = 1040;
-        Height = Math.Max(MinHeight, Math.Min(920, SystemParameters.WorkArea.Height - 24));
+        Width = 780;
+        MinWidth = 700;
+        MaxWidth = 920;
+        MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResizeWithGrip;
         ShowInTaskbar = false;
-        Background = Brush("#F3F3F3");
-        FontFamily = new WpfFontFamily("Segoe UI Variable Text, Segoe UI");
-        FontSize = 12;
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.OpenToContent(this);
 
         var root = new Border
         {
-            Margin = new Thickness(16),
+            Margin = new Thickness(12),
             Background = Brushes.White,
-            BorderBrush = Brush("#DFE5EC"),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(20, 16, 20, 16)
+            Padding = new Thickness(16, 8, 16, 8)
         };
 
         var scroll = new ScrollViewer
@@ -65,33 +60,33 @@ internal sealed class PcInfoWindow : Window
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = norwegian ? "PC-informasjon" : "PC information",
-            FontSize = 18,
+            Text = AppLanguage.ForLanguage("PC information", norwegian ? "no" : "en"),
+            FontSize = 16,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush("#1C1C1C"),
-            Margin = new Thickness(0, 0, 0, 14)
+            Margin = new Thickness(0, 0, 0, 4)
         });
 
         // Windows version at top (requested).
-        body.Children.Add(SectionLabel(norwegian ? "Windows-versjon" : "Windows version"));
+        body.Children.Add(SectionLabel(AppLanguage.ForLanguage("Windows version", norwegian ? "no" : "en")));
         body.Children.Add(ValueRow(windowsVersion));
-        body.Children.Add(SectionLabel(norwegian ? "Build / nummer" : "Build / number", top: 10));
+        body.Children.Add(SectionLabel(AppLanguage.ForLanguage("Build / number", norwegian ? "no" : "en"), top: 4));
         body.Children.Add(ValueRow(windowsBuild));
 
         body.Children.Add(Divider());
 
         // Device above Network (UPD-150).
-        body.Children.Add(SectionLabel(norwegian ? "Enhet" : "Device"));
+        body.Children.Add(SectionLabel(AppLanguage.ForLanguage("Device", norwegian ? "no" : "en")));
         string manufacturerModel = CombineManufacturerModel(identity.Manufacturer, identity.Model);
         body.Children.Add(Field(
-            norwegian ? "Produsent/modell nr." : "Manufacturer/model no.",
+            AppLanguage.ForLanguage("Manufacturer/model no.", norwegian ? "no" : "en"),
             manufacturerModel,
             copy: true));
-        body.Children.Add(Field(norwegian ? "Produktnr." : "Product no.", identity.Product, copy: true));
-        body.Children.Add(Field(norwegian ? "Serienr." : "Serial no.", identity.Serial, copy: true));
-        body.Children.Add(Field(norwegian ? "Enhetsnavn" : "Device name", identity.DeviceName, copy: true));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Product no.", norwegian ? "no" : "en"), identity.Product, copy: true));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Serial no.", norwegian ? "no" : "en"), identity.Serial, copy: true));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Device name", norwegian ? "no" : "en"), identity.DeviceName, copy: true));
         body.Children.Add(Field(
-            norwegian ? "Oppetid" : "Uptime",
+            AppLanguage.ForLanguage("Uptime", norwegian ? "no" : "en"),
             uptimeText,
             copy: false,
             valueTooltip: uptimeTooltip));
@@ -100,14 +95,14 @@ internal sealed class PcInfoWindow : Window
 
         // Hardware above Network. The rows start as "…" and are filled when the read, which
         // runs off the UI thread, is done.
-        body.Children.Add(SectionLabel(norwegian ? "Maskinvare" : "Hardware"));
-        var processor = AddHardwareRow(body, norwegian ? "Prosessor" : "Processor", copy: true);
-        var memory = AddHardwareRow(body, norwegian ? "Minne" : "Memory", copy: true);
-        var storage = AddHardwareRow(body, norwegian ? "Lokal lagring" : "Local storage", copy: true);
-        var cpuTemperature = AddHardwareRow(body, norwegian ? "CPU-temperatur" : "CPU temperature", copy: false);
-        var gpuTemperature = AddHardwareRow(body, norwegian ? "GPU-temperatur" : "GPU temperature", copy: false);
+        body.Children.Add(SectionLabel(AppLanguage.ForLanguage("Hardware", norwegian ? "no" : "en")));
+        var processor = AddHardwareRow(body, AppLanguage.ForLanguage("Processor", norwegian ? "no" : "en"), copy: true);
+        var memory = AddHardwareRow(body, AppLanguage.ForLanguage("Memory", norwegian ? "no" : "en"), copy: true);
+        var storage = AddHardwareRow(body, AppLanguage.ForLanguage("Local storage", norwegian ? "no" : "en"), copy: true);
+        var cpuTemperature = AddHardwareRow(body, AppLanguage.ForLanguage("CPU temperature", norwegian ? "no" : "en"), copy: false);
+        var gpuTemperature = AddHardwareRow(body, AppLanguage.ForLanguage("GPU temperature", norwegian ? "no" : "en"), copy: false);
         var firmwareHost = new StackPanel();
-        firmwareHost.Children.Add(Field(norwegian ? "Fastvare" : "Firmware", "…", copy: false));
+        firmwareHost.Children.Add(Field(AppLanguage.ForLanguage("Firmware", norwegian ? "no" : "en"), "…", copy: false));
         body.Children.Add(firmwareHost);
         Loaded += async (_, _) =>
         {
@@ -130,26 +125,48 @@ internal sealed class PcInfoWindow : Window
             foreach (var line in display.Firmware)
                 firmwareHost.Children.Add(Field(line.Label, line.Row.Value, copy: line.Row.Available, valueTooltip: line.Row.Tooltip));
             HardwareLoaded = true;
+            GrowToContent();
         };
 
         body.Children.Add(Divider());
 
-        body.Children.Add(SectionLabel(norwegian ? "Nettverk" : "Network"));
-        body.Children.Add(Field(norwegian ? "Lokal IP" : "Local IP", network.LocalIp, copy: true));
-        body.Children.Add(Field(norwegian ? "Subnettmaske" : "Subnet mask", network.SubnetMask, copy: false));
+        body.Children.Add(SectionLabel(AppLanguage.ForLanguage("Network", norwegian ? "no" : "en")));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Local IP", norwegian ? "no" : "en"), network.LocalIp, copy: true));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Subnet mask", norwegian ? "no" : "en"), network.SubnetMask, copy: false));
         body.Children.Add(Field("Gateway", network.Gateway, copy: false));
-        body.Children.Add(Field(norwegian ? "Primær DNS" : "Primary DNS", network.PrimaryDns, copy: false));
-        body.Children.Add(Field(norwegian ? "Sekundær DNS" : "Secondary DNS", network.SecondaryDns, copy: false));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Primary DNS", norwegian ? "no" : "en"), network.PrimaryDns, copy: false));
+        body.Children.Add(Field(AppLanguage.ForLanguage("Secondary DNS", norwegian ? "no" : "en"), network.SecondaryDns, copy: false));
 
-        var close = AppDialog.CreateChromeButton(norwegian ? "Lukk" : "Close", primary: true, isDefault: true);
+        var close = AppDialog.CreateChromeButton(AppLanguage.ForLanguage("Close", norwegian ? "no" : "en"), primary: true, isDefault: true);
         close.HorizontalAlignment = WpfHorizontalAlignment.Right;
-        close.Margin = new Thickness(0, 16, 0, 0);
+        close.Margin = new Thickness(0, 8, 0, 0);
         close.Click += (_, _) => Close();
-        body.Children.Add(close);
 
         scroll.Content = body;
-        root.Child = scroll;
+        var layout = new DockPanel();
+        DockPanel.SetDock(close, Dock.Bottom);
+        layout.Children.Add(close);
+        layout.Children.Add(scroll);
+        root.Child = layout;
         Content = root;
+
+        // Hardware rows arrive after the first layout, so grow again if the extra lines still fit.
+        Loaded += (_, _) =>
+        {
+            if (HardwareLoaded) GrowToContent();
+        };
+    }
+
+    private void GrowToContent()
+    {
+        SizeToContent = SizeToContent.Height;
+        UpdateLayout();
+        double limit = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 8);
+        if (ActualHeight > limit + 0.5)
+        {
+            SizeToContent = SizeToContent.Manual;
+            Height = limit;
+        }
     }
 
     private static string CombineManufacturerModel(string manufacturer, string model)
@@ -184,40 +201,48 @@ internal sealed class PcInfoWindow : Window
     private HardwareRow AddHardwareRow(StackPanel body, string label, bool copy)
     {
         var field = Field(label, "…", copy);
-        var row = (StackPanel)field.Child;
+        var row = (Grid)field.Child;
         body.Children.Add(field);
         return new HardwareRow((TextBlock)row.Children[1], copy ? (Button)row.Children[2] : null);
     }
 
     private Border Field(string label, string value, bool copy, string? valueTooltip = null, string? copyText = null)
     {
-        var row = new StackPanel
+        var row = new Grid
         {
-            Orientation = WpfOrientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 8),
+            Margin = new Thickness(0, 0, 0, 1),
             VerticalAlignment = WpfVerticalAlignment.Center
         };
-        row.Children.Add(new TextBlock
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var labelBlock = new TextBlock
         {
             Text = label,
-            Width = 150,
-            FontSize = 12,
+            FontSize = 14,
             Foreground = Brush("#5D5D5D"),
-            VerticalAlignment = WpfVerticalAlignment.Center
-        });
-        row.Children.Add(new TextBlock
+            VerticalAlignment = WpfVerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        };
+        var valueBlock = new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
-            FontSize = 12,
+            FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush("#1C1C1C"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 260,
             ToolTip = string.IsNullOrWhiteSpace(valueTooltip) ? value : valueTooltip
-        });
+        };
+        Grid.SetColumn(valueBlock, 1);
+        row.Children.Add(labelBlock);
+        row.Children.Add(valueBlock);
         if (copy)
-            row.Children.Add(CopyButton(copyText ?? value));
+        {
+            var button = CopyButton(copyText ?? value);
+            Grid.SetColumn(button, 2);
+            row.Children.Add(button);
+        }
 
         return new Border { Child = row };
     }
@@ -227,7 +252,7 @@ internal sealed class PcInfoWindow : Window
         var row = new StackPanel
         {
             Orientation = WpfOrientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 4),
+            Margin = new Thickness(0, 0, 0, 2),
             VerticalAlignment = WpfVerticalAlignment.Center
         };
         row.Children.Add(new TextBlock
@@ -238,7 +263,7 @@ internal sealed class PcInfoWindow : Window
             Foreground = Brush("#1C1C1C"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 400
+            MaxWidth = 560
         });
         return row;
     }
@@ -251,13 +276,14 @@ internal sealed class PcInfoWindow : Window
             Height = 22,
             MinWidth = 22,
             MinHeight = 22,
+            MaxHeight = 22,
             Padding = new Thickness(2),
             Margin = new Thickness(6, 0, 0, 0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Cursor = System.Windows.Input.Cursors.Hand,
             VerticalAlignment = WpfVerticalAlignment.Center,
-            ToolTip = _norwegian ? "Kopier verdien" : "Copy this value",
+            ToolTip = AppLanguage.ForLanguage("Copy this value", _norwegian ? "no" : "en"),
             Tag = value,
             Focusable = true
         };
@@ -314,13 +340,13 @@ internal sealed class PcInfoWindow : Window
             try
             {
                 WpfClipboard.SetDataObject(text, true);
-                btn.ToolTip = _norwegian ? "Kopiert!" : "Copied!";
+                btn.ToolTip = AppLanguage.ForLanguage("Copied!", _norwegian ? "no" : "en");
                 CopiedToast.Show(btn, _norwegian);
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
                 timer.Tick += (_, _) =>
                 {
                     timer.Stop();
-                    btn.ToolTip = _norwegian ? "Kopier verdien" : "Copy this value";
+                    btn.ToolTip = AppLanguage.ForLanguage("Copy this value", _norwegian ? "no" : "en");
                 };
                 timer.Start();
             }
@@ -332,19 +358,20 @@ internal sealed class PcInfoWindow : Window
     private static TextBlock SectionLabel(string text, double top = 0) => new()
     {
         Text = text,
-        FontSize = 12,
+        FontSize = 14,
         FontWeight = FontWeights.SemiBold,
         Foreground = Brush("#5D5D5D"),
-        Margin = new Thickness(0, top, 0, 4)
+        Margin = new Thickness(0, top, 0, 2)
     };
 
     private static Border Divider() => new()
     {
         Height = 1,
         Background = Brush("#E5E5E5"),
-        Margin = new Thickness(0, 10, 0, 12)
+        Margin = new Thickness(0, 2, 0, 4)
     };
 
     private static SolidColorBrush Brush(string hex) =>
         (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
 }
+
