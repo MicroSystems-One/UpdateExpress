@@ -26,6 +26,8 @@ public partial class WindowsUpdateFixDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         _fixTarget = fixTarget;
         _includeOptional = includeOptional;
         _allDrivers = allDrivers;
@@ -33,8 +35,9 @@ public partial class WindowsUpdateFixDialog : Window
         else if (preferredLevel == WindowsUpdateFixLevel.Medium) MediumOption.IsChecked = true;
         else if (preferredLevel == WindowsUpdateFixLevel.Quick) QuickOption.IsChecked = true;
         RefreshErrorReportEnabled();
+        UiLocalizer.Apply(this);
         if (preferredLevel is not null)
-            AppendLine("Suggested: " + preferredLevel + " — " + WindowsUpdateFixService.Describe(preferredLevel.Value));
+            AppendLine(AppLanguage.T("Suggested:") + " " + preferredLevel + " — " + AppLanguage.T(WindowsUpdateFixService.Describe(preferredLevel.Value)));
     }
 
     private WindowsUpdateFixLevel SelectedLevel =>
@@ -45,7 +48,7 @@ public partial class WindowsUpdateFixDialog : Window
     private void Level_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
-        AppendLine("Selected: " + SelectedLevel + " — " + WindowsUpdateFixService.Describe(SelectedLevel));
+        AppendLine(AppLanguage.T("Selected:") + " " + SelectedLevel + " — " + AppLanguage.T(WindowsUpdateFixService.Describe(SelectedLevel)));
     }
 
     private void RefreshErrorReportEnabled()
@@ -56,7 +59,9 @@ public partial class WindowsUpdateFixDialog : Window
 
     private void AppendLine(string line)
     {
-        if (string.IsNullOrWhiteSpace(LogText.Text) || LogText.Text == "Select a level and click Run.")
+        if (string.IsNullOrWhiteSpace(LogText.Text)
+            || LogText.Text == "Select a level and click Run."
+            || LogText.Text == AppLanguage.T("Select a level and click Run."))
             LogText.Text = line;
         else
             LogText.Text += Environment.NewLine + line;
@@ -69,10 +74,10 @@ public partial class WindowsUpdateFixDialog : Window
         if (!ElevationHelper.IsElevated)
         {
             var choice = AppDialog.Show(this,
-                "Windows Update fix requires administrator privileges.\n\n" +
-                "Restart Update Express as administrator?\n\n" +
-                "After restart, open Windows Update fix again and run the selected level.",
-                "Administrator privileges required",
+                AppLanguage.T("Windows Update fix requires administrator privileges.") + "\n\n" +
+                AppLanguage.T("Restart Update Express as administrator?") + "\n\n" +
+                AppLanguage.T("After restart, open Windows Update fix again and run the selected level."),
+                AppLanguage.T("Administrator privileges required"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (choice != MessageBoxResult.Yes) return;
             try
@@ -82,40 +87,43 @@ public partial class WindowsUpdateFixDialog : Window
             }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
-                AppDialog.Show(this, "Administrator approval cancelled.", "Update Express",
+                AppDialog.Show(this, AppLanguage.T("Administrator approval cancelled."), "Update Express",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                AppDialog.Show(this, "Unable to restart as administrator: " + ex.Message,
+                AppDialog.Show(this, AppLanguage.T("Unable to restart as administrator: ") + ex.Message,
                     "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             return;
         }
 
         var level = SelectedLevel;
-        const string historyNote =
-            "Windows Update history is saved in Update Express first. SoftwareDistribution is renamed, not restored, so Windows' own history list is empty afterwards. Update Express still shows the saved events.";
+        string historyNote = AppLanguage.T(
+            "Windows Update history is saved in Update Express first. SoftwareDistribution is renamed, not restored, so Windows' own history list is empty afterwards. Update Express still shows the saved events.");
         string warn = level switch
         {
             WindowsUpdateFixLevel.Deep =>
-                "Deep fix will run Quick (disk space check and SFC /scannow) plus DISM RestoreHealth.\n\n" +
-                "DISM /Online /Cleanup-Image /RestoreHealth might get stuck sometimes. Just wait for it to finish. This can take over an hour.\n\n" +
-                "If RestoreHealth fails, you can choose sources\\install.esd from matching Windows installation media and Deep fix continues from that image.\n\n" +
-                historyNote + "\n\nContinue?",
+                AppLanguage.T("Deep fix will run Quick (disk space check and SFC /scannow) plus DISM RestoreHealth.") + "\n\n" +
+                AppLanguage.T("DISM /Online /Cleanup-Image /RestoreHealth might get stuck sometimes. Just wait for it to finish. This can take over an hour.") + "\n\n" +
+                AppLanguage.T("If RestoreHealth fails, you can choose sources\\install.esd from matching Windows installation media and Deep fix continues from that image.") + "\n\n" +
+                historyNote + "\n\n" + AppLanguage.T("Continue?"),
             WindowsUpdateFixLevel.Medium =>
-                "Medium fix runs the same steps as Quick, including a disk space check and SFC /scannow.\n\nThis can take 15–45 minutes.\n\n" + historyNote + "\n\nContinue?",
+                AppLanguage.T("Medium fix runs the same steps as Quick, including a disk space check and SFC /scannow.") + "\n\n" +
+                AppLanguage.T("This can take 15–45 minutes.") + "\n\n" + historyNote + "\n\n" + AppLanguage.T("Continue?"),
             _ =>
-                "Quick fix will check free space on the Windows drive and run SFC /scannow before it changes Windows Update.\n\nIt then stops Windows Update services and renames SoftwareDistribution + catroot2 (backup names).\n\nThis can take 15–45 minutes.\n\n" + historyNote + "\n\nContinue?"
+                AppLanguage.T("Quick fix will check free space on the Windows drive and run SFC /scannow before it changes Windows Update.") + "\n\n" +
+                AppLanguage.T("It then stops Windows Update services and renames SoftwareDistribution + catroot2 (backup names).") + "\n\n" +
+                AppLanguage.T("This can take 15–45 minutes.") + "\n\n" + historyNote + "\n\n" + AppLanguage.T("Continue?")
         };
-        if (AppDialog.Show(this, warn, "Confirm Windows Update fix", MessageBoxButton.YesNo, MessageBoxImage.Warning)
+        if (AppDialog.Show(this, warn, AppLanguage.T("Confirm Windows Update fix"), MessageBoxButton.YesNo, MessageBoxImage.Warning)
             != MessageBoxResult.Yes) return;
 
         _running = true;
         RunButton.IsEnabled = false;
         QuickOption.IsEnabled = MediumOption.IsEnabled = DeepOption.IsEnabled = false;
         ProgressPanel.Visibility = Visibility.Visible;
-        ProgressLabel.Text = "Starting " + level + "…";
+        ProgressLabel.Text = AppLanguage.Tf("Starting {0}…", level);
         LogText.Text = $"=== {level} fix started {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===";
 
         var progress = new Progress<string>(msg =>
@@ -133,25 +141,25 @@ public partial class WindowsUpdateFixDialog : Window
             ScanCompleted = _lastReport.Steps.Any(step => step.Name == "Check for updates" && step.Success);
             AppendLine("");
             AppendLine(_lastReport.HasFailures
-                ? "Finished with one or more failures. Open Error report for an AI troubleshooting prompt."
-                : "Finished successfully. Saved history stays in Update Express.");
+                ? AppLanguage.T("Finished with one or more failures. Open Error report for an AI troubleshooting prompt.")
+                : AppLanguage.T("Finished successfully. Saved history stays in Update Express."));
             RefreshErrorReportEnabled();
-            MessageBox.Show(this,
+            UiPrompt.Show(this,
                 _lastReport.HasFailures
-                    ? "Windows Update fix finished with errors.\n\nSaved history stays in Update Express. Use Error report if a step failed."
-                    : "Windows Update fix finished.\n\nWindows' own history starts empty. Update Express keeps the saved events. A row is marked Fixed only when a later success exists, or when the update you fixed is no longer offered.",
-                "Windows Update fix",
+                    ? AppLanguage.T("Windows Update fix finished with errors.\n\nSaved history stays in Update Express. Use Error report if a step failed.")
+                    : AppLanguage.T("Windows Update fix finished.\n\nWindows' own history starts empty. Update Express keeps the saved events. A row is marked Fixed only when a later success exists, or when the update you fixed is no longer offered."),
+                AppLanguage.T("Windows Update fix"),
                 MessageBoxButton.OK,
                 _lastReport.HasFailures ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
         catch (OperationCanceledException)
         {
-            AppendLine("Cancelled.");
+            AppendLine(AppLanguage.T("Cancelled."));
         }
         catch (Exception ex)
         {
-            AppendLine("ERROR: " + ex.Message);
-            MessageBox.Show(this, ex.Message, "Windows Update fix", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppendLine(AppLanguage.T("ERROR:") + " " + ex.Message);
+            UiPrompt.Show(this, ex.Message, AppLanguage.T("Windows Update fix"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -187,8 +195,8 @@ public partial class WindowsUpdateFixDialog : Window
     {
         if (_running)
         {
-            MessageBox.Show(this, "A fix is still running. Wait until it finishes.",
-                "Windows Update fix", MessageBoxButton.OK, MessageBoxImage.Information);
+            UiPrompt.Show(this, AppLanguage.T("A fix is still running. Wait until it finishes."),
+                AppLanguage.T("Windows Update fix"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         Close();

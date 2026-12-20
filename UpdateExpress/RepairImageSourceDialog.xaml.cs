@@ -12,15 +12,20 @@ public partial class RepairImageSourceDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         RecommendationText.Text = recommendation;
+        UiLocalizer.Apply(this);
     }
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Select sources\\install.esd",
-            Filter = "Windows image (install.esd, install.wim)|*.esd;*.wim|ESD image|*.esd|WIM image|*.wim",
+            Title = AppLanguage.T("Select sources\\install.esd"),
+            Filter = AppLanguage.T("Windows image (install.esd, install.wim)") + "|*.esd;*.wim|" +
+                     AppLanguage.T("ESD image") + "|*.esd|" +
+                     AppLanguage.T("WIM image") + "|*.wim",
             FileName = "install.esd",
             CheckFileExists = true
         };
@@ -33,9 +38,9 @@ public partial class RepairImageSourceDialog : Window
         string? resolved = RepairImageAdvice.ResolveInstallImage(PathBox.Text);
         if (resolved == null)
         {
-            MessageBox.Show(this,
-                "Choose the sources\\install.esd file from the Windows image recommended above, or the folder that contains it.",
-                "Windows image for RestoreHealth",
+            UiPrompt.Show(this,
+                AppLanguage.T("Choose the sources\\install.esd file from the Windows image recommended above, or the folder that contains it."),
+                AppLanguage.T("Windows image for RestoreHealth"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;

@@ -12,6 +12,9 @@ public partial class ErrorReportDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
+        UiLocalizer.Apply(this);
         Loaded += (_, _) => LoadReport();
     }
 
@@ -21,9 +24,9 @@ public partial class ErrorReportDialog : Window
         if (string.IsNullOrWhiteSpace(prompt))
         {
             ReportBox.Text =
-                "No Windows Update fix report yet.\n\n" +
-                "Run Windows Update fix (Quick / Medium / Deep) first.\n" +
-                "If any step fails, this dialog will show a copyable AI troubleshooting prompt.";
+                AppLanguage.T("No Windows Update fix report yet.") + "\n\n" +
+                AppLanguage.T("Run Windows Update fix (Quick / Medium / Deep) first.") + "\n" +
+                AppLanguage.T("If any step fails, this dialog will show a copyable AI troubleshooting prompt.");
             return;
         }
         ReportBox.Text = prompt;
@@ -34,12 +37,12 @@ public partial class ErrorReportDialog : Window
         try
         {
             System.Windows.Clipboard.SetText(ReportBox.Text ?? "");
-            MessageBox.Show(this, "Copied to clipboard.", "Error report",
+            UiPrompt.Show(this, AppLanguage.T("Copied to clipboard."), AppLanguage.T("Error report"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Could not copy: " + ex.Message, "Error report",
+            UiPrompt.Show(this, AppLanguage.T("Could not copy: ") + ex.Message, AppLanguage.T("Error report"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -57,7 +60,7 @@ public partial class ErrorReportDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Error report", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, AppLanguage.T("Error report"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

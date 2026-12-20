@@ -21,7 +21,7 @@ internal static class CopiedToast
         var label = new TextBlock
         {
             Text = norwegian ? "Kopiert!" : "Copied!",
-            FontSize = 12,
+            FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brushes.White,
             HorizontalAlignment = WpfHorizontalAlignment.Center,

@@ -2,12 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Harddrive health"
-        Width="780" Height="560" MinWidth="700" MinHeight="480"
+        Width="1040" Height="720" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterOwner"
-        Background="#F3F3F3" FontFamily="Segoe UI Variable Text, Segoe UI"
+        Background="#F7F7F7" FontFamily="Segoe UI Variable Text, Segoe UI"
         ShowInTaskbar="False"
         Closed="Window_Closed" Icon="Assets/UpdateExpress-U.ico">
-  <Border Margin="14" Background="White" BorderBrush="#DFE5EC" BorderThickness="1" CornerRadius="8" Padding="14">
+  <Border Margin="14" Background="White" BorderBrush="#F0F0F0" BorderThickness="1" CornerRadius="8" Padding="14">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -16,8 +16,8 @@
       </Grid.RowDefinitions>
 
       <DockPanel LastChildFill="True">
-        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" MinWidth="88" Height="30"
-                Margin="12,0,0,0" Padding="10,2" Click="Refresh_Click" Background="White" BorderBrush="#CED5DF"
+        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" MinWidth="88" Height="27" MinHeight="27" MaxHeight="27"
+                Margin="12,0,0,0" Padding="10,0" Click="Refresh_Click" Background="White" BorderBrush="#E5E5E5"
                 VerticalAlignment="Center"/>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Viewbox Width="28" Height="28" Margin="0,0,10,0">
@@ -29,8 +29,8 @@
             </Canvas>
           </Viewbox>
           <StackPanel>
-            <TextBlock x:Name="TitleText" Text="Harddrive health" FontSize="18" FontWeight="SemiBold" Foreground="#1C1C1C"/>
-            <TextBlock x:Name="SubtitleText" Margin="0,2,0,0" Foreground="#5D5D5D" FontSize="12" TextWrapping="Wrap"
+            <TextBlock x:Name="TitleText" Text="Harddrive health" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
+            <TextBlock x:Name="SubtitleText" Margin="0,2,0,0" Foreground="#5D5D5D" FontSize="14" TextWrapping="Wrap"
                        Text="Windows health summary for local disks. Useful when a failing drive blocks updates."/>
           </StackPanel>
         </StackPanel>
@@ -53,7 +53,7 @@
                 <DataTemplate>
                   <StackPanel Margin="2,4">
                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="#1C1C1C"/>
-                    <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#5D5D5D" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Subtitle}" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap"/>
                   </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -63,20 +63,20 @@
 
         <ScrollViewer Grid.Column="1" Margin="12,0,0,0" VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock x:Name="ModelText" FontSize="16" FontWeight="SemiBold" Foreground="#1C1C1C" TextWrapping="Wrap" Text="—"/>
-            <TextBlock x:Name="CapacityText" Margin="0,2,0,10" Foreground="#5D5D5D" FontSize="13" Text="—"/>
+            <TextBlock x:Name="ModelText" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" TextWrapping="Wrap" Text="—"/>
+            <TextBlock x:Name="CapacityText" Margin="0,2,0,10" Foreground="#5D5D5D" FontSize="14" Text="—"/>
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-              <Border x:Name="HealthBadge" CornerRadius="6" Padding="14,8" Background="#0067C0" MinWidth="120">
+              <Border x:Name="HealthBadge" CornerRadius="6" Padding="14,8" Background="#005FB8" MinWidth="120">
                 <StackPanel HorizontalAlignment="Center">
-                  <TextBlock x:Name="HealthLabelCaption" Text="Health" Foreground="#E8F3FF" FontSize="11" HorizontalAlignment="Center"/>
-                  <TextBlock x:Name="HealthValueText" Text="—" Foreground="White" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="HealthLabelCaption" Text="Health" Foreground="#E8F3FF" FontSize="14" HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="HealthValueText" Text="—" Foreground="White" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                 </StackPanel>
               </Border>
-              <Border x:Name="TempBadge" CornerRadius="6" Padding="14,8" Background="#0067C0" MinWidth="100" Margin="10,0,0,0">
+              <Border x:Name="TempBadge" CornerRadius="6" Padding="14,8" Background="#005FB8" MinWidth="100" Margin="10,0,0,0">
                 <StackPanel HorizontalAlignment="Center">
-                  <TextBlock x:Name="TempLabelCaption" Text="Temperature" Foreground="#E8F3FF" FontSize="11" HorizontalAlignment="Center"/>
-                  <TextBlock x:Name="TempValueText" Text="—" Foreground="White" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="TempLabelCaption" Text="Temperature" Foreground="#E8F3FF" FontSize="14" HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="TempValueText" Text="—" Foreground="White" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -108,23 +108,23 @@
             <DataGrid x:Name="SmartGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                       CanUserAddRows="False" CanUserResizeRows="False" GridLinesVisibility="Horizontal"
                       BorderBrush="#E5E5E5" BorderThickness="1" MinHeight="140" MaxHeight="240"
-                      FontSize="12" Background="White">
+                      FontSize="14" Background="White">
               <DataGrid.Columns>
                 <DataGridTextColumn x:Name="ColId" Header="ID" Binding="{Binding Id}" Width="48"/>
                 <DataGridTextColumn x:Name="ColName" Header="Attribute" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn x:Name="ColRaw" Header="Value" Binding="{Binding Raw}" Width="220"/>
               </DataGrid.Columns>
             </DataGrid>
-            <TextBlock x:Name="NotesText" Margin="0,10,0,0" Foreground="#5D5D5D" FontSize="11" TextWrapping="Wrap"/>
+            <TextBlock x:Name="NotesText" Margin="0,10,0,0" Foreground="#5D5D5D" FontSize="14" TextWrapping="Wrap"/>
           </StackPanel>
         </ScrollViewer>
       </Grid>
 
       <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
-        <TextBlock x:Name="StatusText" DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="#5D5D5D" FontSize="12"
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="#5D5D5D" FontSize="14"
                    Text="Loading…"/>
-        <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" MinWidth="88" Height="30"
-                Padding="12,2" Click="Close_Click" Background="White" BorderBrush="#CED5DF"/>
+        <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" MinWidth="88" Height="27" MinHeight="27" MaxHeight="27"
+                Padding="10,0" Click="Close_Click" Background="White" BorderBrush="#E5E5E5"/>
       </DockPanel>
     </Grid>
   </Border>

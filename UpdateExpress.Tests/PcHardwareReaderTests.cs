@@ -307,7 +307,7 @@ public class PcHardwareReaderTests
                 if (!window.HardwareLoaded) return;
                 poll.Stop();
                 texts = Descendants<TextBlock>(window).Select(t => t.Text).ToList();
-                var cpuTemperatureRow = (StackPanel)VisualTreeHelper.GetParent(
+                var cpuTemperatureRow = (Panel)VisualTreeHelper.GetParent(
                     Descendants<TextBlock>(window).Single(t => t.Text == "CPU temperature"));
                 copyButtonsInHardware = Descendants<Button>(cpuTemperatureRow).Count();
                 window.Close();

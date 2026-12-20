@@ -8,6 +8,8 @@ public sealed class ReminderSchedule
 {
     public bool Use24HourClock { get; set; } = true;
     public string Language { get; set; } = "en";
+    /// <summary>light, dark, or system. Missing values stay light.</summary>
+    public string Appearance { get; set; } = "light";
     /// <summary>text (ddd dd MMM yyyy), dmy (dd.MM.yyyy), iso (yyyy-MM-dd), or mdy (MM/dd/yyyy).</summary>
     public string DateFormat { get; set; } = "text";
     /// <summary>

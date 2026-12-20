@@ -25,8 +25,7 @@ internal sealed class AutoCloseInfoDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
-        Background = new SolidColorBrush(Color.FromRgb(0xF3, 0xF6, 0xFB));
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        ShellChrome.ApplyWindow(this);
         Topmost = true;
 
         var ok = AppDialog.CreateChromeButton(AppLanguage.Ok, primary: true, isDefault: true);
@@ -36,9 +35,9 @@ internal sealed class AutoCloseInfoDialog : Window
 
         _countdown = new TextBlock
         {
-            Text = $"Closing in {autoCloseSeconds} s…",
-            FontSize = 11,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A)),
+            Text = AppLanguage.Tf("Closing in {0} s…", autoCloseSeconds),
+            FontSize = 14,
+            Foreground = ShellChrome.TextSecondary,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             Margin = new Thickness(0, 14, 12, 0)
         };
@@ -52,9 +51,9 @@ internal sealed class AutoCloseInfoDialog : Window
         {
             Margin = new Thickness(16),
             Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xDF, 0xE5, 0xEC)),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(18),
             Child = new StackPanel
             {
@@ -64,8 +63,8 @@ internal sealed class AutoCloseInfoDialog : Window
                     {
                         Text = message,
                         TextWrapping = TextWrapping.Wrap,
-                        FontSize = 13,
-                        Foreground = new SolidColorBrush(Color.FromRgb(0x15, 0x21, 0x37)),
+                        FontSize = 14,
+                        Foreground = ShellChrome.TextPrimary,
                         LineHeight = 20
                     },
                     footer
@@ -84,7 +83,7 @@ internal sealed class AutoCloseInfoDialog : Window
                 Close();
                 return;
             }
-            _countdown.Text = $"Closing in {remaining} s…";
+            _countdown.Text = AppLanguage.Tf("Closing in {0} s…", remaining);
         };
         Loaded += (_, _) => _timer.Start();
         Closed += (_, _) => _timer.Stop();
