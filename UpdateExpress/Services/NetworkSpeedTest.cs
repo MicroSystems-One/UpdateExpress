@@ -24,11 +24,16 @@ internal readonly record struct NetworkSpeedProgress(
     double? DownloadLatencyMs,
     double? UploadLatencyMs);
 
+/// <summary>One ICMP sample taken while download or upload is in flight.</summary>
+internal readonly record struct LoadedPingSample(bool Success, double? RoundtripMs);
+
 /// <summary>Final measured result of a Cloudflare-backed speed test.</summary>
 internal sealed class NetworkSpeedResult
 {
     public double? IdlePingMs { get; init; }
+    /// <summary>Median successful ICMP round trip to <see cref="NetworkSpeedTest.PingHost"/> during download.</summary>
     public double? DownloadLatencyMs { get; init; }
+    /// <summary>Median successful ICMP round trip to <see cref="NetworkSpeedTest.PingHost"/> during upload.</summary>
     public double? UploadLatencyMs { get; init; }
     public double? DownloadMbps { get; init; }
     public double? UploadMbps { get; init; }
@@ -41,6 +46,8 @@ internal sealed class NetworkSpeedResult
 
 /// <summary>
 /// Real ICMP ping + timed download (~10s) + timed upload (~10s).
+/// Idle ping is ICMP to <see cref="PingHost"/>. Download and upload latency are
+/// the median of successful ICMP replies to that host while the transfer runs.
 /// Prefers Cloudflare speed endpoints with browser-like headers; falls back to public mirrors.
 /// Nonlinear gauge scale 0–1000 Mbps with legacy color-band semantics.
 /// </summary>
@@ -48,6 +55,10 @@ internal static class NetworkSpeedTest
 {
     internal const string PingHost = "1.1.1.1";
     internal const string LatencyUrl = "https://www.cloudflare.com/cdn-cgi/trace";
+
+    /// <summary>Same timeout and interval the stability test uses under load.</summary>
+    internal const int LoadedPingTimeoutMs = 1000;
+    internal static readonly TimeSpan LoadedPingInterval = TimeSpan.FromMilliseconds(200);
 
     /// <summary>Cloudflare rejects non-browser UAs with 403 on large __down payloads.</summary>
     internal const string BrowserUserAgent =
@@ -187,43 +198,41 @@ internal static class NetworkSpeedTest
 
             progress?.Report(new(NetworkSpeedPhase.Download, 0, idlePing, null, null));
             double liveDown = 0;
-            var down = await MeasureTimedDownloadAsync(
-                PhaseDuration,
-                mbps =>
-                {
-                    liveDown = mbps;
-                    progress?.Report(new(NetworkSpeedPhase.Download, liveDown, idlePing, downLat, null));
-                },
-                lat =>
-                {
-                    downLat = lat;
-                    progress?.Report(new(NetworkSpeedPhase.Download, liveDown, idlePing, downLat, null));
-                },
+            var downLoaded = await MeasureLoadedAsync(
+                ct => MeasureTimedDownloadAsync(
+                    PhaseDuration,
+                    mbps =>
+                    {
+                        liveDown = mbps;
+                        progress?.Report(new(NetworkSpeedPhase.Download, liveDown, idlePing, downLat, null));
+                    },
+                    _ => { },
+                    ct),
                 cancellationToken).ConfigureAwait(false);
+            var down = downLoaded.Load;
             downMbps = down.Mbps;
             downBytes = down.Bytes;
-            downLat ??= down.LatencyMs;
+            downLat = downLoaded.LatencyMs;
             progress?.Report(new(NetworkSpeedPhase.Download, downMbps, idlePing, downLat, null));
 
             // Keep the gauge live into upload — report a starting tick, then stream live Mbps.
             progress?.Report(new(NetworkSpeedPhase.Upload, 0, idlePing, downLat, null));
             double liveUp = 0;
-            var up = await MeasureTimedUploadAsync(
-                PhaseDuration,
-                mbps =>
-                {
-                    liveUp = mbps;
-                    progress?.Report(new(NetworkSpeedPhase.Upload, liveUp, idlePing, downLat, upLat));
-                },
-                lat =>
-                {
-                    upLat = lat;
-                    progress?.Report(new(NetworkSpeedPhase.Upload, liveUp, idlePing, downLat, upLat));
-                },
+            var upLoaded = await MeasureLoadedAsync(
+                ct => MeasureTimedUploadAsync(
+                    PhaseDuration,
+                    mbps =>
+                    {
+                        liveUp = mbps;
+                        progress?.Report(new(NetworkSpeedPhase.Upload, liveUp, idlePing, downLat, upLat));
+                    },
+                    _ => { },
+                    ct),
                 cancellationToken).ConfigureAwait(false);
+            var up = upLoaded.Load;
             upMbps = up.Mbps;
             upBytes = up.Bytes;
-            upLat ??= up.LatencyMs;
+            upLat = upLoaded.LatencyMs;
             progress?.Report(new(NetworkSpeedPhase.Upload, upMbps, idlePing, downLat, upLat));
 
             return new NetworkSpeedResult
@@ -296,6 +305,93 @@ internal static class NetworkSpeedTest
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Median of successful ICMP round trips. Failed or timed-out samples are omitted,
+    /// so a timeout cannot appear as a huge latency number.
+    /// </summary>
+    internal static double? MedianLoadedPingMs(IReadOnlyList<LoadedPingSample> samples)
+    {
+        var rtts = new List<double>();
+        foreach (var sample in samples)
+        {
+            if (!sample.Success || sample.RoundtripMs is not double rtt) continue;
+            rtts.Add(rtt);
+        }
+        return Median(rtts);
+    }
+
+    /// <summary>Same median interpolation the stability test uses.</summary>
+    internal static double? Median(IReadOnlyList<double> values)
+    {
+        if (values.Count == 0) return null;
+        var sorted = values.OrderBy(v => v).ToArray();
+        if (sorted.Length == 1) return sorted[0];
+        double rank = 0.5 * (sorted.Length - 1);
+        int low = (int)Math.Floor(rank);
+        int high = (int)Math.Ceiling(rank);
+        if (low == high) return sorted[low];
+        double weight = rank - low;
+        return sorted[low] + ((sorted[high] - sorted[low]) * weight);
+    }
+
+    /// <summary>
+    /// Runs a timed download or upload and pings <see cref="PingHost"/> until that load finishes.
+    /// HTTP time-to-headers is discarded; displayed latency is the loaded ICMP median.
+    /// </summary>
+    private static async Task<(
+        (double Mbps, long Bytes, double? LatencyMs) Load,
+        double? LatencyMs)> MeasureLoadedAsync(
+        Func<CancellationToken, Task<(double Mbps, long Bytes, double? LatencyMs)>> startLoad,
+        CancellationToken cancellationToken)
+    {
+        using var loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var loadTask = startLoad(loadCts.Token);
+        var samples = new List<LoadedPingSample>();
+        using var ping = new Ping();
+        try
+        {
+            while (!loadTask.IsCompleted)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                samples.Add(await SampleLoadedPingAsync(ping, cancellationToken).ConfigureAwait(false));
+                var delay = Task.Delay(LoadedPingInterval, cancellationToken);
+                var finished = await Task.WhenAny(loadTask, delay).ConfigureAwait(false);
+                if (finished == loadTask) break;
+                await delay.ConfigureAwait(false);
+            }
+
+            var load = await loadTask.ConfigureAwait(false);
+            return (load, MedianLoadedPingMs(samples));
+        }
+        catch
+        {
+            loadCts.Cancel();
+            try { await loadTask.ConfigureAwait(false); } catch { /* load error is rethrown below if the ping loop succeeded */ }
+            throw;
+        }
+    }
+
+    private static async Task<LoadedPingSample> SampleLoadedPingAsync(
+        Ping ping,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var sample = await SendPingAsync(ping, LoadedPingTimeoutMs, cancellationToken).ConfigureAwait(false);
+            return sample.Success
+                ? new LoadedPingSample(true, sample.RoundtripMs)
+                : new LoadedPingSample(false, null);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return new LoadedPingSample(false, null);
         }
     }
 
