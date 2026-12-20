@@ -89,4 +89,42 @@ public class NetworkSpeedTestTests
         int rating = NetworkSpeedTest.ActivityRating(activity, down, up, ping);
         Assert.InRange(rating, minExpected, 5);
     }
+
+    [Theory]
+    [InlineData(0, "Neutral")]
+    [InlineData(1, "Poor")]
+    [InlineData(2, "Poor")]
+    [InlineData(3, "Limited")]
+    [InlineData(4, "Good")]
+    [InlineData(5, "Good")]
+    public void Suitability_maps_the_existing_one_to_five_rating(int rating, string expected)
+    {
+        Assert.Equal(expected, NetworkSpeedTest.SuitabilityFromRating(rating).ToString());
+    }
+
+    [Theory]
+    [InlineData(0, false, "#616161")]
+    [InlineData(0, true, "#8B97A5")]
+    [InlineData(5, false, "#1B7F3A")]
+    [InlineData(5, true, "#66BB6A")]
+    [InlineData(3, false, "#B86E00")]
+    [InlineData(3, true, "#FFB74D")]
+    [InlineData(2, false, "#C62828")]
+    [InlineData(2, true, "#EF5350")]
+    public void Activity_colors_stay_readable_in_light_and_dark(int rating, bool dark, string hex)
+    {
+        Assert.Equal(hex, NetworkSpeedTest.ActivityColorHex(rating, dark));
+    }
+
+    [Theory]
+    [InlineData("browsing")]
+    [InlineData("gaming")]
+    [InlineData("streaming")]
+    [InlineData("video")]
+    public void Fast_low_idle_ping_link_is_good_for_every_activity(string activity)
+    {
+        int rating = NetworkSpeedTest.ActivityRating(activity, 154.53, 112.02, 6);
+        Assert.Equal("Good", NetworkSpeedTest.SuitabilityFromRating(rating).ToString());
+        Assert.InRange(rating, 4, 5);
+    }
 }

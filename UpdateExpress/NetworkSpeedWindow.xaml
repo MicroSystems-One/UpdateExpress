@@ -226,9 +226,9 @@
             <StackPanel HorizontalAlignment="Center">
               <Viewbox Width="28" Height="28" Margin="0,0,0,8">
                 <Canvas Width="24" Height="24">
-                  <Path Stroke="#616161" StrokeThickness="1.6" Fill="Transparent"
+                  <Path x:Name="BrowsingIconFrame" Stroke="#616161" StrokeThickness="1.6" Fill="Transparent"
                         Data="M4,5 H20 V16 H4 Z M8,19 H16 M12,16 V19"/>
-                  <Ellipse Canvas.Left="14" Canvas.Top="8" Width="4" Height="4" Fill="#616161"/>
+                  <Ellipse x:Name="BrowsingIconDot" Canvas.Left="14" Canvas.Top="8" Width="4" Height="4" Fill="#616161"/>
                 </Canvas>
               </Viewbox>
               <StackPanel x:Name="BrowsingDots" Orientation="Horizontal" HorizontalAlignment="Center"/>
@@ -238,7 +238,7 @@
             <StackPanel HorizontalAlignment="Center">
               <Viewbox Width="28" Height="28" Margin="0,0,0,8">
                 <Canvas Width="24" Height="24">
-                  <Path Stroke="#616161" StrokeThickness="1.6" Fill="Transparent"
+                  <Path x:Name="GamingIcon" Stroke="#616161" StrokeThickness="1.6" Fill="Transparent"
                         Data="M7,10 H17 V15 H7 Z M5,12 H7 M17,12 H19 M9,15 V17 M15,15 V17"/>
                 </Canvas>
               </Viewbox>
@@ -249,9 +249,9 @@
             <StackPanel HorizontalAlignment="Center">
               <Viewbox Width="28" Height="28" Margin="0,0,0,8">
                 <Canvas Width="24" Height="24">
-                  <Ellipse Canvas.Left="3" Canvas.Top="3" Width="18" Height="18"
+                  <Ellipse x:Name="StreamingIconRing" Canvas.Left="3" Canvas.Top="3" Width="18" Height="18"
                            Stroke="#616161" StrokeThickness="1.6"/>
-                  <Path Fill="#616161" Data="M10,8 L16,12 L10,16 Z"/>
+                  <Path x:Name="StreamingIconPlay" Fill="#616161" Data="M10,8 L16,12 L10,16 Z"/>
                 </Canvas>
               </Viewbox>
               <StackPanel x:Name="StreamingDots" Orientation="Horizontal" HorizontalAlignment="Center"/>
@@ -261,11 +261,11 @@
             <StackPanel HorizontalAlignment="Center">
               <Viewbox Width="28" Height="28" Margin="0,0,0,8">
                 <Canvas Width="24" Height="24">
-                  <Path Stroke="#616161" StrokeThickness="1.6" Fill="Transparent"
+                  <Path x:Name="VideoIconFrame" Stroke="#616161" StrokeThickness="1.6" Fill="Transparent"
                         Data="M5,6 H19 V18 H5 Z"/>
-                  <Ellipse Canvas.Left="9" Canvas.Top="8" Width="6" Height="6"
+                  <Ellipse x:Name="VideoIconHead" Canvas.Left="9" Canvas.Top="8" Width="6" Height="6"
                            Stroke="#616161" StrokeThickness="1.4"/>
-                  <Path Stroke="#616161" StrokeThickness="1.4" Fill="Transparent"
+                  <Path x:Name="VideoIconBody" Stroke="#616161" StrokeThickness="1.4" Fill="Transparent"
                         Data="M8,16 Q12,13 16,16"/>
                 </Canvas>
               </Viewbox>
