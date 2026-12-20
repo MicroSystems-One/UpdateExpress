@@ -43,7 +43,7 @@ internal static class SecurityOverviewPresentation
     internal const string Green = "#168A57";
     internal const string Orange = "#EA941B";
     internal const string Red = "#D13C36";
-    private const string Blue = "#0067C0";
+    private const string Blue = "#005FB8";
     private const string Dash = "—";
 
     internal static string LevelColor(SecurityOverallLevel level) => level switch

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using UpdateExpress;
 using System.IO;
 using System.Text.Json;
+using System.Windows;
 using System.Windows.Forms;
 
 namespace UpdateExpress.Services;
@@ -414,12 +415,12 @@ internal static class RebootCoordinator
         {
             AgentLog.Write("Failed to restart after countdown: " + ex);
             ActivityLog.TryWrite("AutoReboot", "Failed", ex.ToString(), mode: "Automatic", source: "RebootCoordinator");
-            System.Windows.Forms.MessageBox.Show(
-                "Could not restart Windows.\n\n" + ex.Message +
-                "\n\nRestart Windows manually when convenient.",
+            UiPrompt.Show(
+                AppLanguage.T("Could not restart Windows.") + "\n\n" + ex.Message +
+                "\n\n" + AppLanguage.T("Restart Windows manually when convenient."),
                 "Update Express",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 
@@ -445,12 +446,12 @@ internal static class RebootCoordinator
         {
             AgentLog.Write("Failed to start reboot countdown: " + ex);
             ActivityLog.TryWrite("AutoReboot", "Failed", ex.ToString(), mode: "Automatic", source: "RebootCoordinator");
-            System.Windows.Forms.MessageBox.Show(
-                "Could not start the Windows restart countdown.\n\n" + ex.Message +
-                "\n\nRestart Windows manually when convenient.",
+            UiPrompt.Show(
+                AppLanguage.T("Could not start the Windows restart countdown.") + "\n\n" + ex.Message +
+                "\n\n" + AppLanguage.T("Restart Windows manually when convenient."),
                 "Update Express",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 

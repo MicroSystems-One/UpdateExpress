@@ -35,6 +35,8 @@ public partial class NetworkSpeedWindow : Window
         _owner = owner;
         InitializeComponent();
         AppIcon.Apply(this);
+        FontFamily = ShellChrome.BodyFont;
+        FontSize = 14;
         ShellChrome.FitToWorkArea(this);
         Owner = owner;
         ApplyAppearance();
@@ -135,10 +137,10 @@ public partial class NetworkSpeedWindow : Window
         _norwegian = _owner.ScheduleLanguageIsNorwegian();
         _run = new CancellationTokenSource();
         StartButton.IsEnabled = false;
-        StartButton.Content = _norwegian ? "Måler…" : "Measuring…";
+        StartButton.Content = AppLanguage.ForLanguage("Measuring…", _norwegian ? "no" : "en");
         ShowLive();
         ResetLiveReadouts();
-        StatusText.Text = _norwegian ? "Måler idle-ping…" : "Measuring idle ping…";
+        StatusText.Text = AppLanguage.ForLanguage("Measuring idle ping…", _norwegian ? "no" : "en");
         SetPhaseIcon(download: true);
         SetGaugeValue(0);
 
@@ -158,7 +160,7 @@ public partial class NetworkSpeedWindow : Window
             _run.Dispose();
             _run = null;
             StartButton.IsEnabled = true;
-            StartButton.Content = _norwegian ? "Start test" : "Start test";
+            StartButton.Content = AppLanguage.ForLanguage("Start test", _norwegian ? "no" : "en");
         }
 
         ShowResults(result);
@@ -173,16 +175,16 @@ public partial class NetworkSpeedWindow : Window
         switch (p.Phase)
         {
             case NetworkSpeedPhase.IdlePing:
-                StatusText.Text = _norwegian ? "Måler idle-ping…" : "Measuring idle ping…";
+                StatusText.Text = AppLanguage.ForLanguage("Measuring idle ping…", _norwegian ? "no" : "en");
                 break;
             case NetworkSpeedPhase.Download:
                 SetPhaseIcon(download: true);
-                StatusText.Text = _norwegian ? "Nedlasting (~10 s)…" : "Download (~10 s)…";
+                StatusText.Text = AppLanguage.ForLanguage("Download (~10 s)…", _norwegian ? "no" : "en");
                 ApplyLiveMbps(p.LiveMbps);
                 break;
             case NetworkSpeedPhase.Upload:
                 SetPhaseIcon(download: false);
-                StatusText.Text = _norwegian ? "Opplasting (~10 s)…" : "Upload (~10 s)…";
+                StatusText.Text = AppLanguage.ForLanguage("Upload (~10 s)…", _norwegian ? "no" : "en");
                 ApplyLiveMbps(p.LiveMbps);
                 break;
         }
@@ -204,7 +206,7 @@ public partial class NetworkSpeedWindow : Window
             ResultsPanel.Visibility = Visibility.Collapsed;
             MbpsText.Text = "—";
             StatusText.Text = string.IsNullOrWhiteSpace(result.Error)
-                ? (_norwegian ? "Måling feilet." : "Measurement failed.")
+                ? (AppLanguage.ForLanguage("Measurement failed.", _norwegian ? "no" : "en"))
                 : result.Error;
             return;
         }
@@ -225,9 +227,11 @@ public partial class NetworkSpeedWindow : Window
 
         double downMb = result.BytesDownloaded / (1024.0 * 1024.0);
         double upMb = result.BytesUploaded / (1024.0 * 1024.0);
-        StatusText.Text = _norwegian
-            ? $"Ferdig. Ned {downMb:0.0} MB · Opp {upMb:0.0} MB."
-            : $"Done. Down {downMb:0.0} MB · Up {upMb:0.0} MB.";
+        StatusText.Text = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            AppLanguage.ForLanguage("Done. Down {0} MB · Up {1} MB.", _norwegian ? "no" : "en"),
+            downMb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+            upMb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private void ShowLive()
@@ -262,27 +266,23 @@ public partial class NetworkSpeedWindow : Window
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        Title = norwegian ? "Internett-hastighet" : "Internet speed";
+        Title = AppLanguage.ForLanguage("Internet speed", norwegian ? "no" : "en");
         TitleText.Text = Title;
-        SubtitleText.Text = norwegian
-            ? "Live Cloudflare-nedlasting (~10 s) deretter opplasting (~10 s), med ping og latens."
-            : "Live Cloudflare download (~10s) then upload (~10s), with ping and latency.";
-        ResultDownloadLabel.Text = norwegian ? "Nedlasting" : "Download";
-        ResultUploadLabel.Text = norwegian ? "Opplasting" : "Upload";
-        PingRowLabel.Text = "Ping ms";
-        BrowsingLabel.Text = norwegian ? "Surfing" : "Browsing";
-        GamingLabel.Text = norwegian ? "Gaming" : "Gaming";
-        StreamingLabel.Text = norwegian ? "Strømming" : "Streaming";
-        VideoLabel.Text = norwegian ? "Video" : "Video";
-        CloseButton.Content = norwegian ? "Lukk" : "Close";
+        SubtitleText.Text = AppLanguage.ForLanguage("Live Cloudflare download (~10s) then upload (~10s), with ping and latency.", norwegian ? "no" : "en");
+        ResultDownloadLabel.Text = AppLanguage.ForLanguage("Download", norwegian ? "no" : "en");
+        ResultUploadLabel.Text = AppLanguage.ForLanguage("Upload", norwegian ? "no" : "en");
+        PingRowLabel.Text = AppLanguage.ForLanguage("Ping ms", norwegian ? "no" : "en");
+        BrowsingLabel.Text = AppLanguage.ForLanguage("Browsing", norwegian ? "no" : "en");
+        GamingLabel.Text = AppLanguage.ForLanguage("Gaming", norwegian ? "no" : "en");
+        StreamingLabel.Text = AppLanguage.ForLanguage("Streaming", norwegian ? "no" : "en");
+        VideoLabel.Text = AppLanguage.ForLanguage("Video", norwegian ? "no" : "en");
+        CloseButton.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
         if (_run is null)
         {
-            StartButton.Content = norwegian ? "Start test" : "Start test";
+            StartButton.Content = AppLanguage.ForLanguage("Start test", norwegian ? "no" : "en");
             if (StatusText.Text.StartsWith("Press ", StringComparison.Ordinal) ||
                 StatusText.Text.StartsWith("Trykk ", StringComparison.Ordinal))
-                StatusText.Text = norwegian
-                    ? "Trykk Start for å kjøre en live-måling."
-                    : "Press Start to run a live measurement.";
+                StatusText.Text = AppLanguage.ForLanguage("Press Start to run a live measurement.", norwegian ? "no" : "en");
         }
     }
 
@@ -320,7 +320,7 @@ public partial class NetworkSpeedWindow : Window
             var label = new TextBlock
             {
                 Text = text,
-                FontSize = 11,
+                FontSize = 14,
                 Foreground = new SolidColorBrush(_labelColor),
                 FontWeight = FontWeights.SemiBold
             };
@@ -451,3 +451,4 @@ public partial class NetworkSpeedWindow : Window
         return geo;
     }
 }
+

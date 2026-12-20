@@ -22,6 +22,8 @@ public partial class ErrorCodeFixDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         _entry = entry;
         _includeOptional = includeOptional;
         _allDrivers = allDrivers;
@@ -29,28 +31,23 @@ public partial class ErrorCodeFixDialog : Window
         _info = WindowsUpdateErrorCatalog.Lookup(entry.ErrorCode);
         _preferred = _info.RecommendedFix;
         bool norwegian = string.Equals(ReminderSchedule.Load().Language, "no", StringComparison.OrdinalIgnoreCase);
+        string language = norwegian ? "no" : "en";
 
-        CodeTitle.Text = string.IsNullOrWhiteSpace(_info.Code) ? "Windows Update error" : _info.Code;
-        NameText.Text = _info.Name;
+        CodeTitle.Text = string.IsNullOrWhiteSpace(_info.Code) ? AppLanguage.ForLanguage("Windows Update error", language) : _info.Code;
+        NameText.Text = AppLanguage.ForLanguage(_info.Name, language);
         KnownBadge.Text = _info.IsKnown
-            ? (norwegian ? "Kjent kode i Update Express-katalogen" : "Known code in Update Express catalog")
-            : (norwegian ? "Ikke i katalogen — veiledningen er generell" : "Not in curated catalog — guidance is generic");
-        SummaryText.Text = _info.Summary;
-        GuidanceText.Text = _info.Guidance;
+            ? AppLanguage.ForLanguage("Known code in Update Express catalog", language)
+            : AppLanguage.ForLanguage("Not in curated catalog — guidance is generic", language);
+        SummaryText.Text = AppLanguage.ForLanguage(_info.Summary, language);
+        GuidanceText.Text = AppLanguage.ForLanguage(_info.Guidance, language);
         FixLevelText.Text = _preferred is null
-            ? (norwegian
-                ? "Anbefalt automatisk fiks: ingen. Følg veiledningen over."
-                : "Recommended automated fix: none (follow the guidance above first).")
-            : $"Recommended automated fix: {_preferred} — {WindowsUpdateFixService.Describe(_preferred.Value)}";
+            ? AppLanguage.ForLanguage("Recommended automated fix: none (follow the guidance above first).", language)
+            : AppLanguage.FormatLanguage("Recommended automated fix: {0} — {1}", language, _preferred, AppLanguage.ForLanguage(WindowsUpdateFixService.Describe(_preferred.Value), language));
         string offer = _stillOffered
-            ? (norwegian
-                ? "Windows tilbyr fortsatt denne oppdateringen. Installer på nytt bruker det tilbudet."
-                : "Windows still offers this update. Install again uses that offer.")
-            : (norwegian
-                ? "Windows tilbyr ikke denne oppdateringen nå. Den er allerede installert, eller den er ikke tilgjengelig for denne PC-en."
-                : "Windows is not offering this update now. It is already installed, or it is not available for this PC.");
+            ? AppLanguage.ForLanguage("Windows still offers this update. Install again uses that offer.", language)
+            : AppLanguage.ForLanguage("Windows is not offering this update now. It is already installed, or it is not available for this PC.", language);
         ContextText.Text =
-            $"Update: {entry.Title}\nKB: {(string.IsNullOrWhiteSpace(entry.KB) ? "—" : entry.KB)}\nStatus: {HistoryStatusDisplay.Format(entry.Status, norwegian)}\n\n{offer}";
+            AppLanguage.ForLanguage("Update", language) + ": " + entry.Title + "\nKB: " + (string.IsNullOrWhiteSpace(entry.KB) ? "—" : entry.KB) + "\n" + AppLanguage.ForLanguage("Status", language) + ": " + HistoryStatusDisplay.Format(entry.Status, norwegian) + "\n\n" + offer;
 
         if (!string.IsNullOrWhiteSpace(_info.LearnMoreUrl) &&
             Uri.TryCreate(_info.LearnMoreUrl, UriKind.Absolute, out var uri))
@@ -60,18 +57,14 @@ public partial class ErrorCodeFixDialog : Window
 
         RunFixButton.IsEnabled = _preferred is not null;
         if (_preferred is null)
-            RunFixButton.ToolTip = norwegian
-                ? "Denne koden trenger vanligvis et manuelt steg først, for eksempel omstart."
-                : "This code usually needs a manual step first (restart, sign-in, permissions).";
+            RunFixButton.ToolTip = AppLanguage.ForLanguage("This code usually needs a manual step first (restart, sign-in, permissions).", language);
         ReinstallButton.Visibility = _stillOffered ? Visibility.Visible : Visibility.Collapsed;
-        if (norwegian)
-        {
-            ReinstallButton.Content = "Installer på nytt";
-            HideButton.Content = "Skjul";
-            RunFixButton.Content = "Kjør anbefalt fiks";
-            ChooseFixButton.Content = "Velg fiksnivå…";
-            CloseButton.Content = "Lukk";
-        }
+        ReinstallButton.Content = AppLanguage.ForLanguage("Install again", language);
+        HideButton.Content = AppLanguage.ForLanguage("Hide", language);
+        RunFixButton.Content = AppLanguage.ForLanguage("Run recommended fix", language);
+        ChooseFixButton.Content = AppLanguage.ForLanguage("Choose fix level…", language);
+        CloseButton.Content = AppLanguage.ForLanguage("Close", language);
+        UiLocalizer.Apply(this, language);
     }
 
     private void LearnMore_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -82,7 +75,7 @@ public partial class ErrorCodeFixDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         e.Handled = true;
     }

@@ -67,7 +67,7 @@ public sealed class InstallationManagerWindow : Window
     public InstallationManagerWindow(List<InstallationQueueItem> items, string? subtitle = null, bool norwegian = false)
     {
         _norwegian = norwegian;
-        Title = norwegian ? "Update Express – Installasjonsbehandling" : "Update Express – Installation Manager";
+        Title = AppLanguage.ForLanguage("Update Express – Installation Manager", norwegian ? "no" : "en");
         AppIcon.Apply(this);
         Width = 940; Height = 580; MinWidth = 760; MinHeight = 460;
         ShellChrome.FitToWorkArea(this);
@@ -77,7 +77,7 @@ public sealed class InstallationManagerWindow : Window
         foreach (var item in _items)
         {
             if (item.State is "Pending" or "Venter")
-                item.State = norwegian ? "Venter" : "Pending";
+                item.State = AppLanguage.ForLanguage("Pending", norwegian ? "no" : "en");
         }
         var root = new DockPanel { Margin = new Thickness(20) };
         Content = root;
@@ -88,9 +88,9 @@ public sealed class InstallationManagerWindow : Window
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
+        bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+        bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         DockPanel.SetDock(bottom, Dock.Bottom);
         root.Children.Add(bottom);
         var buttonStyle = CreateFooterButtonStyle(primary: false);
@@ -98,7 +98,7 @@ public sealed class InstallationManagerWindow : Window
         _autoCloseCountdown = new TextBlock
         {
             Text = "",
-            FontSize = 11,
+            FontSize = 14,
             Foreground = ShellChrome.TextSecondary,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
@@ -107,17 +107,19 @@ public sealed class InstallationManagerWindow : Window
         };
         _start = new Button
         {
-            Content = norwegian ? "Installer valgte oppdateringer" : "Install selected updates",
+            Content = AppLanguage.ForLanguage("Install selected updates", norwegian ? "no" : "en"),
             Style = primaryStyle, Height = 27, MinHeight = 27, MaxHeight = 27,
-            Padding = new Thickness(8, 0, 8, 0),
+            MinWidth = 220,
+            Padding = new Thickness(10, 0, 10, 0),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             VerticalAlignment = System.Windows.VerticalAlignment.Stretch
         };
         _cancel = new Button
         {
-            Content = norwegian ? "Lukk" : "Close",
+            Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en"),
             Style = buttonStyle, Height = 27, MinHeight = 27, MaxHeight = 27,
-            Padding = new Thickness(8, 0, 8, 0),
+            MinWidth = 90,
+            Padding = new Thickness(10, 0, 10, 0),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             VerticalAlignment = System.Windows.VerticalAlignment.Stretch
         };
@@ -132,14 +134,12 @@ public sealed class InstallationManagerWindow : Window
         var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
         top.Children.Add(new TextBlock
         {
-            Text = norwegian ? "Installasjonsbehandling" : "Installation Manager",
+            Text = AppLanguage.ForLanguage("Installation Manager", norwegian ? "no" : "en"),
             FontFamily = ShellChrome.DisplayFont,
-            FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = ShellChrome.TextPrimary,
+            FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = ShellChrome.TextPrimary,
             Margin = new Thickness(0, 0, 0, 8)
         });
-        string defaultSubtitle = norwegian
-            ? "Gå gjennom den kombinerte køen for Windows Update / drivern / WinGet. Ingen automatisk omstart."
-            : "Review the combined Windows Update / driver / WinGet queue. No automatic restart.";
+        string defaultSubtitle = AppLanguage.ForLanguage("Review the combined Windows Update / driver / WinGet queue. No automatic restart.", norwegian ? "no" : "en");
         top.Children.Add(new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(subtitle) ? defaultSubtitle : subtitle,
@@ -156,7 +156,7 @@ public sealed class InstallationManagerWindow : Window
         top.Children.Add(_notice);
         _stage = new TextBlock
         {
-            Text = norwegian ? "Klar til å installere" : "Ready to install",
+            Text = AppLanguage.ForLanguage("Ready to install", norwegian ? "no" : "en"),
             FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = ShellChrome.TextPrimary, TextWrapping = TextWrapping.Wrap
         };
         top.Children.Add(_stage);
@@ -172,18 +172,18 @@ public sealed class InstallationManagerWindow : Window
         var view = new GridView();
         view.Columns.Add(new GridViewColumn
         {
-            Header = norwegian ? "Kilde" : "Source",
+            Header = AppLanguage.ForLanguage("Source", norwegian ? "no" : "en"),
             Width = 150,
             DisplayMemberBinding = new System.Windows.Data.Binding("Source")
         });
         view.Columns.Add(new GridViewColumn
         {
-            Header = norwegian ? "Oppdatering" : "Update",
+            Header = AppLanguage.ForLanguage("Update", norwegian ? "no" : "en"),
             Width = 520,
             DisplayMemberBinding = new System.Windows.Data.Binding("Name")
         });
         // Status ~30% wider than previous 140; non-success terminal states are clickable for help.
-        var statusColumn = new GridViewColumn { Header = norwegian ? "Status" : "Status", Width = 200 };
+        var statusColumn = new GridViewColumn { Header = AppLanguage.ForLanguage("Status", norwegian ? "no" : "en"), Width = 200 };
         var statusFactory = new FrameworkElementFactory(typeof(TextBlock));
         statusFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(InstallationQueueItem.State)));
         statusFactory.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding(nameof(InstallationQueueItem.Tip)));
@@ -270,7 +270,7 @@ public sealed class InstallationManagerWindow : Window
                 tb.Cursor = System.Windows.Input.Cursors.Hand;
                 tb.Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40));
                 tb.TextDecorations = TextDecorations.Underline;
-                string clickHint = norwegian ? "Klikk for forslag." : "Click for suggestions.";
+                string clickHint = AppLanguage.ForLanguage("Click for suggestions.", norwegian ? "no" : "en");
                 tb.ToolTip = string.IsNullOrWhiteSpace(item.Tip) ? clickHint : item.Tip + "\n\n" + clickHint;
             }
             else
@@ -306,16 +306,16 @@ public sealed class InstallationManagerWindow : Window
     }
 
     private string FormatElapsed(TimeSpan span) =>
-        (_norwegian ? "Medgått: " : "Elapsed: ") + span.ToString(@"hh\:mm\:ss");
+        (AppLanguage.ForLanguage("Elapsed: ", _norwegian ? "no" : "en")) + span.ToString(@"hh\:mm\:ss");
 
     private string FormatProcessed(double done, int total) =>
-        _norwegian ? $"{done:0} av {total} behandlet" : $"{done:0} of {total} processed";
+        string.Format(System.Globalization.CultureInfo.InvariantCulture, AppLanguage.ForLanguage("{0} of {1} processed", _norwegian ? "no" : "en"), done.ToString("0", System.Globalization.CultureInfo.InvariantCulture), total);
 
-    public static string StatusCompleted(bool norwegian) => norwegian ? "Fullført" : "Completed";
-    public static string StatusVerifying(bool norwegian) => norwegian ? "Verifiserer" : "Verifying";
-    public static string StatusNotVerified(bool norwegian) => norwegian ? "Ikke verifisert" : "Not verified";
-    public static string StatusVerifyTimedOut(bool norwegian) => norwegian ? "Verifisering tidsavbrutt" : "Verify timed out";
-    public static string StatusInstalling(bool norwegian) => norwegian ? "Installerer…" : "Installing...";
+    public static string StatusCompleted(bool norwegian) => AppLanguage.ForLanguage("Completed", norwegian ? "no" : "en");
+    public static string StatusVerifying(bool norwegian) => AppLanguage.ForLanguage("Verifying", norwegian ? "no" : "en");
+    public static string StatusNotVerified(bool norwegian) => AppLanguage.ForLanguage("Not verified", norwegian ? "no" : "en");
+    public static string StatusVerifyTimedOut(bool norwegian) => AppLanguage.ForLanguage("Verify timed out", norwegian ? "no" : "en");
+    public static string StatusInstalling(bool norwegian) => AppLanguage.ForLanguage("Installing...", norwegian ? "no" : "en");
 
     public static bool IsCompletedState(string state) =>
         state is "Completed" or "Fullført";
@@ -374,7 +374,7 @@ public sealed class InstallationManagerWindow : Window
     public void AllowClose(bool norwegian = false)
     {
         _running = false;
-        _cancel.Content = norwegian ? "Lukk" : "Close";
+        _cancel.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
         _cancel.IsEnabled = true;
     }
     public void BeginItem(int index, string stage)
@@ -406,7 +406,7 @@ public sealed class InstallationManagerWindow : Window
         if (activity.Phase == "downloaded")
         {
             _live = null;
-            if (row >= 0) SetItemState(row, norwegian ? "Lastet ned" : "Downloaded");
+            if (row >= 0) SetItemState(row, AppLanguage.ForLanguage("Downloaded", norwegian ? "no" : "en"));
             _stage.Text = WuaProgressText.Stage(norwegian, activity.Phase, activity.Kb, number, total, 100, activity.BytesDownloaded, activity.BytesTotal);
             return;
         }
@@ -423,11 +423,11 @@ public sealed class InstallationManagerWindow : Window
             {
                 if (i == row) continue;
                 if (IsActiveDownload(_items[i].State))
-                    _items[i].State = norwegian ? "Lastet ned" : "Downloaded";
+                    _items[i].State = AppLanguage.ForLanguage("Downloaded", norwegian ? "no" : "en");
             }
             string state = activity.Phase == "download"
-                ? (norwegian ? "Laster ned" : "Downloading")
-                : (norwegian ? "Installerer" : "Installing");
+                ? (AppLanguage.ForLanguage("Downloading", norwegian ? "no" : "en"))
+                : (AppLanguage.ForLanguage("Installing", norwegian ? "no" : "en"));
             if (activity.Phase == "download" && activity.Percent <= 0 && activity.BytesDownloaded > 0)
                 state += " " + WuaProgressText.FormatBytes(activity.BytesDownloaded);
             else if (activity.Percent > 0)
@@ -438,9 +438,9 @@ public sealed class InstallationManagerWindow : Window
         }
         _counter.Text = activity.Phase switch
         {
-            "download" => norwegian ? $"Laster ned {number} av {total}" : $"Downloading {number} of {total}",
-            "install" => norwegian ? $"Installerer {number} av {total}" : $"Installing {number} of {total}",
-            _ => norwegian ? $"{number} av {total}" : $"{number} of {total}"
+            "download" => string.Format(System.Globalization.CultureInfo.InvariantCulture, AppLanguage.ForLanguage("Downloading {0} of {1}", norwegian ? "no" : "en"), number, total),
+            "install" => string.Format(System.Globalization.CultureInfo.InvariantCulture, AppLanguage.ForLanguage("Installing {0} of {1}", norwegian ? "no" : "en"), number, total),
+            _ => $"{number} of {total}"
         };
         if (activity.Phase == "download" && (activity.BytesTotal <= 0 || activity.BytesTotal >= 50L * 1024 * 1024))
             _notice.Text = WuaProgressText.LargeFileNote(norwegian);
@@ -557,9 +557,10 @@ public sealed class InstallationManagerWindow : Window
             x.State.StartsWith("Feilet", StringComparison.OrdinalIgnoreCase));
         int unverified = _items.Count(x => IsUnverifiedState(x.State));
         int completed = _items.Count(x => IsCompletedState(x.State));
-        string summary = norwegian
-            ? $"Ferdig: {completed} fullført, {failed} feilet, {unverified} ikke verifisert"
-            : $"Finished: {completed} completed, {failed} failed, {unverified} unverified";
+        string summary = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            AppLanguage.ForLanguage("Finished: {0} completed, {1} failed, {2} unverified", norwegian ? "no" : "en"),
+            completed, failed, unverified);
         if (!string.IsNullOrWhiteSpace(guidance) && unverified > 0)
             summary += " — " + guidance;
         _stage.Text = summary;
@@ -567,10 +568,8 @@ public sealed class InstallationManagerWindow : Window
         if (!string.IsNullOrWhiteSpace(guidance))
             _notice.Text = guidance;
         else if (failed > 0)
-            _notice.Text = norwegian
-                ? "Klikk en feilet/ikke-vellykket Status for forslag (Fix/katalog/Store)."
-                : "Click a failed/non-success Status for suggestions (fix/catalog/Store).";
-        _cancel.Content = norwegian ? "Lukk" : "Close";
+            _notice.Text = AppLanguage.ForLanguage("Click a failed/non-success Status for suggestions (fix/catalog/Store).", norwegian ? "no" : "en");
+        _cancel.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
         _cancel.IsEnabled = true;
         Dispatcher.BeginInvoke(RefreshStatusCellVisuals, DispatcherPriority.Loaded);
         ScheduleAutoClose(AutoCloseSeconds);
@@ -617,7 +616,9 @@ public sealed class InstallationManagerWindow : Window
     }
 
     private string FormatAutoClose(int remaining) =>
-        _norwegian
-            ? $"Lukker om {remaining} s…"
-            : $"Closing in {remaining} s…";
+        string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            AppLanguage.ForLanguage("Closing in {0} s…", _norwegian ? "no" : "en"),
+            remaining);
 }
+

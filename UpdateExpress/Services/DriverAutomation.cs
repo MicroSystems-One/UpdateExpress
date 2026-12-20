@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using UpdateExpress.Models;
+using System.Windows;
 
 namespace UpdateExpress.Services;
 
@@ -332,7 +333,7 @@ internal static class DriverAutomation
         var ids = CategoryPromptState.ReadInstallQueue(Category);
         if (ids.Count == 0)
         {
-            System.Windows.MessageBox.Show(
+            UiPrompt.Show(
                 "No driver updates were queued for installation.",
                 "Update Express",
                 System.Windows.MessageBoxButton.OK,
@@ -342,7 +343,7 @@ internal static class DriverAutomation
 
         if (!ElevationHelper.IsElevated)
         {
-            System.Windows.MessageBox.Show(
+            UiPrompt.Show(
                 "Administrator privileges are required to install driver updates.",
                 "Update Express",
                 System.Windows.MessageBoxButton.OK,
@@ -368,7 +369,7 @@ internal static class DriverAutomation
 
         if (selected.Count == 0)
         {
-            System.Windows.MessageBox.Show(
+            UiPrompt.Show(
                 "Queued drivers are missing verified hardware IDs. No installation was attempted.",
                 "Update Express",
                 System.Windows.MessageBoxButton.OK,
@@ -466,7 +467,7 @@ internal static class DriverAutomation
                 // Auto-reboot policy is K2/K3 only; drivers never schedule a reboot.
                 manager.SetStage("Finished — a restart may be required. Auto-reboot applies only to Critical/General (K2/K3).");
                 AgentLog.Write("Drivers: restart may be required; auto-reboot is not used for drivers.");
-                System.Windows.MessageBox.Show(
+                UiPrompt.Show(
                     manager,
                     "Driver installation finished.\n\nA restart may be required. Restart Windows when convenient.\n\nOptional auto-reboot applies only to Critical/General updates.",
                     "Update Express",

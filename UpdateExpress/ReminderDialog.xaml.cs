@@ -37,6 +37,8 @@ public partial class ReminderDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
         Current = this;
@@ -75,6 +77,7 @@ public partial class ReminderDialog : Window
         };
 
         ApplyContent(isTest, occurrence, norwegian, showMissedPreviousDay, reasonKey, pendingUpdateLines);
+        UiLocalizer.Apply(this, norwegian ? "no" : "en");
     }
 
     /// <summary>

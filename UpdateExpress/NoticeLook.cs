@@ -33,7 +33,7 @@ internal static class NoticeLook
     {
         Text = text,
         FontFamily = ShellChrome.DisplayFont,
-        FontSize = 28,
+        FontSize = 16,
         FontWeight = FontWeights.SemiBold,
         Foreground = ShellChrome.TextPrimary,
         TextWrapping = TextWrapping.Wrap,
@@ -52,7 +52,7 @@ internal static class NoticeLook
 
     internal static TextBlock Highlight() => new()
     {
-        FontSize = 28,
+        FontSize = 16,
         FontWeight = FontWeights.SemiBold,
         FontFamily = ShellChrome.DisplayFont,
         Foreground = ShellChrome.Accent,
@@ -79,7 +79,7 @@ internal static class NoticeLook
         b.Padding = new Thickness(12, 0, 12, 0);
         b.Margin = new Thickness(4, 0, 4, 0);
         b.VerticalAlignment = WpfVerticalAlignment.Center;
-        b.FontSize = 12;
+        b.FontSize = 14;
         return b;
     }
 

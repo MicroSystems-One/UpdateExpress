@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -13,7 +13,7 @@ public partial class DriveHealthWindow : Window
     private static readonly MediaBrush StatusIdleBrush =
         (MediaBrush)new BrushConverter().ConvertFromString("#5D5D5D")!;
     private static readonly MediaBrush StatusBusyBrush =
-        (MediaBrush)new BrushConverter().ConvertFromString("#0067C0")!;
+        (MediaBrush)new BrushConverter().ConvertFromString("#005FB8")!;
 
     private readonly MainWindow _owner;
     private bool _detachOnClose = true;
@@ -36,6 +36,7 @@ public partial class DriveHealthWindow : Window
         _owner = owner;
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
         ShellChrome.FitToWorkArea(this);
         Owner = owner;
         DriveList.ItemsSource = _listItems;
@@ -72,9 +73,10 @@ public partial class DriveHealthWindow : Window
                 DriveList.SelectedIndex = 0;
             else
                 ClearDetail();
-            idleStatus = _norwegian
-                ? $"{_drives.Count} disk(er) funnet."
-                : $"{_drives.Count} disk(s) found.";
+            idleStatus = string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                AppLanguage.ForLanguage("{0} disk(s) found.", _norwegian ? "no" : "en"),
+                _drives.Count);
         }
         catch (Exception ex)
         {
@@ -91,7 +93,7 @@ public partial class DriveHealthWindow : Window
     private void StartReadingStatusAnimation()
     {
         StopReadingStatusAnimation();
-        _readingStatusBase = _norwegian ? "Leser disker" : "Reading disks";
+        _readingStatusBase = AppLanguage.ForLanguage("Reading disks", _norwegian ? "no" : "en");
         _readingEllipsisStep = 0;
         StatusText.FontWeight = FontWeights.Bold;
         StatusText.Foreground = StatusBusyBrush;
@@ -173,29 +175,21 @@ public partial class DriveHealthWindow : Window
             ? t.ToString("0", CultureInfo.InvariantCulture) + " °C"
             : "—";
 
-        SetDetail(LFirmware, RFirmware, _norwegian ? "Fastvare" : "Firmware", NullDash(d.Firmware));
-        SetDetail(LSerial, RSerial, _norwegian ? "Serienummer" : "Serial number", NullDash(d.SerialNumber));
-        SetDetail(LInterface, RInterface, _norwegian ? "Grensesnitt" : "Interface", NullDash(d.InterfaceType));
-        SetDetail(LBus, RBus, _norwegian ? "Buss" : "Bus", NullDash(d.BusType));
-        SetDetail(LMedia, RMedia, _norwegian ? "Medietype" : "Media type", NullDash(d.MediaType));
-        SetDetail(LLetters, RLetters, _norwegian ? "Stasjonsbokstav" : "Drive letter", NullDash(d.DriveLetters));
+        SetDetail(LFirmware, RFirmware, AppLanguage.ForLanguage("Firmware", _norwegian ? "no" : "en"), NullDash(d.Firmware));
+        SetDetail(LSerial, RSerial, AppLanguage.ForLanguage("Serial number", _norwegian ? "no" : "en"), NullDash(d.SerialNumber));
+        SetDetail(LInterface, RInterface, AppLanguage.ForLanguage("Interface", _norwegian ? "no" : "en"), NullDash(d.InterfaceType));
+        SetDetail(LBus, RBus, AppLanguage.ForLanguage("Bus", _norwegian ? "no" : "en"), NullDash(d.BusType));
+        SetDetail(LMedia, RMedia, AppLanguage.ForLanguage("Media type", _norwegian ? "no" : "en"), NullDash(LocalizeDriveValue(d.MediaType)));
+        SetDetail(LLetters, RLetters, AppLanguage.ForLanguage("Drive letter", _norwegian ? "no" : "en"), NullDash(d.DriveLetters));
 
         SmartGrid.ItemsSource = DriveHealthReader.BuildSummaryRows(d, _norwegian);
 
         var notes = new List<string>();
         if (!string.IsNullOrWhiteSpace(d.Notes))
         {
-            notes.Add(_norwegian
-                ? d.Notes
-                    .Replace("Storage reliability counters unavailable (often needs administrator).",
-                        "Pålitelighetstellere er ikke tilgjengelige (krever ofte administrator).", StringComparison.Ordinal)
-                    .Replace("Low-level SMART attribute table not exposed by Windows to this app.",
-                        "Detaljert SMART-attributtabell er ikke tilgjengelig via Windows for denne appen.", StringComparison.Ordinal)
-                : d.Notes);
+            notes.Add(LocalizeDriveNotes(d.Notes));
         }
-        notes.Add(_norwegian
-            ? "NVMe/SATA SMART-råverdier som i CrystalDiskInfo krever privilegert disk-IOCTL; Update Express viser Windows sin helsestatus og tellere når de er tilgjengelige."
-            : "Full NVMe/SATA SMART raw tables (as in CrystalDiskInfo) need privileged disk IOCTLs; Update Express shows Windows health status and counters when available.");
+        notes.Add(AppLanguage.ForLanguage("Full NVMe/SATA SMART raw tables (as in CrystalDiskInfo) need privileged disk IOCTLs; Update Express shows Windows health status and counters when available.", _norwegian ? "no" : "en"));
         NotesText.Text = string.Join(" ", notes);
     }
 
@@ -220,25 +214,40 @@ public partial class DriveHealthWindow : Window
     private static string NullDash(string? value) =>
         string.IsNullOrWhiteSpace(value) ? "—" : value.Trim();
 
+    private string LocalizeDriveValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return value ?? "";
+        return AppLanguage.ForLanguage(value.Trim(), _norwegian ? "no" : "en");
+    }
+
+    private string LocalizeDriveNotes(string notes)
+    {
+        string lang = _norwegian ? "no" : "en";
+        return notes
+            .Replace("Storage reliability counters unavailable (often needs administrator).",
+                AppLanguage.ForLanguage("Storage reliability counters unavailable (often needs administrator).", lang), StringComparison.Ordinal)
+            .Replace("Low-level SMART attribute table not exposed by Windows to this app.",
+                AppLanguage.ForLanguage("Low-level SMART attribute table not exposed by Windows to this app.", lang), StringComparison.Ordinal);
+    }
+
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        Title = norwegian ? "Harddisk helse" : "Harddrive health";
+        Title = AppLanguage.ForLanguage("Harddrive health", norwegian ? "no" : "en");
         TitleText.Text = Title;
-        SubtitleText.Text = norwegian
-            ? "Windows-helseoversikt for lokale disker. Nyttig når en dårlig disk blokkerer oppdateringer."
-            : "Windows health summary for local disks. Useful when a failing drive blocks updates.";
-        DriveListLabel.Text = norwegian ? "Disker" : "Drives";
-        HealthLabelCaption.Text = norwegian ? "Helsestatus" : "Health";
-        TempLabelCaption.Text = norwegian ? "Temperatur" : "Temperature";
-        SmartHeading.Text = norwegian ? "SMART / helsesammendrag" : "SMART / health summary";
+        SubtitleText.Text = AppLanguage.ForLanguage("Windows health summary for local disks. Useful when a failing drive blocks updates.", norwegian ? "no" : "en");
+        DriveListLabel.Text = AppLanguage.ForLanguage("Drives", norwegian ? "no" : "en");
+        HealthLabelCaption.Text = AppLanguage.ForLanguage("Health", norwegian ? "no" : "en");
+        TempLabelCaption.Text = AppLanguage.ForLanguage("Temperature", norwegian ? "no" : "en");
+        SmartHeading.Text = AppLanguage.ForLanguage("SMART / health summary", norwegian ? "no" : "en");
         ColId.Header = "ID";
-        ColName.Header = norwegian ? "Attributt" : "Attribute";
-        ColRaw.Header = norwegian ? "Verdi" : "Value";
-        RefreshButton.Content = norwegian ? "Oppdater" : "Refresh";
-        CloseButton.Content = norwegian ? "Lukk" : "Close";
+        ColName.Header = AppLanguage.ForLanguage("Attribute", norwegian ? "no" : "en");
+        ColRaw.Header = AppLanguage.ForLanguage("Value", norwegian ? "no" : "en");
+        RefreshButton.Content = AppLanguage.ForLanguage("Refresh", norwegian ? "no" : "en");
+        CloseButton.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
         RebuildList();
         if (DriveList.SelectedItem is DriveListItem item)
             ShowDrive(item.Drive);
     }
 }
+

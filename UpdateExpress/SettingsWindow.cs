@@ -21,10 +21,11 @@ public sealed class SettingsWindow : Window
     private readonly RadioButton _norwegian = new() { Content = "Norsk", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _clock12 = new() { Content = "12h", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _clock24 = new() { Content = "24h", Margin = new Thickness(0, 0, 16, 0) };
+    private string Lang => _norwegian.IsChecked == true ? "no" : "en";
     private readonly RadioButton _appearanceLight = new() { Content = "Light", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _appearanceDark = new() { Content = "Dark", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _appearanceSystem = new() { Content = "System", Margin = new Thickness(0, 0, 16, 0) };
-    private readonly ComboBox _dateFormat = new() { Width = 280, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly ComboBox _dateFormat = new() { Width = 280, Height = 32, VerticalContentAlignment = System.Windows.VerticalAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
     private readonly TextBlock _preview = new() { Margin = new Thickness(0, 14, 0, 0), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x52, 0x61, 0x7A)), TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _languageCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
     private readonly TextBlock _appearanceCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
@@ -35,7 +36,7 @@ public sealed class SettingsWindow : Window
     private readonly TextBlock _diagPath = new()
     {
         Margin = new Thickness(0, 0, 0, 8),
-        FontSize = 11,
+        FontSize = 14,
         Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x52, 0x61, 0x7A)),
         TextWrapping = TextWrapping.Wrap
     };
@@ -54,8 +55,7 @@ public sealed class SettingsWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShellChrome.FitToWorkArea(this);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF3, 0xF6, 0xFB));
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        ShellChrome.ApplyWindow(this);
         _english.GroupName = "SettingsLanguage";
         _norwegian.GroupName = "SettingsLanguage";
         _clock12.GroupName = "SettingsClock";
@@ -94,12 +94,12 @@ public sealed class SettingsWindow : Window
         _openLogs.Click += (_, _) =>
         {
             try { AgentLog.OpenLogsFolder(); }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
         };
         _openLastLog.Click += (_, _) =>
         {
             try { AgentLog.OpenLastInstallLog(); }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
         };
         _exportLog.Click += (_, _) => ExportLastLog();
         _close.Click += (_, _) => Close();
@@ -107,9 +107,9 @@ public sealed class SettingsWindow : Window
         {
             Margin = new Thickness(16),
             Background = System.Windows.Media.Brushes.White,
-            BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xDF, 0xE5, 0xEC)),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(22),
             Child = new StackPanel
             {
@@ -155,7 +155,7 @@ public sealed class SettingsWindow : Window
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             VerticalContentAlignment = System.Windows.VerticalAlignment.Center,
             HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center,
-            FontSize = 12
+            FontSize = 14
         };
 
     private void ExportLastLog()
@@ -164,8 +164,8 @@ public sealed class SettingsWindow : Window
         {
             var dlg = new SaveFileDialog
             {
-                Title = _norwegian.IsChecked == true ? "Eksporter installasjonslogg" : "Export install log",
-                Filter = "Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*",
+                Title = AppLanguage.ForLanguage("Export install log", Lang),
+                Filter = AppLanguage.ForLanguage("Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*", Lang),
                 FileName = "UpdateExpress-last-install.log",
                 OverwritePrompt = true
             };
@@ -173,20 +173,18 @@ public sealed class SettingsWindow : Window
             string? path = AgentLog.ExportLastInstallLog(dlg.FileName);
             if (path is null)
             {
-                MessageBox.Show(this,
-                    _norwegian.IsChecked == true
-                        ? "Ingen installasjonslogg ennå. Kjør Installer / Oppdater først."
-                        : "No install log yet. Run Install / Update once first.",
+                UiPrompt.Show(this,
+                    AppLanguage.ForLanguage("No install log yet. Run Install / Update once first.", Lang),
                     "Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            MessageBox.Show(this,
-                (_norwegian.IsChecked == true ? "Logg eksportert til:\n" : "Log exported to:\n") + path,
+            UiPrompt.Show(this,
+                AppLanguage.ForLanguage("Log exported to:\n", Lang) + path,
                 "Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -202,31 +200,30 @@ public sealed class SettingsWindow : Window
         _schedule.Use24HourClock = _clock24.IsChecked == true;
         _schedule.DateFormat = (_dateFormat.SelectedItem as ComboBoxItem)?.Tag as string ?? "text";
         _schedule.VerboseInstallLogging = _verboseInstall.IsChecked == true;
-        Title = norwegian ? "Update Express – Innstillinger" : "Update Express – Settings";
+        Title = AppLanguage.ForLanguage("Update Express – Settings", norwegian ? "no" : "en");
         AppIcon.Apply(this);
-        _languageCaption.Text = norwegian ? "Språk" : "Language";
-        _appearanceCaption.Text = norwegian ? "Utseende" : "Appearance";
-        _appearanceLight.Content = norwegian ? "Lys" : "Light";
-        _appearanceDark.Content = norwegian ? "Mørk" : "Dark";
-        _appearanceSystem.Content = norwegian ? "System" : "System";
-        _clockCaption.Text = norwegian ? "Klokke" : "Clock";
-        _dateCaption.Text = norwegian ? "Datoformat" : "Date format";
-        _diagCaption.Text = norwegian ? "Installasjons-/oppdateringslogg" : "Install / update diagnostics";
-        _verboseInstall.Content = norwegian
-            ? "Utdypende logging (også verbose.log)"
-            : "Verbose logging (also verbose.log)";
-        _diagPath.Text = norwegian
-            ? "Installasjonslogger skrives alltid til:\n" + AgentLog.LogsDir
-              + "\n(install-update.log / last-install.log). Last opp last-install.log hvis ikoner/EXE forsvinner etter oppdatering."
-            : "Install logs always go to:\n" + AgentLog.LogsDir
-              + "\n(install-update.log / last-install.log). Upload last-install.log if icons/EXE disappear after update.";
-        _openLogs.Content = norwegian ? "Åpne loggmappe" : "Open log folder";
-        _openLastLog.Content = norwegian ? "Åpne siste logg" : "Open last log";
-        _exportLog.Content = norwegian ? "Eksporter logg…" : "Export log…";
-        _close.Content = norwegian ? "Lukk" : "Close";
-        _note.Text = norwegian
-            ? "Påminnelser, Windows-automatisering og proxy endres andre steder. Proxy ligger i venstremenyen og i tray-menyen. Påminnelser og automatisering ligger i hovedvinduet."
-            : "Reminders, Windows automation, and proxy stay elsewhere. Proxy is in the left menu and the tray menu. Reminders and automation are in the main window.";
+        _english.Content = AppLanguage.ForLanguage("English", norwegian ? "no" : "en");
+        _norwegian.Content = AppLanguage.ForLanguage("Norsk", norwegian ? "no" : "en");
+        _clock12.Content = AppLanguage.ForLanguage("12h", norwegian ? "no" : "en");
+        _clock24.Content = AppLanguage.ForLanguage("24h", norwegian ? "no" : "en");
+        _languageCaption.Text = AppLanguage.ForLanguage("Language", norwegian ? "no" : "en");
+        _appearanceCaption.Text = AppLanguage.ForLanguage("Appearance", norwegian ? "no" : "en");
+        _appearanceLight.Content = AppLanguage.ForLanguage("Light", norwegian ? "no" : "en");
+        _appearanceDark.Content = AppLanguage.ForLanguage("Dark", norwegian ? "no" : "en");
+        _appearanceSystem.Content = AppLanguage.ForLanguage("System", norwegian ? "no" : "en");
+        _clockCaption.Text = AppLanguage.ForLanguage("Clock", norwegian ? "no" : "en");
+        _dateCaption.Text = AppLanguage.ForLanguage("Date format", norwegian ? "no" : "en");
+        _diagCaption.Text = AppLanguage.ForLanguage("Install / update diagnostics", norwegian ? "no" : "en");
+        _verboseInstall.Content = AppLanguage.ForLanguage("Verbose logging (also verbose.log)", norwegian ? "no" : "en");
+        _diagPath.Text = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            AppLanguage.ForLanguage("Install logs always go to:\n{0}\n(install-update.log / last-install.log). Upload last-install.log if icons/EXE disappear after update.", norwegian ? "no" : "en"),
+            AgentLog.LogsDir);
+        _openLogs.Content = AppLanguage.ForLanguage("Open log folder", norwegian ? "no" : "en");
+        _openLastLog.Content = AppLanguage.ForLanguage("Open last log", norwegian ? "no" : "en");
+        _exportLog.Content = AppLanguage.ForLanguage("Export log…", norwegian ? "no" : "en");
+        _close.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
+        _note.Text = AppLanguage.ForLanguage("Reminders, Windows automation, and proxy stay elsewhere. Proxy is in the left menu and the tray menu. Reminders and automation are in the main window.", norwegian ? "no" : "en");
         var sample = DateTime.Now;
         var savedLanguage = _schedule.Language;
         var savedClock = _schedule.Use24HourClock;
@@ -238,7 +235,7 @@ public sealed class SettingsWindow : Window
         _schedule.Language = savedLanguage;
         _schedule.Use24HourClock = savedClock;
         _schedule.DateFormat = (_dateFormat.SelectedItem as ComboBoxItem)?.Tag as string ?? "text";
-        _preview.Text = (norwegian ? "Eksempel: " : "Example: ") + _schedule.Format(sample);
+        _preview.Text = (AppLanguage.ForLanguage("Example: ", norwegian ? "no" : "en")) + _schedule.Format(sample);
         if (save)
         {
             _schedule.Save();
@@ -248,3 +245,4 @@ public sealed class SettingsWindow : Window
         finally { _applying = false; }
     }
 }
+

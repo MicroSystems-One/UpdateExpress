@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace UpdateExpress.Services;
@@ -515,7 +516,7 @@ internal static class ApplicationAutomation
             catch (AbandonedMutexException) { ownsMutex = true; }
             if (!ownsMutex)
             {
-                System.Windows.MessageBox.Show(
+                UiPrompt.Show(
                     "An Applications install helper is already running.",
                     "Update Express",
                     System.Windows.MessageBoxButton.OK,
@@ -527,7 +528,7 @@ internal static class ApplicationAutomation
             var ids = queueState.UpdateIds;
             if (ids.Count == 0)
             {
-                System.Windows.MessageBox.Show(
+                UiPrompt.Show(
                     "No application updates were queued for installation.",
                     "Update Express",
                     System.Windows.MessageBoxButton.OK,
@@ -537,7 +538,7 @@ internal static class ApplicationAutomation
 
             if (!ElevationHelper.IsElevated)
             {
-                System.Windows.MessageBox.Show(
+                UiPrompt.Show(
                     "Administrator privileges are required to install application updates.",
                     "Update Express",
                     System.Windows.MessageBoxButton.OK,

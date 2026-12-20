@@ -13,7 +13,7 @@
       <Setter Property="MaxHeight" Value="27"/>
       <Setter Property="Padding" Value="10,0"/>
       <Setter Property="Margin" Value="0"/>
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="14"/>
       <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
       <Setter Property="Background" Value="#FFFFFF"/>
       <Setter Property="Foreground" Value="#242424"/>
@@ -43,11 +43,11 @@
       </Setter>
     </Style>
     <Style x:Key="FixItRowButton" TargetType="Button" BasedOn="{StaticResource OutcomeActionButton}">
-      <Setter Property="Padding" Value="8,2"/>
+      <Setter Property="Padding" Value="8,0"/>
       <Setter Property="Margin" Value="4,2"/>
-      <Setter Property="Height" Value="Auto"/>
-      <Setter Property="MinHeight" Value="0"/>
-      <Setter Property="MaxHeight" Value="100"/>
+      <Setter Property="Height" Value="27"/>
+      <Setter Property="MinHeight" Value="27"/>
+      <Setter Property="MaxHeight" Value="27"/>
       <Setter Property="Visibility" Value="Collapsed"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding HasFixableErrorCode}" Value="True">
@@ -64,20 +64,20 @@
         <RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <TextBlock x:Name="HeadingText" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="28" FontWeight="SemiBold" Foreground="#242424"/>
+      <TextBlock x:Name="HeadingText" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
       <TextBlock x:Name="SubtitleText" Grid.Row="1" Margin="0,4,0,10" FontSize="14" Foreground="#616161" TextWrapping="Wrap"/>
       <DataGrid x:Name="EntriesGrid" Grid.Row="2"
                 AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
                 HeadersVisibility="Column" RowHeaderWidth="0" GridLinesVisibility="Horizontal"
-                SelectionMode="Single" FontSize="12" SelectionChanged="EntriesGrid_SelectionChanged"
+                SelectionMode="Single" FontSize="14" SelectionChanged="EntriesGrid_SelectionChanged"
                 MouseDoubleClick="EntriesGrid_MouseDoubleClick">
         <DataGrid.Columns>
-          <DataGridTextColumn Header="KB" Binding="{Binding KB}" Width="90"/>
-          <DataGridTextColumn Header="Update" Binding="{Binding DisplayTitle}" Width="*"/>
-          <DataGridTextColumn Header="Status" Binding="{Binding DisplayStatus}" Width="150"/>
-          <DataGridTextColumn Header="Error" Binding="{Binding ErrorCode}" Width="120"/>
-          <DataGridTextColumn Header="Date / Time" Binding="{Binding DateShown}" Width="140"/>
-          <DataGridTemplateColumn x:Name="FixColumn" Header="" Width="90">
+          <DataGridTextColumn x:Name="KbColumn" Header="KB" Binding="{Binding KB}" Width="90"/>
+          <DataGridTextColumn x:Name="UpdateColumn" Header="Update" Binding="{Binding DisplayTitle}" Width="*"/>
+          <DataGridTextColumn x:Name="StatusColumn" Header="Status" Binding="{Binding DisplayStatus}" Width="150"/>
+          <DataGridTextColumn x:Name="ErrorColumn" Header="Error" Binding="{Binding ErrorCode}" Width="120"/>
+          <DataGridTextColumn x:Name="DateColumn" Header="Date / Time" Binding="{Binding DateShown}" Width="140"/>
+          <DataGridTemplateColumn x:Name="FixColumn" Header="" Width="100">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <Button Content="Fix it" Style="{StaticResource FixItRowButton}"

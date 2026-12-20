@@ -11,7 +11,7 @@ public sealed class AppUpdate(string name, string id, string installed, string a
  public string KB => "";
  public string VersionSummary => $"{Installed} → {Available}";
  public string VersionDetails => $"Installed: {Installed} | Available: {Available}";
- public string Status => "Available";
+ public string Status => AppLanguage.ForLanguage("Available", Models.HistoryStatusDisplay.NorwegianUi ? "no" : "en");
  public string Date => "";
  public string ErrorCode => "";
  public string DisplayName => Id.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase) && !Name.StartsWith("Microsoft ", StringComparison.OrdinalIgnoreCase) ? "Microsoft " + Name : Name;
@@ -19,7 +19,11 @@ public sealed class AppUpdate(string name, string id, string installed, string a
  public string Priority => "Unrated";
  public string PriorityDisplay
  {
-  get { var g = PriorityGrade.ForApplication(); return g.Display; }
+  get
+  {
+   var g = PriorityGrade.ForApplication();
+   return AppLanguage.ForLanguage(g.Display, Models.HistoryStatusDisplay.NorwegianUi ? "no" : "en");
+  }
  }
  public string PriorityColorHex
  {

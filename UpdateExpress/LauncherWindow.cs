@@ -32,14 +32,14 @@ public sealed class LauncherWindow : Window
         {
             Text = "Update Express",
             FontFamily = ShellChrome.DisplayFont,
-            FontSize = 28,
+            FontSize = 16,
             FontWeight = FontWeights.SemiBold,
             Foreground = ShellChrome.TextPrimary,
             TextWrapping = TextWrapping.Wrap
         });
         root.Children.Add(new TextBlock
         {
-            Text = "MicroSystems · Startup and maintenance",
+            Text = AppLanguage.T("MicroSystems · Startup and maintenance"),
             FontSize = 14,
             Foreground = ShellChrome.TextSecondary,
             Margin = new Thickness(0, 6, 0, 2),
@@ -47,7 +47,7 @@ public sealed class LauncherWindow : Window
         });
         root.Children.Add(new TextBlock
         {
-            Text = $"Version {ProductVersion.Display}",
+            Text = AppLanguage.Tf("Version {0}", ProductVersion.Display),
             FontSize = 14,
             Foreground = ShellChrome.TextSecondary,
             Margin = new Thickness(0, 0, 0, 22),
@@ -56,23 +56,23 @@ public sealed class LauncherWindow : Window
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
         root.Children.Add(grid);
-        Add("▶  Run", "Open Update Express", primary: true, () =>
+        Add(AppLanguage.T("▶  Run"), AppLanguage.T("Open Update Express"), primary: true, () =>
         {
             if (!ElevationHelper.IsElevated)
             {
                 try { ElevationHelper.RestartElevated(); Close(); }
                 catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { /* User cancelled UAC. */ }
-                catch (Exception ex) { MessageBox.Show("Could not request administrator privileges: " + ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
+                catch (Exception ex) { UiPrompt.Show(AppLanguage.T("Could not request administrator privileges: ") + ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
                 return;
             }
             new MainWindow().Show(); Close();
         });
-        Add("↓  Install", "Install Update Express", primary: false, () => InstallationManager.InstallOrRepair(false));
-        Add("⚒  Repair", "Repair installation", primary: false, () => InstallationManager.InstallOrRepair(true));
-        Add("×  Uninstall", "Remove application", primary: false, () => InstallationManager.Uninstall());
+        Add(AppLanguage.T("↓  Install"), AppLanguage.T("Install Update Express"), primary: false, () => InstallationManager.InstallOrRepair(false));
+        Add(AppLanguage.T("⚒  Repair"), AppLanguage.T("Repair installation"), primary: false, () => InstallationManager.InstallOrRepair(true));
+        Add(AppLanguage.T("×  Uninstall"), AppLanguage.T("Remove application"), primary: false, () => InstallationManager.Uninstall());
         root.Children.Add(new TextBlock
         {
-            Text = "No updates are installed automatically.",
+            Text = AppLanguage.T("No updates are installed automatically."),
             Margin = new Thickness(0, 10, 0, 0),
             Foreground = ShellChrome.TextSecondary,
             FontSize = 14,
@@ -87,6 +87,7 @@ public sealed class LauncherWindow : Window
             {
                 Margin = new Thickness(0, 0, 12, 12),
                 MinHeight = 112,
+                Height = double.NaN,
                 Padding = new Thickness(16, 18, 16, 18),
                 Background = primary ? ShellChrome.Accent : ShellChrome.Card,
                 Foreground = primary ? Brushes.White : ShellChrome.TextPrimary,
@@ -101,7 +102,7 @@ public sealed class LauncherWindow : Window
             stack.Children.Add(new TextBlock
             {
                 Text = title,
-                FontSize = 16,
+                FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = primary ? Brushes.White : ShellChrome.TextPrimary,
                 HorizontalAlignment = WpfHorizontalAlignment.Center,
@@ -122,7 +123,7 @@ public sealed class LauncherWindow : Window
             button.Click += (_, _) =>
             {
                 try { action(); }
-                catch (Exception ex) { MessageBox.Show(ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
+                catch (Exception ex) { UiPrompt.Show(ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
             };
             grid.Children.Add(button);
         }
@@ -150,3 +151,4 @@ public sealed class LauncherWindow : Window
         return template;
     }
 }
+

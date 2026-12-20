@@ -13,24 +13,22 @@ internal sealed class ProductOverviewWindow : Window
 {
     public ProductOverviewWindow(bool norwegian)
     {
-        Title = norwegian ? "Om Update Express" : "About Update Express";
+        Title = AppLanguage.ForLanguage("About Update Express", norwegian ? "no" : "en");
         AppIcon.Apply(this);
-        Width = 620;
-        Height = 560;
-        MinWidth = 520;
+        Width = 920;
+        MinWidth = 760;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResizeWithGrip;
         ShowInTaskbar = false;
-        Background = Brush("#F3F3F3");
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI");
-        FontSize = 12;
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.OpenToContent(this);
 
         var root = new Border
         {
             Margin = new Thickness(16),
             Background = Brushes.White,
-            BorderBrush = Brush("#DFE5EC"),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(20)
@@ -44,33 +42,23 @@ internal sealed class ProductOverviewWindow : Window
 
         var body = new StackPanel();
         body.Children.Add(TitleBlock(
-            norwegian ? "Update Express – oversikt" : "Update Express – overview",
-            18, true));
+            AppLanguage.ForLanguage("Update Express – overview", norwegian ? "no" : "en"),
+            16, true));
         body.Children.Add(Para(
-            norwegian
-                ? "Update Express er laget for privatpersoner og små bedrifter som ikke har et eget patch management-system (som N-able). Målet er en sikrere PC: bakgrunnssøk, tydelige påminnelser og kontrollert installasjon/omstart – manuelt eller mer automatisk etter dine valg."
-                : "Update Express is for individuals and small businesses that do not have a dedicated patch management system (such as N-able). The goal is a more secure PC: background checks, clear reminders, and controlled install/restart — manually or more automatically based on your choices.",
+            AppLanguage.ForLanguage("Update Express is for individuals and small businesses that do not have a dedicated patch management system (such as N-able). The goal is a more secure PC: background checks, clear reminders, and controlled install/restart — manually or more automatically based on your choices.", norwegian ? "no" : "en"),
             "#1C1C1C", bottom: 14));
 
         body.Children.Add(TitleBlock(
-            norwegian ? "Tiltenkt bruk" : "Intended use",
-            15, true));
-        body.Children.Add(Bullet(norwegian
-            ? "Hjelpe sluttbrukeren å huske og gjennomføre Windows-oppdateringer"
-            : "Help the end user remember and complete Windows updates"));
-        body.Children.Add(Bullet(norwegian
-            ? "Automatisere det som er trygt (f.eks. Defender), og spørre før større endringer"
-            : "Automate what is safe (e.g. Defender), and ask before larger changes"));
-        body.Children.Add(Bullet(norwegian
-            ? "Gi et vedlikeholdsvindu med påminnelse og valgfri bekreftet omstart"
-            : "Provide a maintenance window with reminder and optional confirmed restart"));
-        body.Children.Add(Bullet(norwegian
-            ? "Hjelpe med fastlåste Windows Update-problemer (FIX IT)"
-            : "Help with stuck Windows Update problems (FIX IT)", bottom: 14));
+            AppLanguage.ForLanguage("Intended use", norwegian ? "no" : "en"),
+            14, true));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("Help the end user remember and complete Windows updates", norwegian ? "no" : "en")));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("Automate what is safe (e.g. Defender), and ask before larger changes", norwegian ? "no" : "en")));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("Provide a maintenance window with reminder and optional confirmed restart", norwegian ? "no" : "en")));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("Help with stuck Windows Update problems (Fix update issues)", norwegian ? "no" : "en"), bottom: 14));
 
         body.Children.Add(TitleBlock(
-            norwegian ? "Update Express vs Windows Update" : "Update Express vs Windows Update",
-            15, true));
+            AppLanguage.ForLanguage("Update Express vs Windows Update", norwegian ? "no" : "en"),
+            14, true));
 
         var grid = new Grid { Margin = new Thickness(0, 4, 0, 12) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
@@ -79,7 +67,7 @@ internal sealed class ProductOverviewWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var leftHead = HeaderCell(norwegian ? "Update Express" : "Update Express", "#0067C0");
+        var leftHead = HeaderCell(AppLanguage.ForLanguage("Update Express", norwegian ? "no" : "en"), "#005FB8");
         var rightHead = HeaderCell("Windows Update", "#5D5D5D");
         Grid.SetColumn(leftHead, 0);
         Grid.SetColumn(rightHead, 2);
@@ -87,17 +75,8 @@ internal sealed class ProductOverviewWindow : Window
         grid.Children.Add(rightHead);
 
         var left = new StackPanel();
-        foreach (var line in norwegian
-            ? new[]
-            {
-                "Én oversikt: Windows, drivere, programmer (WinGet)",
-                "Vedlikeholdstid + påminnelse du kan bekrefte",
-                "Bakgrunnssøk og valgfri automatisering",
-                "Spør før installasjon (unntatt Defender når aktivert)",
-                "Reparasjonshjelp ved typiske WU-feil",
-                "Valgfri omstart utenfor arbeidstid / etter bekreftelse"
-            }
-            : new[]
+        string lang = norwegian ? "no" : "en";
+        foreach (var line in new[]
             {
                 "One overview: Windows, drivers, applications (WinGet)",
                 "Maintenance time + reminder you can confirm",
@@ -106,20 +85,10 @@ internal sealed class ProductOverviewWindow : Window
                 "Repair help for common Windows Update failures",
                 "Optional restart outside active hours / after confirm"
             })
-            left.Children.Add(Bullet(line, compact: true));
+            left.Children.Add(Bullet(AppLanguage.ForLanguage(line, lang), compact: true));
 
         var right = new StackPanel();
-        foreach (var line in norwegian
-            ? new[]
-            {
-                "Innebygd i Windows (Innstillinger)",
-                "Microsoft styrer mye av tidspunktet",
-                "Hovedsakelig Windows-oppdateringer",
-                "Kan installere/omstarte mer automatisk",
-                "Begrenset hjelp når WU henger",
-                "Ingen egen «problem-PC»-løype"
-            }
-            : new[]
+        foreach (var line in new[]
             {
                 "Built into Windows (Settings)",
                 "Microsoft largely controls timing",
@@ -128,12 +97,12 @@ internal sealed class ProductOverviewWindow : Window
                 "Limited help when Windows Update is stuck",
                 "No dedicated “problem PC” pipeline"
             })
-            right.Children.Add(Bullet(line, compact: true));
+            right.Children.Add(Bullet(AppLanguage.ForLanguage(line, lang), compact: true));
 
         var leftBox = new Border
         {
-            Background = Brush("#F7FAFD"),
-            BorderBrush = Brush("#D6E4F0"),
+            Background = ShellChrome.Canvas,
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(10),
@@ -157,26 +126,24 @@ internal sealed class ProductOverviewWindow : Window
         body.Children.Add(grid);
 
         body.Children.Add(TitleBlock(
-            norwegian ? "Viktig å vite" : "Good to know",
-            15, true));
-        body.Children.Add(Bullet(norwegian
-            ? "Update Express erstatter ikke Microsofts oppdateringskatalog – den styrer når og hvordan du følger dem opp."
-            : "Update Express does not replace Microsoft’s update catalog — it controls when and how you follow up."));
-        body.Children.Add(Bullet(norwegian
-            ? "Funksjonsoppdateringer (store Windows-versjoner) installeres fortsatt via Windows Innstillinger."
-            : "Feature updates (major Windows versions) are still installed via Windows Settings."));
-        body.Children.Add(Bullet(norwegian
-            ? "Har du allerede bedrifts-patching (RMM), bruk Update Express som tillegg på problem-PC-er – ikke dobbeltstyring uten å skru av den andre."
-            : "If you already have business patching (RMM), use Update Express as a complement on problem PCs — avoid dual control without turning the other off.",
+            AppLanguage.ForLanguage("Good to know", norwegian ? "no" : "en"),
+            14, true));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("Update Express does not replace Microsoft’s update catalog — it controls when and how you follow up.", norwegian ? "no" : "en")));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("Feature updates (major Windows versions) are still installed via Windows Settings.", norwegian ? "no" : "en")));
+        body.Children.Add(Bullet(AppLanguage.ForLanguage("If you already have business patching (RMM), use Update Express as a complement on problem PCs — avoid dual control without turning the other off.", norwegian ? "no" : "en"),
             bottom: 16));
 
-        var close = AppDialog.CreateChromeButton(norwegian ? "Lukk" : "Close", primary: true, isDefault: true);
+        var close = AppDialog.CreateChromeButton(AppLanguage.ForLanguage("Close", norwegian ? "no" : "en"), primary: true, isDefault: true);
         close.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+        close.Margin = new Thickness(0, 12, 0, 0);
         close.Click += (_, _) => Close();
-        body.Children.Add(close);
 
         scroll.Content = body;
-        root.Child = scroll;
+        var layout = new System.Windows.Controls.DockPanel();
+        System.Windows.Controls.DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom);
+        layout.Children.Add(close);
+        layout.Children.Add(scroll);
+        root.Child = layout;
         Content = root;
     }
 
@@ -212,7 +179,7 @@ internal sealed class ProductOverviewWindow : Window
     {
         Text = text,
         FontWeight = FontWeights.SemiBold,
-        FontSize = 13,
+        FontSize = 14,
         Foreground = Brush(color),
         Margin = new Thickness(0, 0, 0, 6)
     };
@@ -220,3 +187,4 @@ internal sealed class ProductOverviewWindow : Window
     private static SolidColorBrush Brush(string hex) =>
         (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
 }
+

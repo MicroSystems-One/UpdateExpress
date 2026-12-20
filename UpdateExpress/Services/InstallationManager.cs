@@ -84,7 +84,7 @@ internal static class InstallationManager
     internal static void Uninstall(bool silent = false)
     {
         if (!silent &&
-            MessageBox.Show("Avinstallere Update Express?\n\nOppdateringshistorikk og innstillinger beholdes.",
+            UiPrompt.Show(AppLanguage.T("Uninstall Update Express?\n\nUpdate history and settings are kept."),
                 "Update Express", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         if (silent)
@@ -397,7 +397,7 @@ internal static class InstallationManager
                 AgentLog.WriteInstall("Uninstall completed.");
                 AgentLog.EndInstallSession(operation, ok: true, summary: "Uninstall finished; history/settings retained.");
                 if (!silent)
-                    MessageBox.Show("Update Express er avinstallert. Historikk og innstillinger er beholdt.", "Update Express");
+                    UiPrompt.Show(AppLanguage.T("Update Express has been uninstalled. History and settings were kept."), "Update Express");
             }
             else
             {
@@ -558,8 +558,8 @@ internal static class InstallationManager
                 string detail = IsAppControlBlock(ex)
                     ? FormatMaintenanceLaunchFailure(Environment.ProcessPath ?? MaintenanceHelperFileName, ex)
                     : FormatMaintenanceError(ex);
-                MessageBox.Show("Vedlikehold mislyktes:\n\n" + detail
-                    + "\n\nSe Logs\\install-update.log (og agent.log) for detaljer.",
+                UiPrompt.Show(AppLanguage.T("Maintenance failed:\n\n") + detail
+                    + AppLanguage.T("\n\nSee Logs\\install-update.log (and agent.log) for details."),
                     "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             else

@@ -53,8 +53,16 @@ internal static class AppTheme
 
     private static void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is Window window)
-            Apply(window);
+        if (sender is not Window window) return;
+        // Speed test paints its own gauge chrome after the appearance is known.
+        if (window is not NetworkSpeedWindow)
+        {
+            window.Background = ShellChrome.Canvas;
+            window.FontFamily = ShellChrome.BodyFont;
+            if (window.FontSize < 14)
+                window.FontSize = 14;
+        }
+        Apply(window);
     }
 
     private static void OnElementLoaded(object sender, RoutedEventArgs e)

@@ -60,27 +60,47 @@ public partial class MainWindow
             button.HorizontalContentAlignment = _navCollapsed
                 ? System.Windows.HorizontalAlignment.Center
                 : System.Windows.HorizontalAlignment.Left;
+            AlignNavIcon(button, _navCollapsed);
             string name = System.Windows.Automation.AutomationProperties.GetName(button);
             button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;
         }
 
         if (NavToggleButton is not null)
         {
-            NavToggleButton.HorizontalAlignment = _navCollapsed
+            NavToggleButton.Padding = _navCollapsed ? new Thickness(0) : new Thickness(18, 0, 18, 0);
+            NavToggleButton.HorizontalContentAlignment = _navCollapsed
                 ? System.Windows.HorizontalAlignment.Center
                 : System.Windows.HorizontalAlignment.Left;
-            NavToggleButton.Width = _navCollapsed ? 40 : double.NaN;
+            NavToggleButton.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+            NavToggleButton.Width = double.NaN;
         }
 
         RefreshNavToggleChrome();
     }
 
+    private static void AlignNavIcon(Button button, bool collapsed)
+    {
+        TextBlock? icon = button.Content as TextBlock;
+        if (icon is null
+            && button.Content is StackPanel panel
+            && panel.Children.Count > 0)
+            icon = panel.Children[0] as TextBlock;
+        if (icon is null) return;
+        icon.Margin = collapsed || button.Content is TextBlock ? new Thickness(0) : new Thickness(0, 0, 12, 0);
+        icon.Width = 20;
+        icon.TextAlignment = TextAlignment.Center;
+        icon.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+    }
+
+    private string Ui(string english) =>
+        UpdateExpress.Services.AppLanguage.ForLanguage(english, _schedule.Language);
+
+    private string UiFormat(string english, params object[] args) =>
+        UpdateExpress.Services.AppLanguage.FormatLanguage(english, _schedule.Language, args);
+
     private void RefreshNavToggleChrome()
     {
-        bool norwegian = _schedule.Language == "no";
-        string tip = _navCollapsed
-            ? (norwegian ? "Åpne menyen" : "Open menu")
-            : (norwegian ? "Lukk menyen" : "Collapse menu");
+        string tip = Ui(_navCollapsed ? "Open menu" : "Collapse menu");
         if (NavToggleButton is not null)
         {
             NavToggleButton.ToolTip = tip;
@@ -121,6 +141,8 @@ public partial class MainWindow
         if (MainScroll is not null)
             MainScroll.ScrollToHome();
         ApplyResultsRowLayout();
+        if (_languageReady)
+            ApplyLanguage();
     }
 
     private static void ApplyNavSelection(Button? button, bool selected)
@@ -131,78 +153,74 @@ public partial class MainWindow
 
     private void RefreshShellPageChrome()
     {
-        bool norwegian = _schedule.Language == "no";
         if (ShellPageTitle is not null)
         {
-            ShellPageTitle.Text = _shellPage switch
+            ShellPageTitle.Text = Ui(_shellPage switch
             {
-                "health" => norwegian ? "Helsesjekk" : "Health Check",
-                "complete" => norwegian ? "Fullstendig Windows-oppdatering" : "Complete Windows Update",
-                "maintenance" => norwegian ? "Vedlikehold" : "Maintenance",
-                _ => norwegian ? "Oppdateringer" : "Updates"
-            };
+                "health" => "Health Check",
+                "complete" => "Complete Windows Update",
+                "maintenance" => "Maintenance",
+                _ => "Updates"
+            });
         }
         if (ShellPageSubtitle is not null)
         {
-            ShellPageSubtitle.Text = _shellPage switch
+            ShellPageSubtitle.Text = Ui(_shellPage switch
             {
-                "health" => norwegian
-                    ? "Se Windows-, Defender- og tilkoblingsstatus for denne PC-en"
-                    : "See Windows, Defender, and connectivity status for this PC",
-                "complete" => norwegian
-                    ? "Kjør Windows-oppdateringer til PC-en er ajour"
-                    : "Run Windows updates until this PC is current",
-                "maintenance" => norwegian
-                    ? "Planlegg automatisk vedlikehold og varsler"
-                    : "Schedule automatic maintenance and notifications",
-                _ => norwegian
-                    ? "Søk, installer og se gjennom Windows-, driver- og programoppdateringer"
-                    : "Search, install, and review Windows, driver, and application updates"
-            };
+                "health" => "See Windows, Defender, and connectivity status for this PC",
+                "complete" => "Run Windows updates until this PC is current",
+                "maintenance" => "Schedule automatic maintenance and notifications",
+                _ => "Search, install, and review Windows, driver, and application updates"
+            });
         }
         if (NavUpdatesLabel is not null)
-            NavUpdatesLabel.Text = norwegian ? "Oppdateringer" : "Updates";
+            NavUpdatesLabel.Text = Ui("Updates");
         if (NavHealthLabel is not null)
-            NavHealthLabel.Text = norwegian ? "Helsesjekk" : "Health Check";
+            NavHealthLabel.Text = Ui("Health Check");
         if (NavCompleteLabel is not null)
-            NavCompleteLabel.Text = norwegian ? "Fullstendig Windows-oppdatering" : "Complete Windows Update";
+            NavCompleteLabel.Text = Ui("Complete Windows Update");
         if (NavMaintenanceLabel is not null)
-            NavMaintenanceLabel.Text = norwegian ? "Vedlikehold" : "Maintenance";
+            NavMaintenanceLabel.Text = Ui("Maintenance");
         if (NavToolsHeading is not null)
-            NavToolsHeading.Text = norwegian ? "Verktøy" : "Tools";
+            NavToolsHeading.Text = Ui("Tools");
         if (NavThisPcLabel is not null)
-            NavThisPcLabel.Text = norwegian ? "Denne PCen" : "This PC";
+            NavThisPcLabel.Text = Ui("This PC");
         if (NavSecurityLabel is not null)
-            NavSecurityLabel.Text = norwegian ? "Sikkerhetsoversikt" : "Security Overview";
+            NavSecurityLabel.Text = Ui("Security Overview");
         if (NavNetworkSpeedLabel is not null)
-            NavNetworkSpeedLabel.Text = norwegian ? "Internett-speedtest" : "Internet speedtest";
+            NavNetworkSpeedLabel.Text = Ui("Internet speedtest");
         if (NavDriveHealthLabel is not null)
-            NavDriveHealthLabel.Text = norwegian ? "Harddisk helse" : "Harddrive health";
+            NavDriveHealthLabel.Text = Ui("Harddrive health");
         if (NavFixItLabel is not null)
-            NavFixItLabel.Text = "FIX IT!";
+            NavFixItLabel.Text = Ui("Fix update issues");
         if (NavProxyLabel is not null)
-            NavProxyLabel.Text = norwegian ? "Proxy-innstillinger" : "Proxy settings";
+            NavProxyLabel.Text = Ui("Proxy settings");
         if (NavSettingsLabel is not null)
-            NavSettingsLabel.Text = norwegian ? "Innstillinger" : "Settings";
+            NavSettingsLabel.Text = Ui("Settings");
         if (NavThisPcButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, NavThisPcLabel?.Text ?? "This PC");
+            System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, NavThisPcLabel?.Text ?? Ui("This PC"));
         if (NavSecurityButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavSecurityButton, NavSecurityLabel?.Text ?? "Security Overview");
+            System.Windows.Automation.AutomationProperties.SetName(NavSecurityButton, NavSecurityLabel?.Text ?? Ui("Security Overview"));
         if (NavNetworkSpeedButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavNetworkSpeedButton, NavNetworkSpeedLabel?.Text ?? "Internet speedtest");
+            System.Windows.Automation.AutomationProperties.SetName(NavNetworkSpeedButton, NavNetworkSpeedLabel?.Text ?? Ui("Internet speedtest"));
         if (NavDriveHealthButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? "Harddrive health");
+            System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? Ui("Harddrive health"));
         if (NavFixItButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavFixItButton, norwegian ? "Åpne FIX IT!" : "Open FIX IT!");
+            System.Windows.Automation.AutomationProperties.SetName(NavFixItButton, NavFixItLabel?.Text ?? Ui("Fix update issues"));
         if (NavProxyButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavProxyButton, NavProxyLabel?.Text ?? "Proxy settings");
+            System.Windows.Automation.AutomationProperties.SetName(NavProxyButton, NavProxyLabel?.Text ?? Ui("Proxy settings"));
         if (NavSettingsButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavSettingsButton, NavSettingsLabel?.Text ?? "Settings");
+            System.Windows.Automation.AutomationProperties.SetName(NavSettingsButton, NavSettingsLabel?.Text ?? Ui("Settings"));
         if (NavCompleteButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavCompleteButton, NavCompleteLabel?.Text ?? "Complete Windows Update");
+            System.Windows.Automation.AutomationProperties.SetName(NavCompleteButton, NavCompleteLabel?.Text ?? Ui("Complete Windows Update"));
+        if (NavUpdatesButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavUpdatesButton, NavUpdatesLabel?.Text ?? Ui("Updates"));
+        if (NavHealthButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavHealthButton, NavHealthLabel?.Text ?? Ui("Health Check"));
+        if (NavMaintenanceButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavMaintenanceButton, NavMaintenanceLabel?.Text ?? Ui("Maintenance"));
         RefreshSecurityShield();
         RefreshNavToggleChrome();
-        if (_navCollapsed)
-            ApplyNavCollapsed();
+        ApplyNavCollapsed();
     }
 }

@@ -35,8 +35,8 @@ internal sealed class AutoCloseInfoDialog : Window
 
         _countdown = new TextBlock
         {
-            Text = $"Closing in {autoCloseSeconds} s…",
-            FontSize = 11,
+            Text = AppLanguage.Tf("Closing in {0} s…", autoCloseSeconds),
+            FontSize = 14,
             Foreground = ShellChrome.TextSecondary,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             Margin = new Thickness(0, 14, 12, 0)
@@ -83,7 +83,7 @@ internal sealed class AutoCloseInfoDialog : Window
                 Close();
                 return;
             }
-            _countdown.Text = $"Closing in {remaining} s…";
+            _countdown.Text = AppLanguage.Tf("Closing in {0} s…", remaining);
         };
         Loaded += (_, _) => _timer.Start();
         Closed += (_, _) => _timer.Stop();

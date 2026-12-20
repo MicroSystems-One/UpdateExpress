@@ -90,7 +90,7 @@ public partial class MainWindow
         if (HcpStatusText is not null)
         {
             bool ready = UpdateExpress.Services.UpdateCompatibility.HardwareContextReady;
-            HcpStatusText.Text = ready ? "HCP: OK" : (norwegian ? "HCP: Ikke kontrollert" : "HCP: Not checked");
+            HcpStatusText.Text = ready ? "HCP: OK" : (Ui("HCP: Not checked"));
             HcpStatusText.Foreground = ready ? Brushes.ForestGreen : Brushes.Gray;
         }
         if (UhpStatusText is null) return;
@@ -157,7 +157,7 @@ public partial class MainWindow
         var plan = UpdateRemediationService.Plan(assessment, package: null, signatureWasChecked: false);
         if (plan.Outcome == RemediationOutcome.RejectedUntrustedContent)
         {
-            MessageBox.Show(this, plan.Reason, "Update Health Protection", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, plan.Reason, "Update Health Protection", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         OpenHealthArticle(string.IsNullOrWhiteSpace(plan.Url) ? assessment.Advisory.SourceUrl : plan.Url);
     }
@@ -177,7 +177,7 @@ public partial class MainWindow
         bool norwegian = _schedule.Language == "no";
         if (match is null || plan.Outcome == RemediationOutcome.Blocked)
         {
-            MessageBox.Show(this,
+            UiPrompt.Show(this,
                 norwegian
                     ? "Feilrettingen installeres ikke herfra. Windows Update må tilby KB" + kb + ", og pakkesignaturen er ikke kontrollert av Update Express.\n\n" + plan.Reason
                     : "The fix is not installed from this button. Windows Update must offer KB" + kb + ", and Update Express has not verified the package signature.\n\n" + plan.Reason,
@@ -203,18 +203,18 @@ public partial class MainWindow
         string warning = norwegian
             ? "Å fjerne en kumulativ sikkerhetsoppdatering kan også fjerne andre sikkerhetsrettinger i samme pakke.\n\n" + preview.Reason
             : "Removing a cumulative security update can also remove other security fixes in the same package.\n\n" + preview.Reason;
-        if (MessageBox.Show(this, warning, "Update Health Protection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (UiPrompt.Show(this, warning, "Update Health Protection", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         var allowed = UpdateUninstallSafetyValidator.Evaluate(assessment.Advisory, InstalledUpdateInventoryService.Read(), administratorConfirmed: true, unattended: false);
         if (!allowed.Allowed)
         {
-            MessageBox.Show(this, allowed.Reason, "Update Health Protection", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, allowed.Reason, "Update Health Protection", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         string kb = UpdateAdvisoryMatcher.NormalizeKb(assessment.Advisory.AffectedKbs.FirstOrDefault());
         if (kb.Length is < 6 or > 8)
         {
-            MessageBox.Show(this, norwegian ? "KB-nummeret kan ikke brukes til fjerning." : "The KB number cannot be used for removal.", "Update Health Protection");
+            UiPrompt.Show(this, Ui("The KB number cannot be used for removal."), "Update Health Protection");
             return;
         }
         UpdateHealthAuditLogger.Write("Uninstall", "Requested", "KB" + kb);
@@ -231,7 +231,7 @@ public partial class MainWindow
     {
         bool norwegian = _schedule.Language == "no";
         string names = string.Join("\n", held.Take(8).Select(entry => "• " + entry.Title));
-        var answer = MessageBox.Show(this,
+        var answer = UiPrompt.Show(this,
             norwegian
                 ? "Update Health Protection har et bekreftet alvorlig problem som gjelder denne PC-en:\n\n" + names + "\n\nJA installerer likevel etter en administratorbeslutning. NEI hopper over disse oppdateringene nå. De blokkeres ikke permanent."
                 : "Update Health Protection has a confirmed severe issue that applies to this PC:\n\n" + names + "\n\nYES installs anyway after an administrator decision. NO skips these updates for now. They are not blocked permanently.",

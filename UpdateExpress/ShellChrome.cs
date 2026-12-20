@@ -7,7 +7,11 @@ namespace UpdateExpress;
 internal static class ShellChrome
 {
     internal static readonly System.Windows.Media.FontFamily BodyFont = new("Segoe UI Variable Text, Segoe UI");
-    internal static readonly System.Windows.Media.FontFamily DisplayFont = new("Segoe UI Variable Display, Segoe UI");
+    /// <summary>Same family as body text. Titles use a larger size, not a different face.</summary>
+    internal static readonly System.Windows.Media.FontFamily DisplayFont = BodyFont;
+    internal const double BodySize = 14;
+    /// <summary>Header, page title, and left-nav labels share this size.</summary>
+    internal const double TitleSize = 16;
     internal static readonly SolidColorBrush Canvas = Brush("#F7F7F7");
     internal static readonly SolidColorBrush Card = Brushes.White;
     internal static readonly SolidColorBrush CardBorder = Brush("#F0F0F0");
@@ -42,5 +46,25 @@ internal static class ShellChrome
         window.FontSize = 14;
         AppTheme.EnsureStarted();
         AppTheme.Apply(window);
+    }
+
+    /// <summary>
+    /// Open tall enough for the content. If the content is taller than the work area,
+    /// use the work area and leave scrolling to the window's own content.
+    /// </summary>
+    internal static void OpenToContent(Window window)
+    {
+        window.SizeToContent = SizeToContent.Height;
+        FitToWorkArea(window);
+        window.Loaded += (_, _) =>
+        {
+            FitToWorkArea(window);
+            double limit = Math.Max(window.MinHeight, SystemParameters.WorkArea.Height - 24);
+            if (window.ActualHeight > limit + 0.5)
+            {
+                window.SizeToContent = SizeToContent.Manual;
+                window.Height = limit;
+            }
+        };
     }
 }

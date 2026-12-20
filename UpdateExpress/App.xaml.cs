@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -124,7 +124,7 @@ public partial class App : System.Windows.Application
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not request administrator privileges: " + ex.Message,
+                UiPrompt.Show("Could not request administrator privileges: " + ex.Message,
                     "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             Shutdown();

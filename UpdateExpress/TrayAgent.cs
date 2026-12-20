@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.Json;
+using System.Windows;
 using System.Windows.Forms;
 using UpdateExpress.Services;
 namespace UpdateExpress;
@@ -272,12 +273,12 @@ internal sealed class TrayAgent : IDisposable
                     await _dispatcher.InvokeAsync(() =>
                     {
                         ShowAppBalloon("Update Express", "Update installation failed.", ToolTipIcon.Error);
-                        System.Windows.Forms.MessageBox.Show(
-                            "Could not install the Update Express update.\n\n" + ex.Message +
-                            "\n\nThe installed version was not changed.",
+                        UiPrompt.Show(
+                            AppLanguage.T("Could not install the Update Express update.") + "\n\n" + ex.Message +
+                            "\n\n" + AppLanguage.T("The installed version was not changed."),
                             "Update Express",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Error);
                     });
                 }
                 catch (Exception uiEx) { AgentLog.Write("Cannot show update failure UI: " + uiEx.Message); }
