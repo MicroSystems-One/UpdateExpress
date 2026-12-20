@@ -45,7 +45,8 @@ public class WingetUpgradeFailureTests
             Assert.False(WingetReader.IsAllUsersScopeMismatch(WingetReader.ExitInstallFailed, output));
             var (state, tip, _) = WingetReader.DescribeUpgradeFailure(WingetReader.ExitInstallFailed, "Other", false, output);
             Assert.Equal("Failed (exit " + WingetReader.ExitInstallFailed + ")", state);
-            Assert.Null(tip);
+            Assert.Contains(WingetReader.ExitInstallFailed.ToString(), tip);
+            Assert.Contains("Installer failed with exit code: 1603", tip);
         }
         finally
         {
@@ -101,5 +102,40 @@ public class WingetUpgradeFailureTests
     {
         Assert.True(WingetReader.LogIndicatesAllUsersScopeMismatch(
             "Choose Everyone to update it, or pass ALLUSERS=1 to msiexec."));
+    }
+
+    [Fact]
+    public void Machine_scope_miss_matches_windows_terminal_update_not_applicable()
+    {
+        string output = "No available upgrade found.\r\nNo newer package versions are available from the configured sources.\r\n";
+        Assert.True(WingetReader.IsMachineScopeMiss(WingetReader.ExitUpdateNotApplicable, output));
+        Assert.True(WingetReader.IsMachineScopeMiss(WingetReader.ExitNoApplicationsFound, "No installed package found matching input criteria."));
+        Assert.False(WingetReader.IsMachineScopeMiss(0, output));
+        Assert.False(WingetReader.IsMachineScopeMiss(WingetReader.ExitInstallFailed, "Installer failed with exit code: 1603"));
+    }
+
+    [Fact]
+    public void Update_not_applicable_describes_user_scope_and_keeps_winget_output()
+    {
+        string output = "No available upgrade found.\r\nNo newer package versions are available from the configured sources.";
+        var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitUpdateNotApplicable, "Microsoft Windows Terminal", norwegian: false, output);
+        Assert.Equal("Failed (user scope)", state);
+        Assert.Contains("0x8A15002B", tip);
+        Assert.Contains("Windows Terminal", tip);
+        Assert.Contains("No available upgrade found", tip);
+        Assert.Contains("without --scope machine", notice);
+    }
+
+    [Fact]
+    public void Upgrade_arguments_omit_machine_scope_on_user_retry()
+    {
+        var machine = WingetReader.BuildUpgradeArguments("Microsoft.WindowsTerminal", machineScope: true, passMsiAllUsers: false);
+        Assert.Contains("--scope", machine);
+        Assert.Contains("machine", machine);
+
+        var user = WingetReader.BuildUpgradeArguments("Microsoft.WindowsTerminal", machineScope: false, passMsiAllUsers: false);
+        Assert.DoesNotContain("--scope", user);
+        Assert.Contains("Microsoft.WindowsTerminal", user);
     }
 }

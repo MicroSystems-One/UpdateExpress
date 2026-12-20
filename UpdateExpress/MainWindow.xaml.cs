@@ -4921,9 +4921,13 @@ public partial class MainWindow : Window
                     : null;
             var outcome = manager.Finish(norwegian, guidance, verifyTimedOut ? timedOutLabel : notVerifiedLabel);
             SetInstallOutcome(outcome.Completed, outcome.Failed, queue);
-            StatusText.Text = norwegian
-                ? "Installasjon ferdig. Installasjonsbehandling lukkes automatisk om 15 sekunder."
-                : "Installation finished. Installation Manager closes automatically in 15 seconds.";
+            StatusText.Text = outcome.Failed > 0
+                ? (norwegian
+                    ? "Installasjon ferdig med feil. Lukk Installasjonsbehandling når du har lest status."
+                    : "Installation finished with failures. Close Installation Manager after you have read the status.")
+                : (norwegian
+                    ? "Installasjon ferdig. Installasjonsbehandling lukkes automatisk om 15 sekunder."
+                    : "Installation finished. Installation Manager closes automatically in 15 seconds.");
         }
         catch (Exception ex)
         {

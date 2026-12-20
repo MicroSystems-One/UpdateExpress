@@ -195,7 +195,13 @@ public sealed class InstallationManagerWindow : Window
         root.Children.Add(frame);
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clock.Tick += (_, _) => PulseElapsed();
-        Closing += (_, e) => { if (_running) e.Cancel = true; };
+        Closing += (_, e) =>
+        {
+            if (_running) { e.Cancel = true; return; }
+            // Closing the owner while Installation help is modal leaves WPF's nested
+            // dispatcher loop without a live owner and freezes the UI.
+            if (HasVisibleOwnedWindow()) e.Cancel = true;
+        };
         Closed += (_, _) =>
         {
             _clock.Stop();
@@ -240,7 +246,13 @@ public sealed class InstallationManagerWindow : Window
         if (string.IsNullOrWhiteSpace(item.Tip))
         {
             var match = System.Text.RegularExpressions.Regex.Match(item.State, @"0x[0-9A-Fa-f]{8}");
-            if (match.Success)
+            if (!match.Success)
+            {
+                var decimalExit = System.Text.RegularExpressions.Regex.Match(item.State, @"-?\d{6,}");
+                if (decimalExit.Success && int.TryParse(decimalExit.Value, out int exitCode))
+                    item.Tip = WingetReader.FormatGenericUpgradeFailureTip(exitCode, null, norwegian);
+            }
+            else
             {
                 var info = WindowsUpdateErrorCatalog.Lookup(match.Value);
                 item.Tip = string.IsNullOrWhiteSpace(info.Summary)
@@ -248,7 +260,26 @@ public sealed class InstallationManagerWindow : Window
                     : $"{info.Code} — {info.Name}. {info.Summary} {info.Guidance}".Trim();
             }
         }
-        new InstallStatusHelpWindow(item, norwegian) { Owner = this }.ShowDialog();
+        bool resumeAutoClose = _autoCloseTimer is not null;
+        StopAutoCloseCountdown();
+        try
+        {
+            new InstallStatusHelpWindow(item, norwegian) { Owner = this }.ShowDialog();
+        }
+        finally
+        {
+            if (resumeAutoClose && IsLoaded && !_running)
+                ScheduleAutoClose(AutoCloseSeconds);
+        }
+    }
+
+    private bool HasVisibleOwnedWindow()
+    {
+        foreach (Window owned in OwnedWindows)
+        {
+            if (owned.IsVisible) return true;
+        }
+        return false;
     }
 
     private void RefreshStatusCellVisuals()
@@ -563,7 +594,10 @@ public sealed class InstallationManagerWindow : Window
         _cancel.Content = norwegian ? "Lukk" : "Close";
         _cancel.IsEnabled = true;
         Dispatcher.BeginInvoke(RefreshStatusCellVisuals, DispatcherPriority.Loaded);
-        ScheduleAutoClose(AutoCloseSeconds);
+        // Failed rows stay open so the user can read Installation help. Auto-close
+        // while that modal is open froze the UI after a WinGet failure.
+        if (failed == 0)
+            ScheduleAutoClose(AutoCloseSeconds);
         return (completed, failed, unverified);
     }
 
@@ -586,6 +620,12 @@ public sealed class InstallationManagerWindow : Window
             remaining--;
             if (remaining <= 0)
             {
+                if (HasVisibleOwnedWindow())
+                {
+                    remaining = 1;
+                    _autoCloseCountdown.Text = FormatAutoClose(remaining);
+                    return;
+                }
                 StopAutoCloseCountdown();
                 if (IsLoaded) Close();
                 return;
