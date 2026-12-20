@@ -15,6 +15,7 @@ internal static class UiStrings
         ["Fix Update issues here"] = "Fiks oppdateringsproblemer her",
         ["Internet speed"] = "Internett-hastighet",
         ["Internet speedtest"] = "Internett-speedtest",
+        ["Mbps"] = "Mbps",
         ["Harddrive health"] = "Harddisk helse",
         ["Repair stuck updates, open Windows Settings, or review installation help."] =
             "Reparer fastlåste oppdateringer, åpne Windows-innstillinger, eller se installasjonshjelp.",

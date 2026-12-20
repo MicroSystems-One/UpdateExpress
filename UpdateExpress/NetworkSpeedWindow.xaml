@@ -118,9 +118,9 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Canvas x:Name="GaugeCanvas" Width="420" Height="340" HorizontalAlignment="Center"
+        <Canvas x:Name="GaugeCanvas" Width="420" Height="348" HorizontalAlignment="Center"
                 VerticalAlignment="Top" ClipToBounds="False"/>
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,-36,0,0">
+        <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,6,0,0">
           <TextBlock x:Name="MbpsText" Text="—" FontSize="16" FontWeight="SemiBold"
                      Foreground="#242424" HorizontalAlignment="Center"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">

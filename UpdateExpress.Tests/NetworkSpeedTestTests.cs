@@ -24,6 +24,14 @@ public class NetworkSpeedTestTests
     }
 
     [Fact]
+    public void Gauge_labels_are_the_requested_scale_marks()
+    {
+        Assert.Equal(new[] { 0d, 100, 250, 500, 750, 1000 }, NetworkSpeedTest.GaugeLabelMarks);
+        Assert.Equal(0, NetworkSpeedTest.GaugeLabelMarks[0], 3);
+        Assert.Equal(1000, NetworkSpeedTest.GaugeLabelMarks[^1], 3);
+    }
+
+    [Fact]
     public void Nonlinear_scale_places_marks_evenly_along_the_arc()
     {
         Assert.Equal(0, NetworkSpeedTest.MbpsToScaleT(0), 5);
