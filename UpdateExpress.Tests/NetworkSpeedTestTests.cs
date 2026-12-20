@@ -207,6 +207,48 @@ public class NetworkSpeedTestTests
         Assert.Equal(55, NetworkSpeedTest.MedianLoadedPingMs(samples)!.Value, 5);
     }
 
+    [Fact]
+    public void Loaded_samples_outside_the_body_transfer_are_ignored()
+    {
+        var session = new LoadedPingSession();
+        session.Record(session.Generation, Ok(4));
+        Assert.Empty(session.Samples);
+
+        session.BeginTransfer();
+        session.Record(session.Generation, Ok(39));
+        session.Record(session.Generation, Ok(41));
+        session.EndTransfer();
+        session.Record(session.Generation, Ok(4));
+        session.Record(session.Generation - 1, Ok(5));
+        session.Record(0, Ok(4));
+
+        Assert.Equal(new double?[] { 39, 41 }, session.Samples.Select(s => s.RoundtripMs));
+        Assert.Equal(40, session.MedianMs()!.Value, 5);
+    }
+
+    [Fact]
+    public void Failed_transfer_samples_are_discarded_when_a_later_endpoint_succeeds()
+    {
+        var session = new LoadedPingSession();
+        session.BeginTransfer();
+        int failedAttempt = session.Generation;
+        session.Record(failedAttempt, Ok(4));
+        session.Record(failedAttempt, Ok(5));
+        session.EndTransfer();
+
+        session.BeginTransfer();
+        session.Record(failedAttempt, Ok(4));
+        session.Record(session.Generation, Ok(36));
+        session.Record(session.Generation, Fail(1000));
+        session.Record(session.Generation, Ok(38));
+        session.Record(session.Generation, Ok(40));
+        session.EndTransfer();
+        session.Record(session.Generation, Ok(5));
+
+        Assert.Equal(38, session.MedianMs()!.Value, 5);
+        Assert.DoesNotContain(session.Samples, s => s.RoundtripMs is 4 or 5);
+    }
+
     private static LoadedPingSample Ok(double rtt) => new(true, rtt);
 
     private static LoadedPingSample Fail(double? mistakenRoundtripMs = null) =>

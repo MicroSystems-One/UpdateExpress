@@ -27,6 +27,90 @@ internal readonly record struct NetworkSpeedProgress(
 /// <summary>One ICMP sample taken while download or upload is in flight.</summary>
 internal readonly record struct LoadedPingSample(bool Success, double? RoundtripMs);
 
+/// <summary>
+/// Collects loaded ICMP samples only while a body transfer is active.
+/// Starting a new transfer discards samples from a previous failed attempt.
+/// </summary>
+internal sealed class LoadedPingSession
+{
+    private readonly object _sync = new();
+    private readonly List<LoadedPingSample> _samples = new();
+    private TaskCompletionSource _pulse = NewPulse();
+    private int _generation;
+    private bool _active;
+
+    public bool IsActive
+    {
+        get { lock (_sync) return _active; }
+    }
+
+    public int Generation
+    {
+        get { lock (_sync) return _generation; }
+    }
+
+    public IReadOnlyList<LoadedPingSample> Samples
+    {
+        get { lock (_sync) return _samples.ToArray(); }
+    }
+
+    public void BeginTransfer()
+    {
+        lock (_sync)
+        {
+            _samples.Clear();
+            _generation++;
+            _active = true;
+            Pulse_NoLock();
+        }
+    }
+
+    public void EndTransfer()
+    {
+        lock (_sync)
+        {
+            if (!_active) return;
+            _active = false;
+            Pulse_NoLock();
+        }
+    }
+
+    /// <summary>
+    /// Keep a sample only while this transfer generation is active.
+    /// Samples from idle waits, a finished body, or a previous failed attempt are ignored.
+    /// </summary>
+    public void Record(int generation, LoadedPingSample sample)
+    {
+        lock (_sync)
+        {
+            if (!_active || generation <= 0 || generation != _generation) return;
+            _samples.Add(sample);
+        }
+    }
+
+    public Task WaitForChangeAsync(CancellationToken cancellationToken)
+    {
+        lock (_sync)
+            return _pulse.Task.WaitAsync(cancellationToken);
+    }
+
+    public double? MedianMs()
+    {
+        lock (_sync)
+            return NetworkSpeedTest.MedianLoadedPingMs(_samples);
+    }
+
+    private void Pulse_NoLock()
+    {
+        var previous = _pulse;
+        _pulse = NewPulse();
+        previous.TrySetResult();
+    }
+
+    private static TaskCompletionSource NewPulse() =>
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+}
+
 /// <summary>Final measured result of a Cloudflare-backed speed test.</summary>
 internal sealed class NetworkSpeedResult
 {
@@ -199,7 +283,7 @@ internal static class NetworkSpeedTest
             progress?.Report(new(NetworkSpeedPhase.Download, 0, idlePing, null, null));
             double liveDown = 0;
             var downLoaded = await MeasureLoadedAsync(
-                ct => MeasureTimedDownloadAsync(
+                (ct, session) => MeasureTimedDownloadAsync(
                     PhaseDuration,
                     mbps =>
                     {
@@ -207,7 +291,8 @@ internal static class NetworkSpeedTest
                         progress?.Report(new(NetworkSpeedPhase.Download, liveDown, idlePing, downLat, null));
                     },
                     _ => { },
-                    ct),
+                    ct,
+                    session),
                 cancellationToken).ConfigureAwait(false);
             var down = downLoaded.Load;
             downMbps = down.Mbps;
@@ -219,7 +304,7 @@ internal static class NetworkSpeedTest
             progress?.Report(new(NetworkSpeedPhase.Upload, 0, idlePing, downLat, null));
             double liveUp = 0;
             var upLoaded = await MeasureLoadedAsync(
-                ct => MeasureTimedUploadAsync(
+                (ct, session) => MeasureTimedUploadAsync(
                     PhaseDuration,
                     mbps =>
                     {
@@ -227,7 +312,8 @@ internal static class NetworkSpeedTest
                         progress?.Report(new(NetworkSpeedPhase.Upload, liveUp, idlePing, downLat, upLat));
                     },
                     _ => { },
-                    ct),
+                    ct,
+                    session),
                 cancellationToken).ConfigureAwait(false);
             var up = upLoaded.Load;
             upMbps = up.Mbps;
@@ -338,33 +424,57 @@ internal static class NetworkSpeedTest
     }
 
     /// <summary>
-    /// Runs a timed download or upload and pings <see cref="PingHost"/> until that load finishes.
-    /// HTTP time-to-headers is discarded; displayed latency is the loaded ICMP median.
+    /// Runs a timed download or upload and pings <see cref="PingHost"/> only while the
+    /// successful body transfer is active. Connection wait, endpoint fallback, and the
+    /// wait for upload response headers are excluded. Failed pings stay out of the median.
     /// </summary>
     private static async Task<(
         (double Mbps, long Bytes, double? LatencyMs) Load,
         double? LatencyMs)> MeasureLoadedAsync(
-        Func<CancellationToken, Task<(double Mbps, long Bytes, double? LatencyMs)>> startLoad,
+        Func<CancellationToken, LoadedPingSession, Task<(double Mbps, long Bytes, double? LatencyMs)>> startLoad,
         CancellationToken cancellationToken)
     {
         using var loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var loadTask = startLoad(loadCts.Token);
-        var samples = new List<LoadedPingSample>();
+        var session = new LoadedPingSession();
+        var loadTask = startLoad(loadCts.Token, session);
         using var ping = new Ping();
         try
         {
             while (!loadTask.IsCompleted)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                samples.Add(await SampleLoadedPingAsync(ping, cancellationToken).ConfigureAwait(false));
+                if (!session.IsActive)
+                {
+                    var change = session.WaitForChangeAsync(cancellationToken);
+                    var idleWait = await Task.WhenAny(loadTask, change).ConfigureAwait(false);
+                    if (idleWait == loadTask) break;
+                    await change.ConfigureAwait(false);
+                    continue;
+                }
+
+                int generation = session.Generation;
+                var sample = await SampleLoadedPingAsync(ping, cancellationToken).ConfigureAwait(false);
+                session.Record(generation, sample);
+
+                if (loadTask.IsCompleted)
+                    break;
+                if (!session.IsActive)
+                    continue;
+
                 var delay = Task.Delay(LoadedPingInterval, cancellationToken);
-                var finished = await Task.WhenAny(loadTask, delay).ConfigureAwait(false);
+                var transferEnded = session.WaitForChangeAsync(cancellationToken);
+                var finished = await Task.WhenAny(loadTask, delay, transferEnded).ConfigureAwait(false);
                 if (finished == loadTask) break;
+                if (finished == transferEnded)
+                {
+                    await transferEnded.ConfigureAwait(false);
+                    continue;
+                }
                 await delay.ConfigureAwait(false);
             }
 
             var load = await loadTask.ConfigureAwait(false);
-            return (load, MedianLoadedPingMs(samples));
+            return (load, session.MedianMs());
         }
         catch
         {
@@ -399,7 +509,8 @@ internal static class NetworkSpeedTest
         TimeSpan duration,
         Action<double> onLiveMbps,
         Action<double> onLatency,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        LoadedPingSession? loadedPing = null)
     {
         Exception? last = null;
         foreach (string url in DownloadUrls)
@@ -407,7 +518,7 @@ internal static class NetworkSpeedTest
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                return await DownloadOnceAsync(url, duration, onLiveMbps, onLatency, cancellationToken)
+                return await DownloadOnceAsync(url, duration, onLiveMbps, onLatency, cancellationToken, loadedPing)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -428,7 +539,8 @@ internal static class NetworkSpeedTest
         TimeSpan duration,
         Action<double> onLiveMbps,
         Action<double> onLatency,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        LoadedPingSession? loadedPing)
     {
         using var client = CreateClient(TimeSpan.FromSeconds(45));
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -446,35 +558,44 @@ internal static class NetworkSpeedTest
         onLatency(swHeaders.Elapsed.TotalMilliseconds);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var buffer = new byte[128 * 1024];
-        long total = 0;
-        var sw = Stopwatch.StartNew();
-        long lastReport = 0;
-        while (sw.Elapsed < duration)
+        loadedPing?.BeginTransfer();
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            int read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
-            if (read <= 0) break;
-            total += read;
-            if (sw.ElapsedTicks - lastReport > Stopwatch.Frequency / 5)
+            var buffer = new byte[128 * 1024];
+            long total = 0;
+            var sw = Stopwatch.StartNew();
+            long lastReport = 0;
+            while (sw.Elapsed < duration)
             {
-                lastReport = sw.ElapsedTicks;
-                double seconds = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
-                onLiveMbps(total * 8.0 / seconds / 1_000_000.0);
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
+                if (read <= 0) break;
+                total += read;
+                if (sw.ElapsedTicks - lastReport > Stopwatch.Frequency / 5)
+                {
+                    lastReport = sw.ElapsedTicks;
+                    double seconds = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
+                    onLiveMbps(total * 8.0 / seconds / 1_000_000.0);
+                }
             }
+            sw.Stop();
+            if (total <= 0)
+                throw new InvalidOperationException("Download returned no data.");
+            double elapsed = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
+            return (total * 8.0 / elapsed / 1_000_000.0, total, swHeaders.Elapsed.TotalMilliseconds);
         }
-        sw.Stop();
-        if (total <= 0)
-            throw new InvalidOperationException("Download returned no data.");
-        double elapsed = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
-        return (total * 8.0 / elapsed / 1_000_000.0, total, swHeaders.Elapsed.TotalMilliseconds);
+        finally
+        {
+            loadedPing?.EndTransfer();
+        }
     }
 
     internal static async Task<(double Mbps, long Bytes, double? LatencyMs)> MeasureTimedUploadAsync(
         TimeSpan duration,
         Action<double> onLiveMbps,
         Action<double> onLatency,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        LoadedPingSession? loadedPing = null)
     {
         Exception? last = null;
         var chunk = new byte[256 * 1024];
@@ -485,7 +606,7 @@ internal static class NetworkSpeedTest
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                return await UploadOnceAsync(url, chunk, duration, onLiveMbps, onLatency, cancellationToken)
+                return await UploadOnceAsync(url, chunk, duration, onLiveMbps, onLatency, cancellationToken, loadedPing)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -507,10 +628,11 @@ internal static class NetworkSpeedTest
         TimeSpan duration,
         Action<double> onLiveMbps,
         Action<double> onLatency,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        LoadedPingSession? loadedPing)
     {
         using var client = CreateClient(TimeSpan.FromSeconds(45));
-        var content = new TimedUploadContent(chunk, duration, onLiveMbps, cancellationToken);
+        var content = new TimedUploadContent(chunk, duration, onLiveMbps, cancellationToken, loadedPing);
         using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
         ApplyCloudflareHints(request, url);
 
@@ -565,16 +687,23 @@ internal static class NetworkSpeedTest
         private readonly TimeSpan _duration;
         private readonly Action<double> _onLiveMbps;
         private readonly CancellationToken _external;
+        private readonly LoadedPingSession? _loadedPing;
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private long _bytes;
         private double _elapsed = 0.05;
 
-        public TimedUploadContent(byte[] chunk, TimeSpan duration, Action<double> onLiveMbps, CancellationToken external)
+        public TimedUploadContent(
+            byte[] chunk,
+            TimeSpan duration,
+            Action<double> onLiveMbps,
+            CancellationToken external,
+            LoadedPingSession? loadedPing)
         {
             _chunk = chunk;
             _duration = duration;
             _onLiveMbps = onLiveMbps;
             _external = external;
+            _loadedPing = loadedPing;
             Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         }
 
@@ -586,6 +715,7 @@ internal static class NetworkSpeedTest
         {
             var sw = Stopwatch.StartNew();
             long lastReport = 0;
+            _loadedPing?.BeginTransfer();
             try
             {
                 while (sw.Elapsed < _duration)
@@ -608,6 +738,7 @@ internal static class NetworkSpeedTest
             }
             finally
             {
+                _loadedPing?.EndTransfer();
                 _elapsed = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
                 _done.TrySetResult();
             }
