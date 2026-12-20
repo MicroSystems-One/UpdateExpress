@@ -389,6 +389,7 @@ public partial class NetworkInternetWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = string.Format(CultureInfo.InvariantCulture, T("{0} / 100"), score),
+            FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush(dark ? "#F3F3F3" : "#242424"),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right
@@ -397,6 +398,7 @@ public partial class NetworkInternetWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = T(titleKey),
+            FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush(dark ? "#F3F3F3" : "#242424")
         });
