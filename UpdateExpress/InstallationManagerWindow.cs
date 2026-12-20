@@ -69,9 +69,10 @@ public sealed class InstallationManagerWindow : Window
         _norwegian = norwegian;
         Title = norwegian ? "Update Express – Installasjonsbehandling" : "Update Express – Installation Manager";
         AppIcon.Apply(this);
-        Width = 760; Height = 530; MinWidth = 590; MinHeight = 400;
+        Width = 940; Height = 580; MinWidth = 760; MinHeight = 460;
+        ShellChrome.FitToWorkArea(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(247, 249, 252));
+        ShellChrome.ApplyWindow(this);
         _items = new ObservableCollection<InstallationQueueItem>(items);
         foreach (var item in _items)
         {
@@ -92,12 +93,13 @@ public sealed class InstallationManagerWindow : Window
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
         DockPanel.SetDock(bottom, Dock.Bottom);
         root.Children.Add(bottom);
-        var buttonStyle = CreateFooterButtonStyle();
+        var buttonStyle = CreateFooterButtonStyle(primary: false);
+        var primaryStyle = CreateFooterButtonStyle(primary: true);
         _autoCloseCountdown = new TextBlock
         {
             Text = "",
             FontSize = 11,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A)),
+            Foreground = ShellChrome.TextSecondary,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             Margin = new Thickness(0, 0, 4, 0),
@@ -106,7 +108,7 @@ public sealed class InstallationManagerWindow : Window
         _start = new Button
         {
             Content = norwegian ? "Installer valgte oppdateringer" : "Install selected updates",
-            Style = buttonStyle, Height = 27, MinHeight = 27, MaxHeight = 27,
+            Style = primaryStyle, Height = 27, MinHeight = 27, MaxHeight = 27,
             Padding = new Thickness(8, 0, 8, 0),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             VerticalAlignment = System.Windows.VerticalAlignment.Stretch
@@ -131,7 +133,9 @@ public sealed class InstallationManagerWindow : Window
         top.Children.Add(new TextBlock
         {
             Text = norwegian ? "Installasjonsbehandling" : "Installation Manager",
-            FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8)
+            FontFamily = ShellChrome.DisplayFont,
+            FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = ShellChrome.TextPrimary,
+            Margin = new Thickness(0, 0, 0, 8)
         });
         string defaultSubtitle = norwegian
             ? "Gå gjennom den kombinerte køen for Windows Update / drivern / WinGet. Ingen automatisk omstart."
@@ -139,13 +143,13 @@ public sealed class InstallationManagerWindow : Window
         top.Children.Add(new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(subtitle) ? defaultSubtitle : subtitle,
-            FontSize = 12, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap
+            FontSize = 14, Foreground = ShellChrome.TextSecondary, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap
         });
         _notice = new TextBlock
         {
             Text = WuaProgressText.PleaseWait(norwegian),
-            FontSize = 12,
-            Foreground = new SolidColorBrush(Color.FromRgb(82, 97, 122)),
+            FontSize = 14,
+            Foreground = ShellChrome.TextSecondary,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 10)
         };
@@ -153,32 +157,33 @@ public sealed class InstallationManagerWindow : Window
         _stage = new TextBlock
         {
             Text = norwegian ? "Klar til å installere" : "Ready to install",
-            FontSize = 13, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap
+            FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = ShellChrome.TextPrimary, TextWrapping = TextWrapping.Wrap
         };
         top.Children.Add(_stage);
-        _bar = new System.Windows.Controls.ProgressBar { Minimum = 0, Maximum = items.Count, Value = 0, Height = 9, Margin = new Thickness(0, 9, 0, 8) };
+        _bar = new System.Windows.Controls.ProgressBar { Minimum = 0, Maximum = items.Count, Value = 0, Height = 9, Margin = new Thickness(0, 9, 0, 8), Foreground = ShellChrome.Accent };
         top.Children.Add(_bar);
         var meta = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        _counter = new TextBlock { Text = FormatProcessed(0, items.Count), FontSize = 12, Width = 200 };
-        _elapsed = new TextBlock { Text = FormatElapsed(TimeSpan.Zero), FontSize = 12 };
+        _counter = new TextBlock { Text = FormatProcessed(0, items.Count), FontSize = 14, Foreground = ShellChrome.TextSecondary, Width = 200 };
+        _elapsed = new TextBlock { Text = FormatElapsed(TimeSpan.Zero), FontSize = 14, Foreground = ShellChrome.TextSecondary };
         meta.Children.Add(_counter); meta.Children.Add(_elapsed); top.Children.Add(meta);
         var list = new System.Windows.Controls.ListView { ItemsSource = _items, BorderThickness = new Thickness(0), Background = Brushes.White, Margin = new Thickness(1), HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch };
+        System.Windows.Controls.ScrollViewer.SetHorizontalScrollBarVisibility(list, System.Windows.Controls.ScrollBarVisibility.Disabled);
         _list = list;
         var view = new GridView();
         view.Columns.Add(new GridViewColumn
         {
             Header = norwegian ? "Kilde" : "Source",
-            Width = 125,
+            Width = 150,
             DisplayMemberBinding = new System.Windows.Data.Binding("Source")
         });
         view.Columns.Add(new GridViewColumn
         {
             Header = norwegian ? "Oppdatering" : "Update",
-            Width = 410,
+            Width = 520,
             DisplayMemberBinding = new System.Windows.Data.Binding("Name")
         });
         // Status ~30% wider than previous 140; non-success terminal states are clickable for help.
-        var statusColumn = new GridViewColumn { Header = norwegian ? "Status" : "Status", Width = 182 };
+        var statusColumn = new GridViewColumn { Header = norwegian ? "Status" : "Status", Width = 200 };
         var statusFactory = new FrameworkElementFactory(typeof(TextBlock));
         statusFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(InstallationQueueItem.State)));
         statusFactory.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding(nameof(InstallationQueueItem.Tip)));
@@ -191,7 +196,7 @@ public sealed class InstallationManagerWindow : Window
         view.Columns.Add(statusColumn);
         list.View = view;
         list.MouseDoubleClick += List_MouseDoubleClick;
-        var frame = new Border { CornerRadius = new CornerRadius(10), BorderBrush = new SolidColorBrush(Color.FromRgb(211, 221, 234)), BorderThickness = new Thickness(1), Background = Brushes.White, SnapsToDevicePixels = true, Child = list };
+        var frame = new Border { CornerRadius = new CornerRadius(8), BorderBrush = ShellChrome.CardBorder, BorderThickness = new Thickness(1), Background = Brushes.White, SnapsToDevicePixels = true, Child = list };
         root.Children.Add(frame);
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clock.Tick += (_, _) => PulseElapsed();
@@ -321,20 +326,24 @@ public sealed class InstallationManagerWindow : Window
     public static bool IsUnverifiedState(string state) =>
         state is "Not verified" or "Ikke verifisert" or "Check results"
             or "Verify timed out" or "Verifisering tidsavbrutt";
-    private static Style CreateFooterButtonStyle()
+    private static Style CreateFooterButtonStyle(bool primary)
     {
         var style = new Style(typeof(Button));
-        style.Setters.Add(new Setter(System.Windows.Controls.Control.BackgroundProperty, Brushes.White));
-        style.Setters.Add(new Setter(System.Windows.Controls.Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(35, 48, 65))));
-        style.Setters.Add(new Setter(System.Windows.Controls.Control.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(175, 190, 208))));
+        style.Setters.Add(new Setter(System.Windows.Controls.Control.BackgroundProperty, primary ? ShellChrome.Accent : Brushes.White));
+        style.Setters.Add(new Setter(System.Windows.Controls.Control.ForegroundProperty, primary ? Brushes.White : ShellChrome.TextPrimary));
+        style.Setters.Add(new Setter(System.Windows.Controls.Control.BorderBrushProperty, primary ? ShellChrome.Accent : ShellChrome.ButtonBorder));
         style.Setters.Add(new Setter(System.Windows.Controls.Control.BorderThicknessProperty, new Thickness(1)));
+        style.Setters.Add(new Setter(System.Windows.Controls.Control.FontFamilyProperty, ShellChrome.BodyFont));
+        style.Setters.Add(new Setter(System.Windows.Controls.Control.FontSizeProperty, 12.0));
+        if (primary)
+            style.Setters.Add(new Setter(System.Windows.Controls.Control.FontWeightProperty, FontWeights.SemiBold));
         var template = new ControlTemplate(typeof(Button));
         var border = new FrameworkElementFactory(typeof(Border));
         border.Name = "ButtonBorder";
         border.SetValue(Border.BackgroundProperty, new System.Windows.TemplateBindingExtension(System.Windows.Controls.Control.BackgroundProperty));
         border.SetValue(Border.BorderBrushProperty, new System.Windows.TemplateBindingExtension(System.Windows.Controls.Control.BorderBrushProperty));
         border.SetValue(Border.BorderThicknessProperty, new System.Windows.TemplateBindingExtension(System.Windows.Controls.Control.BorderThicknessProperty));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
         presenter.SetValue(ContentPresenter.ContentProperty, new System.Windows.TemplateBindingExtension(ContentControl.ContentProperty));
         presenter.SetValue(ContentPresenter.ContentTemplateProperty, new System.Windows.TemplateBindingExtension(ContentControl.ContentTemplateProperty));
@@ -343,7 +352,8 @@ public sealed class InstallationManagerWindow : Window
         border.AppendChild(presenter);
         template.VisualTree = border;
         var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(235, 242, 250)), "ButtonBorder"));
+        hover.Setters.Add(new Setter(Border.BackgroundProperty, primary ? ShellChrome.Accent : ShellChrome.Canvas, "ButtonBorder"));
+        hover.Setters.Add(new Setter(UIElement.OpacityProperty, primary ? 0.88 : 1.0));
         template.Triggers.Add(hover);
         var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
         disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.5));

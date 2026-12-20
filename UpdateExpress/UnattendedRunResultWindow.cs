@@ -37,8 +37,7 @@ internal sealed class UnattendedRunResultWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = true;
         Topmost = true;
-        Background = new SolidColorBrush(Color.FromRgb(0xF3, 0xF6, 0xFB));
-        FontFamily = new WpfFontFamily("Segoe UI");
+        ShellChrome.ApplyWindow(this);
 
         int ok = state.Successful.Count;
         int failed = state.Failed.Count;
@@ -49,9 +48,10 @@ internal sealed class UnattendedRunResultWindow : Window
         var heading = new TextBlock
         {
             Text = norwegian ? "Nattlig oppdatering er ferdig" : "Overnight updates finished",
-            FontSize = 18,
+            FontFamily = ShellChrome.DisplayFont,
+            FontSize = 28,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x15, 0x21, 0x37)),
+            Foreground = ShellChrome.TextPrimary,
             Margin = new Thickness(0, 0, 0, 6)
         };
 
@@ -60,9 +60,9 @@ internal sealed class UnattendedRunResultWindow : Window
             Text = norwegian
                 ? $"Fullført {when}. Vellykket: {ok} · Mislykket (ikke forsøkt på nytt): {failed}."
                 : $"Completed {when}. Successful: {ok} · Failed (not retried): {failed}.",
-            FontSize = 13,
+            FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A)),
+            Foreground = ShellChrome.TextSecondary,
             Margin = new Thickness(0, 0, 0, 14),
             LineHeight = 20
         };
@@ -93,7 +93,7 @@ internal sealed class UnattendedRunResultWindow : Window
                 ? $"Lukkes automatisk om {FormatMmSs(remaining)}…"
                 : $"Closes automatically in {FormatMmSs(remaining)}…",
             FontSize = 11,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A)),
+            Foreground = ShellChrome.TextSecondary,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0)
         };
@@ -107,9 +107,9 @@ internal sealed class UnattendedRunResultWindow : Window
         {
             Margin = new Thickness(16),
             Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xDF, 0xE5, 0xEC)),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(20),
             Child = new StackPanel
             {

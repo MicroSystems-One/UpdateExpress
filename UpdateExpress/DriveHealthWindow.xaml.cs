@@ -36,6 +36,7 @@ public partial class DriveHealthWindow : Window
         _owner = owner;
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
         Owner = owner;
         DriveList.ItemsSource = _listItems;
         Loaded += async (_, _) =>
@@ -222,7 +223,7 @@ public partial class DriveHealthWindow : Window
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        Title = norwegian ? "Harddiskhelse" : "Harddrive health";
+        Title = norwegian ? "Harddisk helse" : "Harddrive health";
         TitleText.Text = Title;
         SubtitleText.Text = norwegian
             ? "Windows-helseoversikt for lokale disker. Nyttig når en dårlig disk blokkerer oppdateringer."

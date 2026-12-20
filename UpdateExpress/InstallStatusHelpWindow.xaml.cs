@@ -18,6 +18,7 @@ public partial class InstallStatusHelpWindow : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
         Title = norwegian ? "Installasjonshjelp" : "Installation help";
         HeadingText.Text = item.Name;
         StatusText.Text = norwegian ? $"Status: {item.State}" : $"Status: {item.State}";

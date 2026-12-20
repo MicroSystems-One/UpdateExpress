@@ -28,7 +28,8 @@ public sealed class ProxySettingsWindow : Window
     {
         Title = "Update Express – Proxy Settings";
         AppIcon.Apply(this);
-        Width = 650; Height = 680; MinWidth = 520; MinHeight = 540;
+        Width = 780; Height = 760; MinWidth = 680; MinHeight = 620;
+        ShellChrome.FitToWorkArea(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(18) };
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -48,9 +49,9 @@ public sealed class ProxySettingsWindow : Window
             HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
             Margin = new Thickness(0, 0, 0, 16), Height = 28
         };
-        actions.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(125) });
+        actions.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(160) });
         actions.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(8) });
-        actions.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(135) });
+        actions.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(180) });
         var test = new Button { Content = "Test connection", Height = 28, Padding = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         var save = new Button { Content = "Save configuration", Height = 28, Padding = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         test.Click += async (_, _) => await TestConnectionAsync(test);

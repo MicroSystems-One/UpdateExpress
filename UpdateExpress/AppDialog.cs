@@ -39,8 +39,9 @@ internal sealed class AppDialog : Window
             ? WindowStartupLocation.CenterScreen
             : WindowStartupLocation.CenterOwner;
         if (owner is not null) Owner = owner;
-        Background = Hex("#F3F3F3");
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        Background = Hex("#F7F7F7");
+        FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI");
+        FontSize = 14;
         // Always force blue U — never inherit owner.Icon (can be stale/orange EXE cache).
         AppIcon.Apply(this);
 
@@ -99,9 +100,9 @@ internal sealed class AppDialog : Window
         {
             Text = message,
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 13,
+            FontSize = 14,
             LineHeight = 20,
-            Foreground = Hex("#1C1C1C"),
+            Foreground = Hex("#242424"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             Margin = new Thickness(14, 0, 0, 0)
         };
@@ -112,9 +113,9 @@ internal sealed class AppDialog : Window
         {
             Margin = new Thickness(16),
             Background = Brushes.White,
-            BorderBrush = Hex("#DFE5EC"),
+            BorderBrush = Hex("#F0F0F0"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(18),
             Child = new StackPanel
             {
@@ -123,9 +124,10 @@ internal sealed class AppDialog : Window
                     new TextBlock
                     {
                         Text = title,
-                        FontSize = 15,
+                        FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Display, Segoe UI"),
+                        FontSize = 20,
                         FontWeight = FontWeights.SemiBold,
-                        Foreground = Hex("#1C1C1C"),
+                        Foreground = Hex("#242424"),
                         Margin = new Thickness(0, 0, 0, 12),
                         TextWrapping = TextWrapping.Wrap
                     },
@@ -182,9 +184,10 @@ internal sealed class AppDialog : Window
             Padding = new Thickness(16, 6, 16, 6),
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Background = primary ? Hex("#0067C0") : Hex("#F3F3F3"),
-            Foreground = primary ? Brushes.White : Hex("#1C1C1C"),
-            BorderBrush = primary ? Hex("#0055A8") : Hex("#E5E5E5"),
+            FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"),
+            Background = primary ? Hex("#005FB8") : Hex("#FFFFFF"),
+            Foreground = primary ? Brushes.White : Hex("#242424"),
+            BorderBrush = primary ? Hex("#005FB8") : Hex("#E5E5E5"),
             BorderThickness = new Thickness(1),
             IsDefault = isDefault,
             IsCancel = isCancel,
@@ -235,7 +238,7 @@ internal sealed class AppDialog : Window
         var style = new Style(typeof(Button));
         var template = new ControlTemplate(typeof(Button));
         var borderFactory = new FrameworkElementFactory(typeof(Border));
-        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         borderFactory.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding
         {
             RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),

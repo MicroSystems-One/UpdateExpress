@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using UpdateExpress.Services;
@@ -16,9 +17,11 @@ public partial class NetworkSpeedWindow : Window
     private const double NeedleLength = 118;
 
     private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
-    private static readonly Color LabelColor = Color.FromRgb(0xC5, 0xCD, 0xD6);
-    private static readonly Color DotOn = Color.FromRgb(0xF2, 0xF5, 0xF8);
-    private static readonly Color DotOff = Color.FromRgb(0x3A, 0x46, 0x54);
+    private Color _labelColor = Color.FromRgb(0x61, 0x61, 0x61);
+    private Color _dotOn = Color.FromRgb(0x24, 0x24, 0x24);
+    private Color _dotOff = Color.FromRgb(0xD0, 0xD0, 0xD0);
+    private Color _valueColor = Color.FromRgb(0x24, 0x24, 0x24);
+    private double _lastMbps;
 
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
@@ -32,14 +35,87 @@ public partial class NetworkSpeedWindow : Window
         _owner = owner;
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
         Owner = owner;
+        ApplyAppearance();
         Loaded += (_, _) =>
         {
-            DrawGaugeBase();
-            SetGaugeValue(0);
+            ApplyAppearance();
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
             EnsureActivityDots();
         };
+    }
+
+    internal void ApplyAppearance()
+    {
+        AppTheme.EnsureStarted();
+        bool dark = AppTheme.IsDark;
+        Background = Brush(dark ? "#0B0F14" : "#F7F7F7");
+        _valueColor = ParseColor(dark ? "#FFFFFF" : "#242424");
+        _labelColor = ParseColor(dark ? "#C5CDD6" : "#616161");
+        _dotOn = _valueColor;
+        _dotOff = ParseColor(dark ? "#3A4654" : "#D0D0D0");
+        var secondary = Brush(dark ? "#8B97A5" : "#616161");
+        var primary = new SolidColorBrush(_valueColor);
+        TitleText.Foreground = primary;
+        SubtitleText.Foreground = secondary;
+        UnitText.Foreground = secondary;
+        StatusText.Foreground = secondary;
+        PingRowLabel.Foreground = secondary;
+        ResultDownloadLabel.Foreground = primary;
+        ResultUploadLabel.Foreground = primary;
+        BrowsingLabel.Foreground = secondary;
+        GamingLabel.Foreground = secondary;
+        StreamingLabel.Foreground = secondary;
+        VideoLabel.Foreground = secondary;
+        if (MbpsText.Text == "—")
+            MbpsText.Foreground = primary;
+        ResultDownloadValue.Foreground = primary;
+        ResultUploadValue.Foreground = primary;
+        IdlePingValue.Foreground = primary;
+        DownPingValue.Foreground = primary;
+        UpPingValue.Foreground = primary;
+        StartButton.Style = (Style)FindResource(dark ? "DarkPrimaryButton" : "LightPrimaryButton");
+        CloseButton.Style = (Style)FindResource(dark ? "DarkSecondaryButton" : "LightSecondaryButton");
+        foreach (var border in FindResultCards())
+        {
+            border.Background = Brush(dark ? "#141A22" : "#FFFFFF");
+            border.BorderBrush = Brush(dark ? "#2A3441" : "#F0F0F0");
+        }
+        DrawGaugeBase();
+        SetGaugeValue(_lastMbps);
+        RecolorDots(BrowsingDots);
+        RecolorDots(GamingDots);
+        RecolorDots(StreamingDots);
+        RecolorDots(VideoDots);
+    }
+
+    private IEnumerable<Border> FindResultCards()
+    {
+        foreach (var child in ResultsPanel.Children)
+        {
+            if (child is UniformGrid grid)
+            {
+                foreach (var item in grid.Children)
+                {
+                    if (item is Border border)
+                        yield return border;
+                }
+            }
+        }
+    }
+
+    private void RecolorDots(StackPanel panel)
+    {
+        if (panel.Children.Count != 5) return;
+        for (int i = 0; i < 5; i++)
+        {
+            if (panel.Children[i] is not Ellipse ellipse) continue;
+            bool on = ellipse.Fill is SolidColorBrush fill && fill.Color == _dotOn;
+            // Keep rating state: a lit dot stays lit after the palette changes.
+            if (ellipse.Tag is bool lit) on = lit;
+            ellipse.Fill = new SolidColorBrush(on ? _dotOn : _dotOff);
+        }
     }
 
     private void Window_Closed(object sender, EventArgs e)
@@ -163,7 +239,7 @@ public partial class NetworkSpeedWindow : Window
     private void ResetLiveReadouts()
     {
         MbpsText.Text = "—";
-        MbpsText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+        MbpsText.Foreground = new SolidColorBrush(_valueColor);
         ResultDownloadValue.Text = "—";
         ResultUploadValue.Text = "—";
         IdlePingValue.Text = "—";
@@ -245,7 +321,7 @@ public partial class NetworkSpeedWindow : Window
             {
                 Text = text,
                 FontSize = 11,
-                Foreground = new SolidColorBrush(LabelColor),
+                Foreground = new SolidColorBrush(_labelColor),
                 FontWeight = FontWeights.SemiBold
             };
             double lx = Cx + Math.Cos(angle) * (Radius - 44) - (text.Length * 3.2);
@@ -266,7 +342,7 @@ public partial class NetworkSpeedWindow : Window
         {
             Width = 16, Height = 16,
             Fill = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
-            Stroke = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF8)),
+            Stroke = new SolidColorBrush(_valueColor),
             StrokeThickness = 1.5
         };
         Canvas.SetLeft(_hub, Cx - 8);
@@ -277,6 +353,7 @@ public partial class NetworkSpeedWindow : Window
 
     private void SetGaugeValue(double mbps)
     {
+        _lastMbps = mbps;
         if (_needle is null) return;
         double angle = NetworkSpeedTest.NeedleAngleDegrees(mbps) * Math.PI / 180.0;
         _needle.X1 = Cx;
@@ -297,7 +374,7 @@ public partial class NetworkSpeedWindow : Window
         EnsureDots(VideoDots);
     }
 
-    private static void EnsureDots(StackPanel panel)
+    private void EnsureDots(StackPanel panel)
     {
         if (panel.Children.Count == 5) return;
         panel.Children.Clear();
@@ -307,21 +384,27 @@ public partial class NetworkSpeedWindow : Window
             {
                 Width = 6, Height = 6,
                 Margin = new Thickness(2, 0, 2, 0),
-                Fill = new SolidColorBrush(DotOff)
+                Tag = false,
+                Fill = new SolidColorBrush(_dotOff)
             });
         }
     }
 
-    private static void SetActivityDots(StackPanel panel, int rating)
+    private void SetActivityDots(StackPanel panel, int rating)
     {
         EnsureDots(panel);
         int on = Math.Clamp(rating, 0, 5);
         for (int i = 0; i < 5; i++)
         {
             if (panel.Children[i] is Ellipse el)
-                el.Fill = new SolidColorBrush(i < on ? DotOn : DotOff);
+            {
+                el.Tag = i < on;
+                el.Fill = new SolidColorBrush(i < on ? _dotOn : _dotOff);
+            }
         }
     }
+
+    private static SolidColorBrush Brush(string hex) => new(ParseColor(hex));
 
     private static SolidColorBrush BrushFromHex(string hex) =>
         new(ParseColor(hex));

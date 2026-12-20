@@ -31,14 +31,14 @@ internal sealed class PcInfoWindow : Window
         _norwegian = norwegian;
         Title = norwegian ? "Denne PCen" : "This PC";
         AppIcon.Apply(this);
-        Width = 560;
-        // Tall enough that default content + Lukk fit without a scrollbar (match desired-size screenshot),
+        Width = 720;
+        // Tall enough that default content + Lukk fit without a scrollbar,
         // but never taller than the screen; the content scrolls when it does not fit.
-        MinWidth = 480;
-        MaxWidth = 640;
-        MinHeight = 520;
+        MinWidth = 640;
+        MaxWidth = 820;
+        MinHeight = 640;
         MaxHeight = 1040;
-        Height = Math.Max(MinHeight, Math.Min(920, SystemParameters.WorkArea.Height - 24));
+        Height = Math.Max(MinHeight, Math.Min(960, SystemParameters.WorkArea.Height - 24));
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResizeWithGrip;
         ShowInTaskbar = false;
@@ -213,7 +213,7 @@ internal sealed class PcInfoWindow : Window
             Foreground = Brush("#1C1C1C"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 260,
+            MaxWidth = 420,
             ToolTip = string.IsNullOrWhiteSpace(valueTooltip) ? value : valueTooltip
         });
         if (copy)
@@ -238,7 +238,7 @@ internal sealed class PcInfoWindow : Window
             Foreground = Brush("#1C1C1C"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 400
+            MaxWidth = 560
         });
         return row;
     }

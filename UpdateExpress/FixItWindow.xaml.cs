@@ -12,6 +12,7 @@ public partial class FixItWindow : Window
         _owner = owner;
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
         Owner = owner;
     }
 

@@ -40,6 +40,7 @@ public partial class SoftwareUpdatesDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
 
         Title = $"Update Express – {displayName} updates";
         bool windowsCategory = displayName is "Critical" or "General";

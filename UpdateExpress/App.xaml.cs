@@ -13,6 +13,7 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
         base.OnStartup(e);
+        AppTheme.EnsureStarted();
         var args = e.Args;
         // Every elevated start (installer, helper, main window run as administrator) puts the
         // folder that holds fleet-policy.json under the administrator's control.

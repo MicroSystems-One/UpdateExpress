@@ -13,7 +13,7 @@ using TextBlock = System.Windows.Controls.TextBlock;
 
 namespace UpdateExpress;
 
-/// <summary>Display preferences opened from the tray. Reminder schedule and automation stay in the main window.</summary>
+/// <summary>Display preferences opened from the tray or the main-window left nav. Reminder schedule and automation stay in the main window.</summary>
 public sealed class SettingsWindow : Window
 {
     private readonly ReminderSchedule _schedule = ReminderSchedule.Load();
@@ -21,9 +21,13 @@ public sealed class SettingsWindow : Window
     private readonly RadioButton _norwegian = new() { Content = "Norsk", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _clock12 = new() { Content = "12h", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _clock24 = new() { Content = "24h", Margin = new Thickness(0, 0, 16, 0) };
+    private readonly RadioButton _appearanceLight = new() { Content = "Light", Margin = new Thickness(0, 0, 16, 0) };
+    private readonly RadioButton _appearanceDark = new() { Content = "Dark", Margin = new Thickness(0, 0, 16, 0) };
+    private readonly RadioButton _appearanceSystem = new() { Content = "System", Margin = new Thickness(0, 0, 16, 0) };
     private readonly ComboBox _dateFormat = new() { Width = 280, Margin = new Thickness(0, 4, 0, 0) };
     private readonly TextBlock _preview = new() { Margin = new Thickness(0, 14, 0, 0), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x52, 0x61, 0x7A)), TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _languageCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+    private readonly TextBlock _appearanceCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
     private readonly TextBlock _clockCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
     private readonly TextBlock _dateCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
     private readonly TextBlock _diagCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 6) };
@@ -44,9 +48,11 @@ public sealed class SettingsWindow : Window
 
     public SettingsWindow()
     {
-        Width = 520;
-        Height = 580;
+        Width = 680;
+        MinWidth = 640;
+        SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
+        ShellChrome.FitToWorkArea(this);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF3, 0xF6, 0xFB));
         FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
@@ -58,6 +64,13 @@ public sealed class SettingsWindow : Window
         _norwegian.IsChecked = _schedule.Language == "no";
         _clock24.IsChecked = _schedule.Use24HourClock;
         _clock12.IsChecked = !_schedule.Use24HourClock;
+        _appearanceLight.GroupName = "SettingsAppearance";
+        _appearanceDark.GroupName = "SettingsAppearance";
+        _appearanceSystem.GroupName = "SettingsAppearance";
+        string appearance = string.IsNullOrWhiteSpace(_schedule.Appearance) ? "light" : _schedule.Appearance.Trim().ToLowerInvariant();
+        _appearanceDark.IsChecked = appearance == "dark";
+        _appearanceSystem.IsChecked = appearance == "system";
+        _appearanceLight.IsChecked = appearance is not ("dark" or "system");
         _verboseInstall.IsChecked = _schedule.VerboseInstallLogging;
         _dateFormat.Items.Add(new ComboBoxItem { Content = "", Tag = "text" });
         _dateFormat.Items.Add(new ComboBoxItem { Content = "", Tag = "dmy" });
@@ -72,6 +85,9 @@ public sealed class SettingsWindow : Window
         _norwegian.Checked += (_, _) => Apply(save: true);
         _clock12.Checked += (_, _) => Apply(save: true);
         _clock24.Checked += (_, _) => Apply(save: true);
+        _appearanceLight.Checked += (_, _) => Apply(save: true);
+        _appearanceDark.Checked += (_, _) => Apply(save: true);
+        _appearanceSystem.Checked += (_, _) => Apply(save: true);
         _dateFormat.SelectionChanged += (_, _) => Apply(save: true);
         _verboseInstall.Checked += (_, _) => Apply(save: true);
         _verboseInstall.Unchecked += (_, _) => Apply(save: true);
@@ -101,6 +117,8 @@ public sealed class SettingsWindow : Window
                 {
                     _languageCaption,
                     new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _english, _norwegian } },
+                    _appearanceCaption,
+                    new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } },
                     _clockCaption,
                     new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _clock12, _clock24 } },
                     _dateCaption,
@@ -121,6 +139,9 @@ public sealed class SettingsWindow : Window
             }
         };
         Apply(save: false);
+        AppTheme.EnsureStarted();
+        AppTheme.Apply(this);
+        MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 24);
     }
 
     private static Button CreateDiagButton(double marginRight) =>
@@ -177,12 +198,17 @@ public sealed class SettingsWindow : Window
         {
         bool norwegian = _norwegian.IsChecked == true;
         _schedule.Language = norwegian ? "no" : "en";
+        _schedule.Appearance = _appearanceDark.IsChecked == true ? "dark" : _appearanceSystem.IsChecked == true ? "system" : "light";
         _schedule.Use24HourClock = _clock24.IsChecked == true;
         _schedule.DateFormat = (_dateFormat.SelectedItem as ComboBoxItem)?.Tag as string ?? "text";
         _schedule.VerboseInstallLogging = _verboseInstall.IsChecked == true;
         Title = norwegian ? "Update Express – Innstillinger" : "Update Express – Settings";
         AppIcon.Apply(this);
         _languageCaption.Text = norwegian ? "Språk" : "Language";
+        _appearanceCaption.Text = norwegian ? "Utseende" : "Appearance";
+        _appearanceLight.Content = norwegian ? "Lys" : "Light";
+        _appearanceDark.Content = norwegian ? "Mørk" : "Dark";
+        _appearanceSystem.Content = norwegian ? "System" : "System";
         _clockCaption.Text = norwegian ? "Klokke" : "Clock";
         _dateCaption.Text = norwegian ? "Datoformat" : "Date format";
         _diagCaption.Text = norwegian ? "Installasjons-/oppdateringslogg" : "Install / update diagnostics";
@@ -213,7 +239,11 @@ public sealed class SettingsWindow : Window
         _schedule.Use24HourClock = savedClock;
         _schedule.DateFormat = (_dateFormat.SelectedItem as ComboBoxItem)?.Tag as string ?? "text";
         _preview.Text = (norwegian ? "Eksempel: " : "Example: ") + _schedule.Format(sample);
-        if (save) _schedule.Save();
+        if (save)
+        {
+            _schedule.Save();
+            AppTheme.ApplyAll();
+        }
         }
         finally { _applying = false; }
     }

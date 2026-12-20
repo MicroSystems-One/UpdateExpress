@@ -27,6 +27,7 @@ public partial class OutcomeOverviewWindow : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
         _norwegian = norwegian;
         _showFixIt = showFixIt;
         _showUnresolvedActions = showUnresolvedActions;

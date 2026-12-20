@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private FixItWindow? _fixItWindow;
     private NetworkSpeedWindow? _networkSpeedWindow;
     private DriveHealthWindow? _driveHealthWindow;
+    private SettingsWindow? _settingsWindow;
     private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
     private bool _installSelectionBlinkOn;
     private static bool IsManuallyInstallableDriver(UpdateEntry e) =>
@@ -472,7 +473,10 @@ public partial class MainWindow : Window
     private void ShowTransferMessage(string text, bool indeterminate, double value = 0)
     {
         if (InstallProgressPanel is null || InstallProgressLabel is null || InstallProgressBar is null) return;
-        ShowShellPage("updates");
+        // Progress lives on the Updates page. Switch there once when a transfer starts,
+        // then leave later nav choices alone so Health/Maintenance stay reachable.
+        if (_shellPage != "updates" && InstallProgressPanel.Visibility != Visibility.Visible)
+            ShowShellPage("updates");
         if (ResultsExpander is not null && !ResultsExpander.IsExpanded)
             ResultsExpander.IsExpanded = true;
         InstallProgressPanel.Visibility = Visibility.Visible;
@@ -2531,7 +2535,26 @@ public partial class MainWindow : Window
         dialog.ShowDialog();
     }
 
-    private void ProxyDetails_Click(object sender, RoutedEventArgs e) => ShowProxySettings();
+    private void ShowSettings()
+    {
+        if (_settingsWindow is { IsVisible: true })
+        {
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+                _settingsWindow.WindowState = WindowState.Normal;
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow { Owner = this };
+        _settingsWindow.Closed += (_, _) =>
+        {
+            _settingsWindow = null;
+            _schedule = ReminderSchedule.Load();
+            ApplyLanguage();
+        };
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
 
     private readonly ConnectivityMonitor _connectivity = new();
     private void UpdateConnectivity(ConnectivityMonitor.Probe internet, ConnectivityMonitor.Probe update, string proxy)
@@ -2668,6 +2691,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AppTheme.EnsureStarted();
+        AppTheme.Apply(this);
+        ShellChrome.FitToWorkArea(this);
+        // This screen is only 1280 px wide; open at the work-area size so labels stay on screen.
+        var area = SystemParameters.WorkArea;
+        Left = area.Left;
+        Top = area.Top;
+        Width = Math.Max(MinWidth, area.Width);
+        Height = Math.Max(MinHeight, area.Height);
+        if (UpdatesGrid is not null)
+            UpdatesGrid.RowHeight = double.NaN;
+        if (AppsGrid is not null)
+            AppsGrid.RowHeight = double.NaN;
         // Rows leave the pending list as their updates are installed; the Security Overview's
         // count of waiting security updates follows, with the time of the search kept.
         _pendingSnapshot.CollectionChanged += (_, change) =>
@@ -2677,7 +2713,6 @@ public partial class MainWindow : Window
         };
         // First paint: Results starts collapsed — force Auto row (Collapsed event does not run at init).
         ApplyResultsRowLayout();
-        HeaderGrid.LayoutUpdated += (_, _) => UpdateThisPcLabelVisibility();
         ShowShellPage("updates");
         AppIcon.Apply(this);
         // Tray skips Påminnelse while this Main UI session is open.
@@ -3045,16 +3080,12 @@ public partial class MainWindow : Window
 
     private void RefreshSecurityShield()
     {
-        if (SecurityOverviewShield is null) return;
+        if (NavSecurityButton is null) return;
         bool norwegian = _schedule.Language == "no";
         var overall = UpdateExpress.Services.Security.SecurityOverallStatus.Evaluate(_securitySnapshot, DateTimeOffset.Now);
-        var brush = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(
-            UpdateExpress.Services.Security.SecurityOverviewPresentation.LevelColor(overall.Level)));
-        SecurityOverviewShieldOutline.Stroke = brush;
-        SecurityOverviewShieldLines.Stroke = brush;
-        SecurityOverviewShield.ToolTip =
+        NavSecurityButton.ToolTip =
             UpdateExpress.Services.Security.SecurityOverviewPresentation.ShieldToolTip(overall, norwegian, FormatTime);
-        System.Windows.Automation.AutomationProperties.SetName(SecurityOverviewShield,
+        System.Windows.Automation.AutomationProperties.SetName(NavSecurityButton,
             UpdateExpress.Services.Security.SecurityOverviewPresentation.ShieldAccessibleName(overall, norwegian));
     }
 
@@ -3071,17 +3102,30 @@ public partial class MainWindow : Window
         RefreshSecurityShield();
     }
     private string FormatTime(DateTime time) => _schedule.Format(time);
+
+    /// <summary>Keep appearance chosen in Settings when the main window writes the rest of the schedule.</summary>
+    private void SaveSchedule()
+    {
+        var fresh = ReminderSchedule.Load();
+        _schedule.Appearance = string.IsNullOrWhiteSpace(fresh.Appearance) ? "light" : fresh.Appearance;
+        _schedule.Save();
+    }
+
     private void ReloadDisplaySettings()
     {
         var fresh = ReminderSchedule.Load();
         string dateFormat = string.IsNullOrWhiteSpace(fresh.DateFormat) ? "text" : fresh.DateFormat;
+        bool appearanceChanged = !string.Equals(fresh.Appearance ?? "light", _schedule.Appearance ?? "light", StringComparison.OrdinalIgnoreCase);
         bool changed = !string.Equals(fresh.Language, _schedule.Language, StringComparison.OrdinalIgnoreCase)
             || fresh.Use24HourClock != _schedule.Use24HourClock
-            || !string.Equals(dateFormat, _schedule.DateFormat ?? "text", StringComparison.OrdinalIgnoreCase);
+            || !string.Equals(dateFormat, _schedule.DateFormat ?? "text", StringComparison.OrdinalIgnoreCase)
+            || appearanceChanged;
         if (!changed) return;
         _schedule.Language = fresh.Language;
         _schedule.Use24HourClock = fresh.Use24HourClock;
         _schedule.DateFormat = dateFormat;
+        _schedule.Appearance = string.IsNullOrWhiteSpace(fresh.Appearance) ? "light" : fresh.Appearance;
+        if (appearanceChanged) AppTheme.ApplyAll();
         ApplyLanguage();
         RefreshScheduleStatus();
         // History Date/Time follows Settings date format + 12h/24h clock.
@@ -3096,7 +3140,7 @@ public partial class MainWindow : Window
         ["Fix Update issues here"] = "Fiks oppdateringsproblemer her",
         ["Internet speed"] = "Internett-hastighet",
         ["Internet speedtest"] = "Internett-speedtest",
-        ["Harddrive health"] = "Harddiskhelse",
+        ["Harddrive health"] = "Harddisk helse",
         ["Repair stuck updates, open Windows Settings, or review installation help."] =
             "Reparer fastlåste oppdateringer, åpne Windows-innstillinger, eller se installasjonshjelp.",
         ["Open FIX IT!"] = "Åpne FIX IT!",
@@ -3283,6 +3327,8 @@ public partial class MainWindow : Window
                     or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
+                    or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavNetworkSpeedLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
+                    or "NavProxyLabel" or "NavSettingsLabel"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
@@ -3332,25 +3378,6 @@ public partial class MainWindow : Window
         RefreshLongUptimeHint();
         RefreshAppChromeLanguage();
         RefreshSecurityShield();
-        // Fix-it icon tooltip uses the former label (English per SVHA; NO translation when Norwegian UI).
-        if (StatusFixItCta is not null)
-        {
-            const string fixItTipEn = "Fix Update issues here";
-            StatusFixItCta.ToolTip = norwegian && Norwegian.TryGetValue(fixItTipEn, out var fixItTipNo) ? fixItTipNo : fixItTipEn;
-            System.Windows.Automation.AutomationProperties.SetName(StatusFixItCta, (string)StatusFixItCta.ToolTip);
-        }
-        if (NetworkSpeedCta is not null)
-        {
-            const string speedTipEn = "Internet speedtest";
-            NetworkSpeedCta.ToolTip = norwegian && Norwegian.TryGetValue(speedTipEn, out var speedTipNo) ? speedTipNo : speedTipEn;
-            System.Windows.Automation.AutomationProperties.SetName(NetworkSpeedCta, (string)NetworkSpeedCta.ToolTip);
-        }
-        if (DriveHealthCta is not null)
-        {
-            const string driveTipEn = "Harddrive health";
-            DriveHealthCta.ToolTip = norwegian && Norwegian.TryGetValue(driveTipEn, out var driveTipNo) ? driveTipNo : driveTipEn;
-            System.Windows.Automation.AutomationProperties.SetName(DriveHealthCta, (string)DriveHealthCta.ToolTip);
-        }
         RefreshOptionalParityHint();
         RefreshScheduleStatus();
         RefreshUpdateUntilCurrentUi();
@@ -3452,7 +3479,7 @@ public partial class MainWindow : Window
         _schedule.LastPromptedOccurrence = null;
         _schedule.ConfirmedOccurrence = null;
         _schedule.SnoozedUntil = null;
-        _schedule.Save();
+        SaveSchedule();
         ReminderSchedule.Log("schedule_saved", $"Mask={mask}; Time={_schedule.Time}; Enabled={_schedule.Enabled}");
         RefreshMaintenanceSummary();
         RefreshScheduleStatus();
@@ -3633,7 +3660,7 @@ public partial class MainWindow : Window
         var date = day.Date;
         if (_schedule.MissedUnconfirmedDate?.Date == date) return;
         _schedule.MissedUnconfirmedDate = date;
-        _schedule.Save();
+        SaveSchedule();
         ReminderSchedule.Log("reminder_deferred_next_day", date.ToString("yyyy-MM-dd"));
     }
 
@@ -3656,7 +3683,7 @@ public partial class MainWindow : Window
         {
             _schedule.LastPromptedOccurrence = occurrence;
             _schedule.SnoozedUntil = null;
-            _schedule.Save();
+            SaveSchedule();
         }
 
         _pendingReminder = (isTest, occurrence, norwegian, showMissed, reasonKey, pendingLines);
@@ -3766,7 +3793,7 @@ public partial class MainWindow : Window
                                 MarkMissedUnconfirmedDay(decidedOccurrence.Date);
                             }
                         }
-                        _schedule.Save();
+                        SaveSchedule();
                     }
                     RefreshScheduleStatus();
                 }
@@ -4000,13 +4027,6 @@ public partial class MainWindow : Window
         }
     }
     private async void WindowsUpdateFix_Click(object sender, RoutedEventArgs e) => await RunWindowsUpdateFixAsync();
-
-    private void StatusFixItCta_PreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        // Keep the Vedlikehold / Maintenance Expander from toggling when opening FIX IT from the header CTA.
-        e.Handled = true;
-        FixItOpen_Click(sender, e);
-    }
 
     private void FixItOpen_Click(object sender, RoutedEventArgs e)
     {
@@ -5196,7 +5216,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        ShowShellPage("updates");
+        ShowShellPage(_shellPage == "complete" ? "complete" : "updates");
         MaintenanceExpander.IsExpanded = true;
         if (!UpdateUntilCurrent.TryEnter())
         {
@@ -5487,7 +5507,6 @@ public partial class MainWindow : Window
             Owner = this
         };
         dlg.ShowDialog();
-        RefreshThisPcButton();
     }
 
     private static string WindowsBuildNumber()
@@ -5510,56 +5529,12 @@ public partial class MainWindow : Window
 
     private void RefreshThisPcButton()
     {
-        if (ThisPcButton is null) return;
+        if (NavThisPcButton is null) return;
         bool no = _schedule.Language == "no";
         const string english = "This PC";
         string label = no && Norwegian.TryGetValue(english, out var translated) ? translated : english;
-        if (ThisPcLabel is not null)
-        {
-            // Tag keeps the English key so Translate() resolves the same text.
-            ThisPcLabel.Tag = english;
-            ThisPcLabel.Text = label;
-        }
-        ThisPcButton.Tag = english;
-        ThisPcButton.ToolTip = label;
-        System.Windows.Automation.AutomationProperties.SetName(ThisPcButton, label);
-    }
-
-    private double _thisPcLabelWidth;
-    private string _thisPcLabelMeasuredText = "";
-
-    /// <summary>
-    /// Header columns are brand (*) | status (Auto) | actions (Auto), so the brand is what clips
-    /// when the row is too narrow. Drop the "This PC" label (the icon stays) whenever it would
-    /// cut into the logo + "Update Express" title, e.g. near the minimum window width.
-    /// The result does not depend on whether the label is currently shown, so it cannot oscillate.
-    /// </summary>
-    private void UpdateThisPcLabelVisibility()
-    {
-        if (ThisPcLabel is null || HeaderGrid is null || BrandLogo is null || BrandTitleRow is null) return;
-        if (HeaderGrid.ActualWidth <= 0) return;
-        bool shown = ThisPcLabel.Visibility == Visibility.Visible;
-        if (shown)
-        {
-            if (ThisPcLabel.DesiredSize.Width <= 0) return; // not measured yet
-            _thisPcLabelWidth = ThisPcLabel.DesiredSize.Width;
-            _thisPcLabelMeasuredText = ThisPcLabel.Text;
-        }
-        else if (_thisPcLabelMeasuredText != ThisPcLabel.Text)
-        {
-            // Language changed while hidden: show once so the new text gets measured.
-            ThisPcLabel.Visibility = Visibility.Visible;
-            return;
-        }
-
-        var columns = HeaderGrid.ColumnDefinitions;
-        double brandRoomWithLabel = HeaderGrid.ActualWidth - columns[1].ActualWidth - columns[2].ActualWidth
-            - (shown ? 0 : _thisPcLabelWidth);
-        double brandNeeds = BrandLogo.DesiredSize.Width + BrandTitleRow.DesiredSize.Width;
-        // Half a pixel of hysteresis so rounding at the exact boundary cannot flip the label back and forth.
-        bool fits = brandRoomWithLabel >= brandNeeds - (shown ? 0.5 : 0);
-        if (fits != shown)
-            ThisPcLabel.Visibility = fits ? Visibility.Visible : Visibility.Collapsed;
+        NavThisPcButton.ToolTip = label;
+        System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, label);
     }
 
     private ManufacturerSupportLinks.SupportLink? _manufacturerSupport;

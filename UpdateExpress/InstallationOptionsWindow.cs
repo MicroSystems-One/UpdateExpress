@@ -59,14 +59,15 @@ public sealed class InstallationOptionsWindow : Window
     };
     private readonly TextBlock _stepLabel = new()
     {
-        FontSize = 12,
-        Foreground = Brushes.DimGray,
+        FontSize = 14,
+        Foreground = ShellChrome.TextSecondary,
         Margin = new Thickness(0, 0, 0, 10)
     };
     private readonly TextBlock _heading = new()
     {
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
-        FontSize = 20,
+        FontFamily = ShellChrome.DisplayFont,
+        FontSize = 28,
+        Foreground = ShellChrome.TextPrimary,
         FontWeight = FontWeights.SemiBold,
         Margin = new Thickness(0, 0, 0, 4)
     };
@@ -114,13 +115,14 @@ public sealed class InstallationOptionsWindow : Window
             ? (_norwegian ? "Update Express – Reparasjon" : "Update Express – Repair options")
             : (_norwegian ? "Update Express – Installasjonsvalg" : "Update Express – Installation options");
         AppIcon.Apply(this);
-        Width = 560;
-        Height = 560;
-        MinWidth = 520;
-        MinHeight = 480;
+        Width = 680;
+        Height = 680;
+        MinWidth = 600;
+        MinHeight = 560;
+        ShellChrome.FitToWorkArea(this);
         ResizeMode = ResizeMode.CanResizeWithGrip;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = Brushes.White;
+        ShellChrome.ApplyWindow(this);
 
         ApplyLocalizedLabels();
         BuildChrome();
@@ -193,8 +195,9 @@ public sealed class InstallationOptionsWindow : Window
         root.Children.Add(buttons);
     }
 
-    private static void StyleNavButton(Button button, string content)
+    private void StyleNavButton(Button button, string content)
     {
+        bool primary = ReferenceEquals(button, _next);
         button.Content = content;
         button.Width = 90;
         button.Height = 27;
@@ -203,6 +206,44 @@ public sealed class InstallationOptionsWindow : Window
         button.Padding = new Thickness(8, 0, 8, 0);
         button.VerticalAlignment = VerticalAlignment.Stretch;
         button.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+        button.Background = primary ? ShellChrome.Accent : Brushes.White;
+        button.Foreground = primary ? Brushes.White : ShellChrome.TextPrimary;
+        button.BorderBrush = primary ? ShellChrome.Accent : ShellChrome.ButtonBorder;
+        button.BorderThickness = new Thickness(1);
+        button.FontFamily = ShellChrome.BodyFont;
+        button.FontSize = 12;
+        button.FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal;
+        button.Cursor = System.Windows.Input.Cursors.Hand;
+        var template = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
+            Path = new PropertyPath(BackgroundProperty)
+        });
+        border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
+            Path = new PropertyPath(BorderBrushProperty)
+        });
+        border.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
+            Path = new PropertyPath(BorderThicknessProperty)
+        });
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
+        presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(presenter);
+        template.VisualTree = border;
+        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hover.Setters.Add(new Setter(UIElement.OpacityProperty, 0.88));
+        template.Triggers.Add(hover);
+        var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
+        disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.5));
+        template.Triggers.Add(disabled);
+        button.Template = template;
     }
 
     private void BuildDayBoxes()

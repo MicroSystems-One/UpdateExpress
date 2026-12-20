@@ -8,6 +8,7 @@ public partial class SelfUpdateProgressWindow : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.FitToWorkArea(this);
     }
 
     public void SetStage(string text)
