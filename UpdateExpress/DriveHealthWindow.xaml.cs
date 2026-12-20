@@ -233,7 +233,7 @@ public partial class DriveHealthWindow : Window
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        Title = AppLanguage.ForLanguage("Harddrive health", norwegian ? "no" : "en");
+        Title = AppLanguage.ForLanguage("Hard disk status", norwegian ? "no" : "en");
         TitleText.Text = Title;
         SubtitleText.Text = AppLanguage.ForLanguage("Windows health summary for local disks. Useful when a failing drive blocks updates.", norwegian ? "no" : "en");
         DriveListLabel.Text = AppLanguage.ForLanguage("Drives", norwegian ? "no" : "en");

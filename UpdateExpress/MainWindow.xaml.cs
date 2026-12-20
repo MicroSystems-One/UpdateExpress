@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private bool _diagnosticsRunning;
     private FixItWindow? _fixItWindow;
     private NetworkSpeedWindow? _networkSpeedWindow;
+    private NetworkStabilityWindow? _networkStabilityWindow;
     private DriveHealthWindow? _driveHealthWindow;
     private SettingsWindow? _settingsWindow;
     private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
@@ -3070,7 +3071,7 @@ public partial class MainWindow : Window
                     or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
-                    or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavNetworkSpeedLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
+                    or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavNetworkSpeedLabel" or "NavNetworkStabilityLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
                     or "NavProxyLabel" or "NavSettingsLabel"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
@@ -3174,6 +3175,7 @@ public partial class MainWindow : Window
         }
         _fixItWindow?.ApplyLanguage(norwegian);
         _networkSpeedWindow?.ApplyLanguage(norwegian);
+        _networkStabilityWindow?.ApplyLanguage(norwegian);
         _driveHealthWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
         UpdatesGrid.Items.Refresh();
@@ -3806,6 +3808,20 @@ public partial class MainWindow : Window
         _networkSpeedWindow.Show();
     }
 
+    private void NetworkStabilityOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_networkStabilityWindow is { IsLoaded: true })
+        {
+            if (_networkStabilityWindow.WindowState == WindowState.Minimized)
+                _networkStabilityWindow.WindowState = WindowState.Normal;
+            _networkStabilityWindow.Activate();
+            return;
+        }
+
+        _networkStabilityWindow = new NetworkStabilityWindow(this);
+        _networkStabilityWindow.Show();
+    }
+
     private void DriveHealthOpen_Click(object sender, RoutedEventArgs e)
     {
         if (_driveHealthWindow is { IsLoaded: true })
@@ -3833,6 +3849,12 @@ public partial class MainWindow : Window
     {
         if (ReferenceEquals(_networkSpeedWindow, window))
             _networkSpeedWindow = null;
+    }
+
+    internal void DetachNetworkStabilityWindow(NetworkStabilityWindow window)
+    {
+        if (ReferenceEquals(_networkStabilityWindow, window))
+            _networkStabilityWindow = null;
     }
 
     internal void DetachDriveHealthWindow(DriveHealthWindow window)

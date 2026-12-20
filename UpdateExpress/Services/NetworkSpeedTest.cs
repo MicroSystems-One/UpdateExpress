@@ -267,6 +267,16 @@ internal static class NetworkSpeedTest
         }
     }
 
+    /// <summary>One ICMP sample to <see cref="PingHost"/>. Shared with the stability test.</summary>
+    internal static async Task<(bool Success, long RoundtripMs)> SendPingAsync(
+        Ping ping,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        var reply = await ping.SendPingAsync(PingHost, timeoutMs).WaitAsync(cancellationToken).ConfigureAwait(false);
+        return (reply.Status == IPStatus.Success, reply.RoundtripTime);
+    }
+
     private static async Task<double?> MeasurePingAsync(CancellationToken cancellationToken)
     {
         try
@@ -276,9 +286,9 @@ internal static class NetworkSpeedTest
             for (int i = 0; i < 4; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var reply = await ping.SendPingAsync(PingHost, 3000).WaitAsync(cancellationToken).ConfigureAwait(false);
-                if (reply.Status == IPStatus.Success)
-                    samples.Add(reply.RoundtripTime);
+                var sample = await SendPingAsync(ping, 3000, cancellationToken).ConfigureAwait(false);
+                if (sample.Success)
+                    samples.Add(sample.RoundtripMs);
                 await Task.Delay(60, cancellationToken).ConfigureAwait(false);
             }
             return samples.Count == 0 ? null : samples.Average();
@@ -289,7 +299,7 @@ internal static class NetworkSpeedTest
         }
     }
 
-    private static async Task<(double Mbps, long Bytes, double? LatencyMs)> MeasureTimedDownloadAsync(
+    internal static async Task<(double Mbps, long Bytes, double? LatencyMs)> MeasureTimedDownloadAsync(
         TimeSpan duration,
         Action<double> onLiveMbps,
         Action<double> onLatency,
@@ -364,7 +374,7 @@ internal static class NetworkSpeedTest
         return (total * 8.0 / elapsed / 1_000_000.0, total, swHeaders.Elapsed.TotalMilliseconds);
     }
 
-    private static async Task<(double Mbps, long Bytes, double? LatencyMs)> MeasureTimedUploadAsync(
+    internal static async Task<(double Mbps, long Bytes, double? LatencyMs)> MeasureTimedUploadAsync(
         TimeSpan duration,
         Action<double> onLiveMbps,
         Action<double> onLatency,
