@@ -18,10 +18,13 @@ public partial class NetworkSpeedWindow : Window
 
     private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
     private Color _labelColor = Color.FromRgb(0x61, 0x61, 0x61);
-    private Color _dotOn = Color.FromRgb(0x24, 0x24, 0x24);
     private Color _dotOff = Color.FromRgb(0xD0, 0xD0, 0xD0);
     private Color _valueColor = Color.FromRgb(0x24, 0x24, 0x24);
     private double _lastMbps;
+    private int _browsingRating;
+    private int _gamingRating;
+    private int _streamingRating;
+    private int _videoRating;
 
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
@@ -55,7 +58,6 @@ public partial class NetworkSpeedWindow : Window
         Background = Brush(dark ? "#0B0F14" : "#F7F7F7");
         _valueColor = ParseColor(dark ? "#FFFFFF" : "#242424");
         _labelColor = ParseColor(dark ? "#C5CDD6" : "#616161");
-        _dotOn = _valueColor;
         _dotOff = ParseColor(dark ? "#3A4654" : "#D0D0D0");
         var secondary = Brush(dark ? "#8B97A5" : "#616161");
         var primary = new SolidColorBrush(_valueColor);
@@ -86,10 +88,7 @@ public partial class NetworkSpeedWindow : Window
         }
         DrawGaugeBase();
         SetGaugeValue(_lastMbps);
-        RecolorDots(BrowsingDots);
-        RecolorDots(GamingDots);
-        RecolorDots(StreamingDots);
-        RecolorDots(VideoDots);
+        ApplyStoredActivityRatings();
     }
 
     private IEnumerable<Border> FindResultCards()
@@ -107,17 +106,12 @@ public partial class NetworkSpeedWindow : Window
         }
     }
 
-    private void RecolorDots(StackPanel panel)
+    private void ApplyStoredActivityRatings()
     {
-        if (panel.Children.Count != 5) return;
-        for (int i = 0; i < 5; i++)
-        {
-            if (panel.Children[i] is not Ellipse ellipse) continue;
-            bool on = ellipse.Fill is SolidColorBrush fill && fill.Color == _dotOn;
-            // Keep rating state: a lit dot stays lit after the palette changes.
-            if (ellipse.Tag is bool lit) on = lit;
-            ellipse.Fill = new SolidColorBrush(on ? _dotOn : _dotOff);
-        }
+        SetActivity(BrowsingDots, _browsingRating, BrowsingIconFrame, BrowsingIconDot);
+        SetActivity(GamingDots, _gamingRating, GamingIcon);
+        SetActivity(StreamingDots, _streamingRating, StreamingIconRing, StreamingIconPlay);
+        SetActivity(VideoDots, _videoRating, VideoIconFrame, VideoIconHead, VideoIconBody);
     }
 
     private void Window_Closed(object sender, EventArgs e)
@@ -220,10 +214,11 @@ public partial class NetworkSpeedWindow : Window
         DownPingValue.Text = result.DownloadLatencyMs is double dl ? $"{dl:0}" : "—";
         UpPingValue.Text = result.UploadLatencyMs is double ul ? $"{ul:0}" : "—";
 
-        SetActivityDots(BrowsingDots, NetworkSpeedTest.ActivityRating("browsing", result.DownloadMbps, result.UploadMbps, result.IdlePingMs));
-        SetActivityDots(GamingDots, NetworkSpeedTest.ActivityRating("gaming", result.DownloadMbps, result.UploadMbps, result.IdlePingMs));
-        SetActivityDots(StreamingDots, NetworkSpeedTest.ActivityRating("streaming", result.DownloadMbps, result.UploadMbps, result.IdlePingMs));
-        SetActivityDots(VideoDots, NetworkSpeedTest.ActivityRating("video", result.DownloadMbps, result.UploadMbps, result.IdlePingMs));
+        _browsingRating = NetworkSpeedTest.ActivityRating("browsing", result.DownloadMbps, result.UploadMbps, result.IdlePingMs);
+        _gamingRating = NetworkSpeedTest.ActivityRating("gaming", result.DownloadMbps, result.UploadMbps, result.IdlePingMs);
+        _streamingRating = NetworkSpeedTest.ActivityRating("streaming", result.DownloadMbps, result.UploadMbps, result.IdlePingMs);
+        _videoRating = NetworkSpeedTest.ActivityRating("video", result.DownloadMbps, result.UploadMbps, result.IdlePingMs);
+        ApplyStoredActivityRatings();
 
         double downMb = result.BytesDownloaded / (1024.0 * 1024.0);
         double upMb = result.BytesUploaded / (1024.0 * 1024.0);
@@ -249,10 +244,11 @@ public partial class NetworkSpeedWindow : Window
         IdlePingValue.Text = "—";
         DownPingValue.Text = "—";
         UpPingValue.Text = "—";
-        SetActivityDots(BrowsingDots, 0);
-        SetActivityDots(GamingDots, 0);
-        SetActivityDots(StreamingDots, 0);
-        SetActivityDots(VideoDots, 0);
+        _browsingRating = 0;
+        _gamingRating = 0;
+        _streamingRating = 0;
+        _videoRating = 0;
+        ApplyStoredActivityRatings();
     }
 
     private void SetPhaseIcon(bool download)
@@ -390,18 +386,31 @@ public partial class NetworkSpeedWindow : Window
         }
     }
 
-    private void SetActivityDots(StackPanel panel, int rating)
+    private void SetActivity(StackPanel dots, int rating, params Shape[] iconParts)
     {
-        EnsureDots(panel);
+        EnsureDots(dots);
         int on = Math.Clamp(rating, 0, 5);
+        Color color = ParseColor(NetworkSpeedTest.ActivityColorHex(on, AppTheme.IsDark));
+        var brush = new SolidColorBrush(color);
+        foreach (var part in iconParts)
+            PaintIconPart(part, brush);
+
         for (int i = 0; i < 5; i++)
         {
-            if (panel.Children[i] is Ellipse el)
+            if (dots.Children[i] is Ellipse el)
             {
                 el.Tag = i < on;
-                el.Fill = new SolidColorBrush(i < on ? _dotOn : _dotOff);
+                el.Fill = new SolidColorBrush(i < on ? color : _dotOff);
             }
         }
+    }
+
+    private static void PaintIconPart(Shape part, System.Windows.Media.Brush brush)
+    {
+        if (part.Stroke is not null)
+            part.Stroke = brush;
+        if (part.Fill is SolidColorBrush fill && fill.Color.A > 0)
+            part.Fill = brush;
     }
 
     private static SolidColorBrush Brush(string hex) => new(ParseColor(hex));

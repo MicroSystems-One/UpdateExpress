@@ -142,6 +142,28 @@ internal static class NetworkSpeedTest
         static int Score(int value) => Math.Clamp(value, 1, 5);
     }
 
+    /// <summary>Neutral before a result; otherwise good, limited, or poor from the 1–5 rating.</summary>
+    internal static ActivitySuitability SuitabilityFromRating(int rating) =>
+        rating <= 0 ? ActivitySuitability.Neutral
+        : rating >= 4 ? ActivitySuitability.Good
+        : rating >= 3 ? ActivitySuitability.Limited
+        : ActivitySuitability.Poor;
+
+    /// <summary>
+    /// Icon and filled-dot color for an activity. Light and dark palettes keep
+    /// green / amber / red readable on the speed-test canvas.
+    /// </summary>
+    internal static string ActivityColorHex(ActivitySuitability suitability, bool dark) => suitability switch
+    {
+        ActivitySuitability.Good => dark ? "#66BB6A" : "#1B7F3A",
+        ActivitySuitability.Limited => dark ? "#FFB74D" : "#B86E00",
+        ActivitySuitability.Poor => dark ? "#EF5350" : "#C62828",
+        _ => dark ? "#8B97A5" : "#616161"
+    };
+
+    internal static string ActivityColorHex(int rating, bool dark) =>
+        ActivityColorHex(SuitabilityFromRating(rating), dark);
+
     internal static async Task<NetworkSpeedResult> RunAsync(
         IProgress<NetworkSpeedProgress>? progress,
         CancellationToken cancellationToken)
@@ -488,4 +510,13 @@ internal static class NetworkSpeedTest
             return false; // chunked / unknown length
         }
     }
+}
+
+/// <summary>Color grade for a speed-test activity icon and its dots.</summary>
+internal enum ActivitySuitability
+{
+    Neutral = 0,
+    Poor = 1,
+    Limited = 2,
+    Good = 3
 }

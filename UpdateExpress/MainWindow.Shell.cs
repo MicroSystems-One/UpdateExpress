@@ -80,16 +80,17 @@ public partial class MainWindow
 
     private static void AlignNavIcon(Button button, bool collapsed)
     {
-        TextBlock? icon = button.Content as TextBlock;
-        if (icon is null
-            && button.Content is StackPanel panel
-            && panel.Children.Count > 0)
-            icon = panel.Children[0] as TextBlock;
+        FrameworkElement? icon = button.Content as FrameworkElement;
+        if (button.Content is StackPanel panel && panel.Children.Count > 0)
+            icon = panel.Children[0] as FrameworkElement;
         if (icon is null) return;
         icon.Margin = collapsed || button.Content is TextBlock ? new Thickness(0) : new Thickness(0, 0, 12, 0);
         icon.Width = 20;
-        icon.TextAlignment = TextAlignment.Center;
         icon.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+        if (icon is TextBlock text)
+            text.TextAlignment = TextAlignment.Center;
+        if (icon is Viewbox)
+            icon.Height = 20;
     }
 
     private string Ui(string english) =>
