@@ -42,7 +42,13 @@ public sealed class AppUpdate(string name, string id, string installed, string a
 }
 public sealed record WingetScanResult(List<AppUpdate> Updates, string Raw, string Message);
 /// <summary>Result of a WinGet upgrade, including whether an elevated all-users retry was used.</summary>
-public readonly record struct WingetUpgradeResult(int ExitCode, string Output, bool AdminAttempted);
+/// <param name="ClassificationOutput">Output of the final attempt, used to classify a failure. <see cref="Output"/> may also include earlier attempts for diagnostics.</param>
+public readonly record struct WingetUpgradeResult(int ExitCode, string Output, bool AdminAttempted, string ClassificationOutput = "")
+{
+    /// <summary>Final-attempt output for failure classification; falls back to <see cref="Output"/>.</summary>
+    public string OutputForClassification =>
+        string.IsNullOrWhiteSpace(ClassificationOutput) ? Output : ClassificationOutput;
+}
 public static class WingetReader
 {
     // Winget is run only in read mode. The table format varies with winget version and locale;
@@ -82,13 +88,8 @@ public static class WingetReader
         ValidatePackageId(packageId);
         var psi = new ProcessStartInfo("winget") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         // Automated/scheduled installs default to machine scope (all users) — never offer per-user.
-        var args = new List<string> { "upgrade", "--id", packageId, "--exact", "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity" };
-        if (machineScope)
-            args.AddRange(new[] { "--scope", "machine" });
-        // Only after an MSI "already installed for everyone" refusal — some EXE installers reject unknown args.
-        if (passMsiAllUsers)
-            args.AddRange(new[] { "--custom", MsiAllUsersCustom });
-        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        foreach (var arg in BuildUpgradeArguments(packageId, machineScope, passMsiAllUsers))
+            psi.ArgumentList.Add(arg);
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("WinGet could not start.");
         var outputTask = proc.StandardOutput.ReadToEndAsync(); var errorTask = proc.StandardError.ReadToEndAsync();
         try { await proc.WaitForExitAsync(cancellationToken); }
@@ -107,8 +108,19 @@ public static class WingetReader
         Action? beforeElevatedRetry = null)
     {
         var (code, output) = await UpgradeAsync(packageId, cancellationToken, machineScope: true, passMsiAllUsers: false);
-        if (code == 0 || IndicatesOsRebootRequired(code, output) || !IsAllUsersScopeMismatch(code, output))
-            return new WingetUpgradeResult(code, output, ElevationHelper.IsElevated);
+        string classificationOutput = output;
+        // Store/MSIX packages (Windows Terminal and similar) are user-scope only. winget upgrade
+        // --scope machine then returns UPDATE_NOT_APPLICABLE even though a scan listed an upgrade.
+        if (IsMachineScopeMiss(code, output))
+        {
+            var (codeUser, outputUser) = await UpgradeAsync(
+                packageId, cancellationToken, machineScope: false, passMsiAllUsers: false);
+            classificationOutput = outputUser;
+            output = CombineUpgradeOutput(output, outputUser);
+            code = codeUser;
+        }
+        if (code == 0 || IndicatesOsRebootRequired(code, classificationOutput) || !IsAllUsersScopeMismatch(code, classificationOutput))
+            return new WingetUpgradeResult(code, output, ElevationHelper.IsElevated, classificationOutput);
 
         // Scope mismatch: MSI needs ALLUSERS=1 against the existing machine install.
         if (ElevationHelper.IsElevated)
@@ -118,15 +130,17 @@ public static class WingetReader
             string combinedAdmin = string.IsNullOrWhiteSpace(outputAdmin)
                 ? output
                 : output + Environment.NewLine + outputAdmin;
-            return new WingetUpgradeResult(codeAdmin, combinedAdmin, true);
+            string classifiedAdmin = string.IsNullOrWhiteSpace(outputAdmin) ? classificationOutput : outputAdmin;
+            return new WingetUpgradeResult(codeAdmin, combinedAdmin, true, classifiedAdmin);
         }
 
         beforeElevatedRetry?.Invoke();
         var (code2, output2) = await UpgradeElevatedAsync(packageId, cancellationToken, passMsiAllUsers: true);
         if (code2 == 0 || IndicatesOsRebootRequired(code2, output2) || IsAdministratorApprovalCancelled(output2))
-            return new WingetUpgradeResult(code2, output2, true);
+            return new WingetUpgradeResult(code2, output2, true, output2);
         string combined = string.IsNullOrWhiteSpace(output2) ? output : output + Environment.NewLine + output2;
-        return new WingetUpgradeResult(code2, combined, true);
+        string classified = string.IsNullOrWhiteSpace(output2) ? classificationOutput : output2;
+        return new WingetUpgradeResult(code2, combined, true, classified);
     }
 
     /// <summary>Shown when the user dismisses the administrator prompt for an all-users upgrade.</summary>
@@ -137,6 +151,10 @@ public static class WingetReader
 
     /// <summary>winget APPINSTALLER_CLI_ERROR_INSTALL_FAILED (0x8A150006). The installer itself returned a failure, often MSI 1603.</summary>
     public const int ExitInstallFailed = unchecked((int)0x8A150006); // -1978335226
+    /// <summary>winget APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND (0x8A150014).</summary>
+    public const int ExitNoApplicationsFound = unchecked((int)0x8A150014); // -1978335212
+    /// <summary>winget APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE (0x8A15002B).</summary>
+    public const int ExitUpdateNotApplicable = unchecked((int)0x8A15002B); // -1978335189
     /// <summary>winget APPINSTALLER_CLI_ERROR_UPDATE_INSTALL_TECHNOLOGY_MISMATCH (0x8A15008E).</summary>
     public const int ExitInstallTechnologyMismatch = unchecked((int)0x8A15008E); // -1978335090
     /// <summary>Win32 ERROR_SUCCESS_REBOOT_REQUIRED.</summary>
@@ -176,9 +194,13 @@ public static class WingetReader
     /// replaces the raw WinGet code.
     /// </summary>
     public static (string State, string? Tip, string? Notice) DescribeUpgradeFailure(
-        int exitCode, string packageLabel, bool norwegian, string? output = null, bool adminAttempted = false)
+        int exitCode, string packageLabel, bool norwegian, string? output = null, bool adminAttempted = false, string? classificationOutput = null)
     {
-        if (IsAdministratorApprovalCancelled(output))
+        // Combined diagnostics may include an earlier machine-scope miss. Classify
+        // from the final attempt only so a later download/installer error is not
+        // labelled Failed (user scope) / 0x8A15002B.
+        string? classifyFrom = classificationOutput ?? output;
+        if (IsAdministratorApprovalCancelled(classifyFrom) || IsAdministratorApprovalCancelled(output))
         {
             string state = norwegian ? "Feilet (administrator avbrutt)" : "Failed (administrator cancelled)";
             string tip = norwegian
@@ -190,7 +212,7 @@ public static class WingetReader
             return (state, tip, notice);
         }
 
-        if (IsAllUsersScopeMismatch(exitCode, output))
+        if (IsAllUsersScopeMismatch(exitCode, classifyFrom))
         {
             string state = norwegian ? "Feilet (alle brukere)" : "Failed (all users)";
             string tip = adminAttempted
@@ -218,7 +240,71 @@ public static class WingetReader
             return (state, tip, notice);
         }
 
-        return ($"Failed (exit {exitCode})", null, null);
+        if (IsMachineScopeMiss(exitCode, classifyFrom))
+        {
+            string state = norwegian ? "Feilet (brukeromfang)" : "Failed (user scope)";
+            string tip = norwegian
+                ? "WinGet exit -1978335189 (0x8A15002B): ingen oppgradering i maskinomfang. Store-/MSIX-pakker som Windows Terminal installeres per bruker. Update Express prøver på nytt uten --scope machine. Hvis det fortsatt feiler: oppgrader i Microsoft Store eller med winget uten maskinomfang."
+                : "WinGet exit -1978335189 (0x8A15002B): no upgrade in machine scope. Store/MSIX packages such as Windows Terminal install per user. Update Express retries without --scope machine. If it still fails, upgrade in Microsoft Store or with winget without machine scope.";
+            if (!string.IsNullOrWhiteSpace(output))
+                tip += "\n\n" + output.Trim();
+            string notice = norwegian
+                ? $"{packageLabel}: Store-/MSIX-pakke i brukeromfang — prøver oppgradering uten --scope machine."
+                : $"{packageLabel}: Store/MSIX package is user-scoped — retrying the upgrade without --scope machine.";
+            return (state, tip, notice);
+        }
+
+        return ($"Failed (exit {exitCode})", FormatGenericUpgradeFailureTip(exitCode, output, norwegian), null);
+    }
+
+    /// <summary>
+    /// True when a machine-scope upgrade missed a package that is installed for the current user
+    /// (typical Store/MSIX). Callers retry without <c>--scope machine</c>.
+    /// </summary>
+    public static bool IsMachineScopeMiss(int exitCode, string? output)
+    {
+        if (exitCode == 0) return false;
+        if (exitCode == ExitUpdateNotApplicable || exitCode == ExitNoApplicationsFound)
+            return true;
+        // A later installer/download failure must not be treated as a scope miss just
+        // because an earlier machine-scope attempt printed "No available upgrade found".
+        if (exitCode == ExitInstallFailed || exitCode == ExitInstallTechnologyMismatch)
+            return false;
+        if (string.IsNullOrWhiteSpace(output)) return false;
+        return output.Contains("No available upgrade found", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("No applicable update found", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("No installed package found", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("Installer scope does not match", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static string FormatGenericUpgradeFailureTip(int exitCode, string? output, bool norwegian)
+    {
+        string hex = "0x" + unchecked((uint)exitCode).ToString("X8");
+        string header = norwegian
+            ? $"WinGet exit {exitCode} ({hex})."
+            : $"WinGet exit {exitCode} ({hex}).";
+        if (string.IsNullOrWhiteSpace(output))
+            return header;
+        return header + "\n\n" + output.Trim();
+    }
+
+    internal static List<string> BuildUpgradeArguments(string packageId, bool machineScope, bool passMsiAllUsers)
+    {
+        ValidatePackageId(packageId);
+        var args = new List<string> { "upgrade", "--id", packageId, "--exact", "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity" };
+        if (machineScope)
+            args.AddRange(new[] { "--scope", "machine" });
+        // Only after an MSI "already installed for everyone" refusal — some EXE installers reject unknown args.
+        if (passMsiAllUsers)
+            args.AddRange(new[] { "--custom", MsiAllUsersCustom });
+        return args;
+    }
+
+    private static string CombineUpgradeOutput(string first, string second)
+    {
+        if (string.IsNullOrWhiteSpace(second)) return first;
+        if (string.IsNullOrWhiteSpace(first)) return second;
+        return first + Environment.NewLine + second;
     }
 
     /// <summary>

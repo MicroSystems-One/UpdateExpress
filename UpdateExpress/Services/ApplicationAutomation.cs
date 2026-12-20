@@ -574,7 +574,7 @@ internal static class ApplicationAutomation
             }).ToList();
 
             AgentLog.Write($"Applications install helper: installing {ids.Count} queued WinGet package(s).");
-            var manager = new InstallationManagerWindow(queue)
+            var manager = new InstallationManagerWindow(queue, unattended: true)
             {
                 Title = "Update Express – Applications installation",
                 WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen
@@ -618,7 +618,7 @@ internal static class ApplicationAutomation
                         if (!string.IsNullOrWhiteSpace(output))
                             AgentLog.Write("Applications install output: " + output.Trim());
 
-                        bool osReboot = WingetReader.IndicatesOsRebootRequired(code, output);
+                        bool osReboot = WingetReader.IndicatesOsRebootRequired(code, upgraded.OutputForClassification);
                         string itemTitle = queue[i].Name;
                         if (code == 0 || osReboot)
                         {
@@ -630,7 +630,7 @@ internal static class ApplicationAutomation
                         }
                         else
                         {
-                            var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, id, norwegian, output, upgraded.AdminAttempted);
+                            var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, id, norwegian, output, upgraded.AdminAttempted, upgraded.OutputForClassification);
                             manager.CompleteItem(i, state, true, tip);
                             CategoryPromptState.MarkInstallQueueItemDone(Category, id, success: false);
                             UnattendedUntilClear.RecordItem(id, itemTitle, DisplayName, success: false,

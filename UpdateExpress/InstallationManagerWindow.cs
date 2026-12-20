@@ -56,6 +56,7 @@ public sealed class InstallationManagerWindow : Window
     private readonly TextBlock _autoCloseCountdown;
     private DispatcherTimer? _autoCloseTimer;
     private readonly bool _norwegian;
+    private readonly bool _unattended;
     private DateTime _started;
     private bool _running;
     private readonly System.Windows.Controls.ListView _list;
@@ -64,9 +65,10 @@ public sealed class InstallationManagerWindow : Window
 
     /// <summary>Matches Installation Manager's existing post-finish auto-close (15 s).</summary>
     private const int AutoCloseSeconds = 15;
-    public InstallationManagerWindow(List<InstallationQueueItem> items, string? subtitle = null, bool norwegian = false)
+    public InstallationManagerWindow(List<InstallationQueueItem> items, string? subtitle = null, bool norwegian = false, bool unattended = false)
     {
         _norwegian = norwegian;
+        _unattended = unattended;
         Title = AppLanguage.ForLanguage("Update Express – Installation Manager", norwegian ? "no" : "en");
         AppIcon.Apply(this);
         Width = 940; Height = 580; MinWidth = 760; MinHeight = 460;
@@ -200,7 +202,13 @@ public sealed class InstallationManagerWindow : Window
         root.Children.Add(frame);
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clock.Tick += (_, _) => PulseElapsed();
-        Closing += (_, e) => { if (_running) e.Cancel = true; };
+        Closing += (_, e) =>
+        {
+            if (_running) { e.Cancel = true; return; }
+            // Closing the owner while Installation help is modal leaves WPF's nested
+            // dispatcher loop without a live owner and freezes the UI.
+            if (HasVisibleOwnedWindow()) e.Cancel = true;
+        };
         Closed += (_, _) =>
         {
             _clock.Stop();
@@ -245,7 +253,13 @@ public sealed class InstallationManagerWindow : Window
         if (string.IsNullOrWhiteSpace(item.Tip))
         {
             var match = System.Text.RegularExpressions.Regex.Match(item.State, @"0x[0-9A-Fa-f]{8}");
-            if (match.Success)
+            if (!match.Success)
+            {
+                var decimalExit = System.Text.RegularExpressions.Regex.Match(item.State, @"-?\d{6,}");
+                if (decimalExit.Success && int.TryParse(decimalExit.Value, out int exitCode))
+                    item.Tip = WingetReader.FormatGenericUpgradeFailureTip(exitCode, null, norwegian);
+            }
+            else
             {
                 var info = WindowsUpdateErrorCatalog.Lookup(match.Value);
                 item.Tip = string.IsNullOrWhiteSpace(info.Summary)
@@ -253,7 +267,26 @@ public sealed class InstallationManagerWindow : Window
                     : $"{info.Code} — {info.Name}. {info.Summary} {info.Guidance}".Trim();
             }
         }
-        new InstallStatusHelpWindow(item, norwegian) { Owner = this }.ShowDialog();
+        bool resumeAutoClose = _autoCloseTimer is not null;
+        StopAutoCloseCountdown();
+        try
+        {
+            new InstallStatusHelpWindow(item, norwegian) { Owner = this }.ShowDialog();
+        }
+        finally
+        {
+            if (resumeAutoClose && IsLoaded && !_running)
+                ScheduleAutoClose(AutoCloseSeconds);
+        }
+    }
+
+    private bool HasVisibleOwnedWindow()
+    {
+        foreach (Window owned in OwnedWindows)
+        {
+            if (owned.IsVisible) return true;
+        }
+        return false;
     }
 
     private void RefreshStatusCellVisuals()
@@ -572,9 +605,20 @@ public sealed class InstallationManagerWindow : Window
         _cancel.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
         _cancel.IsEnabled = true;
         Dispatcher.BeginInvoke(RefreshStatusCellVisuals, DispatcherPriority.Loaded);
-        ScheduleAutoClose(AutoCloseSeconds);
+        // Interactive failed rows stay open so the user can read Installation help.
+        // Unattended helpers must still auto-close: ShowDialog() holds the helper
+        // mutex until the window closes. Auto-close while a modal is open froze the UI.
+        if (ShouldAutoCloseAfterFinish(failed, _unattended))
+            ScheduleAutoClose(AutoCloseSeconds);
         return (completed, failed, unverified);
     }
+
+    /// <summary>
+    /// Interactive Installation Manager stays open after a failure. Unattended helpers
+    /// auto-close even then, so <c>ShowDialog()</c> returns and the helper mutex is released.
+    /// </summary>
+    internal static bool ShouldAutoCloseAfterFinish(int failed, bool unattended) =>
+        failed == 0 || unattended;
 
     /// <summary>
     /// Close stays enabled; show remaining seconds (same pattern as <see cref="AutoCloseInfoDialog"/>)
@@ -595,6 +639,12 @@ public sealed class InstallationManagerWindow : Window
             remaining--;
             if (remaining <= 0)
             {
+                if (HasVisibleOwnedWindow())
+                {
+                    remaining = 1;
+                    _autoCloseCountdown.Text = FormatAutoClose(remaining);
+                    return;
+                }
                 StopAutoCloseCountdown();
                 if (IsLoaded) Close();
                 return;

@@ -610,6 +610,7 @@ internal static class UiStrings
         ["Verification (WinGet rescan) timed out."] = "Verifisering (WinGet-rescan) tidsavbrutt.",
         ["WinGet rescan failed: "] = "Ny skanning av WinGet feilet: ",
         ["Installation finished. Installation Manager closes automatically in 15 seconds."] = "Installasjon ferdig. Installasjonsbehandling lukkes automatisk om 15 sekunder.",
+        ["Installation finished with failures. Close Installation Manager after you have read the status."] = "Installasjon ferdig med feil. Lukk Installasjonsbehandling når du har lest status.",
         ["Installation interrupted: "] = "Installasjon avbrutt: ",
         ["Background work timed out — unlocking UI. Run Check for Updates later."] = "Bakgrunnsjobb tidsavbrutt — UI låses opp. Kjør Se etter oppdateringer senere.",
         ["You're not up to date"] = "Du er ikke oppdatert",

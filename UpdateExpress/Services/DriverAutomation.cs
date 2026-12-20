@@ -379,7 +379,7 @@ internal static class DriverAutomation
 
         var queue = selected.Select(d => new InstallationQueueItem("Driver", d.Title) { UpdateId = d.UpdateId }).ToList();
         AgentLog.Write($"Drivers install helper: installing {selected.Count} queued driver(s) with progress UI.");
-        var manager = new InstallationManagerWindow(queue)
+        var manager = new InstallationManagerWindow(queue, unattended: true)
         {
             Title = "Update Express – Drivers installation",
             WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen

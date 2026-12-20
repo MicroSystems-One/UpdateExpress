@@ -518,7 +518,7 @@ internal static class DownloadPromptAutomation
         }).ToList();
 
         AgentLog.Write($"{displayName} install helper: installing {ids.Count} queued update(s) with progress UI.");
-        var manager = new InstallationManagerWindow(queue)
+        var manager = new InstallationManagerWindow(queue, unattended: true)
         {
             Title = $"Update Express – {displayName} installation",
             WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen
