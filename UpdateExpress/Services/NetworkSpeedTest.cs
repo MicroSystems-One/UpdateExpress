@@ -73,6 +73,9 @@ internal static class NetworkSpeedTest
     /// <summary>Nonlinear dial marks (Mbps), evenly spaced along the arc.</summary>
     internal static readonly double[] ScaleMarks = [0, 5, 10, 50, 100, 250, 500, 750, 1000];
 
+    /// <summary>Visible gauge labels. Needle mapping still uses <see cref="ScaleMarks"/>.</summary>
+    internal static readonly double[] GaugeLabelMarks = [0, 100, 250, 500, 750, 1000];
+
     /// <summary>Full-arc color bands (Mbps range → hex). Edges use the same thresholds as ColorForMbps.</summary>
     internal static readonly (double FromMbps, double ToMbps, string Hex)[] ColorBands =
     [

@@ -12,9 +12,11 @@ namespace UpdateExpress;
 public partial class NetworkSpeedWindow : Window
 {
     private const double Cx = 210;
-    private const double Cy = 200;
-    private const double Radius = 145;
-    private const double NeedleLength = 118;
+    private const double Cy = 196;
+    private const double Radius = 148;
+    private const double ArcThickness = 26;
+    private const double NeedleLength = 112;
+    private const int FineTickCount = 54;
 
     private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
     private Color _labelColor = Color.FromRgb(0x61, 0x61, 0x61);
@@ -29,8 +31,9 @@ public partial class NetworkSpeedWindow : Window
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
     private bool _detachOnClose = true;
-    private Line? _needle;
+    private Polygon? _needle;
     private Ellipse? _hub;
+    private TextBlock? _gaugeUnit;
     private bool _norwegian;
 
     public NetworkSpeedWindow(MainWindow owner)
@@ -264,6 +267,10 @@ public partial class NetworkSpeedWindow : Window
         _norwegian = norwegian;
         Title = AppLanguage.ForLanguage("Internet speed", norwegian ? "no" : "en");
         TitleText.Text = Title;
+        string unit = AppLanguage.ForLanguage("Mbps", norwegian ? "no" : "en");
+        UnitText.Text = unit;
+        if (_gaugeUnit is not null)
+            _gaugeUnit.Text = unit;
         SubtitleText.Text = AppLanguage.ForLanguage("Live Cloudflare download (~10s) then upload (~10s), with ping and latency.", norwegian ? "no" : "en");
         ResultDownloadLabel.Text = AppLanguage.ForLanguage("Download", norwegian ? "no" : "en");
         ResultUploadLabel.Text = AppLanguage.ForLanguage("Upload", norwegian ? "no" : "en");
@@ -287,63 +294,98 @@ public partial class NetworkSpeedWindow : Window
         GaugeCanvas.Children.Clear();
         _needle = null;
         _hub = null;
+        _gaugeUnit = null;
+
+        var tickBrush = new SolidColorBrush(_labelColor);
+        double innerArc = Radius - (ArcThickness / 2);
 
         // Multi-color spectrum arc (dark red → dark green) on the nonlinear scale.
-        foreach (var band in NetworkSpeedTest.ColorBands)
+        var bands = NetworkSpeedTest.ColorBands;
+        for (int i = 0; i < bands.Length; i++)
         {
+            var band = bands[i];
             double a0 = NetworkSpeedTest.NeedleAngleDegrees(band.FromMbps);
             double a1 = NetworkSpeedTest.NeedleAngleDegrees(band.ToMbps);
-            GaugeCanvas.Children.Add(CreateArc(Cx, Cy, Radius, a0, a1, ParseColor(band.Hex), thickness: 18));
+            GaugeCanvas.Children.Add(CreateArc(
+                Cx, Cy, Radius, a0, a1, ParseColor(band.Hex), ArcThickness,
+                startCap: i == 0 ? PenLineCap.Round : PenLineCap.Flat,
+                endCap: i == bands.Length - 1 ? PenLineCap.Round : PenLineCap.Flat));
         }
 
-        // Scale marks + labels
-        foreach (double mark in NetworkSpeedTest.ScaleMarks)
+        // Fine ticks around the scale, with longer marks at the labeled values.
+        for (int i = 0; i <= FineTickCount; i++)
+        {
+            double t = i / (double)FineTickCount;
+            double angleDeg = NetworkSpeedTest.ArcStartDegrees - (t * NetworkSpeedTest.ArcSweepDegrees);
+            if (IsGaugeLabelAngle(angleDeg)) continue;
+            AddTick(angleDeg, innerArc - 1, 7, 1.1, tickBrush);
+        }
+        foreach (double mark in NetworkSpeedTest.GaugeLabelMarks)
+            AddTick(NetworkSpeedTest.NeedleAngleDegrees(mark), innerArc - 1, 14, 1.8, tickBrush);
+
+        foreach (double mark in NetworkSpeedTest.GaugeLabelMarks)
         {
             double angleDeg = NetworkSpeedTest.NeedleAngleDegrees(mark);
             double angle = angleDeg * Math.PI / 180.0;
-            double x1 = Cx + Math.Cos(angle) * (Radius - 26);
-            double y1 = Cy - Math.Sin(angle) * (Radius - 26);
-            double x2 = Cx + Math.Cos(angle) * (Radius - 12);
-            double y2 = Cy - Math.Sin(angle) * (Radius - 12);
-            GaugeCanvas.Children.Add(new Line
-            {
-                X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
-                Stroke = new SolidColorBrush(Color.FromRgb(0x5A, 0x68, 0x78)),
-                StrokeThickness = 1.4
-            });
-
             string text = mark >= 1000 ? "1000" : mark.ToString("0");
             var label = new TextBlock
             {
                 Text = text,
                 FontSize = 14,
-                Foreground = new SolidColorBrush(_labelColor),
+                Foreground = tickBrush,
                 FontWeight = FontWeights.SemiBold
             };
-            double lx = Cx + Math.Cos(angle) * (Radius - 44) - (text.Length * 3.2);
-            double ly = Cy - Math.Sin(angle) * (Radius - 44) - 8;
+            label.Measure(new WpfSize(double.PositiveInfinity, double.PositiveInfinity));
+            double labelRadius = innerArc - 32;
+            double lx = Cx + Math.Cos(angle) * labelRadius - (label.DesiredSize.Width / 2);
+            double ly = Cy - Math.Sin(angle) * labelRadius - (label.DesiredSize.Height / 2);
             Canvas.SetLeft(label, lx);
             Canvas.SetTop(label, ly);
             GaugeCanvas.Children.Add(label);
         }
 
-        _needle = new Line
+        DrawGlobe(tickBrush);
+
+        _gaugeUnit = new TextBlock
         {
-            Stroke = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
-            StrokeThickness = 3.5,
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round
+            Text = AppLanguage.ForLanguage("Mbps", _norwegian ? "no" : "en"),
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = tickBrush,
+            TextAlignment = TextAlignment.Center,
+            Width = 80
         };
+        Canvas.SetLeft(_gaugeUnit, Cx - 40);
+        Canvas.SetTop(_gaugeUnit, Cy + 86);
+        GaugeCanvas.Children.Add(_gaugeUnit);
+
+        _needle = new Polygon
+        {
+            Fill = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
+            StrokeThickness = 0
+        };
+        var hubRing = new Ellipse
+        {
+            Width = 28,
+            Height = 28,
+            Fill = Brushes.Transparent,
+            Stroke = tickBrush,
+            StrokeThickness = 2.2
+        };
+        Canvas.SetLeft(hubRing, Cx - 14);
+        Canvas.SetTop(hubRing, Cy - 14);
         _hub = new Ellipse
         {
-            Width = 16, Height = 16,
+            Width = 12,
+            Height = 12,
             Fill = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
-            Stroke = new SolidColorBrush(_valueColor),
-            StrokeThickness = 1.5
+            Stroke = tickBrush,
+            StrokeThickness = 1.2
         };
-        Canvas.SetLeft(_hub, Cx - 8);
-        Canvas.SetTop(_hub, Cy - 8);
+        Canvas.SetLeft(_hub, Cx - 6);
+        Canvas.SetTop(_hub, Cy - 6);
         GaugeCanvas.Children.Add(_needle);
+        GaugeCanvas.Children.Add(hubRing);
         GaugeCanvas.Children.Add(_hub);
     }
 
@@ -352,14 +394,115 @@ public partial class NetworkSpeedWindow : Window
         _lastMbps = mbps;
         if (_needle is null) return;
         double angle = NetworkSpeedTest.NeedleAngleDegrees(mbps) * Math.PI / 180.0;
-        _needle.X1 = Cx;
-        _needle.Y1 = Cy;
-        _needle.X2 = Cx + Math.Cos(angle) * NeedleLength;
-        _needle.Y2 = Cy - Math.Sin(angle) * NeedleLength;
+        _needle.Points = NeedlePoints(angle);
         var brush = BrushFromHex(NetworkSpeedTest.ColorForMbps(mbps));
-        _needle.Stroke = brush;
+        _needle.Fill = brush;
         if (_hub is not null)
             _hub.Fill = brush;
+    }
+
+    private static PointCollection NeedlePoints(double angleRad)
+    {
+        double nx = Math.Cos(angleRad);
+        double ny = -Math.Sin(angleRad);
+        double px = -ny;
+        double py = nx;
+        const double tail = 8;
+        const double halfBase = 4.4;
+        const double halfTip = 0.7;
+        WpfPoint tip = new(Cx + nx * NeedleLength, Cy + ny * NeedleLength);
+        WpfPoint back = new(Cx - nx * tail, Cy - ny * tail);
+        return new PointCollection
+        {
+            new WpfPoint(tip.X + px * halfTip, tip.Y + py * halfTip),
+            new WpfPoint(back.X + px * halfBase, back.Y + py * halfBase),
+            new WpfPoint(back.X - px * halfBase, back.Y - py * halfBase),
+            new WpfPoint(tip.X - px * halfTip, tip.Y - py * halfTip)
+        };
+    }
+
+    private static bool IsGaugeLabelAngle(double angleDeg)
+    {
+        foreach (double mark in NetworkSpeedTest.GaugeLabelMarks)
+        {
+            if (Math.Abs(NetworkSpeedTest.NeedleAngleDegrees(mark) - angleDeg) < 2.6)
+                return true;
+        }
+        return false;
+    }
+
+    private void AddTick(double angleDeg, double outer, double length, double thickness, System.Windows.Media.Brush brush)
+    {
+        double angle = angleDeg * Math.PI / 180.0;
+        double x1 = Cx + Math.Cos(angle) * (outer - length);
+        double y1 = Cy - Math.Sin(angle) * (outer - length);
+        double x2 = Cx + Math.Cos(angle) * outer;
+        double y2 = Cy - Math.Sin(angle) * outer;
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
+            Stroke = brush,
+            StrokeThickness = thickness,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round
+        });
+    }
+
+    private void DrawGlobe(System.Windows.Media.Brush brush)
+    {
+        const double globeR = 13;
+        double gy = Cy + 50;
+        var globe = new Ellipse
+        {
+            Width = globeR * 2,
+            Height = globeR * 2,
+            Stroke = brush,
+            StrokeThickness = 1.4,
+            Fill = Brushes.Transparent
+        };
+        Canvas.SetLeft(globe, Cx - globeR);
+        Canvas.SetTop(globe, gy - globeR);
+        GaugeCanvas.Children.Add(globe);
+
+        var meridian = new Ellipse
+        {
+            Width = globeR,
+            Height = globeR * 2,
+            Stroke = brush,
+            StrokeThickness = 1.2,
+            Fill = Brushes.Transparent
+        };
+        Canvas.SetLeft(meridian, Cx - (globeR / 2));
+        Canvas.SetTop(meridian, gy - globeR);
+        GaugeCanvas.Children.Add(meridian);
+
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = Cx, Y1 = gy - globeR, X2 = Cx, Y2 = gy + globeR,
+            Stroke = brush, StrokeThickness = 1.1
+        });
+        foreach (double dy in new[] { -6.0, 0.0, 6.0 })
+        {
+            double half = Math.Sqrt(Math.Max(0, globeR * globeR - dy * dy));
+            GaugeCanvas.Children.Add(new Line
+            {
+                X1 = Cx - half, Y1 = gy + dy, X2 = Cx + half, Y2 = gy + dy,
+                Stroke = brush, StrokeThickness = 1.1
+            });
+        }
+
+        const double lineInner = 20;
+        const double lineOuter = 52;
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = Cx - lineOuter, Y1 = gy, X2 = Cx - lineInner, Y2 = gy,
+            Stroke = brush, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+        });
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = Cx + lineInner, Y1 = gy, X2 = Cx + lineOuter, Y2 = gy,
+            Stroke = brush, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+        });
     }
 
     private void EnsureActivityDots()
@@ -421,15 +564,17 @@ public partial class NetworkSpeedWindow : Window
     private static Color ParseColor(string hex) =>
         (Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)!;
 
-    private static Path CreateArc(double cx, double cy, double r, double startDeg, double endDeg, Color color, double thickness)
+    private static Path CreateArc(
+        double cx, double cy, double r, double startDeg, double endDeg, Color color, double thickness,
+        PenLineCap startCap = PenLineCap.Flat, PenLineCap endCap = PenLineCap.Flat)
     {
         return new Path
         {
             Data = ArcGeometry(cx, cy, r, startDeg, endDeg),
             Stroke = new SolidColorBrush(color),
             StrokeThickness = thickness,
-            StrokeStartLineCap = PenLineCap.Flat,
-            StrokeEndLineCap = PenLineCap.Flat
+            StrokeStartLineCap = startCap,
+            StrokeEndLineCap = endCap
         };
     }
 
