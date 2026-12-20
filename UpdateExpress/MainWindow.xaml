@@ -522,7 +522,19 @@
       </Button>
       <Button x:Name="NavNetworkSpeedButton" Style="{StaticResource ShellNavButton}" Click="NetworkSpeedOpen_Click" AutomationProperties.Name="Internet speedtest">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE701;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <!-- Speedometer replaces the Wi-Fi glyph; same 20px slot and nav gray as the other icons. -->
+        <Viewbox x:Name="NavNetworkSpeedIcon" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,12,0">
+         <Canvas Width="24" Height="24">
+          <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
+                Data="M4.2,16.8 A8,8 0 1 1 19.8,16.8"/>
+          <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                Data="M12,16.8 L17.4,10.1"/>
+          <Ellipse Canvas.Left="10.3" Canvas.Top="15.1" Width="3.4" Height="3.4"
+                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+         </Canvas>
+        </Viewbox>
         <TextBlock x:Name="NavNetworkSpeedLabel" Text="Internet speedtest" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
        </StackPanel>
       </Button>
