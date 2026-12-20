@@ -135,4 +135,122 @@ public class NetworkSpeedTestTests
         Assert.Equal("Good", NetworkSpeedTest.SuitabilityFromRating(rating).ToString());
         Assert.InRange(rating, 4, 5);
     }
+
+    [Fact]
+    public void Loaded_ping_uses_the_same_host_timeout_and_interval_as_the_stability_test()
+    {
+        Assert.Equal("1.1.1.1", NetworkSpeedTest.PingHost);
+        Assert.Equal(NetworkStabilityTest.PingTimeoutMs, NetworkSpeedTest.LoadedPingTimeoutMs);
+        Assert.Equal(NetworkStabilityTest.PingInterval, NetworkSpeedTest.LoadedPingInterval);
+    }
+
+    [Fact]
+    public void Loaded_latency_is_the_median_of_successful_icmp_replies()
+    {
+        var samples = new[]
+        {
+            Ok(36),
+            Ok(38),
+            Ok(40),
+            Ok(37),
+            Ok(95)
+        };
+
+        Assert.Equal(38, NetworkSpeedTest.MedianLoadedPingMs(samples)!.Value, 5);
+        Assert.Equal(
+            NetworkStabilityTest.Median([36, 38, 40, 37, 95]),
+            NetworkSpeedTest.MedianLoadedPingMs(samples));
+    }
+
+    [Fact]
+    public void Failed_or_timed_out_pings_are_omitted_from_loaded_latency()
+    {
+        var samples = new[]
+        {
+            Ok(36),
+            Fail(),
+            Ok(38),
+            Fail(1000),
+            Ok(40),
+            Fail(10259)
+        };
+
+        double? median = NetworkSpeedTest.MedianLoadedPingMs(samples);
+        Assert.Equal(38, median!.Value, 5);
+        Assert.True(median < 100);
+    }
+
+    [Fact]
+    public void All_failed_loaded_pings_do_not_invent_a_timeout_latency()
+    {
+        Assert.Null(NetworkSpeedTest.MedianLoadedPingMs(
+        [
+            Fail(),
+            Fail(1000),
+            Fail(10259)
+        ]));
+        Assert.Null(NetworkSpeedTest.MedianLoadedPingMs([]));
+    }
+
+    [Fact]
+    public void Even_count_loaded_median_interpolates_the_middle_replies()
+    {
+        Assert.Equal(37, NetworkSpeedTest.MedianLoadedPingMs([Ok(36), Ok(38)])!.Value, 5);
+        Assert.Equal(11.5, NetworkSpeedTest.Median([10, 12, 11, 13])!.Value, 5);
+    }
+
+    [Fact]
+    public void Successful_loaded_round_trips_are_kept_even_when_they_are_high()
+    {
+        // A real bufferbloat sample is a successful reply, not a discarded timeout.
+        var samples = new[] { Ok(40), Ok(180), Ok(55) };
+        Assert.Equal(55, NetworkSpeedTest.MedianLoadedPingMs(samples)!.Value, 5);
+    }
+
+    [Fact]
+    public void Loaded_samples_outside_the_body_transfer_are_ignored()
+    {
+        var session = new LoadedPingSession();
+        session.Record(session.Generation, Ok(4));
+        Assert.Empty(session.Samples);
+
+        session.BeginTransfer();
+        session.Record(session.Generation, Ok(39));
+        session.Record(session.Generation, Ok(41));
+        session.EndTransfer();
+        session.Record(session.Generation, Ok(4));
+        session.Record(session.Generation - 1, Ok(5));
+        session.Record(0, Ok(4));
+
+        Assert.Equal(new double?[] { 39, 41 }, session.Samples.Select(s => s.RoundtripMs));
+        Assert.Equal(40, session.MedianMs()!.Value, 5);
+    }
+
+    [Fact]
+    public void Failed_transfer_samples_are_discarded_when_a_later_endpoint_succeeds()
+    {
+        var session = new LoadedPingSession();
+        session.BeginTransfer();
+        int failedAttempt = session.Generation;
+        session.Record(failedAttempt, Ok(4));
+        session.Record(failedAttempt, Ok(5));
+        session.EndTransfer();
+
+        session.BeginTransfer();
+        session.Record(failedAttempt, Ok(4));
+        session.Record(session.Generation, Ok(36));
+        session.Record(session.Generation, Fail(1000));
+        session.Record(session.Generation, Ok(38));
+        session.Record(session.Generation, Ok(40));
+        session.EndTransfer();
+        session.Record(session.Generation, Ok(5));
+
+        Assert.Equal(38, session.MedianMs()!.Value, 5);
+        Assert.DoesNotContain(session.Samples, s => s.RoundtripMs is 4 or 5);
+    }
+
+    private static LoadedPingSample Ok(double rtt) => new(true, rtt);
+
+    private static LoadedPingSample Fail(double? mistakenRoundtripMs = null) =>
+        new(false, mistakenRoundtripMs);
 }
