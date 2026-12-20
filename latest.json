@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.79",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.79/UpdateExpress_v0.7.2.79.exe",
-    "sha256":  "78d0e907c2f8d6f92ba01221367d22aedfa1ecb5e3f0bb331c2bd67d428452d5",
-    "publishedAt":  "2026-12-20T22:09:53Z",
-    "releaseNotes":  "Restyle Update Express to match PC Assist. PR #187. Tip 7389e0d2fbb754c012013a948488f23c46ee229f. Keep 0.7.2.78 for rollback."
+    "version":  "0.7.2.80",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.80/UpdateExpress_v0.7.2.80.exe",
+    "sha256":  "6c4937964588e4fb276d8aca0180604063ba065dcf055f8224fbfe22842e75ce",
+    "publishedAt":  "2026-12-20T22:58:39Z",
+    "releaseNotes":  "Time dropdowns, Windows Terminal WinGet fix, speed-test colors and gauge, internet stability test, Harddisk status, WAN IP, and ISP. PRs #185, #186, #188, #189, #191. Tip fd3d80fa9ee054188493dc8bd8780ff19e274f04. Keep 0.7.2.79 for rollback."
 }
