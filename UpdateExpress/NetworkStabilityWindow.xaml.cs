@@ -42,24 +42,21 @@ public partial class NetworkStabilityWindow : Window
     }
 
     /// <summary>
-    /// Open as large as the work area allows. Min sizes shrink with the work area
-    /// so Start and Close stay above the taskbar on a short screen.
+    /// Open as wide and tall as the work area, so Start and Close stay above the
+    /// taskbar and the result cards have room without a manual resize.
     /// </summary>
     private void FitToWorkArea()
     {
         var area = SystemParameters.WorkArea;
-        double maxWidth = Math.Max(640, area.Width - 16);
-        double maxHeight = Math.Max(480, area.Height - 16);
-        MinWidth = Math.Min(900, maxWidth);
-        MinHeight = Math.Min(520, maxHeight);
-        Width = Math.Min(Math.Max(double.IsNaN(Width) ? MinWidth : Width, MinWidth), maxWidth);
+        const double inset = 8;
+        double maxWidth = Math.Max(640, area.Width - inset);
+        double maxHeight = Math.Max(480, area.Height - inset);
+        MinWidth = Math.Min(860, maxWidth);
+        MinHeight = Math.Min(480, maxHeight);
+        Width = maxWidth;
         Height = maxHeight;
-        if (!double.IsNaN(Left) && Left + Width > area.Right)
-            Left = Math.Max(area.Left, area.Right - Width);
-        if (!double.IsNaN(Top) && Top + Height > area.Bottom)
-            Top = Math.Max(area.Top, area.Bottom - Height);
-        if (!double.IsNaN(Top) && Top < area.Top) Top = area.Top;
-        if (!double.IsNaN(Left) && Left < area.Left) Left = area.Left;
+        Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
+        Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
     }
 
     private async Task LoadWanIpAsync()
@@ -300,6 +297,7 @@ public partial class NetworkStabilityWindow : Window
         ResultDisconnectValue.Text = metrics.DisconnectCount.ToString(CultureInfo.InvariantCulture);
         ResultDisconnectDetail.Text = metrics.DisconnectCount == 0 ? T("None detected") : T("Detected");
         ResultIdleValue.Text = FormatMs(metrics.IdleMedianMs);
+        ResultIdleDetail.Text = T("median · your baseline");
         ResultDownValue.Text = FormatMs(metrics.DownloadLoadMedianMs);
         ResultDownDetail.Text = DeltaText(metrics.DownloadLoadMedianMs, metrics.IdleMedianMs);
         ResultUpValue.Text = FormatMs(metrics.UploadLoadMedianMs);
@@ -324,7 +322,7 @@ public partial class NetworkStabilityWindow : Window
     private void AddActivityRow(string titleKey, string activity, int score, NetworkStabilityMetrics metrics)
     {
         bool dark = AppTheme.IsDark;
-        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
         var header = new DockPanel();
         header.Children.Add(new TextBlock
         {
@@ -369,7 +367,7 @@ public partial class NetworkStabilityWindow : Window
         {
             Text = string.Format(CultureInfo.InvariantCulture, T(NetworkStabilityTest.ActivityReasonKey(activity)), factor),
             Foreground = Brush(dark ? "#C8C8C8" : "#616161"),
-            FontSize = 13,
+            FontSize = 12,
             TextWrapping = TextWrapping.Wrap
         });
         ActivityRows.Children.Add(row);

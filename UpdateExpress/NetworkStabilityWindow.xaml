@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Internet stability test"
-        Width="1080" Height="720" MinWidth="900" MinHeight="520"
+        Width="1080" Height="720" MinWidth="860" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         Background="#F7F7F7" FontFamily="Segoe UI Variable Text, Segoe UI"
         ShowInTaskbar="False"
@@ -47,20 +47,20 @@
       <Setter Property="BorderBrush" Value="#F0F0F0"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="Padding" Value="10,6"/>
-      <Setter Property="Margin" Value="0,0,6,6"/>
+      <Setter Property="Padding" Value="8,5"/>
+      <Setter Property="Margin" Value="0,0,6,4"/>
     </Style>
   </Window.Resources>
-  <DockPanel Margin="14">
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" LastChildFill="False">
+  <DockPanel Margin="10">
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" LastChildFill="False">
       <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" MinWidth="88"
               Click="Close_Click" Style="{StaticResource LightSecondaryButton}"/>
       <Button x:Name="StartButton" DockPanel.Dock="Left" Content="Start test" MinWidth="120"
               Click="Start_Click" Style="{StaticResource LightPrimaryButton}"/>
     </DockPanel>
-    <TextBlock x:Name="WanIpText" DockPanel.Dock="Bottom" Margin="0,4,0,0" Foreground="#616161"
+    <TextBlock x:Name="WanIpText" DockPanel.Dock="Bottom" Margin="0,2,0,0" Foreground="#616161"
                FontSize="14" TextWrapping="Wrap" Text="Looking up WAN IP…"/>
-    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,6,0,0" Foreground="#616161"
+    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,4,0,0" Foreground="#616161"
                FontSize="14" TextWrapping="Wrap" Text="Press Start to measure internet stability."/>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -107,36 +107,36 @@
           <UniformGrid Columns="5">
             <Border Style="{StaticResource MetricCard}">
               <StackPanel>
-                <TextBlock x:Name="LiveLatencyLabel" Text="Latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveLatencyValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveLatencyLabel" Text="Latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveLatencyValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveLatencyDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource MetricCard}">
               <StackPanel>
-                <TextBlock x:Name="LiveJitterLabel" Text="Jitter" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveJitterValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveJitterLabel" Text="Jitter" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveJitterValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveJitterDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource MetricCard}">
               <StackPanel>
-                <TextBlock x:Name="LiveLossLabel" Text="Packet loss" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveLossValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveLossLabel" Text="Packet loss" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveLossValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveLossDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource MetricCard}">
               <StackPanel>
-                <TextBlock x:Name="LiveDisconnectLabel" Text="Disconnects" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveDisconnectValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveDisconnectLabel" Text="Disconnects" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveDisconnectValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveDisconnectDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource MetricCard}" Margin="0,0,0,8">
               <StackPanel>
-                <TextBlock x:Name="LiveSpikeLabel" Text="Spikes" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveSpikeValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveSpikeLabel" Text="Spikes" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveSpikeValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveSpikeDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
@@ -147,22 +147,22 @@
           <UniformGrid Columns="3">
             <Border Style="{StaticResource MetricCard}">
               <StackPanel>
-                <TextBlock x:Name="LiveIdleLabel" Text="Idle baseline" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveIdleValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveIdleLabel" Text="Idle baseline" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveIdleValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveIdleDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource MetricCard}">
               <StackPanel>
-                <TextBlock x:Name="LiveDownLabel" Text="Download load" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveDownValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveDownLabel" Text="Download load" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveDownValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveDownDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource MetricCard}" Margin="0,0,0,8">
               <StackPanel>
-                <TextBlock x:Name="LiveUpLabel" Text="Upload load" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                <TextBlock x:Name="LiveUpValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0"/>
+                <TextBlock x:Name="LiveUpLabel" Text="Upload load" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LiveUpValue" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="#242424" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock x:Name="LiveUpDetail" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
             </Border>
@@ -172,92 +172,92 @@
         <!-- RESULTS -->
         <Grid x:Name="ResultsPanel" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="220"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#F0F0F0" BorderThickness="1"
-                  CornerRadius="8" Padding="12" Margin="0,0,12,0" VerticalAlignment="Top">
+                  CornerRadius="8" Padding="10" Margin="0,0,10,0" VerticalAlignment="Top">
             <StackPanel>
               <TextBlock x:Name="ReportTitleText" Text="Stability report" FontSize="16" FontWeight="SemiBold"
                          Foreground="#242424" HorizontalAlignment="Center" TextWrapping="Wrap"/>
-              <Canvas x:Name="ResultScoreCanvas" Width="112" Height="112" HorizontalAlignment="Center" Margin="0,8,0,4"/>
+              <Canvas x:Name="ResultScoreCanvas" Width="104" Height="104" HorizontalAlignment="Center" Margin="0,6,0,2"/>
               <TextBlock x:Name="ResultSentenceText" TextWrapping="Wrap" TextAlignment="Center"
                          Foreground="#242424" FontSize="14" Margin="0,2,4,0"/>
-              <Button x:Name="RetestButton" Content="Test again" Margin="0,10,0,0" HorizontalAlignment="Stretch"
+              <Button x:Name="RetestButton" Content="Test again" Margin="0,8,0,0" HorizontalAlignment="Stretch"
                       Click="Start_Click" Style="{StaticResource LightPrimaryButton}"/>
             </StackPanel>
           </Border>
           <StackPanel Grid.Column="1">
             <TextBlock x:Name="ActivityHeading" Text="Scores by activity" FontSize="14" FontWeight="SemiBold"
                        Foreground="#242424" TextWrapping="Wrap"/>
-            <StackPanel x:Name="ActivityRows" Margin="0,4,0,6"/>
+            <StackPanel x:Name="ActivityRows" Margin="0,2,0,4"/>
 
             <TextBlock x:Name="MetricsHeading" Text="Metrics" FontSize="14" FontWeight="SemiBold"
-                       Foreground="#242424" Margin="0,2,0,4"/>
-            <UniformGrid Columns="4">
+                       Foreground="#242424" Margin="0,0,0,4"/>
+            <UniformGrid Columns="5">
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
                   <TextBlock x:Name="ResultMedianLabel" Text="Median latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultMedianValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultMedianValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultMedianDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
                   <TextBlock x:Name="ResultJitterLabel" Text="Jitter (average)" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultJitterValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultJitterValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultJitterDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
-                  <TextBlock x:Name="ResultAverageLabel" Text="Average" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                  <TextBlock x:Name="ResultAverageValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource MetricCard}" Margin="0,0,0,6">
-                <StackPanel>
-                  <TextBlock x:Name="ResultLossLabel" Text="Packet loss" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultLossValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
-                  <TextBlock x:Name="ResultLossDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultAverageLabel" Text="Average" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultAverageValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
-                  <TextBlock x:Name="ResultP95Label" Text="P95" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                  <TextBlock x:Name="ResultP95Value" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultP95Label" Text="P95" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultP95Value" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultP95Detail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource MetricCard}">
+              <Border Style="{StaticResource MetricCard}" Margin="0,0,0,4">
                 <StackPanel>
-                  <TextBlock x:Name="ResultP99Label" Text="P99" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                  <TextBlock x:Name="ResultP99Value" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultP99Label" Text="P99" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultP99Value" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultP99Detail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
-                  <TextBlock x:Name="ResultMinLabel" Text="Minimum" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                  <TextBlock x:Name="ResultMinValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultMinLabel" Text="Minimum" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultMinValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource MetricCard}" Margin="0,0,0,6">
+              <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
-                  <TextBlock x:Name="ResultMaxLabel" Text="Maximum" FontSize="12" FontWeight="SemiBold" Foreground="#616161"/>
-                  <TextBlock x:Name="ResultMaxValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultMaxLabel" Text="Maximum" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultMaxValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource MetricCard}">
+                <StackPanel>
+                  <TextBlock x:Name="ResultLossLabel" Text="Packet loss" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultLossValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultLossDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
                   <TextBlock x:Name="ResultSpikeLabel" Text="Latency spikes" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultSpikeValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultSpikeValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource MetricCard}">
+              <Border Style="{StaticResource MetricCard}" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock x:Name="ResultDisconnectLabel" Text="Disconnects" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultDisconnectValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultDisconnectValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultDisconnectDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
@@ -268,25 +268,26 @@
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
                   <TextBlock x:Name="ResultIdleLabel" Text="Idle baseline" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultIdleValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultIdleValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultIdleDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
                   <TextBlock x:Name="ResultDownLabel" Text="Download load" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultDownValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultDownValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultDownDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource MetricCard}" Margin="0,0,0,6">
+              <Border Style="{StaticResource MetricCard}" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock x:Name="ResultUpLabel" Text="Upload load" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ResultUpValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="ResultUpValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,1,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="ResultUpDetail" Text="" FontSize="11" Foreground="#616161" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
             </UniformGrid>
-            <TextBlock x:Name="LoadExplainText" TextWrapping="Wrap" Foreground="#616161" FontSize="13" Margin="0,2,0,4"
+            <TextBlock x:Name="LoadExplainText" TextWrapping="Wrap" Foreground="#616161" FontSize="12" Margin="0,0,0,2"
                        Text="Latency rises while the network is busy. Small increases are normal."/>
           </StackPanel>
         </Grid>
