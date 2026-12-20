@@ -14,7 +14,7 @@ public partial class MainWindow
     private void MaintenanceEdited(object sender, RoutedEventArgs e)
     {
         if (_loadingMaintenance || MaintenanceDirtyText is null) return;
-        MaintenanceDirtyText.Text = _schedule.Language == "no" ? "Ulagrede endringer" : "Unsaved changes";
+        MaintenanceDirtyText.Text = Ui("Unsaved changes");
     }
 
     private void EnsureTimeClocks()
@@ -64,12 +64,12 @@ public partial class MainWindow
         if (sender is not System.Windows.Controls.Button button || button.Tag is not string key) return;
         bool no = _schedule.Language == "no";
         if (!MaintenanceHelp.TryGet(key, no, out string title, out string body)) return;
-        MessageBox.Show(this, body, title, MessageBoxButton.OK, MessageBoxImage.Information);
+        UiPrompt.Show(this, body, title, MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void RefreshMaintenanceInfoTips()
     {
-        string tip = _schedule.Language == "no" ? "Mer informasjon" : "More information";
+        string tip = Ui("More information");
         var root = MaintenanceSection?.Parent as System.Windows.DependencyObject ?? MaintenanceSection;
         ApplyMaintenanceInfoTips(root, tip);
     }
@@ -237,11 +237,9 @@ public partial class MainWindow
         {
             bool ready = UpdateCompatibility.HardwareContextReady;
             HcpProtectionText.Text = ready
-                ? (no ? "HCP: aktiv. Fastvarekontroller kan ikke slås av." : "HCP: active. Firmware checks cannot be turned off.")
-                : (no ? "HCP: ikke kontrollert ennå. Fastvarekontroller kjøres før installasjon." : "HCP: not checked yet. Firmware checks run before installation.");
-            HcpProtectionText.ToolTip = no
-                ? "Maskinvarekompatibilitet kontrolleres mot denne PC-en. En fastvarepakke uten sikker identifikasjon blir avvist."
-                : "Hardware compatibility is checked against this PC. A firmware package without a safe identity is rejected.";
+                ? (Ui("HCP: active. Firmware checks cannot be turned off."))
+                : (Ui("HCP: not checked yet. Firmware checks run before installation."));
+            HcpProtectionText.ToolTip = Ui("Hardware compatibility is checked against this PC. A firmware package without a safe identity is rejected.");
         }
         if (UhpProtectionText is null) return;
         var report = UpdateHealthMonitor.Latest;
@@ -250,7 +248,7 @@ public partial class MainWindow
             ? $"UHP: {report.HeaderStatus}. Siste sjekk: {when}. Aktuelle saker: {report.ApplicableIssues}. Mulige: {report.PotentialIssues}."
             : $"UHP: {report.HeaderStatus}. Last check: {when}. Applicable issues: {report.ApplicableIssues}. Possible: {report.PotentialIssues}.";
         UhpProtectionText.ToolTip = string.IsNullOrWhiteSpace(report.Source.Detail)
-            ? (no ? "Rådgivning vises bare når en problemliste faktisk er hentet." : "Advisories are shown only when an issue list was actually retrieved.")
+            ? (Ui("Advisories are shown only when an issue list was actually retrieved."))
             : report.Source.Detail;
     }
 
@@ -260,8 +258,8 @@ public partial class MainWindow
         EnsureTimeClocks();
         if (_activeStartClock is null || _activeEndClock is null || _sharedInstallClock is null)
         {
-            MessageBox.Show(this,
-                _schedule.Language == "no" ? "Sjekk arbeidstid og installasjonstid." : "Check the working hours and the installation time.",
+            UiPrompt.Show(this,
+                Ui("Check the working hours and the installation time."),
                 "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -272,10 +270,8 @@ public partial class MainWindow
         if (MaintenancePresentation.InstallsDuringActiveHours(hour, minute, startStored, endStored) &&
             AllowInstallDuringWork.IsChecked != true)
         {
-            MessageBox.Show(this,
-                _schedule.Language == "no"
-                    ? "Installasjonstiden ligger i arbeidstiden. Slå på tillatelsen, eller flytt tidspunktet."
-                    : "The installation time is inside working hours. Turn on the permission, or move the time.",
+            UiPrompt.Show(this,
+                Ui("The installation time is inside working hours. Turn on the permission, or move the time."),
                 "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -292,8 +288,8 @@ public partial class MainWindow
         finally { _quietMaintenanceSave = false; }
         if (MaintenanceDirtyText is not null) MaintenanceDirtyText.Text = "";
         bool no = _schedule.Language == "no";
-        MessageBox.Show(this,
-            no ? "Endringene er lagret. Eksisterende omstartstillatelse er beholdt slik den står i skjemaet." : "Changes are saved. The restart permission is kept as shown in the form.",
+        UiPrompt.Show(this,
+            Ui("Changes are saved. The restart permission is kept as shown in the form."),
             "Update Express");
     }
 
@@ -309,8 +305,8 @@ public partial class MainWindow
     private void RestoreMaintenanceDefaults_Click(object sender, RoutedEventArgs e)
     {
         bool no = _schedule.Language == "no";
-        if (MessageBox.Show(this,
-                no ? "Vis standardinnstillingene i skjemaet? Ingenting lagres før du trykker Lagre endringer." : "Show the default settings in the form? Nothing is saved until you press Save changes.",
+        if (UiPrompt.Show(this,
+                Ui("Show the default settings in the form? Nothing is saved until you press Save changes."),
                 "Update Express", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         ApplyPolicyDraft(new UpdatePolicy());
@@ -329,7 +325,7 @@ public partial class MainWindow
         };
         var draft = MaintenancePresentation.ProposeProfile(_policy, key);
         string body = string.Join("\n", MaintenancePresentation.DescribeChanges(_policy, draft, no));
-        if (MessageBox.Show(this, body, no ? "Se over profil" : "Review profile", MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (UiPrompt.Show(this, body, Ui("Review profile"), MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         ApplyPolicyDraft(draft);
     }

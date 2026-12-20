@@ -9,7 +9,7 @@
              VerticalAlignment="Center"
              TextAlignment="Center"
              FontFamily="Segoe UI Variable Text, Segoe UI"
-             FontSize="12"
+             FontSize="14"
              FontWeight="SemiBold"
              Foreground="#C62828"
              TextTrimming="CharacterEllipsis"/>

@@ -40,20 +40,21 @@ public sealed class InstallationOptionsWindow : Window
     private readonly TextBlock _serviceHint = new()
     {
         TextWrapping = TextWrapping.Wrap,
-        FontSize = 12,
+        FontSize = 14,
         Foreground = Brushes.DimGray,
         Margin = new Thickness(22, 0, 0, 8)
     };
     private readonly TextBlock _stepLabel = new()
     {
-        FontSize = 12,
-        Foreground = Brushes.DimGray,
+        FontSize = 14,
+        Foreground = ShellChrome.TextSecondary,
         Margin = new Thickness(0, 0, 0, 10)
     };
     private readonly TextBlock _heading = new()
     {
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
-        FontSize = 20,
+        FontFamily = ShellChrome.DisplayFont,
+        FontSize = 16,
+        Foreground = ShellChrome.TextPrimary,
         FontWeight = FontWeights.SemiBold,
         Margin = new Thickness(0, 0, 0, 4)
     };
@@ -98,16 +99,17 @@ public sealed class InstallationOptionsWindow : Window
         _repair = repair;
         _norwegian = norwegian ?? MaintenanceSetup.IsNorwegian();
         Title = repair
-            ? (_norwegian ? "Update Express – Reparasjon" : "Update Express – Repair options")
-            : (_norwegian ? "Update Express – Installasjonsvalg" : "Update Express – Installation options");
+            ? (AppLanguage.ForLanguage("Update Express – Repair options", _norwegian ? "no" : "en"))
+            : (AppLanguage.ForLanguage("Update Express – Installation options", _norwegian ? "no" : "en"));
         AppIcon.Apply(this);
-        Width = 560;
-        Height = 560;
-        MinWidth = 520;
-        MinHeight = 480;
+        Width = 680;
+        Height = 680;
+        MinWidth = 600;
+        MinHeight = 560;
+        ShellChrome.FitToWorkArea(this);
         ResizeMode = ResizeMode.CanResizeWithGrip;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = Brushes.White;
+        ShellChrome.ApplyWindow(this);
 
         ApplyLocalizedLabels();
         BuildChrome();
@@ -162,9 +164,9 @@ public sealed class InstallationOptionsWindow : Window
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
         Grid.SetRow(buttons, 3);
 
-        StyleNavButton(_back, _norwegian ? "Tilbake" : "Back");
-        StyleNavButton(_next, _norwegian ? "Neste" : "Next");
-        StyleNavButton(_cancel, _norwegian ? "Avbryt" : "Cancel");
+        StyleNavButton(_back, AppLanguage.ForLanguage("Back", _norwegian ? "no" : "en"));
+        StyleNavButton(_next, AppLanguage.ForLanguage("Next", _norwegian ? "no" : "en"));
+        StyleNavButton(_cancel, AppLanguage.ForLanguage("Cancel", _norwegian ? "no" : "en"));
         _next.IsDefault = true;
         _cancel.IsCancel = true;
         _back.Click += (_, _) => ShowPage(_page - 1);
@@ -180,8 +182,9 @@ public sealed class InstallationOptionsWindow : Window
         root.Children.Add(buttons);
     }
 
-    private static void StyleNavButton(Button button, string content)
+    private void StyleNavButton(Button button, string content)
     {
+        bool primary = ReferenceEquals(button, _next);
         button.Content = content;
         button.Width = 90;
         button.Height = 27;
@@ -190,11 +193,49 @@ public sealed class InstallationOptionsWindow : Window
         button.Padding = new Thickness(8, 0, 8, 0);
         button.VerticalAlignment = VerticalAlignment.Stretch;
         button.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+        button.Background = primary ? ShellChrome.Accent : Brushes.White;
+        button.Foreground = primary ? Brushes.White : ShellChrome.TextPrimary;
+        button.BorderBrush = primary ? ShellChrome.Accent : ShellChrome.ButtonBorder;
+        button.BorderThickness = new Thickness(1);
+        button.FontFamily = ShellChrome.BodyFont;
+        button.FontSize = 14;
+        button.FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal;
+        button.Cursor = System.Windows.Input.Cursors.Hand;
+        var template = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
+            Path = new PropertyPath(BackgroundProperty)
+        });
+        border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
+            Path = new PropertyPath(BorderBrushProperty)
+        });
+        border.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
+            Path = new PropertyPath(BorderThicknessProperty)
+        });
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
+        presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(presenter);
+        template.VisualTree = border;
+        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hover.Setters.Add(new Setter(UIElement.OpacityProperty, 0.88));
+        template.Triggers.Add(hover);
+        var disabled = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
+        disabled.Setters.Add(new Setter(UIElement.OpacityProperty, 0.5));
+        template.Triggers.Add(disabled);
+        button.Template = template;
     }
 
     private void BuildDayBoxes()
     {
-        var labels = _norwegian ? MaintenanceSetup.DayLabelsNo : MaintenanceSetup.DayLabelsEn;
+        var labels = MaintenanceSetup.DayLabelsEn.Select(day => AppLanguage.ForLanguage(day, _norwegian ? "no" : "en")).ToArray();
         for (int i = 0; i < 7; i++)
         {
             _dayBoxes[i] = new System.Windows.Controls.CheckBox
@@ -223,23 +264,17 @@ public sealed class InstallationOptionsWindow : Window
 
     private void ApplyLocalizedLabels()
     {
-        _current.Content = _norwegian ? "Kun gjeldende bruker" : "Current user only";
-        _all.Content = _norwegian ? "Alle brukere (krever administrator)" : "All users (administrator required)";
-        _desktop.Content = _norwegian ? "Opprett snarvei på skrivebordet" : "Create desktop shortcut";
-        _menu.Content = _norwegian ? "Opprett Start-meny-snarvei" : "Create Start Menu shortcut";
-        _taskbar.Content = _norwegian ? "Fest til oppgavelinjen (erstatt eksisterende)" : "Pin to taskbar (replace existing pin if present)";
-        _agent.Content = _norwegian
-            ? "Aktiver bakgrunnsovervåking ved innlogging (gjeldende bruker)"
-            : "Enable background monitoring at sign-in (current user)";
-        _service.Content = _norwegian
-            ? "Installer som Windows-tjeneste (maskin / LocalSystem)"
-            : "Install as Windows service (machine / LocalSystem)";
-        _serviceHint.Text = _norwegian
-            ? "Tjenesten «Update Express» (internt MicroSystemsUpdateExpress) kjører bakgrunnsautomatisering med systemrettigheter. UI og spørsmål forblir i brukersesjonen via bakgrunnsagenten. Eksplisitt samtykke kreves."
-            : "The “Update Express” service (internal name MicroSystemsUpdateExpress) runs background automation with system rights. UI and prompts stay in the user session via the tray agent. Explicit consent required.";
-        _rebootConfirm.Content = _norwegian ? "Spør meg før omstart" : "Ask me before restarting";
-        _rebootOutside.Content = _norwegian ? "Automatisk omstart utenom arbeidstid" : "Restart automatically outside active hours";
-        _rebootOff.Content = _norwegian ? "Jeg starter på nytt selv" : "I'll restart myself";
+        _current.Content = AppLanguage.ForLanguage("Current user only", _norwegian ? "no" : "en");
+        _all.Content = AppLanguage.ForLanguage("All users (administrator required)", _norwegian ? "no" : "en");
+        _desktop.Content = AppLanguage.ForLanguage("Create desktop shortcut", _norwegian ? "no" : "en");
+        _menu.Content = AppLanguage.ForLanguage("Create Start Menu shortcut", _norwegian ? "no" : "en");
+        _taskbar.Content = AppLanguage.ForLanguage("Pin to taskbar (replace existing pin if present)", _norwegian ? "no" : "en");
+        _agent.Content = AppLanguage.ForLanguage("Enable background monitoring at sign-in (current user)", _norwegian ? "no" : "en");
+        _service.Content = AppLanguage.ForLanguage("Install as Windows service (machine / LocalSystem)", _norwegian ? "no" : "en");
+        _serviceHint.Text = AppLanguage.ForLanguage("The “Update Express” service (internal name MicroSystemsUpdateExpress) runs background automation with system rights. UI and prompts stay in the user session via the tray agent. Explicit consent required.", _norwegian ? "no" : "en");
+        _rebootConfirm.Content = AppLanguage.ForLanguage("Ask me before restarting", _norwegian ? "no" : "en");
+        _rebootOutside.Content = AppLanguage.ForLanguage("Restart automatically outside active hours", _norwegian ? "no" : "en");
+        _rebootOff.Content = AppLanguage.ForLanguage("I'll restart myself", _norwegian ? "no" : "en");
     }
 
     private void ShowPage(int page)
@@ -248,84 +283,79 @@ public sealed class InstallationOptionsWindow : Window
         _pageHost.Children.Clear();
 
         _heading.Text = _repair
-            ? (_norwegian ? "Reparer Update Express" : "Repair Update Express")
-            : (_norwegian ? "Installer Update Express" : "Install Update Express");
+            ? (AppLanguage.ForLanguage("Repair Update Express", _norwegian ? "no" : "en"))
+            : (AppLanguage.ForLanguage("Install Update Express", _norwegian ? "no" : "en"));
 
-        _stepLabel.Text = _norwegian
-            ? $"Steg {_page + 1} av 3"
-            : $"Step {_page + 1} of 3";
+        _stepLabel.Text = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            AppLanguage.ForLanguage("Step {0} of 3", _norwegian ? "no" : "en"),
+            _page + 1);
 
         switch (_page)
         {
             case 0:
-                _pageHost.Children.Add(Section("Installation scope", "Installasjonsområde"));
+                _pageHost.Children.Add(Section("Installation scope"));
                 _pageHost.Children.Add(_current);
                 _pageHost.Children.Add(_all);
-                _pageHost.Children.Add(Section("Profile", "Profil"));
+                _pageHost.Children.Add(Section("Profile"));
                 _pageHost.Children.Add(ProfileTip(_profilePrivate, "private",
-                    _norwegian ? "Privat" : "Private",
-                    _norwegian ? "Hjemmebruk – mykere kveldsvindu, spør før omstart." : "Home use — softer evening window, ask before restart."));
+                    AppLanguage.ForLanguage("Private", _norwegian ? "no" : "en"),
+                    AppLanguage.ForLanguage("Home use — softer evening window, ask before restart.", _norwegian ? "no" : "en")));
                 _pageHost.Children.Add(ProfileTip(_profileBusiness, "business",
-                    _norwegian ? "Bedrift" : "Business",
-                    _norwegian ? "Arbeids-PC – man–fre arbeidstid, omstart utenom arbeidstid." : "Work PC — weekday hours, restart outside active hours."));
+                    AppLanguage.ForLanguage("Business", _norwegian ? "no" : "en"),
+                    AppLanguage.ForLanguage("Work PC — weekday hours, restart outside active hours.", _norwegian ? "no" : "en")));
                 _pageHost.Children.Add(ProfileTip(_profileBoth, "both",
-                    _norwegian ? "Begge deler" : "Both",
-                    _norwegian
-                        ? "Blanding – man–fre 17:00, omstart utenom arbeidstid."
-                        : "Mixed — weekdays at 17:00, restart outside active hours."));
+                    AppLanguage.ForLanguage("Both", _norwegian ? "no" : "en"),
+                    AppLanguage.ForLanguage("Mixed — weekdays at 17:00, restart outside active hours.", _norwegian ? "no" : "en")));
                 _pageHost.Children.Add(ProfileTip(_profileServer, MaintenanceSetup.ServerProfile,
-                    "Server", MaintenanceSetup.ServerProfileTip(_norwegian)));
+                    AppLanguage.ForLanguage("Server", _norwegian ? "no" : "en"), MaintenanceSetup.ServerProfileTip(_norwegian)));
                 if (_serverTestSwitch)
                     _pageHost.Children.Add(new TextBlock
                     {
                         Text = MaintenanceSetup.ServerTestSwitchNote(_norwegian),
                         TextWrapping = TextWrapping.Wrap,
-                        FontSize = 12,
+                        FontSize = 14,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40)),
                         Margin = new Thickness(0, 4, 0, 8)
                     });
                 break;
             case 1:
-                _pageHost.Children.Add(Section("Active hours", "Arbeidstid"));
+                _pageHost.Children.Add(Section("Active hours"));
                 _pageHost.Children.Add(Hint(
-                    _norwegian
-                        ? "I denne perioden unngår vi omstart når det er mulig."
-                        : "We avoid restarts in this period when possible."));
+                    AppLanguage.ForLanguage("We avoid restarts in this period when possible.", _norwegian ? "no" : "en")));
                 var hours = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-                hours.Children.Add(Label(_norwegian ? "Fra" : "From"));
+                hours.Children.Add(Label(AppLanguage.ForLanguage("From", _norwegian ? "no" : "en")));
                 hours.Children.Add(_activeStart.Panel);
-                hours.Children.Add(Label(_norwegian ? "til" : "to"));
+                hours.Children.Add(Label(AppLanguage.ForLanguage("to", _norwegian ? "no" : "en")));
                 hours.Children.Add(_activeEnd.Panel);
                 hours.Children.Add(new TextBlock
                 {
-                    Text = _norwegian ? " (15 min)" : " (15 min)",
+                    Text = AppLanguage.ForLanguage(" (15 min)", _norwegian ? "no" : "en"),
                     VerticalAlignment = VerticalAlignment.Center,
                     Foreground = Brushes.Gray,
                     Margin = new Thickness(8, 0, 0, 0)
                 });
                 _pageHost.Children.Add(hours);
 
-                _pageHost.Children.Add(Section("Install window", "Installasjonsvindu"));
+                _pageHost.Children.Add(Section("Install window"));
                 _pageHost.Children.Add(Hint(
-                    _norwegian
-                        ? "Velg dager og ett klokkeslett (time + 15-minutter). Defender kjører uansett kontinuerlig."
-                        : "Pick days and one clock time (hour + 15-minute steps). Defender still runs continuously."));
+                    AppLanguage.ForLanguage("Pick days and one clock time (hour + 15-minute steps). Defender still runs continuously.", _norwegian ? "no" : "en")));
                 var days = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
                 foreach (var box in _dayBoxes) days.Children.Add(box);
                 _pageHost.Children.Add(days);
                 var timeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-                timeRow.Children.Add(Label(_norwegian ? "Klokkeslett" : "Time"));
+                timeRow.Children.Add(Label(AppLanguage.ForLanguage("Time", _norwegian ? "no" : "en")));
                 timeRow.Children.Add(_installTime.Panel);
                 _pageHost.Children.Add(timeRow);
 
-                _pageHost.Children.Add(Section("If Windows requires a restart", "Hvis Windows krever omstart"));
+                _pageHost.Children.Add(Section("If Windows requires a restart"));
                 _pageHost.Children.Add(_rebootConfirm);
                 _pageHost.Children.Add(_rebootOutside);
                 _pageHost.Children.Add(_rebootOff);
                 break;
             default:
-                _pageHost.Children.Add(Section("Shortcuts and monitoring", "Snarveier og overvåking"));
+                _pageHost.Children.Add(Section("Shortcuts and monitoring"));
                 _pageHost.Children.Add(_desktop);
                 _pageHost.Children.Add(_menu);
                 _pageHost.Children.Add(_taskbar);
@@ -333,13 +363,9 @@ public sealed class InstallationOptionsWindow : Window
                 _pageHost.Children.Add(_service);
                 _pageHost.Children.Add(_serviceHint);
                 _pageHost.Children.Add(Hint(
-                    _norwegian
-                        ? "Eksisterende Update Express-snarveier erstattes (ikke dupliseres) slik at ikon og sti alltid peker på gjeldende installasjonsmappe."
-                        : "Existing Update Express shortcuts are replaced (not duplicated) so the icon and path always point at the current install folder."));
+                    AppLanguage.ForLanguage("Existing Update Express shortcuts are replaced (not duplicated) so the icon and path always point at the current install folder.", _norwegian ? "no" : "en")));
                 _pageHost.Children.Add(Hint(
-                    _norwegian
-                        ? "Alle-brukere installerer for alle; bakgrunnsagent for spørsmål konfigureres for innlogget bruker. Windows-tjeneste krever administrator. I Tjenester heter den «Update Express»."
-                        : "All-users installation installs the app for everyone; the prompt agent is configured for the installing user. Windows service requires administrator. In Services it appears as “Update Express”."));
+                    AppLanguage.ForLanguage("All-users installation installs the app for everyone; the prompt agent is configured for the installing user. Windows service requires administrator. In Services it appears as “Update Express”.", _norwegian ? "no" : "en")));
                 break;
         }
 
@@ -347,8 +373,8 @@ public sealed class InstallationOptionsWindow : Window
         _back.Visibility = _page > 0 ? Visibility.Visible : Visibility.Hidden;
         bool last = _page >= 2;
         _next.Content = last
-            ? (_repair ? (_norwegian ? "Reparer" : "Repair") : (_norwegian ? "Installer" : "Install"))
-            : (_norwegian ? "Neste" : "Next");
+            ? (_repair ? (AppLanguage.ForLanguage("Repair", _norwegian ? "no" : "en")) : (AppLanguage.ForLanguage("Install", _norwegian ? "no" : "en")))
+            : (AppLanguage.ForLanguage("Next", _norwegian ? "no" : "en"));
     }
 
     private void OnNext()
@@ -364,9 +390,9 @@ public sealed class InstallationOptionsWindow : Window
         DialogResult = true;
     }
 
-    private UIElement Section(string en, string no) => new TextBlock
+    private UIElement Section(string en) => new TextBlock
     {
-        Text = _norwegian ? no : en,
+        Text = AppLanguage.ForLanguage(en, _norwegian ? "no" : "en"),
         Margin = new Thickness(0, 10, 0, 4),
         FontSize = 14,
         FontWeight = FontWeights.SemiBold
@@ -376,7 +402,7 @@ public sealed class InstallationOptionsWindow : Window
     {
         Text = text,
         TextWrapping = TextWrapping.Wrap,
-        FontSize = 12,
+        FontSize = 14,
         Foreground = Brushes.DimGray,
         Margin = new Thickness(0, 0, 0, 8)
     };
@@ -402,7 +428,7 @@ public sealed class InstallationOptionsWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = tip,
-            FontSize = 12,
+            FontSize = 14,
             Foreground = Brushes.DimGray,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(22, 0, 0, 0)
@@ -518,8 +544,8 @@ public sealed class InstallationOptionsWindow : Window
             if (_dayBoxes[i].IsChecked == true) mask |= 1 << i;
         if (mask == 0)
         {
-            MessageBox.Show(this,
-                _norwegian ? "Velg minst én dag." : "Select at least one day.",
+            UiPrompt.Show(this,
+                AppLanguage.ForLanguage("Select at least one day.", _norwegian ? "no" : "en"),
                 Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
@@ -541,16 +567,8 @@ public sealed class InstallationOptionsWindow : Window
 
         if (_service.IsChecked == true)
         {
-            var consent = MessageBox.Show(this,
-                _norwegian
-                    ? "Du har valgt å installere Update Express som Windows-tjeneste (LocalSystem).\n\n" +
-                      "Tjenesten kan kjøre bakgrunnsautomatisering uten innlogget bruker. UI og spørsmål forblir i brukersesjonen.\n\n" +
-                      "I Tjenester-listen heter den «Update Express».\n\n" +
-                      "Fortsette?"
-                    : "You chose to install Update Express as a Windows service (LocalSystem).\n\n" +
-                      "The service can run background automation without a signed-in user. UI and prompts stay in the user session.\n\n" +
-                      "In the Services list it appears as “Update Express”.\n\n" +
-                      "Continue?",
+            var consent = UiPrompt.Show(this,
+                AppLanguage.ForLanguage("You chose to install Update Express as a Windows service (LocalSystem).\n\nThe service can run background automation without a signed-in user. UI and prompts stay in the user session.\n\nIn the Services list it appears as “Update Express”.\n\nContinue?", _norwegian ? "no" : "en"),
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (consent != MessageBoxResult.Yes)
                 return false;
@@ -559,3 +577,4 @@ public sealed class InstallationOptionsWindow : Window
         return true;
     }
 }
+

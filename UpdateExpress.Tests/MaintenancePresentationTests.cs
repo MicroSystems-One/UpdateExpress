@@ -103,12 +103,22 @@ public class MaintenancePresentationTests
     {
         Assert.Equal(8, MaintenancePresentation.PackActiveStored(8, 0));
         Assert.Equal(8 * 60 + 15, MaintenancePresentation.PackActiveStored(8, 15));
+        Assert.Equal(15 + 24, MaintenancePresentation.PackActiveStored(0, 15));
+        Assert.Equal("00:15", MaintenancePresentation.FormatActiveStored(MaintenancePresentation.PackActiveStored(0, 15)));
+        Assert.Equal("15:00", MaintenancePresentation.FormatActiveStored(15));
         Assert.Equal(15, MaintenancePresentation.SnapQuarterMinute(14));
         Assert.Equal(15, MaintenancePresentation.SnapQuarterMinute(20));
         Assert.Equal("08:15", MaintenancePresentation.FormatActiveStored(8 * 60 + 15));
         Assert.Equal("08:00", MaintenancePresentation.FormatActiveStored(8));
         Assert.True(MaintenancePresentation.InstallsDuringActiveHours(8, 15, 8, 16));
         Assert.False(MaintenancePresentation.InstallsDuringActiveHours(8, 0, 8 * 60 + 15, 16));
+        Assert.True(MaintenancePresentation.InstallsDuringActiveHours(0, 15, MaintenancePresentation.PackActiveStored(0, 15), 8));
         Assert.Equal("17:15", MaintenancePresentation.NormalizeQuarterClock("17:14", "18:00"));
+
+        var policy = new UpdatePolicy();
+        policy.WindowsAutomation.AutoReboot.ActiveHoursStart = MaintenancePresentation.PackActiveStored(8, 15);
+        policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = MaintenancePresentation.PackActiveStored(16, 45);
+        policy.InstallTime = "17:15";
+        Assert.Contains("08:15–16:45", MaintenanceSetup.SummaryText(policy, norwegian: false), StringComparison.Ordinal);
     }
 }

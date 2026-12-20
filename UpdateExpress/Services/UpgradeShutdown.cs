@@ -5,6 +5,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using UpdateExpress;
 
 namespace UpdateExpress.Services;
 
@@ -115,14 +117,11 @@ internal static class UpgradeShutdown
 
             while (HasPeerUiProcess())
             {
-                var choice = System.Windows.Forms.MessageBox.Show(
-                    "Update Express is still open.\n\n" +
-                    "Close the Update Express window, then click Retry to continue the upgrade.\n\n" +
-                    "(The update window runs elevated, so it must close before files can be replaced.)",
-                    "Update Express",
-                    System.Windows.Forms.MessageBoxButtons.RetryCancel,
-                    System.Windows.Forms.MessageBoxIcon.Warning);
-                if (choice != System.Windows.Forms.DialogResult.Retry)
+                if (!UiPrompt.Retry(
+                    AppLanguage.T("Update Express is still open.") + "\n\n" +
+                    AppLanguage.T("Close the Update Express window, then click Retry to continue the upgrade.") + "\n\n" +
+                    AppLanguage.T("The update window runs elevated, so it must close before files can be replaced."),
+                    "Update Express"))
                 {
                     ClearPendingRequest();
                     return false;

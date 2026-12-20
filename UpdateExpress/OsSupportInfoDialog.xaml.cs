@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Navigation;
 using System.Windows.Threading;
+using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
@@ -19,15 +20,22 @@ public partial class OsSupportInfoDialog : Window
     public OsSupportInfoDialog(string details, bool norwegian = true, string? referenceUrl = null)
     {
         InitializeComponent();
+        AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         _norwegian = norwegian;
         _referenceUrl = string.IsNullOrWhiteSpace(referenceUrl) ? ReferenceUrl : referenceUrl;
         DetailsText.Text = details?.Trim() ?? "";
-        ReferenceLabel.Text = norwegian ? "Referanse:" : "Reference:";
-        CopyButton.ToolTip = norwegian ? "Kopier lenken" : "Copy the link";
+        string language = norwegian ? "no" : "en";
+        ReferenceLabel.Text = AppLanguage.ForLanguage("Reference:", language);
+        CopyButton.ToolTip = AppLanguage.ForLanguage("Copy the link", language);
         System.Windows.Automation.AutomationProperties.SetName(
-            CopyButton, norwegian ? "Kopier" : "Copy");
+            CopyButton, AppLanguage.ForLanguage("Copy", language));
         ReferenceLink.NavigateUri = new Uri(_referenceUrl);
         ReferenceLinkText.Text = _referenceUrl;
+        Title = AppLanguage.ForLanguage("Windows Security Support", language);
+        OkButton.Content = AppLanguage.ForLanguage("OK", language);
+        UiLocalizer.Apply(this, language);
     }
 
     private void ReferenceLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -38,7 +46,7 @@ public partial class OsSupportInfoDialog : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         e.Handled = true;
     }
@@ -48,7 +56,7 @@ public partial class OsSupportInfoDialog : Window
         try
         {
             System.Windows.Clipboard.SetDataObject(_referenceUrl, true);
-            CopyFeedback.Text = _norwegian ? "Kopiert!" : "Copied!";
+            CopyFeedback.Text = AppLanguage.ForLanguage("Copied!", _norwegian ? "no" : "en");
             CopyFeedback.Visibility = Visibility.Visible;
             _copyFeedbackTimer?.Stop();
             _copyFeedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
@@ -61,8 +69,8 @@ public partial class OsSupportInfoDialog : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this,
-                (_norwegian ? "Kunne ikke kopiere: " : "Could not copy: ") + ex.Message,
+            UiPrompt.Show(this,
+                AppLanguage.ForLanguage("Could not copy: ", _norwegian ? "no" : "en") + ex.Message,
                 Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

@@ -13,6 +13,9 @@ public partial class WuaStatusReportDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
+        UiLocalizer.Apply(this);
         Loaded += (_, _) => LoadList();
     }
 
@@ -23,8 +26,8 @@ public partial class WuaStatusReportDialog : Window
         if (reports.Count == 0)
         {
             ReportBox.Text =
-                "No WUA deep check reports yet.\n\n" +
-                "Run WUA deep check first. Reports are saved under:\n" +
+                AppLanguage.T("No WUA deep check reports yet.") + "\n\n" +
+                AppLanguage.T("Run WUA deep check first. Reports are saved under:") + "\n" +
                 WuaDeepCheckReport.DirectoryPath;
             ReportCombo.IsEnabled = false;
             return;
@@ -43,7 +46,7 @@ public partial class WuaStatusReportDialog : Window
             return;
         string? text = WuaDeepCheckReport.LoadPromptFromFile(selected.Path);
         ReportBox.Text = string.IsNullOrWhiteSpace(text)
-            ? "Could not read report:\n" + selected.Path
+            ? AppLanguage.T("Could not read report:") + "\n" + selected.Path
             : text;
     }
 
@@ -52,12 +55,12 @@ public partial class WuaStatusReportDialog : Window
         try
         {
             System.Windows.Clipboard.SetText(ReportBox.Text ?? "");
-            MessageBox.Show(this, "Copied to clipboard.", "WUA status report",
+            UiPrompt.Show(this, AppLanguage.T("Copied to clipboard."), AppLanguage.T("WUA status report"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Could not copy: " + ex.Message, "WUA status report",
+            UiPrompt.Show(this, AppLanguage.T("Could not copy: ") + ex.Message, AppLanguage.T("WUA status report"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -75,7 +78,7 @@ public partial class WuaStatusReportDialog : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "WUA status report", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, AppLanguage.T("WUA status report"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

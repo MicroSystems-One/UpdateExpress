@@ -1,4 +1,5 @@
-using System.Windows;
+﻿using System.Windows;
+using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
@@ -12,7 +13,10 @@ public partial class FixItWindow : Window
         _owner = owner;
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         Owner = owner;
+        ApplyLanguage(owner.ScheduleLanguageIsNorwegian());
     }
 
     private void ProblemPc_Click(object sender, RoutedEventArgs e) => _owner.FixItProblemPcPipeline();
@@ -37,70 +41,60 @@ public partial class FixItWindow : Window
 
     internal void ApplyLanguage(bool norwegian)
     {
-        Title = norwegian ? "FIX IT! – Windows Update-reparasjon" : "FIX IT! – Windows Update repair";
+        Title = AppLanguage.ForLanguage("Fix update issues – Windows Update repair", norwegian ? "no" : "en");
         TitleText.Text = Title;
-        SubtitleText.Text = norwegian
-            ? "Reparer og diagnostiser problemer med Windows Update. Historikk og status oppdateres i hovedvinduet."
-            : "Repair and diagnose stuck Windows Update problems. History and status updates appear in the main window.";
+        SubtitleText.Text = AppLanguage.ForLanguage("Repair and diagnose stuck Windows Update problems. History and status updates appear in the main window.", norwegian ? "no" : "en");
 
-        void SetButton(System.Windows.Controls.Button button, string english, string norwegianText)
+        string lang = norwegian ? "no" : "en";
+        void SetButton(System.Windows.Controls.Button button, string english)
         {
             if (button.Tag is not string)
                 button.Tag = english;
             string original = button.Tag as string ?? english;
-            // Preserve emoji/prefix before the translated label.
             int split = original.LastIndexOf("  ", StringComparison.Ordinal);
             if (split >= 0)
             {
                 string prefix = original[..(split + 2)];
-                button.Content = norwegian ? prefix + norwegianText : original;
+                string label = original[(split + 2)..];
+                button.Content = prefix + AppLanguage.ForLanguage(label, lang);
             }
             else
-                button.Content = norwegian ? norwegianText : english;
+                button.Content = AppLanguage.ForLanguage(english, lang);
         }
 
-        SetButton(ProblemPcButton, "🛠  Problem PC pipeline (diagnose → fix → retry)",
-            "Problem-PC-løype (diagnose → fiks → nytt søk)");
-        SetButton(WindowsUpdateFixButton, "⚒  Windows Update fix", "Windows Update-fiks");
-        SetButton(WuaDeepCheckButton, "🔍  WUA deep check", "WUA dybdesjekk");
-        SetButton(HistoryButton, "☷  Installation History", "Installasjonshistorikk");
-        SetButton(ExportCsvButton, "↓  Export CSV", "Eksporter CSV");
-        SetButton(ErrorReportButton, "📋  Error report", "Feilrapport");
-        SetButton(WuaStatusReportButton, "📄  WUA status report", "WUA statusrapport");
+        SetButton(ProblemPcButton, "🛠  Problem PC pipeline (diagnose → fix → retry)");
+        SetButton(WindowsUpdateFixButton, "⚒  Windows Update fix");
+        SetButton(WuaDeepCheckButton, "🔍  WUA deep check");
+        SetButton(HistoryButton, "☷  Installation History");
+        SetButton(ExportCsvButton, "↓  Export CSV");
+        SetButton(ErrorReportButton, "📋  Error report");
+        SetButton(WuaStatusReportButton, "📄  WUA status report");
         if (DiagnosticsButton.IsEnabled)
-            SetButton(DiagnosticsButton, "⚙  Diagnostics", "Diagnostikk");
-        SetButton(HealthButton, "✓  Check Status", "Kontroller status");
-        CloseButton.Content = norwegian ? "Lukk" : "Close";
+            SetButton(DiagnosticsButton, "⚙  Diagnostics");
+        SetButton(HealthButton, "✓  Check Status");
+        CloseButton.Content = AppLanguage.ForLanguage("Close", lang);
 
-        void SetTip(System.Windows.Controls.Button button, string english, string norwegianText) =>
-            button.ToolTip = norwegian ? norwegianText : english;
+        void SetTip(System.Windows.Controls.Button button, string english) =>
+            button.ToolTip = AppLanguage.ForLanguage(english, lang);
 
         SetTip(ProblemPcButton,
-            "Runs WUA deep check, Medium/Deep fix when needed, then retries the update search and writes a report for RMM.",
-            "Kjører WUA dybdesjekk, Middels/Dyp fiks ved behov, deretter nytt oppdateringssøk og skriver rapport for RMM.");
+            "Runs WUA deep check, Medium/Deep fix when needed, then retries the update search and writes a report for RMM.");
         SetTip(WindowsUpdateFixButton,
-            "Quick / Medium / Deep repair for stuck or empty Windows Update",
-            "Hurtig / Middels / Dyp reparasjon for fastlåst eller tom Windows Update");
+            "Quick / Medium / Deep repair for stuck or empty Windows Update");
         SetTip(WuaDeepCheckButton,
-            "Read-only deep analysis when Windows Update fix did not help (network, services, WUA). ~2–4 min.",
-            "Skrivebeskyttet dybdeanalyse når Windows Update-fiks ikke hjalp (nettverk, tjenester, WUA). ~2–4 min.");
+            "Read-only deep analysis when Windows Update fix did not help (network, services, WUA). ~2–4 min.");
         SetTip(HistoryButton,
-            "Show Windows Update installation history in the main window",
-            "Vis Windows Update-installasjonshistorikk i hovedvinduet");
+            "Show Windows Update installation history in the main window");
         SetTip(ExportCsvButton,
-            "Export the current history list as a CSV file",
-            "Eksporter gjeldende historikkliste som CSV-fil");
+            "Export the current history list as a CSV file");
         SetTip(ErrorReportButton,
-            "AI troubleshooting prompt from the last Windows Update fix",
-            "AI-feilsøkingsprompt fra siste Windows Update-fiks");
+            "AI troubleshooting prompt from the last Windows Update fix");
         SetTip(WuaStatusReportButton,
-            "Open the latest or a previous WUA deep check report",
-            "Åpne siste eller en tidligere WUA dybdesjekk-rapport");
+            "Open the latest or a previous WUA deep check report");
         SetTip(DiagnosticsButton,
-            "Collect WUA diagnostics and open the report in Notepad",
-            "Samle WUA-diagnostikk og åpne rapporten i Notepad");
+            "Collect WUA diagnostics and open the report in Notepad");
         SetTip(HealthButton,
-            "Refresh history and pending updates (health check)",
-            "Oppdater historikk og ventende oppdateringer (helsesjekk)");
+            "Refresh history and pending updates (health check)");
     }
 }
+

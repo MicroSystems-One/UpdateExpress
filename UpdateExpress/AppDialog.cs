@@ -28,19 +28,19 @@ internal sealed class AppDialog : Window
         string? cancelLabel = null)
     {
         Title = title;
-        Width = 500;
+        Width = 560;
         SizeToContent = SizeToContent.Height;
         MinHeight = 170;
-        MinWidth = 420;
-        MaxWidth = 580;
+        MinWidth = 460;
+        MaxWidth = 680;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = owner is null
             ? WindowStartupLocation.CenterScreen
             : WindowStartupLocation.CenterOwner;
         if (owner is not null) Owner = owner;
-        Background = Hex("#F3F3F3");
-        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         // Always force blue U — never inherit owner.Icon (can be stale/orange EXE cache).
         AppIcon.Apply(this);
 
@@ -99,9 +99,9 @@ internal sealed class AppDialog : Window
         {
             Text = message,
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 13,
+            FontSize = 14,
             LineHeight = 20,
-            Foreground = Hex("#1C1C1C"),
+            Foreground = Hex("#242424"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             Margin = new Thickness(14, 0, 0, 0)
         };
@@ -112,9 +112,9 @@ internal sealed class AppDialog : Window
         {
             Margin = new Thickness(16),
             Background = Brushes.White,
-            BorderBrush = Hex("#DFE5EC"),
+            BorderBrush = Hex("#F0F0F0"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(18),
             Child = new StackPanel
             {
@@ -123,9 +123,10 @@ internal sealed class AppDialog : Window
                     new TextBlock
                     {
                         Text = title,
-                        FontSize = 15,
+                        FontFamily = ShellChrome.BodyFont,
+                        FontSize = 16,
                         FontWeight = FontWeights.SemiBold,
-                        Foreground = Hex("#1C1C1C"),
+                        Foreground = Hex("#242424"),
                         Margin = new Thickness(0, 0, 0, 12),
                         TextWrapping = TextWrapping.Wrap
                     },
@@ -146,7 +147,15 @@ internal sealed class AppDialog : Window
         string? secondaryLabel = null,
         string? cancelLabel = null)
     {
-        var dialog = new AppDialog(message, title, buttons, image, owner, primaryLabel, secondaryLabel, cancelLabel);
+        var dialog = new AppDialog(
+            AppLanguage.T(message),
+            AppLanguage.T(title),
+            buttons,
+            image,
+            owner,
+            primaryLabel is null ? null : AppLanguage.T(primaryLabel),
+            secondaryLabel is null ? null : AppLanguage.T(secondaryLabel),
+            cancelLabel is null ? null : AppLanguage.T(cancelLabel));
         dialog.ShowDialog();
         return dialog._result == MessageBoxResult.None
             ? buttons switch
@@ -176,15 +185,17 @@ internal sealed class AppDialog : Window
         {
             Content = content,
             MinWidth = primary ? 96 : 92,
-            MinHeight = 36,
-            Height = 36,
+            MinHeight = 27,
+            Height = 27,
+            MaxHeight = 27,
             Margin = new Thickness(8, 0, 0, 0),
-            Padding = new Thickness(16, 6, 16, 6),
-            FontSize = 12,
+            Padding = new Thickness(12, 0, 12, 0),
+            FontSize = 14,
             FontWeight = FontWeights.SemiBold,
-            Background = primary ? Hex("#0067C0") : Hex("#F3F3F3"),
-            Foreground = primary ? Brushes.White : Hex("#1C1C1C"),
-            BorderBrush = primary ? Hex("#0055A8") : Hex("#E5E5E5"),
+            FontFamily = ShellChrome.BodyFont,
+            Background = primary ? Hex("#005FB8") : Hex("#FFFFFF"),
+            Foreground = primary ? Brushes.White : Hex("#242424"),
+            BorderBrush = primary ? Hex("#005FB8") : Hex("#E5E5E5"),
             BorderThickness = new Thickness(1),
             IsDefault = isDefault,
             IsCancel = isCancel,
@@ -235,7 +246,7 @@ internal sealed class AppDialog : Window
         var style = new Style(typeof(Button));
         var template = new ControlTemplate(typeof(Button));
         var borderFactory = new FrameworkElementFactory(typeof(Border));
-        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         borderFactory.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding
         {
             RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent),
@@ -280,7 +291,7 @@ internal sealed class AppDialog : Window
             MessageBoxImage.Warning or MessageBoxImage.Exclamation => ("#F59E0B", "!"),
             MessageBoxImage.Error or MessageBoxImage.Hand or MessageBoxImage.Stop => ("#C62828", "!"),
             MessageBoxImage.Question => ("#1B4F86", "?"),
-            _ => ("#0067C0", "i")
+            _ => ("#005FB8", "i")
         };
 
         return new Grid
@@ -294,7 +305,7 @@ internal sealed class AppDialog : Window
                 new TextBlock
                 {
                     Text = glyph,
-                    FontSize = 18,
+                    FontSize = 16,
                     FontWeight = FontWeights.Bold,
                     Foreground = Brushes.White,
                     HorizontalAlignment = WpfHorizontalAlignment.Center,

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
@@ -33,6 +34,7 @@ public partial class ErrorCodeStatusControl : System.Windows.Controls.UserContro
         };
         Loaded += (_, _) =>
         {
+            ToolTip = AppLanguage.T("Click for meaning and recommended fix");
             ApplyText();
             if (!_timer.IsEnabled) _timer.Start();
         };
@@ -60,7 +62,8 @@ public partial class ErrorCodeStatusControl : System.Windows.Controls.UserContro
     private void ApplyText()
     {
         string code = ErrorCode ?? "";
-        Label.Text = _showFixIt ? "Fix it" : (string.IsNullOrWhiteSpace(code) ? "Fix it" : code);
+        string fix = AppLanguage.T("Fix it");
+        Label.Text = _showFixIt ? fix : (string.IsNullOrWhiteSpace(code) ? fix : code);
     }
 
     private void Pulse()

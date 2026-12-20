@@ -20,7 +20,13 @@ public sealed class UpdateEntry
     /// <summary>Colored Priority column: Critical / Important / Moderate / Optional / Unrated / Unknown.</summary>
     public string PriorityDisplay
     {
-        get { var g = PriorityGrade.ForUpdate(this); return g.Display; }
+        get
+        {
+            var g = PriorityGrade.ForUpdate(this);
+            return UpdateExpress.Services.AppLanguage.ForLanguage(
+                g.Display,
+                HistoryStatusDisplay.NorwegianUi ? "no" : "en");
+        }
     }
     public string PriorityColorHex
     {

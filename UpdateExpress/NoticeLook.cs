@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfOrientation = System.Windows.Controls.Orientation;
 using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
 using WpfVerticalAlignment = System.Windows.VerticalAlignment;
@@ -17,25 +16,27 @@ internal static class NoticeLook
 {
     internal const double ButtonHeight = 27;
 
-    private static SolidColorBrush Rgb(byte r, byte g, byte b) => new(Color.FromRgb(r, g, b));
-
     internal static void ApplyTo(Window window)
     {
         AppIcon.Apply(window);
-        window.Width = 560;
-        window.MinWidth = 460;
+        window.Width = 640;
+        window.MinWidth = 560;
+        ShellChrome.FitToWorkArea(window);
         window.SizeToContent = SizeToContent.Height;
         window.ResizeMode = ResizeMode.NoResize;
-        window.Background = Rgb(0xF3, 0xF3, 0xF3);
-        window.FontFamily = new WpfFontFamily("Segoe UI");
+        window.Background = ShellChrome.Canvas;
+        window.FontFamily = ShellChrome.BodyFont;
+        window.FontSize = 14;
     }
 
     internal static TextBlock Heading(string text) => new()
     {
         Text = text,
-        FontSize = 20,
+        FontFamily = ShellChrome.DisplayFont,
+        FontSize = 16,
         FontWeight = FontWeights.SemiBold,
-        Foreground = Rgb(0x1C, 0x1C, 0x1C),
+        Foreground = ShellChrome.TextPrimary,
+        TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 0, 0, 6)
     };
 
@@ -44,25 +45,26 @@ internal static class NoticeLook
         Text = text,
         FontSize = 14,
         FontWeight = FontWeights.Bold,
-        Foreground = Rgb(0x1C, 0x1C, 0x1C),
+        Foreground = ShellChrome.TextPrimary,
         TextTrimming = TextTrimming.CharacterEllipsis,
         Margin = new Thickness(0, 0, 0, 8)
     };
 
     internal static TextBlock Highlight() => new()
     {
-        FontSize = 28,
+        FontSize = 16,
         FontWeight = FontWeights.SemiBold,
-        Foreground = Rgb(0x00, 0x67, 0xC0),
+        FontFamily = ShellChrome.DisplayFont,
+        Foreground = ShellChrome.Accent,
         Margin = new Thickness(0, 0, 0, 10)
     };
 
     internal static TextBlock Body(string text) => new()
     {
         Text = text,
-        FontSize = 13,
+        FontSize = 14,
         TextWrapping = TextWrapping.Wrap,
-        Foreground = Rgb(0x52, 0x61, 0x7A),
+        Foreground = ShellChrome.TextSecondary,
         LineHeight = 20,
         Margin = new Thickness(0, 0, 0, 16)
     };
@@ -77,7 +79,7 @@ internal static class NoticeLook
         b.Padding = new Thickness(12, 0, 12, 0);
         b.Margin = new Thickness(4, 0, 4, 0);
         b.VerticalAlignment = WpfVerticalAlignment.Center;
-        b.FontSize = 12;
+        b.FontSize = 14;
         return b;
     }
 
@@ -102,9 +104,9 @@ internal static class NoticeLook
         {
             Margin = new Thickness(18),
             Background = Brushes.White,
-            BorderBrush = Rgb(0xDF, 0xE5, 0xEC),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(22),
             Child = stack
         };

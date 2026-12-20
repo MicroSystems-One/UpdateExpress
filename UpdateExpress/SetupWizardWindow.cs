@@ -11,6 +11,7 @@ namespace UpdateExpress;
 public sealed class SetupWizardWindow : Window
 {
     private readonly bool _norwegian;
+    private string W(string englishKey) => AppLanguage.ForLanguage(englishKey, _norwegian ? "no" : "en");
     private int _step;
     private string _profile = "private";
     private int _activeStart = 8;
@@ -49,14 +50,15 @@ public sealed class SetupWizardWindow : Window
         _serverTestSwitch = serverTestSwitch;
         _norwegian = norwegian ?? MaintenanceSetup.IsNorwegian();
         Owner = owner;
-        Title = _norwegian ? "Update Express – Oppsett" : "Update Express – Setup";
+        Title = W("Update Express – Setup");
         AppIcon.Apply(this);
-        Width = 560;
-        Height = 520;
-        MinWidth = 480;
-        MinHeight = 420;
+        Width = 640;
+        Height = 560;
+        MinWidth = 560;
+        MinHeight = 460;
         WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(243, 243, 243));
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
         ResizeMode = ResizeMode.CanResizeWithGrip;
 
         var root = new DockPanel { Margin = new Thickness(22) };
@@ -82,7 +84,7 @@ public sealed class SetupWizardWindow : Window
         var footerStyle = CreateFooterButtonStyle();
         _skip = new Button
         {
-            Content = _norwegian ? "Hopp over" : "Skip",
+            Content = W("Skip"),
             Style = footerStyle,
             Height = 27,
             MinHeight = 27,
@@ -97,7 +99,7 @@ public sealed class SetupWizardWindow : Window
 
         _back = new Button
         {
-            Content = _norwegian ? "Tilbake" : "Back",
+            Content = W("Back"),
             Style = footerStyle,
             Height = 27,
             MinHeight = 27,
@@ -113,7 +115,7 @@ public sealed class SetupWizardWindow : Window
 
         _next = new Button
         {
-            Content = _norwegian ? "Neste" : "Next",
+            Content = W("Next"),
             Style = footerStyle,
             Height = 27,
             MinHeight = 27,
@@ -133,13 +135,13 @@ public sealed class SetupWizardWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = "Update Express",
-            FontSize = 12,
+            FontSize = 14,
             Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
             Margin = new Thickness(0, 0, 0, 4)
         });
         _title = new TextBlock
         {
-            FontSize = 18,
+            FontSize = 16,
             FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(Color.FromRgb(28, 28, 28)),
             TextWrapping = TextWrapping.Wrap
@@ -148,7 +150,7 @@ public sealed class SetupWizardWindow : Window
         header.Children.Add(_title);
         _body = new TextBlock
         {
-            FontSize = 13,
+            FontSize = 14,
             Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 6, 0, 0)
@@ -246,8 +248,8 @@ public sealed class SetupWizardWindow : Window
             case 2:
                 if (_activeStartClock is null || _activeEndClock is null)
                 {
-                    MessageBox.Show(this,
-                        _norwegian ? "Sjekk arbeidstid." : "Check the active hours.",
+                    UiPrompt.Show(this,
+                        W("Check the active hours."),
                         Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
@@ -260,8 +262,8 @@ public sealed class SetupWizardWindow : Window
                     if (_dayBoxes[i]?.IsChecked == true) mask |= 1 << i;
                 if (mask == 0)
                 {
-                    MessageBox.Show(this,
-                        _norwegian ? "Velg minst én dag." : "Select at least one day.",
+                    UiPrompt.Show(this,
+                        W("Select at least one day."),
                         Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
@@ -285,40 +287,34 @@ public sealed class SetupWizardWindow : Window
         _content.Children.Clear();
         _back.IsEnabled = _step > 0;
         _next.Content = _step >= 6
-            ? (_norwegian ? "Fullfør" : "Finish")
-            : (_norwegian ? "Neste" : "Next");
+            ? (W("Finish"))
+            : (W("Next"));
         _skip.Visibility = _step == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         switch (_step)
         {
             case 0:
-                _title.Text = _norwegian ? "Hold Windows oppdatert – på dine vilkår" : "Keep Windows current — on your terms";
-                _body.Text = _norwegian
-                    ? "Update Express hjelper deg å holde PC-en oppdatert. Defender-signaturer oppdateres kontinuerlig. Andre oppdateringer lastes i bakgrunnen og installeres bare i tidsvinduene du velger."
-                    : "Update Express helps keep this PC current. Defender signatures update continuously. Other updates download in the background and install only in the windows you choose.";
-                _content.Children.Add(InfoLine(_norwegian
-                    ? "Denne veiviseren tar ca. ett minutt. Du kan endre valgene senere under Vedlikehold."
-                    : "This wizard takes about a minute. You can change choices later under Maintenance."));
+                _title.Text = W("Keep Windows current — on your terms");
+                _body.Text = W("Update Express helps keep this PC current. Defender signatures update continuously. Other updates download in the background and install only in the windows you choose.");
+                _content.Children.Add(InfoLine(W("This wizard takes about a minute. You can change choices later under Maintenance.")));
                 break;
 
             case 1:
-                _title.Text = _norwegian ? "Hvordan brukes denne PC-en?" : "How is this PC used?";
-                _body.Text = _norwegian
-                    ? "Vi foreslår arbeidstid, installasjonsdager og omstartsregler ut fra bruk."
-                    : "We suggest active hours, install days, and restart rules based on use.";
-                _content.Children.Add(ProfileRadio("private", _norwegian ? "Privat" : "Private",
-                    _norwegian ? "Hjemmebruk – mykere kveldsvindu, spør før omstart." : "Home use — softer evening window, ask before restart."));
-                _content.Children.Add(ProfileRadio("business", _norwegian ? "Bedrift" : "Business",
-                    _norwegian ? "Arbeids-PC – man–fre arbeidstid, omstart utenom arbeidstid." : "Work PC — weekday hours, restart outside active hours."));
-                _content.Children.Add(ProfileRadio("both", _norwegian ? "Begge deler" : "Both",
-                    _norwegian ? "Blanding – arbeidstid man–fre, spør før omstart (tryggere)." : "Mixed — weekday hours, ask before restart (safer)."));
+                _title.Text = W("How is this PC used?");
+                _body.Text = W("We suggest active hours, install days, and restart rules based on use.");
+                _content.Children.Add(ProfileRadio("private", W("Private"),
+                    W("Home use — softer evening window, ask before restart.")));
+                _content.Children.Add(ProfileRadio("business", W("Business"),
+                    W("Work PC — weekday hours, restart outside active hours.")));
+                _content.Children.Add(ProfileRadio("both", W("Both"),
+                    W("Mixed — weekday hours, ask before restart (safer).")));
                 _content.Children.Add(ProfileRadio(MaintenanceSetup.ServerProfile, "Server",
                     MaintenanceSetup.ServerProfileTip(_norwegian)));
                 if (_serverTestSwitch)
                     _content.Children.Add(new TextBlock
                     {
                         Text = MaintenanceSetup.ServerTestSwitchNote(_norwegian),
-                        FontSize = 12,
+                        FontSize = 14,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40)),
                         TextWrapping = TextWrapping.Wrap,
@@ -327,28 +323,24 @@ public sealed class SetupWizardWindow : Window
                 break;
 
             case 2:
-                _title.Text = _norwegian ? "Normal arbeidstid / aktiv tid" : "Normal work / active hours";
-                _body.Text = _norwegian
-                    ? "I denne perioden unngår vi omstart når det er mulig. Oppdateringer kan lastes ned uansett. Velg time og 15-minutters steg."
-                    : "We avoid restarts in this period when possible. Updates may still download anytime. Choose hour and 15-minute steps.";
+                _title.Text = W("Normal work / active hours");
+                _body.Text = W("We avoid restarts in this period when possible. Updates may still download anytime. Choose hour and 15-minute steps.");
                 var hours = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-                hours.Children.Add(new TextBlock { Text = _norwegian ? "Fra" : "From", VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+                hours.Children.Add(new TextBlock { Text = W("From"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
                 _activeStartClock = TimeClockCombos.Create(MaintenancePresentation.FormatActiveStored(_activeStart), new Thickness(0, 0, 12, 0));
                 hours.Children.Add(_activeStartClock.Panel);
-                hours.Children.Add(new TextBlock { Text = _norwegian ? "til" : "to", VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+                hours.Children.Add(new TextBlock { Text = W("to"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
                 _activeEndClock = TimeClockCombos.Create(MaintenancePresentation.FormatActiveStored(_activeEnd));
                 hours.Children.Add(_activeEndClock.Panel);
-                hours.Children.Add(new TextBlock { Text = _norwegian ? " (15 min)" : " (15 min)", VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
+                hours.Children.Add(new TextBlock { Text = W(" (15 min)"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
                 _content.Children.Add(hours);
                 break;
 
             case 3:
-                _title.Text = _norwegian ? "Når kan oppdateringer installeres?" : "When may updates be installed?";
-                _body.Text = _norwegian
-                    ? "Velg én eller flere dager og ett klokkeslett (time + 15-minutter). Samme tid for alle valgte dager. Defender kjører uansett kontinuerlig."
-                    : "Pick one or more days and one clock time (hour + 15-minute steps). Same time for all selected days. Defender still runs continuously.";
+                _title.Text = W("When may updates be installed?");
+                _body.Text = W("Pick one or more days and one clock time (hour + 15-minute steps). Same time for all selected days. Defender still runs continuously.");
                 var days = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
-                var labels = _norwegian ? MaintenanceSetup.DayLabelsNo : MaintenanceSetup.DayLabelsEn;
+                var labels = MaintenanceSetup.DayLabelsEn.Select(day => W(day)).ToArray();
                 for (int i = 0; i < 7; i++)
                 {
                     int idx = i;
@@ -366,21 +358,21 @@ public sealed class SetupWizardWindow : Window
                 }
                 _content.Children.Add(days);
                 var presets = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-                presets.Children.Add(PresetButton(_norwegian ? "Hverdagskveld 18:00" : "Weeknights 18:00", () =>
+                presets.Children.Add(PresetButton(W("Weeknights 18:00"), () =>
                 {
                     CaptureInstallTimeFromClock();
                     _daysMask = 0b0011111; // Mon-Fri
                     _installTime = "18:00";
                     Render();
                 }));
-                presets.Children.Add(PresetButton(_norwegian ? "Tir + fre 18:00" : "Tue + Fri 18:00", () =>
+                presets.Children.Add(PresetButton(W("Tue + Fri 18:00"), () =>
                 {
                     CaptureInstallTimeFromClock();
                     _daysMask = (1 << 1) | (1 << 4);
                     _installTime = "18:00";
                     Render();
                 }));
-                presets.Children.Add(PresetButton(_norwegian ? "Helgemorgen 10:00" : "Weekend morning 10:00", () =>
+                presets.Children.Add(PresetButton(W("Weekend morning 10:00"), () =>
                 {
                     CaptureInstallTimeFromClock();
                     _daysMask = (1 << 5) | (1 << 6);
@@ -391,7 +383,7 @@ public sealed class SetupWizardWindow : Window
                 var timeRow = new WrapPanel();
                 timeRow.Children.Add(new TextBlock
                 {
-                    Text = _norwegian ? "Klokkeslett" : "Time",
+                    Text = W("Time"),
                     VerticalAlignment = System.Windows.VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 8, 0)
                 });
@@ -402,23 +394,19 @@ public sealed class SetupWizardWindow : Window
                 break;
 
             case 4:
-                _title.Text = _norwegian ? "Hvis Windows krever omstart" : "If Windows requires a restart";
-                _body.Text = _norwegian
-                    ? "Firmware forblir alltid manuelt. Du kan endre dette senere."
-                    : "Firmware always stays manual. You can change this later.";
-                _content.Children.Add(RebootRadio("confirm", _norwegian ? "Spør meg før omstart" : "Ask me before restarting"));
-                _content.Children.Add(RebootRadio("outsideActiveHours", _norwegian ? "Automatisk omstart utenom arbeidstid" : "Restart automatically outside active hours"));
-                _content.Children.Add(RebootRadio("off", _norwegian ? "Jeg starter på nytt selv" : "I'll restart myself"));
+                _title.Text = W("If Windows requires a restart");
+                _body.Text = W("Firmware always stays manual. You can change this later.");
+                _content.Children.Add(RebootRadio("confirm", W("Ask me before restarting")));
+                _content.Children.Add(RebootRadio("outsideActiveHours", W("Restart automatically outside active hours")));
+                _content.Children.Add(RebootRadio("off", W("I'll restart myself")));
                 break;
 
             case 5:
-                _title.Text = _norwegian ? "Valgfritt: drivere og apper" : "Optional: drivers and apps";
-                _body.Text = _norwegian
-                    ? "Windows-oppdateringer styres av valgene over. Drivere og WinGet-apper kan følge samme «spør før install»-sti."
-                    : "Windows updates follow the choices above. Drivers and WinGet apps can use the same ask-before-install path.";
+                _title.Text = W("Optional: drivers and apps");
+                _body.Text = W("Windows updates follow the choices above. Drivers and WinGet apps can use the same ask-before-install path.");
                 var d = new System.Windows.Controls.CheckBox
                 {
-                    Content = _norwegian ? "Drivere automatisk (spør før install; firmware manuelt)" : "Drivers automatic (ask before install; firmware manual)",
+                    Content = W("Drivers automatic (ask before install; firmware manual)"),
                     IsChecked = _drivers,
                     Margin = new Thickness(0, 8, 0, 8)
                 };
@@ -427,7 +415,7 @@ public sealed class SetupWizardWindow : Window
                 _content.Children.Add(d);
                 var a = new System.Windows.Controls.CheckBox
                 {
-                    Content = _norwegian ? "Applikasjoner automatisk (WinGet, spør før install)" : "Applications automatic (WinGet, ask before install)",
+                    Content = W("Applications automatic (WinGet, ask before install)"),
                     IsChecked = _apps,
                     Margin = new Thickness(0, 0, 0, 8)
                 };
@@ -437,10 +425,8 @@ public sealed class SetupWizardWindow : Window
                 break;
 
             default:
-                _title.Text = _norwegian ? "Oppsummering" : "Summary";
-                _body.Text = _norwegian
-                    ? "Slik blir vedlikeholdet satt. Trykk Fullfør for å lagre."
-                    : "This is your maintenance setup. Press Finish to save.";
+                _title.Text = W("Summary");
+                _body.Text = W("This is your maintenance setup. Press Finish to save.");
                 var draft = UpdatePolicy.Load();
                 draft.Normalize();
                 draft.SetupProfile = _profile;
@@ -454,7 +440,7 @@ public sealed class SetupWizardWindow : Window
                 _content.Children.Add(new TextBlock
                 {
                     Text = MaintenanceSetup.SummaryText(draft, _norwegian),
-                    FontSize = 13,
+                    FontSize = 14,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 8, 0, 0),
                     LineHeight = 22
@@ -505,7 +491,7 @@ public sealed class SetupWizardWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = tip,
-            FontSize = 12,
+            FontSize = 14,
             Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(22, 0, 0, 0)
@@ -559,7 +545,7 @@ public sealed class SetupWizardWindow : Window
         border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(System.Windows.Controls.Control.BackgroundProperty));
         border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(System.Windows.Controls.Control.BorderBrushProperty));
         border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(System.Windows.Controls.Control.BorderThicknessProperty));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
         presenter.SetValue(ContentPresenter.ContentProperty, new TemplateBindingExtension(ContentControl.ContentProperty));
         presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);

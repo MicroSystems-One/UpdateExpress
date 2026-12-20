@@ -40,22 +40,31 @@ public partial class SoftwareUpdatesDialog : Window
     {
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
+        ShellChrome.FitToWorkArea(this);
 
-        Title = $"Update Express – {displayName} updates";
+        string category = AppLanguage.T(displayName);
+        Title = AppLanguage.Tf("Update Express – {0} updates", category);
         bool windowsCategory = displayName is "Critical" or "General";
         HeadingText.Text = windowsCategory
-            ? $"{displayName} Windows updates ready"
-            : $"{displayName} updates ready";
-        PreferredButton.Content = $"Install at {preferredTime}";
+            ? AppLanguage.Tf("{0} Windows updates ready", category)
+            : AppLanguage.Tf("{0} updates ready", category);
+        PreferredButton.Content = AppLanguage.Tf("Install at {0}", preferredTime);
+        InstallNowButton.Content = AppLanguage.T("Install now");
+        RemindHourButton.Content = AppLanguage.T("Remind in 1 hour");
+        RemindDayButton.Content = AppLanguage.T("Remind tomorrow");
+        LaterButton.Content = AppLanguage.T("Later");
+        WarningText.Text = AppLanguage.T("Save your work before installing. A restart may be required afterwards. Optional auto-reboot (if enabled in policy) asks for confirmation or waits until outside active hours.");
+        ProgressLabel.Text = AppLanguage.T("Preparing…");
         int count = updates.Count;
-        string kind = displayName.ToLowerInvariant();
+        string kind = category.ToLowerInvariant();
         SummaryText.Text = downloaded
-            ? $"{count} {kind} update(s) downloaded. Choose when to install:"
-            : $"{count} {kind} update(s) found. Download may finish during install. Choose when to install:";
+            ? AppLanguage.Tf("{0} {1} update(s) downloaded. Choose when to install:", count, kind)
+            : AppLanguage.Tf("{0} {1} update(s) found. Download may finish during install. Choose when to install:", count, kind);
         UpdatesList.ItemsSource = updates
             .Select(u =>
             {
-                string label = string.IsNullOrWhiteSpace(u.Priority) ? "Update" : u.Priority;
+                string label = AppLanguage.T(string.IsNullOrWhiteSpace(u.Priority) ? "Update" : u.Priority);
                 string id = string.IsNullOrWhiteSpace(u.KB) ? u.UpdateId : u.KB;
                 return $"{label}: {id} — {u.Title}";
             })
@@ -111,7 +120,7 @@ public partial class SoftwareUpdatesDialog : Window
     private void InstallNow_Click(object sender, RoutedEventArgs e)
     {
         ProgressPanel.Visibility = Visibility.Visible;
-        ProgressLabel.Text = "Starting installation — administrator approval may be required…";
+        ProgressLabel.Text = AppLanguage.T("Starting installation — administrator approval may be required…");
         ActionsPanel.IsEnabled = false;
         Decision = PromptDecision.InstallNow;
         DialogResult = true;

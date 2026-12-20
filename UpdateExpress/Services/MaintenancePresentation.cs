@@ -35,9 +35,9 @@ internal static class MaintenancePresentation
         foreach (var choice in Intervals)
         {
             if (choice.Minutes == minutes)
-                return norwegian ? choice.Norwegian : choice.English;
+                return AppLanguage.ForLanguage(choice.English, norwegian ? "no" : "en");
         }
-        return norwegian ? minutes + " minutter" : minutes + " minutes";
+        return AppLanguage.FormatLanguage("{0} minutes", norwegian ? "no" : "en", minutes);
     }
 
     internal static string CountdownLabel(int seconds, bool norwegian)
@@ -85,11 +85,15 @@ internal static class MaintenancePresentation
 
     /// <summary>
     /// Active-hours policy: 0–23 means hour:00 (legacy); ≥ 24 means minutes from midnight.
+    /// 00:15 is stored as 39 so it is not read back as the legacy hour 15.
     /// </summary>
     internal static int NormalizeActiveMinutes(int stored)
     {
         if (stored <= 23)
             return Math.Clamp(stored, 0, 23) * 60;
+        // 00:15 cannot use minutes-from-midnight 15, which collides with legacy hour 15.
+        if (stored == 15 + 24)
+            return 15;
         int clamped = Math.Clamp(stored, 0, 23 * 60 + 45);
         int hour = clamped / 60;
         int minute = SnapQuarterMinute(clamped % 60);
@@ -105,13 +109,16 @@ internal static class MaintenancePresentation
 
     /// <summary>
     /// Stores active hours. Exact hour:00 stays as legacy 0–23 so older files and tests keep working;
-    /// non-zero quarter minutes use minutes-from-midnight (≥ 24).
+    /// non-zero quarter minutes use minutes-from-midnight. 00:15 packs as 39 because 15 is a legacy hour.
     /// </summary>
     internal static int PackActiveStored(int hour, int minute)
     {
         hour = Math.Clamp(hour, 0, 23);
         minute = SnapQuarterMinute(minute);
-        return minute == 0 ? hour : hour * 60 + minute;
+        if (minute == 0) return hour;
+        int packed = hour * 60 + minute;
+        // 00:15 → 15 would be decoded as 15:00. Offset that one colliding value by 24.
+        return packed <= 23 ? packed + 24 : packed;
     }
 
     /// <summary>Displays a clock as TT:MM.</summary>

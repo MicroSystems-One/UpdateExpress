@@ -25,9 +25,8 @@ internal sealed class UnattendedRunResultWindow : Window
 
     public UnattendedRunResultWindow(UnattendedUntilClearState state, bool norwegian, int autoCloseSeconds = 300)
     {
-        Title = norwegian
-            ? "Update Express – Resultat av nattlig oppdatering"
-            : "Update Express – Overnight update results";
+        string language = norwegian ? "no" : "en";
+        Title = AppLanguage.ForLanguage("Update Express – Overnight update results", language);
         AppIcon.Apply(this);
         Width = 560;
         MinWidth = 480;
@@ -37,63 +36,59 @@ internal sealed class UnattendedRunResultWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = true;
         Topmost = true;
-        Background = new SolidColorBrush(Color.FromRgb(0xF3, 0xF6, 0xFB));
-        FontFamily = new WpfFontFamily("Segoe UI");
+        ShellChrome.ApplyWindow(this);
 
         int ok = state.Successful.Count;
         int failed = state.Failed.Count;
         string when = state.CompletedAt?.ToString("dd.MM.yyyy HH:mm")
                       ?? state.ArmedAt?.ToString("dd.MM.yyyy HH:mm")
-                      ?? "";
+                      ?? "—";
 
         var heading = new TextBlock
         {
-            Text = norwegian ? "Nattlig oppdatering er ferdig" : "Overnight updates finished",
-            FontSize = 18,
+            Text = AppLanguage.ForLanguage("Overnight updates finished", language),
+            FontFamily = ShellChrome.DisplayFont,
+            FontSize = 16,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x15, 0x21, 0x37)),
+            Foreground = ShellChrome.TextPrimary,
             Margin = new Thickness(0, 0, 0, 6)
         };
 
         var subtitle = new TextBlock
         {
-            Text = norwegian
-                ? $"Fullført {when}. Vellykket: {ok} · Mislykket (ikke forsøkt på nytt): {failed}."
-                : $"Completed {when}. Successful: {ok} · Failed (not retried): {failed}.",
-            FontSize = 13,
+            Text = AppLanguage.FormatLanguage("Completed {0}. Successful: {1} · Failed (not retried): {2}.", language, when, ok, failed),
+            FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A)),
+            Foreground = ShellChrome.TextSecondary,
             Margin = new Thickness(0, 0, 0, 14),
             LineHeight = 20
         };
 
         var okBlock = BuildSection(
-            norwegian ? "Vellykket" : "Successful",
+            AppLanguage.ForLanguage("Successful", language),
             state.Successful.Select(FormatItem).ToList(),
-            norwegian ? "Ingen." : "None.",
+            AppLanguage.ForLanguage("None.", language),
             Color.FromRgb(0x0F, 0x7B, 0x3A));
 
         var failBlock = BuildSection(
-            norwegian ? "Mislykket / hoppet over" : "Failed / skipped",
+            AppLanguage.ForLanguage("Failed / skipped", language),
             state.Failed.Select(FormatItem).ToList(),
-            norwegian ? "Ingen." : "None.",
+            AppLanguage.ForLanguage("None.", language),
             Color.FromRgb(0xB4, 0x23, 0x18));
 
-        var close = AppDialog.CreateChromeButton(norwegian ? "Lukk" : "Close", primary: true, isDefault: true);
-        close.Height = 30;
-        close.MinHeight = 30;
-        close.MaxHeight = 30;
+        var close = AppDialog.CreateChromeButton(AppLanguage.ForLanguage("Close", language), primary: true, isDefault: true);
+        close.Height = 27;
+        close.MinHeight = 27;
+        close.MaxHeight = 27;
         close.Padding = new Thickness(12, 0, 12, 0);
         close.Click += (_, _) => Close();
 
         int remaining = Math.Max(30, autoCloseSeconds);
         _countdown = new TextBlock
         {
-            Text = norwegian
-                ? $"Lukkes automatisk om {FormatMmSs(remaining)}…"
-                : $"Closes automatically in {FormatMmSs(remaining)}…",
-            FontSize = 11,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A)),
+            Text = AppLanguage.FormatLanguage("Closes automatically in {0}…", language, FormatMmSs(remaining)),
+            FontSize = 14,
+            Foreground = ShellChrome.TextSecondary,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0)
         };
@@ -107,9 +102,9 @@ internal sealed class UnattendedRunResultWindow : Window
         {
             Margin = new Thickness(16),
             Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xDF, 0xE5, 0xEC)),
+            BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(20),
             Child = new StackPanel
             {
@@ -130,9 +125,7 @@ internal sealed class UnattendedRunResultWindow : Window
             }
             if (_countdown is not null)
             {
-                _countdown.Text = norwegian
-                    ? $"Lukkes automatisk om {FormatMmSs(remaining)}…"
-                    : $"Closes automatically in {FormatMmSs(remaining)}…";
+                _countdown.Text = AppLanguage.FormatLanguage("Closes automatically in {0}…", language, FormatMmSs(remaining));
             }
         };
         Loaded += (_, _) => _timer.Start();
@@ -175,7 +168,7 @@ internal sealed class UnattendedRunResultWindow : Window
             panel.Children.Add(new TextBlock
             {
                 Text = empty,
-                FontSize = 12,
+                FontSize = 14,
                 Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A))
             });
             return panel;
@@ -188,7 +181,7 @@ internal sealed class UnattendedRunResultWindow : Window
             TextWrapping = TextWrapping.Wrap,
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
-            FontSize = 12,
+            FontSize = 14,
             MaxHeight = 160,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Foreground = new SolidColorBrush(Color.FromRgb(0x15, 0x21, 0x37))

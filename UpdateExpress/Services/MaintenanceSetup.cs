@@ -43,13 +43,11 @@ internal static class MaintenanceSetup
         : serverOs ? ServerProfile
         : clientDefault;
 
-    internal static string ServerProfileTip(bool norwegian) => norwegian
-        ? "Windows Server – man–fre 17:00, ingen automatisk omstart. En person starter serveren på nytt."
-        : "Windows Server — weekdays at 17:00, no automatic restart. A person restarts the server.";
+    internal static string ServerProfileTip(bool norwegian) =>
+        AppLanguage.ForLanguage("Windows Server — weekdays at 17:00, no automatic restart. A person restarts the server.", norwegian ? "no" : "en");
 
-    internal static string ServerTestSwitchNote(bool norwegian) => norwegian
-        ? $"TEST – testbryteren {ServerTestSwitchVariable}=1 er satt. Denne PC-en behandles som en Windows Server i dette valget."
-        : $"TEST — the test switch {ServerTestSwitchVariable}=1 is set. This PC is treated as a Windows Server in this choice.";
+    internal static string ServerTestSwitchNote(bool norwegian) =>
+        AppLanguage.FormatLanguage("TEST — the test switch {0}=1 is set. This PC is treated as a Windows Server in this choice.", norwegian ? "no" : "en", ServerTestSwitchVariable);
 
     internal static int ClampMask(int mask) => mask & AllDaysMask;
 
@@ -79,9 +77,10 @@ internal static class MaintenanceSetup
     internal static string FormatDays(int mask, bool norwegian)
     {
         mask = ClampMask(mask);
-        if (mask == 0) return norwegian ? "ingen dager" : "no days";
-        if (mask == AllDaysMask) return norwegian ? "hver dag" : "every day";
-        var labels = norwegian ? DayLabelsNo : DayLabelsEn;
+        string lang = norwegian ? "no" : "en";
+        if (mask == 0) return AppLanguage.ForLanguage("no days", lang);
+        if (mask == AllDaysMask) return AppLanguage.ForLanguage("every day", lang);
+        var labels = DayLabelsEn.Select(day => AppLanguage.ForLanguage(day, lang)).ToArray();
         var sb = new StringBuilder();
         for (int i = 0; i < 7; i++)
         {
@@ -308,13 +307,15 @@ internal static class MaintenanceSetup
         string time = NormalizeTime(policy.InstallTime);
         int a0 = policy.WindowsAutomation.AutoReboot.ActiveHoursStart;
         int a1 = policy.WindowsAutomation.AutoReboot.ActiveHoursEnd;
+        string start = MaintenancePresentation.FormatActiveStored(a0);
+        string end = MaintenancePresentation.FormatActiveStored(a1);
         string reboot = !policy.WindowsAutomation.AutoReboot.Enabled
             ? (norwegian ? "manuell omstart" : "manual restart")
             : string.Equals(policy.WindowsAutomation.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase)
                 ? (norwegian ? "omstart utenom arbeidstid" : "restart outside active hours")
                 : (norwegian ? "spør før omstart" : "ask before restart");
         if (norwegian)
-            return $"Profil: {policy.SetupProfile}\nArbeidstid: {a0:00}:00–{a1:00}:00\nInstallasjon: {days} kl. {time}\nOmstart: {reboot}\nDefender-signaturer: kontinuerlig (uansett).";
-        return $"Profile: {policy.SetupProfile}\nActive hours: {a0:00}:00–{a1:00}:00\nInstall: {days} at {time}\nRestart: {reboot}\nDefender signatures: continuous (always).";
+            return $"Profil: {policy.SetupProfile}\nArbeidstid: {start}–{end}\nInstallasjon: {days} kl. {time}\nOmstart: {reboot}\nDefender-signaturer: kontinuerlig (uansett).";
+        return $"Profile: {policy.SetupProfile}\nActive hours: {start}–{end}\nInstall: {days} at {time}\nRestart: {reboot}\nDefender signatures: continuous (always).";
     }
 }

@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Threading;
 using UpdateExpress.Models;
 
@@ -487,7 +488,7 @@ internal static class DownloadPromptAutomation
         var ids = CategoryPromptState.ReadInstallQueue(category);
         if (ids.Count == 0)
         {
-            System.Windows.MessageBox.Show(
+            UiPrompt.Show(
                 $"No {displayName.ToLowerInvariant()} updates were queued for installation.",
                 "Update Express",
                 System.Windows.MessageBoxButton.OK,
@@ -497,7 +498,7 @@ internal static class DownloadPromptAutomation
 
         if (!ElevationHelper.IsElevated)
         {
-            System.Windows.MessageBox.Show(
+            UiPrompt.Show(
                 $"Administrator privileges are required to install {displayName.ToLowerInvariant()} Windows updates.",
                 "Update Express",
                 System.Windows.MessageBoxButton.OK,
@@ -668,7 +669,7 @@ internal static class DownloadPromptAutomation
                 manager.SetStage("Failed: " + ex.Message);
                 if (!UnattendedUntilClear.IsRunActive())
                 {
-                    System.Windows.MessageBox.Show(
+                    UiPrompt.Show(
                         manager,
                         $"Could not install {displayName.ToLowerInvariant()} updates.\n\n" + ex.Message + "\n\nSee agent.log for details.",
                         "Update Express",

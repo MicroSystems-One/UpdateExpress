@@ -55,10 +55,11 @@ public partial class SecurityOverviewWindow : Window
         _lastCompleted = SecurityAssessmentRunner.ReplacesEarlier(lastCompleted) ? lastCompleted : null;
         InitializeComponent();
         AppIcon.Apply(this);
+        ShellChrome.ApplyWindow(this);
         // On a small or strongly scaled screen the window must still fit the work area.
         var area = SystemParameters.WorkArea;
-        Width = Math.Max(MinWidth, Math.Min(Width, area.Width - 24));
-        Height = Math.Max(MinHeight, Math.Min(Height, area.Height - 24));
+        Width = Math.Max(MinWidth, area.Width - 24);
+        Height = Math.Max(MinHeight, area.Height - 24);
 
         Title = T(Strings.Title);
         TitleText.Text = Title;
@@ -319,7 +320,7 @@ public partial class SecurityOverviewWindow : Window
                      SecuritySummaryBucket.UnknownOrUnsupported, SecuritySummaryBucket.RestartRequired
                  })
         {
-            var number = new TextBlock { FontSize = 24, FontWeight = FontWeights.SemiBold, Foreground = BrushOf("#1C1C1C"), Text = "0" };
+            var number = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = BrushOf("#1C1C1C"), Text = "0" };
             var label = new TextBlock
             {
                 Text = Strings.Bucket(bucket, _norwegian),
