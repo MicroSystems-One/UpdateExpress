@@ -43,8 +43,10 @@
     <!-- Category filter: a radio group drawn as chips. -->
     <Style x:Key="CategoryChip" TargetType="RadioButton">
       <Setter Property="Margin" Value="0,0,6,6"/>
-      <Setter Property="Padding" Value="10,4"/>
-      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="Height" Value="27"/>
+      <Setter Property="MinHeight" Value="27"/>
+      <Setter Property="MaxHeight" Value="27"/>
       <Setter Property="Foreground" Value="#1C1C1C"/>
       <Setter Property="Background" Value="#FFFFFF"/>
       <Setter Property="BorderBrush" Value="#D0D5DB"/>
@@ -53,7 +55,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Border x:Name="Outer" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="15" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                    BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>

@@ -5011,7 +5011,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    UpdateUntilCurrent.Stop(norwegian ? "Søket feilet: " + ex.Message : "Search failed: " + ex.Message);
+                    UpdateUntilCurrent.Stop(Ui("Search failed: ") + ex.Message);
                     RefreshUpdateUntilCurrentUi();
                     return;
                 }
@@ -5100,7 +5100,7 @@ public partial class MainWindow : Window
                         manager.SetStage(ex.Message);
                     }
                     catch { }
-                    UpdateUntilCurrent.Stop(norwegian ? "Installasjonen feilet: " + ex.Message : "Installation failed: " + ex.Message);
+                    UpdateUntilCurrent.Stop(Ui("Installation failed: ") + ex.Message);
                     RefreshUpdateUntilCurrentUi();
                     return;
                 }

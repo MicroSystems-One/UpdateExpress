@@ -37,7 +37,7 @@ public partial class NetworkSpeedWindow : Window
         AppIcon.Apply(this);
         FontFamily = ShellChrome.BodyFont;
         FontSize = 14;
-        ShellChrome.FitToWorkArea(this);
+        ShellChrome.OpenToContent(this);
         Owner = owner;
         ApplyAppearance();
         Loaded += (_, _) =>
