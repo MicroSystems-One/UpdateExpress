@@ -54,8 +54,7 @@ public partial class MainWindow : Window
     private bool _healthCheckRunning;
     private bool _diagnosticsRunning;
     private FixItWindow? _fixItWindow;
-    private NetworkSpeedWindow? _networkSpeedWindow;
-    private NetworkStabilityWindow? _networkStabilityWindow;
+    private NetworkInternetWindow? _networkInternetWindow;
     private DriveHealthWindow? _driveHealthWindow;
     private SettingsWindow? _settingsWindow;
     private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
@@ -3071,7 +3070,7 @@ public partial class MainWindow : Window
                     or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
-                    or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavNetworkSpeedLabel" or "NavNetworkStabilityLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
+                    or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
                     or "NavProxyLabel" or "NavSettingsLabel"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
@@ -3174,8 +3173,7 @@ public partial class MainWindow : Window
             FooterSafetyText.Text = norwegian && Norwegian.TryGetValue(footerEn, out var footerNo) ? footerNo : footerEn;
         }
         _fixItWindow?.ApplyLanguage(norwegian);
-        _networkSpeedWindow?.ApplyLanguage(norwegian);
-        _networkStabilityWindow?.ApplyLanguage(norwegian);
+        _networkInternetWindow?.ApplyLanguage(norwegian);
         _driveHealthWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
         UpdatesGrid.Items.Refresh();
@@ -3794,32 +3792,18 @@ public partial class MainWindow : Window
         _fixItWindow.Show();
     }
 
-    private void NetworkSpeedOpen_Click(object sender, RoutedEventArgs e)
+    private void NetworkInternetOpen_Click(object sender, RoutedEventArgs e)
     {
-        if (_networkSpeedWindow is { IsLoaded: true })
+        if (_networkInternetWindow is { IsLoaded: true })
         {
-            if (_networkSpeedWindow.WindowState == WindowState.Minimized)
-                _networkSpeedWindow.WindowState = WindowState.Normal;
-            _networkSpeedWindow.Activate();
+            if (_networkInternetWindow.WindowState == WindowState.Minimized)
+                _networkInternetWindow.WindowState = WindowState.Normal;
+            _networkInternetWindow.Activate();
             return;
         }
 
-        _networkSpeedWindow = new NetworkSpeedWindow(this);
-        _networkSpeedWindow.Show();
-    }
-
-    private void NetworkStabilityOpen_Click(object sender, RoutedEventArgs e)
-    {
-        if (_networkStabilityWindow is { IsLoaded: true })
-        {
-            if (_networkStabilityWindow.WindowState == WindowState.Minimized)
-                _networkStabilityWindow.WindowState = WindowState.Normal;
-            _networkStabilityWindow.Activate();
-            return;
-        }
-
-        _networkStabilityWindow = new NetworkStabilityWindow(this);
-        _networkStabilityWindow.Show();
+        _networkInternetWindow = new NetworkInternetWindow(this);
+        _networkInternetWindow.Show();
     }
 
     private void DriveHealthOpen_Click(object sender, RoutedEventArgs e)
@@ -3845,16 +3829,10 @@ public partial class MainWindow : Window
             _fixItWindow = null;
     }
 
-    internal void DetachNetworkSpeedWindow(NetworkSpeedWindow window)
+    internal void DetachNetworkInternetWindow(NetworkInternetWindow window)
     {
-        if (ReferenceEquals(_networkSpeedWindow, window))
-            _networkSpeedWindow = null;
-    }
-
-    internal void DetachNetworkStabilityWindow(NetworkStabilityWindow window)
-    {
-        if (ReferenceEquals(_networkStabilityWindow, window))
-            _networkStabilityWindow = null;
+        if (ReferenceEquals(_networkInternetWindow, window))
+            _networkInternetWindow = null;
     }
 
     internal void DetachDriveHealthWindow(DriveHealthWindow window)

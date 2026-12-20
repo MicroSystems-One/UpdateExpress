@@ -9,18 +9,33 @@ using WpfSize = System.Windows.Size;
 
 namespace UpdateExpress;
 
-public partial class NetworkStabilityWindow : Window
+public partial class NetworkInternetWindow : Window
 {
+    private const double Cx = 210;
+    private const double Cy = 196;
+    private const double Radius = 148;
+    private const double ArcThickness = 26;
+    private const double NeedleLength = 112;
+    private const int FineTickCount = 54;
+
+    private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
+    private Color _labelColor = Color.FromRgb(0x61, 0x61, 0x61);
+    private Color _valueColor = Color.FromRgb(0x24, 0x24, 0x24);
+    private double _lastMbps;
+
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
     private bool _detachOnClose = true;
     private bool _norwegian;
-    private NetworkStabilityResult? _lastResult;
-    private NetworkStabilityProgress? _lastProgress;
+    private Polygon? _needle;
+    private Ellipse? _hub;
+    private TextBlock? _gaugeUnit;
+    private NetworkInternetResult? _lastResult;
+    private NetworkInternetProgress? _lastProgress;
     private WanIdentity _wanIdentity;
     private bool _wanIpResolved;
 
-    public NetworkStabilityWindow(MainWindow owner)
+    public NetworkInternetWindow(MainWindow owner)
     {
         _owner = owner;
         InitializeComponent();
@@ -42,8 +57,8 @@ public partial class NetworkStabilityWindow : Window
     }
 
     /// <summary>
-    /// Open as wide and tall as the work area, so Start and Close stay above the
-    /// taskbar and the result cards have room without a manual resize.
+    /// Open to the work area so Start and Close stay visible and the combined
+    /// result can be read without a manual resize.
     /// </summary>
     private void FitToWorkArea()
     {
@@ -78,18 +93,30 @@ public partial class NetworkStabilityWindow : Window
         AppTheme.EnsureStarted();
         bool dark = AppTheme.IsDark;
         Background = Brush(dark ? "#202020" : "#F7F7F7");
-        var primary = Brush(dark ? "#F3F3F3" : "#242424");
-        var secondary = Brush(dark ? "#C8C8C8" : "#616161");
-        foreach (var block in FindTextBlocks(this))
-        {
-            if (block.FontWeight == FontWeights.SemiBold && block.FontSize >= 16)
-                block.Foreground = primary;
-        }
-        StatusText.Foreground = secondary;
+        _valueColor = ParseColor(dark ? "#F3F3F3" : "#242424");
+        _labelColor = ParseColor(dark ? "#C8C8C8" : "#616161");
+        var primary = new SolidColorBrush(_valueColor);
+        var secondary = new SolidColorBrush(_labelColor);
+        TitleText.Foreground = primary;
+        SubtitleText.Foreground = secondary;
         WanIpText.Foreground = secondary;
+        StatusText.Foreground = secondary;
+        UnitText.Foreground = secondary;
+        if (MbpsText.Text == "—")
+            MbpsText.Foreground = primary;
         StartButton.Style = (Style)FindResource("LightPrimaryButton");
         CloseButton.Style = (Style)FindResource("LightSecondaryButton");
-        RetestButton.Style = (Style)FindResource("LightPrimaryButton");
+        foreach (var border in FindMetricCards(this))
+        {
+            border.Background = Brush(dark ? "#2C2C2C" : "#FFFFFF");
+            border.BorderBrush = Brush(dark ? "#3F3F3F" : "#F0F0F0");
+        }
+        ResultDownloadCard.Background = Brush(dark ? "#2C2C2C" : "#FFFFFF");
+        ResultDownloadCard.BorderBrush = Brush(dark ? "#3F3F3F" : "#F0F0F0");
+        ResultUploadCard.Background = Brush(dark ? "#2C2C2C" : "#FFFFFF");
+        ResultUploadCard.BorderBrush = Brush(dark ? "#3F3F3F" : "#F0F0F0");
+        DrawGaugeBase();
+        SetGaugeValue(_lastMbps);
         RestoreVisiblePanel();
     }
 
@@ -101,19 +128,27 @@ public partial class NetworkStabilityWindow : Window
             ShowResults(_lastResult);
             return;
         }
-        if (_run is not null && _lastProgress is NetworkStabilityProgress live)
+        if (_run is not null && _lastProgress is NetworkInternetProgress live)
             ApplyLive(live);
     }
 
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        string T(string key) => AppLanguage.ForLanguage(key, norwegian ? "no" : "en");
-        Title = T("Internet stability test");
-        IdleTitleText.Text = T("Internet stability test");
-        IdleSubtitleText.Text = T("Measures latency, jitter, packet loss, disconnects, and latency under download and upload load.");
+        Title = T("Internet test");
+        TitleText.Text = T("Internet test");
+        SubtitleText.Text = T("Measures download and upload speed, idle ping, loaded ping, and connection stability in one run.");
+        UnitText.Text = T("Mbps");
+        ResultDownloadUnit.Text = T("Mbps");
+        ResultUploadUnit.Text = T("Mbps");
+        if (_gaugeUnit is not null)
+            _gaugeUnit.Text = T("Mbps");
+        ResultDownloadLabel.Text = T("Download");
+        ResultUploadLabel.Text = T("Upload");
+        ResultIdlePingLabel.Text = T("Idle ping");
+        ResultDownPingLabel.Text = T("Download latency");
+        ResultUpPingLabel.Text = T("Upload latency");
         LiveTitleText.Text = T("Testing your connection");
-        LiveSubtitleText.Text = T("Watch each measurement settle as the test runs");
         LiveBusyHeading.Text = T("Latency while your connection is busy");
         LiveLatencyLabel.Text = T("Latency");
         LiveJitterLabel.Text = T("Jitter");
@@ -123,6 +158,9 @@ public partial class NetworkStabilityWindow : Window
         LiveIdleLabel.Text = T("Idle baseline");
         LiveDownLabel.Text = T("Download load");
         LiveUpLabel.Text = T("Upload load");
+        LiveSpeedPingLabel.Text = T("Idle ping");
+        LiveSpeedDownLabel.Text = T("Download latency");
+        LiveSpeedUpLabel.Text = T("Upload latency");
         ReportTitleText.Text = T("Stability report");
         ActivityHeading.Text = T("Scores by activity");
         MetricsHeading.Text = T("Metrics");
@@ -142,28 +180,26 @@ public partial class NetworkStabilityWindow : Window
         ResultUpLabel.Text = T("Upload load");
         LoadExplainText.Text = T("Latency rises while the network is busy. Small increases are normal.");
         CloseButton.Content = T("Close");
-        RetestButton.Content = T("Test again");
         if (_run is null)
             StartButton.Content = T("Start test");
         else
             StartButton.Content = T("Measuring…");
-        LivePingTargetText.Text = string.Format(CultureInfo.InvariantCulture, T("Pinging {0}"), NetworkStabilityTest.PingHost);
         WanIpText.Text = _wanIpResolved
             ? WanIpLookup.FormatLine(_wanIdentity, norwegian)
             : T("Looking up WAN IP…");
-        if (_lastProgress is NetworkStabilityProgress progress && LivePanel.Visibility == Visibility.Visible)
+        if (_lastProgress is NetworkInternetProgress progress && LivePanel.Visibility == Visibility.Visible && _run is not null)
             ApplyLive(progress);
         if (_lastResult is not null && ResultsPanel.Visibility == Visibility.Visible)
             ShowResults(_lastResult);
-        else if (IdlePanel.Visibility == Visibility.Visible)
-            StatusText.Text = T("Press Start to measure internet stability.");
+        else if (_run is null && ResultsPanel.Visibility != Visibility.Visible)
+            StatusText.Text = T("Press Start to run the internet test.");
     }
 
     private void Window_Closed(object sender, EventArgs e)
     {
         _run?.Cancel();
         if (_detachOnClose)
-            _owner.DetachNetworkStabilityWindow(this);
+            _owner.DetachNetworkInternetWindow(this);
     }
 
     internal void SuppressDetach() => _detachOnClose = false;
@@ -177,28 +213,28 @@ public partial class NetworkStabilityWindow : Window
         _run = new CancellationTokenSource();
         _lastResult = null;
         StartButton.IsEnabled = false;
-        RetestButton.IsEnabled = false;
         StartButton.Content = T("Measuring…");
         ShowLive();
         ResetLive();
         StatusText.Text = T("Measuring idle ping…");
+        SetPhaseIcon(download: true);
+        SetGaugeValue(0);
 
-        var progress = new Progress<NetworkStabilityProgress>(OnProgress);
-        NetworkStabilityResult result;
+        var progress = new Progress<NetworkInternetProgress>(OnProgress);
+        NetworkInternetResult result;
         try
         {
-            result = await NetworkStabilityTest.RunAsync(progress, _run.Token).ConfigureAwait(true);
+            result = await NetworkInternetTest.RunAsync(progress, _run.Token).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            result = new NetworkStabilityResult { Error = ex.Message };
+            result = new NetworkInternetResult { Error = ex.Message };
         }
         finally
         {
             _run.Dispose();
             _run = null;
             StartButton.IsEnabled = true;
-            RetestButton.IsEnabled = true;
             StartButton.Content = T("Start test");
         }
 
@@ -206,13 +242,13 @@ public partial class NetworkStabilityWindow : Window
         ShowResults(result);
     }
 
-    private void OnProgress(NetworkStabilityProgress progress)
+    private void OnProgress(NetworkInternetProgress progress)
     {
         _lastProgress = progress;
         ApplyLive(progress);
     }
 
-    private void ApplyLive(NetworkStabilityProgress progress)
+    private void ApplyLive(NetworkInternetProgress progress)
     {
         ShowLive();
         int expected = Math.Max(1, progress.ExpectedSamples);
@@ -225,70 +261,67 @@ public partial class NetworkStabilityWindow : Window
         StatusText.Text = T(PhaseStatusKey(progress.Phase));
         PaintPhaseBars(progress.Phase);
 
+        if (progress.Phase == NetworkInternetPhase.Upload)
+            SetPhaseIcon(download: false);
+        else
+            SetPhaseIcon(download: true);
+
+        if (progress.LiveMbps is double mbps)
+            ApplyLiveMbps(mbps);
+
+        LiveSpeedPingValue.Text = FormatMs(progress.IdlePingMs);
+        LiveSpeedDownValue.Text = FormatMs(progress.DownloadLatencyMs);
+        LiveSpeedUpValue.Text = FormatMs(progress.UploadLatencyMs);
+
         var metrics = progress.Metrics;
-        int score = metrics?.Score ?? 0;
-        DrawScoreRing(LiveScoreCanvas, score, metrics is null ? "Score" : "Score");
         if (metrics is null) return;
 
         LiveLatencyValue.Text = FormatMs(metrics.MedianLatencyMs);
-        LiveLatencyDetail.Text = metrics.AverageLatencyMs is double avg
-            ? string.Format(CultureInfo.InvariantCulture, T("average now {0}"), FormatMs(avg))
-            : "";
         LiveJitterValue.Text = FormatMs(metrics.JitterMs);
-        LiveJitterDetail.Text = metrics.MaxLatencyMs is double max
-            ? string.Format(CultureInfo.InvariantCulture, T("max {0}"), FormatMs(max))
-            : "";
         LiveLossValue.Text = FormatPercent(metrics.LossPercent);
-        LiveLossDetail.Text = string.Format(CultureInfo.InvariantCulture, T("{0} of {1} lost"), metrics.LostCount, metrics.SampleCount);
         LiveDisconnectValue.Text = metrics.DisconnectCount.ToString(CultureInfo.InvariantCulture);
-        LiveDisconnectDetail.Text = metrics.DisconnectCount == 0 ? T("None detected") : T("Detected");
         LiveSpikeValue.Text = metrics.SpikeCount.ToString(CultureInfo.InvariantCulture);
-        LiveSpikeDetail.Text = string.Format(CultureInfo.InvariantCulture, T("{0} detected"), metrics.SpikeCount);
-
         LiveIdleValue.Text = FormatMs(metrics.IdleMedianMs);
-        LiveIdleDetail.Text = T("median · your baseline");
         LiveDownValue.Text = FormatMs(metrics.DownloadLoadMedianMs);
-        LiveDownDetail.Text = DeltaText(metrics.DownloadLoadMedianMs, metrics.IdleMedianMs);
         LiveUpValue.Text = FormatMs(metrics.UploadLoadMedianMs);
-        LiveUpDetail.Text = DeltaText(metrics.UploadLoadMedianMs, metrics.IdleMedianMs);
     }
 
-    private void ShowResults(NetworkStabilityResult result)
+    private void ApplyLiveMbps(double mbps)
     {
-        if (!result.Succeeded || result.Metrics is not NetworkStabilityMetrics metrics)
+        MbpsText.Text = $"{mbps:0.00}";
+        MbpsText.Foreground = BrushFromHex(NetworkSpeedTest.ColorForMbps(mbps));
+        SetGaugeValue(mbps);
+    }
+
+    private void ShowResults(NetworkInternetResult result)
+    {
+        if (!result.Succeeded)
         {
-            if (result.Metrics is not null && result.Metrics.SampleCount > 0)
-            {
-                ApplyLive(new NetworkStabilityProgress(NetworkStabilityPhase.Failed, result.Metrics.SampleCount, NetworkStabilityTest.ExpectedSampleCount(), result.Metrics));
-            }
-            else
-            {
-                ShowIdle();
-            }
-            StatusText.Text = LocalizedError(result.Error);
+            ShowLive();
+            StatusText.Text = LocalizedError(result.Error ?? result.Speed.Error ?? result.Stability.Error);
             return;
         }
 
-        IdlePanel.Visibility = Visibility.Collapsed;
+        var speed = result.Speed;
+        var metrics = result.Stability.Metrics!;
         LivePanel.Visibility = Visibility.Collapsed;
         ResultsPanel.Visibility = Visibility.Visible;
+
+        ResultDownloadValue.Text = speed.DownloadMbps is double d ? $"{d:0.00}" : "—";
+        ResultUploadValue.Text = speed.UploadMbps is double u ? $"{u:0.00}" : "—";
+        IdlePingValue.Text = FormatMs(speed.IdlePingMs);
+        DownPingValue.Text = FormatMs(speed.DownloadLatencyMs);
+        UpPingValue.Text = FormatMs(speed.UploadLatencyMs);
+
         DrawScoreRing(ResultScoreCanvas, metrics.Score, metrics.StatusKey);
         ResultSentenceText.Text = T(NetworkStabilityTest.StatusSentenceKey(metrics.Score));
         FillActivityRows(metrics);
 
         ResultMedianValue.Text = FormatMs(metrics.MedianLatencyMs);
-        ResultMedianDetail.Text = T("The typical response time — resistant to occasional spikes");
         ResultJitterValue.Text = FormatMs(metrics.JitterMs);
-        ResultJitterDetail.Text = string.Format(
-            CultureInfo.InvariantCulture,
-            T("P95 {0} · max {1}"),
-            FormatMs(metrics.P95LatencyMs),
-            FormatMs(metrics.MaxLatencyMs));
         ResultAverageValue.Text = FormatMs(metrics.AverageLatencyMs);
         ResultP95Value.Text = FormatMs(metrics.P95LatencyMs);
-        ResultP95Detail.Text = T("95% of responses were this fast or faster");
         ResultP99Value.Text = FormatMs(metrics.P99LatencyMs);
-        ResultP99Detail.Text = T("99% of responses were this fast or faster");
         ResultLossValue.Text = FormatPercent(metrics.LossPercent);
         ResultLossDetail.Text = string.Format(CultureInfo.InvariantCulture, T("{0} of {1} lost"), metrics.LostCount, metrics.SampleCount);
         ResultMinValue.Text = FormatMs(metrics.MinLatencyMs);
@@ -302,9 +335,14 @@ public partial class NetworkStabilityWindow : Window
         ResultDownDetail.Text = DeltaText(metrics.DownloadLoadMedianMs, metrics.IdleMedianMs);
         ResultUpValue.Text = FormatMs(metrics.UploadLoadMedianMs);
         ResultUpDetail.Text = DeltaText(metrics.UploadLoadMedianMs, metrics.IdleMedianMs);
+
+        double downMb = speed.BytesDownloaded / (1024.0 * 1024.0);
+        double upMb = speed.BytesUploaded / (1024.0 * 1024.0);
         StatusText.Text = string.Format(
             CultureInfo.InvariantCulture,
-            T("Done. {0} samples, score {1}."),
+            T("Done. Down {0} MB · Up {1} MB. {2} samples, score {3}."),
+            downMb.ToString("0.0", CultureInfo.InvariantCulture),
+            upMb.ToString("0.0", CultureInfo.InvariantCulture),
             metrics.SampleCount,
             metrics.Score);
     }
@@ -322,7 +360,7 @@ public partial class NetworkStabilityWindow : Window
     private void AddActivityRow(string titleKey, string activity, int score, NetworkStabilityMetrics metrics)
     {
         bool dark = AppTheme.IsDark;
-        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var row = new StackPanel { Margin = new Thickness(0, 0, 0, 2) };
         var header = new DockPanel();
         header.Children.Add(new TextBlock
         {
@@ -340,7 +378,7 @@ public partial class NetworkStabilityWindow : Window
         });
         row.Children.Add(header);
 
-        var barHost = new Grid { Height = 6, Margin = new Thickness(0, 2, 0, 2) };
+        var barHost = new Grid { Height = 6, Margin = new Thickness(0, 1, 0, 1) };
         barHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(score, 0.01), GridUnitType.Star) });
         barHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(100 - score, 0.01), GridUnitType.Star) });
         var fill = new Border
@@ -367,7 +405,7 @@ public partial class NetworkStabilityWindow : Window
         {
             Text = string.Format(CultureInfo.InvariantCulture, T(NetworkStabilityTest.ActivityReasonKey(activity)), factor),
             Foreground = Brush(dark ? "#C8C8C8" : "#616161"),
-            FontSize = 12,
+            FontSize = 11,
             TextWrapping = TextWrapping.Wrap
         });
         ActivityRows.Children.Add(row);
@@ -389,13 +427,13 @@ public partial class NetworkStabilityWindow : Window
         var value = new TextBlock
         {
             Text = score.ToString(CultureInfo.InvariantCulture),
-            FontSize = 28,
+            FontSize = 24,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush(dark ? "#F3F3F3" : "#242424"),
             Width = size,
             TextAlignment = TextAlignment.Center
         };
-        Canvas.SetTop(value, cy - 28);
+        Canvas.SetTop(value, cy - 24);
         canvas.Children.Add(value);
         var caption = new TextBlock
         {
@@ -412,14 +450,14 @@ public partial class NetworkStabilityWindow : Window
 
     private void ShowIdle()
     {
-        IdlePanel.Visibility = Visibility.Visible;
-        LivePanel.Visibility = Visibility.Collapsed;
+        LivePanel.Visibility = Visibility.Visible;
         ResultsPanel.Visibility = Visibility.Collapsed;
+        ResetLive();
+        StatusText.Text = T("Press Start to run the internet test.");
     }
 
     private void ShowLive()
     {
-        IdlePanel.Visibility = Visibility.Collapsed;
         LivePanel.Visibility = Visibility.Visible;
         ResultsPanel.Visibility = Visibility.Collapsed;
     }
@@ -427,28 +465,39 @@ public partial class NetworkStabilityWindow : Window
     private void ResetLive()
     {
         _lastProgress = null;
+        MbpsText.Text = "—";
+        MbpsText.Foreground = new SolidColorBrush(_valueColor);
         LivePercentText.Text = "0%";
         LiveRemainText.Text = "";
         LiveProgressBar.Value = 0;
         foreach (var block in new[]
                  {
                      LiveLatencyValue, LiveJitterValue, LiveLossValue, LiveDisconnectValue, LiveSpikeValue,
-                     LiveIdleValue, LiveDownValue, LiveUpValue
+                     LiveIdleValue, LiveDownValue, LiveUpValue,
+                     LiveSpeedPingValue, LiveSpeedDownValue, LiveSpeedUpValue
                  })
             block.Text = "—";
-        DrawScoreRing(LiveScoreCanvas, 0, "Score");
-        PaintPhaseBars(NetworkStabilityPhase.IdlePing);
+        PaintPhaseBars(NetworkInternetPhase.IdlePing);
+        SetGaugeValue(0);
     }
 
-    private void PaintPhaseBars(NetworkStabilityPhase phase)
+    private void PaintPhaseBars(NetworkInternetPhase phase)
     {
         bool dark = AppTheme.IsDark;
         string idle = dark ? "#3F3F3F" : "#E5E5E5";
         string active = "#005FB8";
         string done = dark ? "#66BB6A" : "#1B7F3A";
-        PhaseIdleBar.Background = Brush(phase == NetworkStabilityPhase.IdlePing ? active : phase is NetworkStabilityPhase.DownloadLoad or NetworkStabilityPhase.UploadLoad or NetworkStabilityPhase.Done ? done : idle);
-        PhaseDownBar.Background = Brush(phase == NetworkStabilityPhase.DownloadLoad ? active : phase is NetworkStabilityPhase.UploadLoad or NetworkStabilityPhase.Done ? done : idle);
-        PhaseUpBar.Background = Brush(phase == NetworkStabilityPhase.UploadLoad ? active : phase == NetworkStabilityPhase.Done ? done : idle);
+        PhaseIdleBar.Background = Brush(phase == NetworkInternetPhase.IdlePing ? active : phase is NetworkInternetPhase.Download or NetworkInternetPhase.Upload or NetworkInternetPhase.Done ? done : idle);
+        PhaseDownBar.Background = Brush(phase == NetworkInternetPhase.Download ? active : phase is NetworkInternetPhase.Upload or NetworkInternetPhase.Done ? done : idle);
+        PhaseUpBar.Background = Brush(phase == NetworkInternetPhase.Upload ? active : phase == NetworkInternetPhase.Done ? done : idle);
+    }
+
+    private void SetPhaseIcon(bool download)
+    {
+        PhaseIconBorder.Background = new SolidColorBrush(download ? Cyan : Color.FromRgb(0xB3, 0x88, 0xFF));
+        PhaseIconPath.Data = Geometry.Parse(download
+            ? "M5,1 L5,7 M2,5 L5,8 L8,5"
+            : "M5,8 L5,2 M2,4 L5,1 L8,4");
     }
 
     private string DeltaText(double? loaded, double? idle)
@@ -471,47 +520,266 @@ public partial class NetworkStabilityWindow : Window
             return T("Cancelled");
         if (string.Equals(error, "No ping replies during the idle baseline.", StringComparison.Ordinal))
             return T("No ping replies during the idle baseline.");
+        if (string.Equals(error, "Measurement failed.", StringComparison.Ordinal))
+            return T("Measurement failed.");
         return string.IsNullOrWhiteSpace(error) ? T("Measurement failed.") : error;
     }
 
-    private static string PhaseKey(NetworkStabilityPhase phase) => phase switch
+    private static string PhaseKey(NetworkInternetPhase phase) => phase switch
     {
-        NetworkStabilityPhase.DownloadLoad => "Download load",
-        NetworkStabilityPhase.UploadLoad => "Upload load",
-        NetworkStabilityPhase.Done => "Done",
+        NetworkInternetPhase.Download => "Download load",
+        NetworkInternetPhase.Upload => "Upload load",
+        NetworkInternetPhase.Done => "Done",
         _ => "Idle ping"
     };
 
-    private static string PhaseStatusKey(NetworkStabilityPhase phase) => phase switch
+    private static string PhaseStatusKey(NetworkInternetPhase phase) => phase switch
     {
-        NetworkStabilityPhase.DownloadLoad => "Measuring latency during download…",
-        NetworkStabilityPhase.UploadLoad => "Measuring latency during upload…",
+        NetworkInternetPhase.Download => "Download (~10 s)…",
+        NetworkInternetPhase.Upload => "Upload (~10 s)…",
         _ => "Measuring idle ping…"
     };
 
     private string T(string key) => AppLanguage.ForLanguage(key, _norwegian ? "no" : "en");
 
-    private static IEnumerable<TextBlock> FindTextBlocks(DependencyObject root)
+    private void DrawGaugeBase()
+    {
+        GaugeCanvas.Children.Clear();
+        _needle = null;
+        _hub = null;
+        _gaugeUnit = null;
+
+        var tickBrush = new SolidColorBrush(_labelColor);
+        double innerArc = Radius - (ArcThickness / 2);
+
+        var bands = NetworkSpeedTest.ColorBands;
+        for (int i = 0; i < bands.Length; i++)
+        {
+            var band = bands[i];
+            double a0 = NetworkSpeedTest.NeedleAngleDegrees(band.FromMbps);
+            double a1 = NetworkSpeedTest.NeedleAngleDegrees(band.ToMbps);
+            GaugeCanvas.Children.Add(CreateArc(
+                Cx, Cy, Radius, a0, a1, ParseColor(band.Hex), ArcThickness,
+                startCap: i == 0 ? PenLineCap.Round : PenLineCap.Flat,
+                endCap: i == bands.Length - 1 ? PenLineCap.Round : PenLineCap.Flat));
+        }
+
+        for (int i = 0; i <= FineTickCount; i++)
+        {
+            double t = i / (double)FineTickCount;
+            double angleDeg = NetworkSpeedTest.ArcStartDegrees - (t * NetworkSpeedTest.ArcSweepDegrees);
+            if (IsGaugeLabelAngle(angleDeg)) continue;
+            AddTick(angleDeg, innerArc - 1, 7, 1.1, tickBrush);
+        }
+        foreach (double mark in NetworkSpeedTest.GaugeLabelMarks)
+            AddTick(NetworkSpeedTest.NeedleAngleDegrees(mark), innerArc - 1, 14, 1.8, tickBrush);
+
+        foreach (double mark in NetworkSpeedTest.GaugeLabelMarks)
+        {
+            double angleDeg = NetworkSpeedTest.NeedleAngleDegrees(mark);
+            double angle = angleDeg * Math.PI / 180.0;
+            string text = mark >= 1000 ? "1000" : mark.ToString("0");
+            var label = new TextBlock
+            {
+                Text = text,
+                FontSize = 14,
+                Foreground = tickBrush,
+                FontWeight = FontWeights.SemiBold
+            };
+            label.Measure(new WpfSize(double.PositiveInfinity, double.PositiveInfinity));
+            double labelRadius = innerArc - 32;
+            double lx = Cx + Math.Cos(angle) * labelRadius - (label.DesiredSize.Width / 2);
+            double ly = Cy - Math.Sin(angle) * labelRadius - (label.DesiredSize.Height / 2);
+            Canvas.SetLeft(label, lx);
+            Canvas.SetTop(label, ly);
+            GaugeCanvas.Children.Add(label);
+        }
+
+        DrawGlobe(tickBrush);
+
+        _gaugeUnit = new TextBlock
+        {
+            Text = T("Mbps"),
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = tickBrush,
+            TextAlignment = TextAlignment.Center,
+            Width = 80
+        };
+        Canvas.SetLeft(_gaugeUnit, Cx - 40);
+        Canvas.SetTop(_gaugeUnit, Cy + 86);
+        GaugeCanvas.Children.Add(_gaugeUnit);
+
+        _needle = new Polygon
+        {
+            Fill = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
+            StrokeThickness = 0
+        };
+        var hubRing = new Ellipse
+        {
+            Width = 28,
+            Height = 28,
+            Fill = Brushes.Transparent,
+            Stroke = tickBrush,
+            StrokeThickness = 2.2
+        };
+        Canvas.SetLeft(hubRing, Cx - 14);
+        Canvas.SetTop(hubRing, Cy - 14);
+        _hub = new Ellipse
+        {
+            Width = 12,
+            Height = 12,
+            Fill = BrushFromHex(NetworkSpeedTest.ColorForMbps(0)),
+            Stroke = tickBrush,
+            StrokeThickness = 1.2
+        };
+        Canvas.SetLeft(_hub, Cx - 6);
+        Canvas.SetTop(_hub, Cy - 6);
+        GaugeCanvas.Children.Add(_needle);
+        GaugeCanvas.Children.Add(hubRing);
+        GaugeCanvas.Children.Add(_hub);
+    }
+
+    private void SetGaugeValue(double mbps)
+    {
+        _lastMbps = mbps;
+        if (_needle is null) return;
+        double angle = NetworkSpeedTest.NeedleAngleDegrees(mbps) * Math.PI / 180.0;
+        _needle.Points = NeedlePoints(angle);
+        var brush = BrushFromHex(NetworkSpeedTest.ColorForMbps(mbps));
+        _needle.Fill = brush;
+        if (_hub is not null)
+            _hub.Fill = brush;
+    }
+
+    private static PointCollection NeedlePoints(double angleRad)
+    {
+        double nx = Math.Cos(angleRad);
+        double ny = -Math.Sin(angleRad);
+        double px = -ny;
+        double py = nx;
+        const double tail = 8;
+        const double halfBase = 4.4;
+        const double halfTip = 0.7;
+        WpfPoint tip = new(Cx + nx * NeedleLength, Cy + ny * NeedleLength);
+        WpfPoint back = new(Cx - nx * tail, Cy - ny * tail);
+        return new PointCollection
+        {
+            new WpfPoint(tip.X + px * halfTip, tip.Y + py * halfTip),
+            new WpfPoint(back.X + px * halfBase, back.Y + py * halfBase),
+            new WpfPoint(back.X - px * halfBase, back.Y - py * halfBase),
+            new WpfPoint(tip.X - px * halfTip, tip.Y - py * halfTip)
+        };
+    }
+
+    private static bool IsGaugeLabelAngle(double angleDeg)
+    {
+        foreach (double mark in NetworkSpeedTest.GaugeLabelMarks)
+        {
+            if (Math.Abs(NetworkSpeedTest.NeedleAngleDegrees(mark) - angleDeg) < 2.6)
+                return true;
+        }
+        return false;
+    }
+
+    private void AddTick(double angleDeg, double outer, double length, double thickness, System.Windows.Media.Brush brush)
+    {
+        double angle = angleDeg * Math.PI / 180.0;
+        double x1 = Cx + Math.Cos(angle) * (outer - length);
+        double y1 = Cy - Math.Sin(angle) * (outer - length);
+        double x2 = Cx + Math.Cos(angle) * outer;
+        double y2 = Cy - Math.Sin(angle) * outer;
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
+            Stroke = brush,
+            StrokeThickness = thickness,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round
+        });
+    }
+
+    private void DrawGlobe(System.Windows.Media.Brush brush)
+    {
+        const double globeR = 13;
+        double gy = Cy + 50;
+        var globe = new Ellipse
+        {
+            Width = globeR * 2,
+            Height = globeR * 2,
+            Stroke = brush,
+            StrokeThickness = 1.4,
+            Fill = Brushes.Transparent
+        };
+        Canvas.SetLeft(globe, Cx - globeR);
+        Canvas.SetTop(globe, gy - globeR);
+        GaugeCanvas.Children.Add(globe);
+
+        var meridian = new Ellipse
+        {
+            Width = globeR,
+            Height = globeR * 2,
+            Stroke = brush,
+            StrokeThickness = 1.2,
+            Fill = Brushes.Transparent
+        };
+        Canvas.SetLeft(meridian, Cx - (globeR / 2));
+        Canvas.SetTop(meridian, gy - globeR);
+        GaugeCanvas.Children.Add(meridian);
+
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = Cx, Y1 = gy - globeR, X2 = Cx, Y2 = gy + globeR,
+            Stroke = brush, StrokeThickness = 1.1
+        });
+        foreach (double dy in new[] { -6.0, 0.0, 6.0 })
+        {
+            double half = Math.Sqrt(Math.Max(0, globeR * globeR - dy * dy));
+            GaugeCanvas.Children.Add(new Line
+            {
+                X1 = Cx - half, Y1 = gy + dy, X2 = Cx + half, Y2 = gy + dy,
+                Stroke = brush, StrokeThickness = 1.1
+            });
+        }
+
+        const double lineInner = 20;
+        const double lineOuter = 52;
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = Cx - lineOuter, Y1 = gy, X2 = Cx - lineInner, Y2 = gy,
+            Stroke = brush, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+        });
+        GaugeCanvas.Children.Add(new Line
+        {
+            X1 = Cx + lineInner, Y1 = gy, X2 = Cx + lineOuter, Y2 = gy,
+            Stroke = brush, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+        });
+    }
+
+    private static IEnumerable<Border> FindMetricCards(DependencyObject root)
     {
         int count = VisualTreeHelper.GetChildrenCount(root);
         for (int i = 0; i < count; i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is TextBlock block) yield return block;
-            foreach (var nested in FindTextBlocks(child))
+            if (child is Border border && border.Style is not null)
+                yield return border;
+            foreach (var nested in FindMetricCards(child))
                 yield return nested;
         }
     }
 
-    private static Path CreateArc(double cx, double cy, double r, double startDeg, double endDeg, Color color, double thickness)
+    private static Path CreateArc(
+        double cx, double cy, double r, double startDeg, double endDeg, Color color, double thickness,
+        PenLineCap startCap = PenLineCap.Flat, PenLineCap endCap = PenLineCap.Flat)
     {
         return new Path
         {
             Data = ArcGeometry(cx, cy, r, startDeg, endDeg),
             Stroke = new SolidColorBrush(color),
             StrokeThickness = thickness,
-            StrokeStartLineCap = PenLineCap.Round,
-            StrokeEndLineCap = PenLineCap.Round
+            StrokeStartLineCap = startCap,
+            StrokeEndLineCap = endCap
         };
     }
 
@@ -539,7 +807,7 @@ public partial class NetworkStabilityWindow : Window
     }
 
     private static SolidColorBrush Brush(string hex) => new(ParseColor(hex));
-
+    private static SolidColorBrush BrushFromHex(string hex) => new(ParseColor(hex));
     private static Color ParseColor(string hex) =>
         (Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)!;
 }

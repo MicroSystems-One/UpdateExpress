@@ -427,12 +427,15 @@ internal static class NetworkSpeedTest
     /// Runs a timed download or upload and pings <see cref="PingHost"/> only while the
     /// successful body transfer is active. Connection wait, endpoint fallback, and the
     /// wait for upload response headers are excluded. Failed pings stay out of the median.
+    /// Shared with the combined internet test so speed and stability use the same samples.
     /// </summary>
-    private static async Task<(
+    internal static async Task<(
         (double Mbps, long Bytes, double? LatencyMs) Load,
-        double? LatencyMs)> MeasureLoadedAsync(
+        double? LatencyMs,
+        IReadOnlyList<LoadedPingSample> Samples)> MeasureLoadedAsync(
         Func<CancellationToken, LoadedPingSession, Task<(double Mbps, long Bytes, double? LatencyMs)>> startLoad,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<IReadOnlyList<LoadedPingSample>>? onSamples = null)
     {
         using var loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var session = new LoadedPingSession();
@@ -455,6 +458,7 @@ internal static class NetworkSpeedTest
                 int generation = session.Generation;
                 var sample = await SampleLoadedPingAsync(ping, cancellationToken).ConfigureAwait(false);
                 session.Record(generation, sample);
+                onSamples?.Invoke(session.Samples);
 
                 if (loadTask.IsCompleted)
                     break;
@@ -474,7 +478,7 @@ internal static class NetworkSpeedTest
             }
 
             var load = await loadTask.ConfigureAwait(false);
-            return (load, session.MedianMs());
+            return (load, session.MedianMs(), session.Samples);
         }
         catch
         {

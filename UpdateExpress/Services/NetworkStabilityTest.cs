@@ -95,7 +95,7 @@ internal static class NetworkStabilityTest
             progress?.Report(Progress(NetworkStabilityPhase.DownloadLoad, samples));
             await CollectLoadedAsync(
                 NetworkStabilityPhase.DownloadLoad,
-                ct => NetworkSpeedTest.MeasureTimedDownloadAsync(LoadDuration, _ => { }, _ => { }, ct),
+                (ct, session) => NetworkSpeedTest.MeasureTimedDownloadAsync(LoadDuration, _ => { }, _ => { }, ct, session),
                 samples,
                 progress,
                 cancellationToken).ConfigureAwait(false);
@@ -103,7 +103,7 @@ internal static class NetworkStabilityTest
             progress?.Report(Progress(NetworkStabilityPhase.UploadLoad, samples));
             await CollectLoadedAsync(
                 NetworkStabilityPhase.UploadLoad,
-                ct => NetworkSpeedTest.MeasureTimedUploadAsync(LoadDuration, _ => { }, _ => { }, ct),
+                (ct, session) => NetworkSpeedTest.MeasureTimedUploadAsync(LoadDuration, _ => { }, _ => { }, ct, session),
                 samples,
                 progress,
                 cancellationToken).ConfigureAwait(false);
@@ -504,34 +504,23 @@ internal static class NetworkStabilityTest
 
     private static async Task CollectLoadedAsync(
         NetworkStabilityPhase phase,
-        Func<CancellationToken, Task<(double Mbps, long Bytes, double? LatencyMs)>> startLoad,
+        Func<CancellationToken, LoadedPingSession, Task<(double Mbps, long Bytes, double? LatencyMs)>> startLoad,
         List<NetworkStabilitySample> samples,
         IProgress<NetworkStabilityProgress>? progress,
         CancellationToken cancellationToken)
     {
-        using var loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var loadTask = startLoad(loadCts.Token);
-        using var ping = new Ping();
-        try
+        var loaded = await NetworkSpeedTest.MeasureLoadedAsync(startLoad, cancellationToken, current =>
         {
-            while (!loadTask.IsCompleted)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                samples.Add(await PingSampleAsync(ping, phase, cancellationToken).ConfigureAwait(false));
-                progress?.Report(Progress(phase, samples));
-                var delay = Task.Delay(PingInterval, cancellationToken);
-                var finished = await Task.WhenAny(loadTask, delay).ConfigureAwait(false);
-                if (finished == loadTask) break;
-                await delay.ConfigureAwait(false);
-            }
-            await loadTask.ConfigureAwait(false);
-        }
-        catch
-        {
-            loadCts.Cancel();
-            try { await loadTask.ConfigureAwait(false); } catch { /* load error is rethrown below if the ping loop succeeded */ }
-            throw;
-        }
+            samples.RemoveAll(sample => sample.Phase == phase);
+            foreach (var sample in current)
+                samples.Add(new NetworkStabilitySample(phase, sample.Success, sample.RoundtripMs));
+            progress?.Report(Progress(phase, samples));
+        }).ConfigureAwait(false);
+
+        samples.RemoveAll(sample => sample.Phase == phase);
+        foreach (var sample in loaded.Samples)
+            samples.Add(new NetworkStabilitySample(phase, sample.Success, sample.RoundtripMs));
+        progress?.Report(Progress(phase, samples));
     }
 
     private static async Task<NetworkStabilitySample> PingSampleAsync(

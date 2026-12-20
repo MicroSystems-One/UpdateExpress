@@ -47,17 +47,15 @@ internal static class AppTheme
         EnsureStarted();
         RefreshMode();
         PaintTree(window);
-        if (window is NetworkSpeedWindow speed)
-            speed.ApplyAppearance();
-        if (window is NetworkStabilityWindow stability)
-            stability.ApplyAppearance();
+        if (window is NetworkInternetWindow internet)
+            internet.ApplyAppearance();
     }
 
     private static void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not Window window) return;
-        // Speed test paints its own gauge chrome after the appearance is known.
-        if (window is not NetworkSpeedWindow)
+        // Internet test paints its own gauge chrome after the appearance is known.
+        if (window is not NetworkInternetWindow)
         {
             window.Background = ShellChrome.Canvas;
             window.FontFamily = ShellChrome.BodyFont;

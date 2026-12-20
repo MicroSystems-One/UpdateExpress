@@ -16,6 +16,14 @@ internal static class UiStrings
         ["Internet speed"] = "Internett-hastighet",
         ["Internet speedtest"] = "Internett-speedtest",
         ["Internet stability test"] = "Internett-stabilitetstest",
+        ["Internet test"] = "Internett test",
+        ["Measures download and upload speed, idle ping, loaded ping, and connection stability in one run."] =
+            "Måler nedlastings- og opplastingshastighet, hvile-ping, ping under belastning og tilkoblingsstabilitet i én kjøring.",
+        ["Press Start to run the internet test."] = "Trykk Start for å kjøre internettesten.",
+        ["Download latency"] = "Nedlastingslatens",
+        ["Upload latency"] = "Opplastingslatens",
+        ["Done. Down {0} MB · Up {1} MB. {2} samples, score {3}."] =
+            "Ferdig. Ned {0} MB · Opp {1} MB. {2} målinger, poeng {3}.",
         ["Measures latency, jitter, packet loss, disconnects, and latency under download and upload load."] =
             "Måler latens, jitter, pakketap, frakoblinger og latens under nedlastings- og opplastingsbelastning.",
         ["Press Start to measure internet stability."] = "Trykk Start for å måle internettstabilitet.",
