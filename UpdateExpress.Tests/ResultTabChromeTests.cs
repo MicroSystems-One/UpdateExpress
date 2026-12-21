@@ -1,8 +1,6 @@
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Xunit;
 
 namespace UpdateExpress.Tests;
@@ -12,9 +10,8 @@ public class ResultTabChromeTests
     [Fact]
     public void LightTheme_KeepsButtonChromeFollowingSelection()
     {
-        RunSta(() =>
+        WpfTestHost.Run(() =>
         {
-            EnsureApp();
             var first = Tab("All");
             var second = Tab("Windows Updates");
             var action = new Button { Content = "Export PDF", Height = 27 };
@@ -56,9 +53,8 @@ public class ResultTabChromeTests
     [Fact]
     public void DisabledButton_DoesNotLeaveOuterBackgroundLocal()
     {
-        RunSta(() =>
+        WpfTestHost.Run(() =>
         {
-            EnsureApp();
             var button = new Button { Content = "Export PDF", Height = 27, IsEnabled = false };
             var window = Offscreen(button);
             window.Show();
@@ -155,32 +151,4 @@ public class ResultTabChromeTests
         ShowActivated = false
     };
 
-    private static void EnsureApp()
-    {
-        if (Application.Current is null)
-        {
-            var app = new App();
-            app.InitializeComponent();
-        }
-        else if (Application.Current.Resources.Count == 0 && Application.Current is App app)
-        {
-            app.InitializeComponent();
-        }
-    }
-
-    private static void RunSta(Action body)
-    {
-        ExceptionDispatchInfo? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { body(); }
-            catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.IsBackground = true;
-        thread.Start();
-        thread.Join();
-        failure?.Throw();
-    }
 }

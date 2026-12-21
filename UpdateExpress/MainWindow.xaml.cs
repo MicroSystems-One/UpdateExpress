@@ -155,15 +155,29 @@ public partial class MainWindow : Window
     {
         ClearInstallButtonOuterBackgroundLocal();
         if (InstallButtonActive) return;
-        if (!enabled) return;
-        InstallButton.ClearValue(BackgroundProperty);
-        InstallButton.ClearValue(ForegroundProperty);
-        InstallButton.ClearValue(BorderBrushProperty);
-        InstallButton.SetCurrentValue(BackgroundProperty, InstallPrimaryBackground);
-        InstallButton.SetCurrentValue(ForegroundProperty, System.Windows.Media.Brushes.White);
-        InstallButton.SetCurrentValue(BorderBrushProperty, InstallPrimaryBorder);
-        // Binding may not replace an existing Local Outer fill until cleared again after SetCurrentValue.
-        ClearInstallButtonOuterBackgroundLocal();
+        if (enabled)
+        {
+            InstallButton.ClearValue(BackgroundProperty);
+            InstallButton.ClearValue(ForegroundProperty);
+            InstallButton.ClearValue(BorderBrushProperty);
+            InstallButton.SetCurrentValue(BackgroundProperty, InstallPrimaryBackground);
+            InstallButton.SetCurrentValue(ForegroundProperty, System.Windows.Media.Brushes.White);
+            InstallButton.SetCurrentValue(BorderBrushProperty, InstallPrimaryBorder);
+            // Binding may not replace an existing Local Outer fill until cleared again after SetCurrentValue.
+            ClearInstallButtonOuterBackgroundLocal();
+        }
+        else
+        {
+            // Drop the enabled SetCurrentValue so the disabled trigger can paint #F0F1F4.
+            InstallButton.ClearValue(BackgroundProperty);
+            InstallButton.ClearValue(ForegroundProperty);
+            InstallButton.ClearValue(BorderBrushProperty);
+            ClearInstallButtonOuterBackgroundLocal();
+        }
+        // Disabled template chrome is #F0F1F4. Reapply so that fill follows dark mode
+        // after selection changes, not only after the next Settings save.
+        if (AppTheme.IsDark)
+            AppTheme.Apply(this);
     }
 
     private void ClearInstallButtonOuterBackgroundLocal()

@@ -1,8 +1,7 @@
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Xunit;
 
 namespace UpdateExpress.Tests;
@@ -12,9 +11,8 @@ public class AppThemeDarkReapplyTests
     [Fact]
     public void DarkApplyTwice_KeepsMappedBrushesIncludingWindowControl()
     {
-        RunSta(() =>
+        WpfTestHost.Run(() =>
         {
-            EnsureApp();
             var button = new Button
             {
                 Content = "All",
@@ -41,9 +39,8 @@ public class AppThemeDarkReapplyTests
     [Fact]
     public void ExplicitDarkAndLightApply_StayOnTheRequestedMode()
     {
-        RunSta(() =>
+        WpfTestHost.Run(() =>
         {
-            EnsureApp();
             var darkButton = PaintedButton();
             var darkWindow = Offscreen(darkButton, Brush("#F7F7F7"), Brush("#242424"));
             var lightButton = PaintedButton();
@@ -71,9 +68,8 @@ public class AppThemeDarkReapplyTests
     [Fact]
     public void DarkTheme_MapsNavTriggerPillAndKeepsSelectedTabBlue()
     {
-        RunSta(() =>
+        WpfTestHost.Run(() =>
         {
-            EnsureApp();
             var nav = NavPill();
             nav.Tag = "Selected";
             var tab = new Button
@@ -121,6 +117,76 @@ public class AppThemeDarkReapplyTests
 
             window.Close();
         });
+    }
+
+    [Fact]
+    public void DarkTheme_MapsDisabledInstallChromeAndKeepsEnabledPrimaryBlue()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var install = InstallButton();
+            install.IsEnabled = false;
+            var window = Offscreen(install, Brush("#F7F7F7"), Brush("#242424"));
+            window.Show();
+            window.UpdateLayout();
+
+            AppTheme.Apply(window, dark: true);
+            window.UpdateLayout();
+            Assert.Equal("#FF333333", Hex(install.Background));
+            Assert.Equal("#FFC8C8C8", Hex(install.Foreground));
+            Assert.NotEqual("#FFF0F1F4", Hex(install.Background));
+
+            install.IsEnabled = true;
+            install.Background = Brush("#005FB8");
+            install.Foreground = Brushes.White;
+            install.BorderBrush = Brush("#0055A8");
+            window.UpdateLayout();
+            AppTheme.Apply(window, dark: true);
+            Assert.Equal("#FF005FB8", Hex(install.Background));
+            Assert.Equal("#FFFFFFFF", Hex(install.Foreground));
+
+            window.Close();
+        });
+    }
+
+    private static Button InstallButton()
+    {
+        var template = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border), "Outer");
+        border.SetBinding(Border.BackgroundProperty, new Binding(nameof(Control.Background))
+        {
+            RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent)
+        });
+        border.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
+        template.VisualTree = border;
+        template.Triggers.Add(new Trigger
+        {
+            Property = UIElement.IsEnabledProperty,
+            Value = true,
+            Setters =
+            {
+                new Setter(Control.BackgroundProperty, Brush("#005FB8")),
+                new Setter(Control.ForegroundProperty, Brushes.White),
+                new Setter(Control.BorderBrushProperty, Brush("#0055A8"))
+            }
+        });
+        template.Triggers.Add(new Trigger
+        {
+            Property = UIElement.IsEnabledProperty,
+            Value = false,
+            Setters =
+            {
+                new Setter(Control.BackgroundProperty, Brush("#F0F1F4")),
+                new Setter(Control.ForegroundProperty, Brush("#8B95A3")),
+                new Setter(Control.BorderBrushProperty, Brush("#E5E5E5"))
+            }
+        });
+        return new Button
+        {
+            Content = "Install Selected Updates",
+            Height = 27,
+            Template = template
+        };
     }
 
     private static Button PaintedButton() => new()
@@ -186,32 +252,4 @@ public class AppThemeDarkReapplyTests
         ShowActivated = false
     };
 
-    private static void EnsureApp()
-    {
-        if (Application.Current is null)
-        {
-            var app = new App();
-            app.InitializeComponent();
-        }
-        else if (Application.Current.Resources.Count == 0 && Application.Current is App app)
-        {
-            app.InitializeComponent();
-        }
-    }
-
-    private static void RunSta(Action body)
-    {
-        ExceptionDispatchInfo? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { body(); }
-            catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.IsBackground = true;
-        thread.Start();
-        thread.Join();
-        failure?.Throw();
-    }
 }
