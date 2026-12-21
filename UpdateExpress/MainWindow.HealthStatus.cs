@@ -136,7 +136,14 @@ public partial class MainWindow
                     : wan.Ip!;
             }
 
-            bool inventoryKnown = _pendingSnapshotAt is not null || _pendingSnapshot.Count > 0 || AppEntries.Count > 0;
+            // Windows/driver inventory: last finished WUA search this session (including empty).
+            // Application inventory: applied WinGet scan or on-disk cache (including empty) — never
+            // treat a WinGet-only scan as making Windows Update inventory known.
+            bool windowsInventoryKnown =
+                UpdateExpress.Services.Security.WindowsUpdateSearchMemory.Last is not null;
+            bool applicationInventoryKnown =
+                _appliedWingetCacheAt is not null
+                || UpdateExpress.Services.WingetAvailableCache.TryRead(out _, out _, out _);
             var (internetOk, internetDetail) = internetTask.Result;
 
             var input = new HealthStatusInputs(
@@ -152,7 +159,8 @@ public partial class MainWindow
                 InternetDetail: internetDetail,
                 OsSupport: WindowsSupportReader.Read(),
                 Windows11: win11Task.Result,
-                UpdatesInventoryKnown: inventoryKnown);
+                WindowsInventoryKnown: windowsInventoryKnown,
+                ApplicationInventoryKnown: applicationInventoryKnown);
 
             var report = HealthStatusAssessor.Build(input);
             _healthStatusReport = report;

@@ -70,7 +70,10 @@ internal sealed record HealthStatusInputs(
     string? InternetDetail,
     WindowsSupportReader.Result OsSupport,
     Windows11Eligibility.Decision? Windows11,
-    bool UpdatesInventoryKnown);
+    /// <summary>True after a finished Windows Update search this session (including empty).</summary>
+    bool WindowsInventoryKnown,
+    /// <summary>True after a finished WinGet/application scan (including empty).</summary>
+    bool ApplicationInventoryKnown);
 
 /// <summary>
 /// Builds the Helsesjekk status report from existing Defender, firewall, disk, network,
@@ -105,9 +108,9 @@ internal static class HealthStatusAssessor
         {
             AssessDefender(input.Defender),
             AssessFirewall(input.FirewallProfiles),
-            AssessWindowsUpdates(input.PendingUpdates, input.UpdatesInventoryKnown),
-            AssessSoftwareUpdates(input.ApplicationUpdateCount, input.UpdatesInventoryKnown),
-            AssessDriverUpdates(input.PendingUpdates, input.UpdatesInventoryKnown),
+            AssessWindowsUpdates(input.PendingUpdates, input.WindowsInventoryKnown),
+            AssessSoftwareUpdates(input.ApplicationUpdateCount, input.ApplicationInventoryKnown),
+            AssessDriverUpdates(input.PendingUpdates, input.WindowsInventoryKnown),
             AssessDisks(input.Drives),
             AssessInternet(input.InternetOk, input.InternetDetail)
         };
@@ -311,9 +314,10 @@ internal static class HealthStatusAssessor
                 DetailArgs: new object[] { caution.DisplayName });
         }
 
-        if (drives.All(d => d.Level == DriveHealthLevel.Unknown))
+        // Any Unknown (including mixed Good+Unknown) is not "Good" — unverified disks stay unverified.
+        if (drives.Any(d => d.Level == DriveHealthLevel.Unknown))
         {
-            return new(IdDisk, title, HealthStatusLevel.Unknown, "Unknown",
+            return new(IdDisk, title, HealthStatusLevel.Unknown, "Partially verified",
                 "Disk health could not be confirmed for every drive.",
                 "Open Hard disk status for details.");
         }
@@ -346,29 +350,33 @@ internal static class HealthStatusAssessor
     }
 
     /// <summary>
-    /// Windows 11 readiness is reported when the PC is still on Windows 10 (or support is ended).
-    /// Not Windows 11 compatible → Critical. Windows 10 and ready to upgrade → Critical with upgrade advice.
+    /// Windows 11 readiness is reported when the PC is still on Windows 10.
+    /// Hardware readiness (ready vs not compatible) wins over a bare “support ended” label when
+    /// eligibility was evaluated — expired Windows 10 still needs the upgrade/refresh advice.
     /// </summary>
+    /// <param name="osBuild">Optional build override for tests; defaults to this PC's build.</param>
     internal static HealthStatusItem? AssessWindows11(
         WindowsSupportReader.Result osSupport,
-        Windows11Eligibility.Decision? decision)
+        Windows11Eligibility.Decision? decision,
+        int? osBuild = null)
     {
         const string title = "Windows 11 readiness";
-        int build = Environment.OSVersion.Version.Build;
+        int build = osBuild ?? Environment.OSVersion.Version.Build;
         bool alreadyWin11 = build >= Windows11Eligibility.FirstWindows11Build;
-
-        if (osSupport.Status == "expired" && !alreadyWin11)
-        {
-            return new(IdWindows11, title, HealthStatusLevel.Critical, "Windows support ended",
-                osSupport.Details,
-                "Upgrade to a supported Windows release.");
-        }
-
         if (alreadyWin11)
             return null;
 
+        bool supportEnded = osSupport.Status == "expired";
+
         if (decision is null)
         {
+            if (supportEnded)
+            {
+                return new(IdWindows11, title, HealthStatusLevel.Critical, "Windows support ended",
+                    osSupport.Details,
+                    "Upgrade to a supported Windows release.");
+            }
+
             return new(IdWindows11, title, HealthStatusLevel.Unknown, "Not checked",
                 "Windows 11 hardware readiness was not evaluated yet.",
                 "Wait for the readiness check, or open Windows 11 Assistant when shown.");
@@ -376,8 +384,11 @@ internal static class HealthStatusAssessor
 
         if (decision.Eligible)
         {
+            string detail = supportEnded
+                ? "This PC runs Windows 10 (support ended) and meets the Windows 11 requirements."
+                : "This PC runs Windows 10 and meets the Windows 11 requirements.";
             return new(IdWindows11, title, HealthStatusLevel.Critical, "Ready for Windows 11",
-                "This PC runs Windows 10 and meets the Windows 11 requirements.",
+                detail,
                 "Upgrade to Windows 11 using Microsoft's Windows 11 Installation Assistant.");
         }
 
@@ -387,17 +398,34 @@ internal static class HealthStatusAssessor
 
         if (hardFail)
         {
+            string detail = supportEnded
+                ? osSupport.Details + " " + decision.Summary
+                : decision.Summary;
             return new(IdWindows11, title, HealthStatusLevel.Critical, "Not Windows 11 compatible",
-                decision.Summary,
+                detail,
                 "This PC does not meet Windows 11 hardware requirements. Plan a hardware refresh.");
         }
 
-        // Still on Windows 10 but eligibility unknown / Windows 10 check alone failed (e.g. already classified oddly).
+        // Still on Windows 10 but eligibility unknown / Windows 10 check alone failed.
         if (decision.Requirements.Any(r => r.Result == Windows11Eligibility.Check.Unknown))
         {
+            if (supportEnded)
+            {
+                return new(IdWindows11, title, HealthStatusLevel.Critical, "Windows support ended",
+                    osSupport.Details + " " + decision.Summary,
+                    "Upgrade to a supported Windows release. Verify Windows 11 readiness with Microsoft's PC Health Check or Installation Assistant.");
+            }
+
             return new(IdWindows11, title, HealthStatusLevel.Warning, "Compatibility unknown",
                 decision.Summary,
                 "Verify Windows 11 readiness with Microsoft's PC Health Check or Installation Assistant.");
+        }
+
+        if (supportEnded)
+        {
+            return new(IdWindows11, title, HealthStatusLevel.Critical, "Windows support ended",
+                osSupport.Details + " " + decision.Summary,
+                "Upgrade to a supported Windows release.");
         }
 
         return new(IdWindows11, title, HealthStatusLevel.Warning, "Not ready for Windows 11",

@@ -368,6 +368,10 @@ internal static class UiStrings
         ["Windows 11 hardware readiness was not evaluated yet."] = "Maskinvareklarhet for Windows 11 er ikke vurdert ennå.",
         ["Wait for the readiness check, or open Windows 11 Assistant when shown."] = "Vent på klarhetssjekken, eller åpne Windows 11-assistent når den vises.",
         ["This PC runs Windows 10 and meets the Windows 11 requirements."] = "Denne PC-en kjører Windows 10 og oppfyller kravene til Windows 11.",
+        ["This PC runs Windows 10 (support ended) and meets the Windows 11 requirements."] =
+            "Denne PC-en kjører Windows 10 (støtte avsluttet) og oppfyller kravene til Windows 11.",
+        ["Upgrade to a supported Windows release. Verify Windows 11 readiness with Microsoft's PC Health Check or Installation Assistant."] =
+            "Oppgrader til en støttet Windows-utgave. Bekreft Windows 11-klarhet med Microsofts PC-helsesjekk eller installasjonsassistent.",
         ["Upgrade to Windows 11 using Microsoft's Windows 11 Installation Assistant."] = "Oppgrader til Windows 11 med Microsofts Windows 11-installasjonsassistent.",
         ["This PC does not meet Windows 11 hardware requirements. Plan a hardware refresh."] = "Denne PC-en oppfyller ikke maskinvarekravene til Windows 11. Planlegg maskinvarebytte.",
         ["Verify Windows 11 readiness with Microsoft's PC Health Check or Installation Assistant."] = "Bekreft Windows 11-klarhet med Microsofts PC-helsesjekk eller installasjonsassistent.",
