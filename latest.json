@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T18:22:41Z",
-    "sha256":  "4530c6e35a2e6f4050228547da054a8d0b7cd998ee2a35f5ca39289453300bcc",
-    "releaseNotes":  "Show the running version in the window title and simplify failed-maintenance text. PR #205. Tip 3ec90b7ea19e5ed7f306768376e0e0f0b9570d29. Keep 0.7.2.88 for rollback.",
-    "version":  "0.7.2.89",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.89/UpdateExpress_v0.7.2.89.exe"
+    "publishedAt":  "2026-12-21T19:33:37Z",
+    "sha256":  "0c0ff349d777291dcc993b56cb87d545d1d6ed4518e65d5c73cbd1a5e75d7fdc",
+    "releaseNotes":  "KB failure text, safer status clicks, collapsed menu, recovered maintenance, overview abbreviations, and a fresh update check. PRs #206 #207 #208 #209 #210 #211. Tip e24ad3a954457f0db6506ddb3518849486a6b3ac. Keep 0.7.2.89 for rollback.",
+    "version":  "0.7.2.90",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.90/UpdateExpress_v0.7.2.90.exe"
 }
