@@ -581,10 +581,10 @@
         <TextBlock x:Name="NavUpdatesLabel" Text="Updates" FontSize="16" VerticalAlignment="Center"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavHealthButton" Style="{StaticResource ShellNavButton}" Click="NavHealth_Click" AutomationProperties.Name="Health Check">
+      <Button x:Name="NavHealthButton" Style="{StaticResource ShellNavButton}" Click="NavHealth_Click" AutomationProperties.Name="Health Check status">
        <StackPanel Orientation="Horizontal">
         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE95E;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavHealthLabel" Text="Health Check" FontSize="16" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavHealthLabel" Text="Health Check status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
        </StackPanel>
       </Button>
       <Button x:Name="NavCompleteButton" Style="{StaticResource ShellNavButton}" Click="NavComplete_Click" AutomationProperties.Name="Complete Windows Update">
@@ -857,6 +857,73 @@
      </Grid></Grid>
   </Grid></Expander></Border>
   <StackPanel Grid.Row="3">
+  <!-- Helsesjekk status report (shell page "health"). Device identity first, then score and checks. -->
+  <Border x:Name="HealthStatusSection" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8" Visibility="Collapsed">
+    <StackPanel>
+      <DockPanel Margin="0,0,0,12" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE95E;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <TextBlock x:Name="HealthStatusHeading" Text="Health Check status" FontSize="14" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="HealthStatusRefreshButton" Content="Refresh status" Style="{StaticResource PilotRowButton}" Click="HealthStatusRefresh_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0"/>
+          <Button x:Name="HealthStatusPdfButton" Content="Save as PDF" Style="{StaticResource PilotRowButton}" Click="HealthStatusPdf_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" IsEnabled="False"/>
+          <Button x:Name="HealthStatusPrintButton" Content="Print" Style="{StaticResource PilotRowButton}" Click="HealthStatusPrint_Click" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" IsEnabled="False"/>
+        </StackPanel>
+      </DockPanel>
+
+      <Border Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+        <StackPanel>
+          <TextBlock x:Name="HealthStatusIdentityHeading" Text="This report is for" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,8"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="HealthStatusDeviceNameLabel" Grid.Column="0" Text="Device name" FontSize="14" Foreground="#5D5D5D" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HealthStatusDeviceName" Grid.Column="1" Text="—" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,16,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HealthStatusLocalIpLabel" Grid.Column="2" Text="Local IP" FontSize="14" Foreground="#5D5D5D" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HealthStatusLocalIp" Grid.Column="3" Text="—" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,16,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HealthStatusWanIpLabel" Grid.Column="4" Text="WAN IP" FontSize="14" Foreground="#5D5D5D" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HealthStatusWanIp" Grid.Column="5" Text="—" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <DockPanel Margin="0,0,0,12">
+        <TextBlock x:Name="HealthStatusScoreText" DockPanel.Dock="Left" Text="Overall score: —" FontSize="16" FontWeight="SemiBold" Foreground="#005FB8" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HealthStatusGeneratedText" DockPanel.Dock="Right" Text="" FontSize="14" Foreground="#5D5D5D" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      </DockPanel>
+
+      <ItemsControl x:Name="HealthStatusItems" ItemsSource="{Binding HealthStatusRows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8" Padding="0" ClipToBounds="True">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="4"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{Binding StripeBrush}"/>
+                <StackPanel Grid.Column="1" Margin="12,10,12,10">
+                  <DockPanel LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" TextWrapping="Wrap"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" Margin="12,0,0,0"/>
+                  </DockPanel>
+                  <TextBlock Text="{Binding Detail}" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  <TextBlock Text="{Binding Recommendation}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding RecommendationVisibility}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Border>
   <Border x:Name="CompleteUpdateSection" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
     <StackPanel>
       <StackPanel Orientation="Horizontal" Margin="0,0,0,6" MinHeight="28" VerticalAlignment="Center">
