@@ -30,6 +30,9 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
     };
 
     private bool _offersRestart;
+    private FrameworkElement? _openExplanation;
+    private bool _explanationPinned;
+    private Window? _explanationWindow;
 
     internal event EventHandler? RestartRequiredRequested;
 
@@ -39,6 +42,8 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         AutomationProperties.SetName(this, "Update & Maintenance Status");
         foreach (var section in ProblemSections())
             WireProblemSection(section);
+        Loaded += (_, _) => HookOutsideClick();
+        Unloaded += (_, _) => UnhookOutsideClick();
     }
 
     private FrameworkElement[] ProblemSections() =>
@@ -65,34 +70,42 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
             e.Handled = true;
             return;
         }
-        ShowExplanation(host);
+        // Focus already opens the explanation. A click keeps it open; a click elsewhere dismisses it.
+        ShowExplanation(host, pin: true);
         e.Handled = true;
     }
 
     private void Section_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (sender is not FrameworkElement host || !host.Focusable) return;
-        if (e.Key is not (Key.Enter or Key.Space)) return;
+        if (e.Key is not (Key.Enter or Key.Space or Key.Escape)) return;
+        if (e.Key == Key.Escape)
+        {
+            CloseExplanation(host);
+            e.Handled = true;
+            return;
+        }
         if (!TryRequestRestart(host))
-            ShowExplanation(host);
+            ShowExplanation(host, pin: true);
         e.Handled = true;
     }
 
     private void Section_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (sender is FrameworkElement host && host.Focusable)
-            ShowExplanation(host);
+            ShowExplanation(host, pin: true);
     }
 
     private void Section_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (sender is FrameworkElement host)
+        // A status refresh can move focus. Keep a pinned explanation until the user dismisses it.
+        if (sender is FrameworkElement host && !_explanationPinned)
             CloseExplanation(host);
     }
 
     private void Section_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (sender is FrameworkElement host && !host.IsKeyboardFocused)
+        if (sender is FrameworkElement host && !_explanationPinned && !host.IsKeyboardFocused)
             CloseExplanation(host);
     }
 
@@ -104,19 +117,74 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         return true;
     }
 
-    private static void ShowExplanation(FrameworkElement host)
+    private void ShowExplanation(FrameworkElement host, bool pin)
     {
         if (host.ToolTip is not System.Windows.Controls.ToolTip tip) return;
         if (tip.Content is System.Windows.Controls.TextBlock block && string.IsNullOrWhiteSpace(block.Text)) return;
         if (tip.Content is string text && string.IsNullOrWhiteSpace(text)) return;
+        if (_openExplanation is not null && !ReferenceEquals(_openExplanation, host))
+            CloseExplanation(_openExplanation);
+        ThemeExplanation(tip);
         tip.PlacementTarget = host;
+        tip.StaysOpen = pin;
         tip.IsOpen = true;
+        _openExplanation = host;
+        _explanationPinned = pin;
+        HookOutsideClick();
     }
 
-    private static void CloseExplanation(FrameworkElement host)
+    private void CloseExplanation(FrameworkElement host)
     {
         if (host.ToolTip is System.Windows.Controls.ToolTip tip)
             tip.IsOpen = false;
+        if (ReferenceEquals(_openExplanation, host))
+        {
+            _openExplanation = null;
+            _explanationPinned = false;
+        }
+    }
+
+    private static bool ExplanationIsOpen(FrameworkElement host) =>
+        host.ToolTip is System.Windows.Controls.ToolTip tip && tip.IsOpen;
+
+    private void HookOutsideClick()
+    {
+        var window = Window.GetWindow(this);
+        if (window is null || ReferenceEquals(window, _explanationWindow)) return;
+        UnhookOutsideClick();
+        _explanationWindow = window;
+        window.PreviewMouseDown += Window_PreviewMouseDown;
+        window.PreviewKeyDown += Window_PreviewKeyDown;
+    }
+
+    private void UnhookOutsideClick()
+    {
+        if (_explanationWindow is null) return;
+        _explanationWindow.PreviewMouseDown -= Window_PreviewMouseDown;
+        _explanationWindow.PreviewKeyDown -= Window_PreviewKeyDown;
+        _explanationWindow = null;
+    }
+
+    private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_openExplanation is null || !_explanationPinned) return;
+        if (e.OriginalSource is DependencyObject source && IsInside(_openExplanation, source)) return;
+        CloseExplanation(_openExplanation);
+    }
+
+    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || _openExplanation is null) return;
+        CloseExplanation(_openExplanation);
+    }
+
+    private static bool IsInside(FrameworkElement host, DependencyObject source)
+    {
+        for (DependencyObject? node = source; node is not null; node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, host)) return true;
+        }
+        return false;
     }
 
     internal void Apply(StatusSectionModel[] sections, string panelName)
@@ -220,12 +288,17 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         secondary.Text = model.Secondary;
         secondary.Visibility = string.IsNullOrWhiteSpace(model.Secondary) ? Visibility.Collapsed : Visibility.Visible;
         bool explain = model.ExplainsProblem && !string.IsNullOrWhiteSpace(model.ToolTip);
-        CloseExplanation(host);
-        host.ToolTip = string.IsNullOrWhiteSpace(model.ToolTip) ? null : ExplanationTip(model.ToolTip);
+        bool keepOpen = ExplanationIsOpen(host) || (_explanationPinned && ReferenceEquals(_openExplanation, host));
+        bool pinned = _explanationPinned && ReferenceEquals(_openExplanation, host);
+        // Reuse the open tooltip. Replacing it closes the popup on the 2-second status refresh.
+        UpdateExplanationTip(host, model.ToolTip);
         host.Focusable = explain;
         KeyboardNavigation.SetIsTabStop(host, explain);
         host.Cursor = explain ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.Arrow;
-        if (!explain) CloseExplanation(host);
+        if (!explain)
+            CloseExplanation(host);
+        else if (keepOpen)
+            ShowExplanation(host, pinned);
         string automation = string.IsNullOrWhiteSpace(model.Secondary)
             ? model.Label + ": " + model.Primary
             : model.Label + ": " + model.Primary + ", " + model.Secondary;
@@ -259,15 +332,66 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         }
     }
 
-    private static System.Windows.Controls.ToolTip ExplanationTip(string text) => new()
+    private void UpdateExplanationTip(FrameworkElement host, string text)
     {
-        Content = new System.Windows.Controls.TextBlock
+        if (string.IsNullOrWhiteSpace(text))
         {
-            Text = text,
-            TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 400
+            CloseExplanation(host);
+            host.ToolTip = null;
+            return;
         }
-    };
+
+        if (host.ToolTip is System.Windows.Controls.ToolTip existing
+            && existing.Content is System.Windows.Controls.TextBlock block)
+        {
+            block.Text = text;
+            ThemeExplanation(existing);
+            return;
+        }
+
+        host.ToolTip = ExplanationTip(text);
+    }
+
+    private System.Windows.Controls.ToolTip ExplanationTip(string text)
+    {
+        var tip = new System.Windows.Controls.ToolTip
+        {
+            Content = new System.Windows.Controls.TextBlock
+            {
+                Text = text,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 400
+            }
+        };
+        // The popup is outside this control's tree, so assign the panel style explicitly.
+        if (TryFindResource(typeof(System.Windows.Controls.ToolTip)) is Style style)
+            tip.Style = style;
+        tip.Opened += (_, _) => ThemeExplanation(tip);
+        ThemeExplanation(tip);
+        return tip;
+    }
+
+    private static void ThemeExplanation(System.Windows.Controls.ToolTip tip)
+    {
+        // Tooltips open in a popup that AppTheme does not walk with the window.
+        // Use the same dark colors AppTheme maps from the light tooltip values.
+        bool dark = AppTheme.IsDark;
+        var background = BrushFrom(dark ? "#2C2C2C" : "#FFFFFF");
+        var foreground = BrushFrom(dark ? "#F3F3F3" : "#1C1C1C");
+        var border = BrushFrom(dark ? "#3F3F3F" : "#E5E5E5");
+        tip.SetCurrentValue(System.Windows.Controls.Control.BackgroundProperty, background);
+        tip.SetCurrentValue(System.Windows.Controls.Control.ForegroundProperty, foreground);
+        tip.SetCurrentValue(System.Windows.Controls.Control.BorderBrushProperty, border);
+        if (tip.Content is System.Windows.Controls.TextBlock block)
+            block.SetCurrentValue(System.Windows.Controls.TextBlock.ForegroundProperty, foreground);
+    }
+
+    private static SolidColorBrush BrushFrom(string hex)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        brush.Freeze();
+        return brush;
+    }
 
     private System.Windows.Media.Brush BrushFor(StatusTone tone)
     {
