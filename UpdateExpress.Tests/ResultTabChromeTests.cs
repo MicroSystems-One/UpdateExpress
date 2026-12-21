@@ -29,7 +29,7 @@ public class ResultTabChromeTests
             ResultTabChrome.SetSelected(first, true);
             ResultTabChrome.SetSelected(second, false);
             window.UpdateLayout();
-            AppTheme.Apply(window);
+            AppTheme.Apply(window, dark: false);
             window.UpdateLayout();
 
             AssertSelected(first, selected: true);
@@ -41,7 +41,7 @@ public class ResultTabChromeTests
             ClearTabLocals(first);
             ClearTabLocals(second);
             window.UpdateLayout();
-            AppTheme.Apply(window);
+            AppTheme.Apply(window, dark: false);
             window.UpdateLayout();
 
             AssertSelected(first, selected: false);

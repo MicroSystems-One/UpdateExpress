@@ -5,6 +5,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
 using Control = System.Windows.Controls.Control;
+using DataGrid = System.Windows.Controls.DataGrid;
 using Panel = System.Windows.Controls.Panel;
 using System.Windows.Shapes;
 using Microsoft.Win32;
@@ -19,8 +20,6 @@ internal static class AppTheme
     private static readonly ConditionalWeakTable<DependencyObject, ThemeState> Themed = new();
     private static bool _started;
     private static bool _dark;
-    /// <summary>When set, tests force dark or light without writing schedule.json.</summary>
-    internal static bool? ForceDarkForTests { get; set; }
 
     internal static bool IsDark => _dark;
 
@@ -48,7 +47,19 @@ internal static class AppTheme
     {
         EnsureStarted();
         RefreshMode();
-        PaintTree(window);
+        ApplyCore(window, _dark);
+    }
+
+    /// <summary>Paint one window with an explicit mode so tests do not share process-wide dark state.</summary>
+    internal static void Apply(Window window, bool dark)
+    {
+        EnsureStarted();
+        ApplyCore(window, dark);
+    }
+
+    private static void ApplyCore(Window window, bool dark)
+    {
+        PaintTree(window, dark);
         if (window is NetworkInternetWindow internet)
             internet.ApplyAppearance();
     }
@@ -70,7 +81,7 @@ internal static class AppTheme
     private static void OnElementLoaded(object sender, RoutedEventArgs e)
     {
         if (!_dark || sender is not DependencyObject node) return;
-        PaintNode(node);
+        PaintNode(node, dark: true);
     }
 
     private static void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -83,11 +94,6 @@ internal static class AppTheme
 
     private static void RefreshMode()
     {
-        if (ForceDarkForTests is bool forced)
-        {
-            _dark = forced;
-            return;
-        }
         string mode = (ReminderSchedule.Load().Appearance ?? "light").Trim().ToLowerInvariant();
         _dark = mode == "dark" || (mode == "system" && SystemUsesDarkApps());
     }
@@ -108,58 +114,63 @@ internal static class AppTheme
         }
     }
 
-    private static void PaintTree(DependencyObject root)
+    private static void PaintTree(DependencyObject root, bool dark)
     {
-        PaintNode(root);
+        PaintNode(root, dark);
         int count = VisualTreeHelper.GetChildrenCount(root);
         for (int i = 0; i < count; i++)
-            PaintTree(VisualTreeHelper.GetChild(root, i));
+            PaintTree(VisualTreeHelper.GetChild(root, i), dark);
 
         if (root is FrameworkElement element)
         {
             if (element.ContextMenu is not null)
-                PaintTree(element.ContextMenu);
+                PaintTree(element.ContextMenu, dark);
             if (element is ItemsControl items)
             {
                 foreach (var item in items.Items)
                 {
                     if (item is DependencyObject child)
-                        PaintTree(child);
+                        PaintTree(child, dark);
                 }
             }
         }
     }
 
-    private static void PaintNode(DependencyObject node)
+    private static void PaintNode(DependencyObject node, bool dark)
     {
         var state = Themed.GetValue(node, _ => new ThemeState());
         if (node is Window window)
         {
-            PaintBrush(window, Window.BackgroundProperty, MapBackground, state, ThemeSlot.Background);
-            PaintBrush(window, Window.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground);
+            PaintBrush(window, Window.BackgroundProperty, MapBackground, state, ThemeSlot.Background, dark);
+            PaintBrush(window, Window.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground, dark);
         }
         if (node is Control control)
         {
-            PaintBrush(control, Control.BackgroundProperty, MapBackground, state, ThemeSlot.Background);
-            PaintBrush(control, Control.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground);
-            PaintBrush(control, Control.BorderBrushProperty, MapBorder, state, ThemeSlot.BorderBrush);
+            PaintBrush(control, Control.BackgroundProperty, MapBackground, state, ThemeSlot.Background, dark);
+            PaintBrush(control, Control.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground, dark);
+            PaintBrush(control, Control.BorderBrushProperty, MapBorder, state, ThemeSlot.BorderBrush, dark);
+        }
+        if (node is DataGrid grid)
+        {
+            PaintBrush(grid, DataGrid.RowBackgroundProperty, MapBackground, state, ThemeSlot.Fill, dark);
+            PaintBrush(grid, DataGrid.AlternatingRowBackgroundProperty, MapBackground, state, ThemeSlot.Stroke, dark);
         }
         if (node is Border border)
         {
-            PaintBrush(border, Border.BackgroundProperty, MapBackground, state, ThemeSlot.Background);
-            PaintBrush(border, Border.BorderBrushProperty, MapBorder, state, ThemeSlot.BorderBrush);
+            PaintBrush(border, Border.BackgroundProperty, MapBackground, state, ThemeSlot.Background, dark);
+            PaintBrush(border, Border.BorderBrushProperty, MapBorder, state, ThemeSlot.BorderBrush, dark);
         }
         if (node is Panel panel)
-            PaintBrush(panel, Panel.BackgroundProperty, MapBackground, state, ThemeSlot.Background);
+            PaintBrush(panel, Panel.BackgroundProperty, MapBackground, state, ThemeSlot.Background, dark);
         if (node is TextBlock text)
-            PaintBrush(text, TextBlock.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground);
+            PaintBrush(text, TextBlock.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground, dark);
         if (node is Shape shape)
         {
-            PaintBrush(shape, Shape.FillProperty, MapBackground, state, ThemeSlot.Fill);
-            PaintBrush(shape, Shape.StrokeProperty, MapForeground, state, ThemeSlot.Stroke);
+            PaintBrush(shape, Shape.FillProperty, MapBackground, state, ThemeSlot.Fill, dark);
+            PaintBrush(shape, Shape.StrokeProperty, MapForeground, state, ThemeSlot.Stroke, dark);
         }
         if (node is TextElement textElement)
-            PaintBrush(textElement, TextElement.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground);
+            PaintBrush(textElement, TextElement.ForegroundProperty, MapForeground, state, ThemeSlot.Foreground, dark);
     }
 
     /// <summary>
@@ -173,10 +184,11 @@ internal static class AppTheme
         DependencyProperty property,
         Func<MediaColor, MediaColor?> map,
         ThemeState state,
-        ThemeSlot slot)
+        ThemeSlot slot,
+        bool dark)
     {
         bool marked = state.Active[(int)slot];
-        if (!_dark)
+        if (!dark)
         {
             if (!marked) return;
             node.InvalidateProperty(property);
@@ -233,10 +245,15 @@ internal static class AppTheme
     private static bool CanTheme(DependencyObject node, DependencyProperty property)
     {
         var source = DependencyPropertyHelper.GetValueSource(node, property).BaseValueSource;
-        // Inherited text and templated Outer fills must keep following the parent Button.
-        return source is not BaseValueSource.Inherited
-            and not BaseValueSource.ParentTemplate
-            and not BaseValueSource.ParentTemplateTrigger;
+        // Inherited text must keep following the parent. Button template bindings must keep
+        // following the templated Button so selected tabs can turn blue.
+        if (source is BaseValueSource.Inherited)
+            return false;
+        if (source is BaseValueSource.ParentTemplate)
+            return node is not FrameworkElement element || element.TemplatedParent is not Button;
+        // Template-trigger fills (selected nav pill, hamburger hover) do not follow the parent
+        // Background, so they still need a dark map.
+        return true;
     }
 
     private static MediaColor? MapBackground(MediaColor color)
