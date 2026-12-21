@@ -63,6 +63,9 @@ public class UpdatesPageChromeTests
         Assert.Contains("#2C2C2C", panel);
         Assert.Contains("#F3F3F3", panel);
         Assert.Contains("PreviewMouseDown", panel);
+        Assert.Contains("new Popup", panel);
+        Assert.DoesNotContain("tip.IsOpen", panel);
+        Assert.DoesNotContain("tip.StaysOpen", panel);
         Assert.DoesNotContain("CloseExplanation(host);\n        host.ToolTip", panel);
     }
 
