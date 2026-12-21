@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T07:56:43Z",
-    "sha256":  "b1257c2fcaa5741c843ad3af4a87a8a14b108f0fdd345aeae0cd9ca6ff72a77d",
-    "releaseNotes":  "Health check above Updates, and Helsesjekk status report with score/PDF/print. PRs #196, #197. Tip e985f561662848259b9f5bac48621301cd0fd022. Keep 0.7.2.82 for rollback.",
-    "version":  "0.7.2.83",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.83/UpdateExpress_v0.7.2.83.exe"
+    "publishedAt":  "2026-12-21T08:08:43Z",
+    "sha256":  "4cad16f98fda21e8d92010f47a5de39b97e445fcebfbeaea81cac2bc696cc65e",
+    "releaseNotes":  "Show Se etter oppdateringer only on Oppdateringer. PR #199. Tip d98847999fadef619daf923592d29f5aff07f027. Keep 0.7.2.83 for rollback.",
+    "version":  "0.7.2.84",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.84/UpdateExpress_v0.7.2.84.exe"
 }
