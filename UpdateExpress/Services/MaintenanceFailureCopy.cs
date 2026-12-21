@@ -73,7 +73,12 @@ internal static class MaintenanceFailureCopy
                 "valgte ID-er ble funnet"))
             return t("It may already be installed, or a newer update may have replaced it.");
 
-        if (ContainsAny(text, "already installed", "allerede installert"))
+        // All-users upgrade failures mention that the app is already installed for everyone.
+        // That is not the recorded outcome; keep the actual upgrade failure.
+        if (IsAllUsersUpgradeFailure(text))
+            return AllUsersUpgradeFailureReason(text, t);
+
+        if (IsAlreadyInstalledOutcome(text))
             return t("It is already installed.");
 
         if (ContainsWord(text, "hidden") || ContainsAny(text, "skjult"))
@@ -116,6 +121,45 @@ internal static class MaintenanceFailureCopy
             "Gjeldende kanal",
             "Current Channel",
             "0x");
+    }
+
+    private static bool IsAllUsersUpgradeFailure(string text) =>
+        ContainsAny(text,
+            "Failed (all users)",
+            "Feilet (alle brukere)",
+            "already installed for all users",
+            "already installed for everyone",
+            "allerede installert for alle brukere");
+
+    private static string AllUsersUpgradeFailureReason(string text, Func<string, string> t)
+    {
+        if (ContainsAny(text,
+                "needs administrator approval",
+                "Approve administrator",
+                "Godta administrator",
+                "krever administrator",
+                "lacked ALLUSERS",
+                "manglet ALLUSERS"))
+            return t("The upgrade failed because this app is installed for all users and needs administrator approval.");
+
+        return t("The upgrade failed because this app is installed for all users. Close the app if it is running, or try again after a restart.");
+    }
+
+    /// <summary>
+    /// True only when the recorded outcome itself is that the update is already installed.
+    /// A failure reason that merely mentions those words is not this outcome.
+    /// </summary>
+    private static bool IsAlreadyInstalledOutcome(string text)
+    {
+        string outcome = text.Trim().TrimEnd('.');
+        if (outcome.Equals("already installed", StringComparison.OrdinalIgnoreCase)
+            || outcome.Equals("allerede installert", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return Regex.IsMatch(
+            outcome,
+            @"(?:^|:)\s*(?:already installed|allerede installert)$",
+            RegexOptions.IgnoreCase);
     }
 
     private static bool ContainsAny(string text, params string[] parts)

@@ -1328,6 +1328,10 @@ internal static class UiStrings
         ["{0} could not be installed."] = "{0} kunne ikke installeres.",
         ["It may already be installed, or a newer update may have replaced it."] = "Den kan allerede være installert, eller en nyere oppdatering kan ha erstattet den.",
         ["It is already installed."] = "Den er allerede installert.",
+        ["The upgrade failed because this app is installed for all users. Close the app if it is running, or try again after a restart."] =
+            "Oppgraderingen mislyktes fordi denne appen er installert for alle brukere. Lukk appen hvis den kjører, eller prøv igjen etter omstart.",
+        ["The upgrade failed because this app is installed for all users and needs administrator approval."] =
+            "Oppgraderingen mislyktes fordi denne appen er installert for alle brukere og trenger administratorgodkjenning.",
         ["This update is hidden on this PC."] = "Denne oppdateringen er skjult på denne PC-en.",
         ["This update needs someone to finish a prompt on this PC."] = "Denne oppdateringen krever at noen fullfører et spørsmål på denne PC-en.",
         ["This update was postponed because of a known issue."] = "Denne oppdateringen ble utsatt på grunn av et kjent problem.",

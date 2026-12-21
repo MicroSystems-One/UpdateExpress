@@ -281,6 +281,8 @@ public class ResultsStatusPresentationTests
             "{0} could not be installed.",
             "It may already be installed, or a newer update may have replaced it.",
             "It is already installed.",
+            "The upgrade failed because this app is installed for all users. Close the app if it is running, or try again after a restart.",
+            "The upgrade failed because this app is installed for all users and needs administrator approval.",
             "This update is hidden on this PC.",
             "This update needs someone to finish a prompt on this PC.",
             "This update was postponed because of a known issue.",
@@ -373,6 +375,40 @@ public class ResultsStatusPresentationTests
         var titleOnlySection = ResultsStatusPresentation.LastMaintenance(titleOnly, En, EnFormat);
         Assert.Contains("Contoso App failed. No further explanation is available.", titleOnlySection.ToolTip);
         Assert.DoesNotContain("HRESULT", titleOnlySection.ToolTip);
+
+        var alreadyInstalled = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures: [new MaintenanceFailureRecord { Title = "KB5003", Detail = "already installed" }]);
+        var alreadyInstalledSection = ResultsStatusPresentation.LastMaintenance(alreadyInstalled, En, EnFormat);
+        Assert.Contains("KB5003 could not be installed.", alreadyInstalledSection.ToolTip);
+        Assert.Contains("It is already installed.", alreadyInstalledSection.ToolTip);
+
+        const string allUsersAdmin =
+            "Failed (all users) — This app is already installed for all users. Upgrade with administrator, machine scope and ALLUSERS=1 still stopped (MSI 1603). Close the app if it is running, or retry after a restart. Uninstall only if the update keeps failing.";
+        var allUsers = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures: [new MaintenanceFailureRecord { Title = "WordCraft", Detail = allUsersAdmin }]);
+        var allUsersSection = ResultsStatusPresentation.LastMaintenance(allUsers, En, EnFormat);
+        Assert.Contains("WordCraft could not be installed.", allUsersSection.ToolTip);
+        Assert.Contains("The upgrade failed because this app is installed for all users. Close the app if it is running, or try again after a restart.", allUsersSection.ToolTip);
+        Assert.DoesNotContain("It is already installed.", allUsersSection.ToolTip);
+        Assert.DoesNotContain("ALLUSERS=1", allUsersSection.ToolTip);
+        Assert.DoesNotContain("MSI 1603", allUsersSection.ToolTip);
+
+        const string allUsersNo =
+            "Feilet (alle brukere) — Appen er allerede installert for alle brukere. Oppgradering med administrator, maskinomfang og ALLUSERS=1 stoppet likevel (MSI 1603). Lukk appen hvis den kjører, eller prøv igjen etter omstart. Avinstaller bare hvis oppdateringen fortsatt feiler.";
+        var allUsersNorwegian = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures: [new MaintenanceFailureRecord { Title = "WordCraft", Detail = allUsersNo }]);
+        var allUsersNorwegianSection = ResultsStatusPresentation.LastMaintenance(allUsersNorwegian, No, NoFormat);
+        Assert.Contains("WordCraft kunne ikke installeres.", allUsersNorwegianSection.ToolTip);
+        Assert.Contains("Oppgraderingen mislyktes fordi denne appen er installert for alle brukere. Lukk appen hvis den kjører, eller prøv igjen etter omstart.", allUsersNorwegianSection.ToolTip);
+        Assert.DoesNotContain("Den er allerede installert.", allUsersNorwegianSection.ToolTip);
+
+        const string allUsersNeedsAdmin =
+            "Failed (all users) — This app is already installed for all users. MSI stopped with 1603 because the upgrade lacked ALLUSERS=1. Approve administrator — Update Express retries against the Program Files copy without uninstalling.";
+        var allUsersAdminNeeded = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures: [new MaintenanceFailureRecord { Title = "WordCraft", Detail = allUsersNeedsAdmin }]);
+        var allUsersAdminNeededSection = ResultsStatusPresentation.LastMaintenance(allUsersAdminNeeded, En, EnFormat);
+        Assert.Contains("The upgrade failed because this app is installed for all users and needs administrator approval.", allUsersAdminNeededSection.ToolTip);
+        Assert.DoesNotContain("It is already installed.", allUsersAdminNeededSection.ToolTip);
 
         var overdueRestart = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddMinutes(-10),
             pendingReason: "Windows updates require a restart.");
