@@ -137,7 +137,9 @@ public class ResultsStatusPresentationTests
         Assert.Equal(StatusIconKind.ErrorCircle, failedSection.Icon);
         Assert.Equal("StatusErrorBrush", ResultsStatusPresentation.ToneBrushKey(failedSection.Tone));
         Assert.True(failedSection.ExplainsProblem);
-        Assert.Equal("The failure was recorded, but no further reason is available.", failedSection.ToolTip);
+        Assert.Equal(
+            "Last maintenance: 21.12.2026 13:18:00\nThe update failed. No further explanation is available.",
+            failedSection.ToolTip);
 
         var ok = Copy(BaseSnap(), lastFailed: false, completedAt: Now);
         var okSection = ResultsStatusPresentation.LastMaintenance(ok, En, EnFormat);
