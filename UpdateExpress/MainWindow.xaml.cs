@@ -35,6 +35,8 @@ public partial class MainWindow : Window
     // Keep Historikk↔pending sync snappy so Defender «Sjekket» can follow installs quickly.
     private readonly DispatcherTimer _pendingReconcileTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private int _reconcileRunning;
+    private int _maintenanceHistoryRefreshRunning;
+    private DateTime _lastMaintenanceHistoryRefresh = DateTime.MinValue;
     private DateTime _lastReconcileAttempt = DateTime.MinValue;
     private bool VisibleInTab(object item)
     {
@@ -1505,6 +1507,7 @@ public partial class MainWindow : Window
             StatusText.Text = Ui("Status check complete. No installation performed.");
             SyncDefenderHeaderFromHistory();
             HidePendingAlreadyInHistory(history);
+            RefreshResultsHeading();
             await RefreshDefenderAsync(quiet: true);
         }
         catch (Exception ex) { HealthSummary.Text = Ui("Status check failed: ") + ex.Message; }
@@ -1950,6 +1953,7 @@ public partial class MainWindow : Window
             // Push Historikk Defender success into the header immediately (before Mp poll).
             bool defenderMoved = SyncDefenderHeaderFromHistory();
             HidePendingAlreadyInHistory(history);
+            RefreshResultsHeading();
             // This runs every few seconds: start PowerShell only when Historikk shows a new Defender install.
             if (defenderMoved) await RefreshDefenderAsync(quiet: true);
         }
@@ -2518,6 +2522,7 @@ public partial class MainWindow : Window
         }
         catch { /* window enumeration is best-effort presentation only */ }
 
+        bool recoveredMaintenance = MaintenanceFailureRecovery.RecoveredByHistory(maintenance, _historySnapshot);
         var snap = new ResultsStatusSnapshot
         {
             Now = DateTime.Now,
@@ -2533,12 +2538,14 @@ public partial class MainWindow : Window
             MaintenanceStateAvailable = maintenanceAvailable,
             MaintenanceActive = UnattendedUntilClear.IsRunActive(maintenance),
             MaintenancePhase = maintenance.Phase,
-            LastMaintenanceFailed = UnattendedUntilClear.LastFinishedFailed(maintenance),
+            LastMaintenanceFailed = recoveredMaintenance ? false : UnattendedUntilClear.LastFinishedFailed(maintenance),
             LastMaintenanceCompletedAt = maintenance.CompletedAt,
-            MaintenanceMessage = maintenance.Message,
-            MaintenanceFailures = (maintenance.Failed ?? [])
-                .Select(item => new MaintenanceFailureRecord { Title = item.Title, Detail = item.Detail })
-                .ToArray(),
+            MaintenanceMessage = recoveredMaintenance ? null : maintenance.Message,
+            MaintenanceFailures = recoveredMaintenance
+                ? []
+                : (maintenance.Failed ?? [])
+                    .Select(item => new MaintenanceFailureRecord { Title = item.Title, Detail = item.Detail })
+                    .ToArray(),
             PolicyAvailable = policy is not null,
             WindowsAutomationEnabled = automation?.Enabled == true,
             CriticalOrGeneralEnabled = automation is { Critical.Enabled: true } or { General.Enabled: true },
@@ -2562,6 +2569,39 @@ public partial class MainWindow : Window
         ResultsStatusPanel.Apply(sections, Ui("Update & Maintenance Status"));
         if (IsLoaded)
             AppTheme.Apply(this);
+    }
+
+    /// <summary>
+    /// When last maintenance failed because of specific updates, re-read History so a later
+    /// successful install of those same updates can clear the failed status.
+    /// </summary>
+    private async Task RefreshHistoryForFailedMaintenanceAsync(bool force = false)
+    {
+        UnattendedUntilClearState maintenance;
+        try { maintenance = UnattendedUntilClear.Load(); }
+        catch { return; }
+
+        if (UnattendedUntilClear.LastFinishedFailed(maintenance) is not true) return;
+        if ((maintenance.Failed ?? []).Count == 0) return;
+        if (!force && DateTime.Now - _lastMaintenanceHistoryRefresh < TimeSpan.FromSeconds(5)) return;
+        if ((!force && _busy) || _healthCheckRunning) return;
+        if (Interlocked.CompareExchange(ref _maintenanceHistoryRefreshRunning, 1, 0) != 0) return;
+
+        _lastMaintenanceHistoryRefresh = DateTime.Now;
+        try
+        {
+            var history = await WindowsUpdateReader.RunStaAsync(WindowsUpdateReader.HistoryForDisplay);
+            _historySnapshot = history;
+            RefreshResultsHeading();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("Failed-maintenance History refresh failed: " + ex.Message);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _maintenanceHistoryRefreshRunning, 0);
+        }
     }
 
     private static DateTime? ReadMonitorStatusWrittenAt()
@@ -2796,6 +2836,7 @@ public partial class MainWindow : Window
             RefreshAutomationStatusTexts();
             RefreshRebootNeededBanner();
             TrySyncAppsFromWingetCache();
+            _ = RefreshHistoryForFailedMaintenanceAsync();
         };
         _monitorUiTimer.Start();
         _uptimeTimer.Tick += (_, _) => RefreshUptime();
@@ -2828,6 +2869,7 @@ public partial class MainWindow : Window
         _rebootBlinkTimer.Tick += RebootBlinkTimer_Tick;
         _installOutcomeBlinkTimer.Tick += InstallOutcomeBlinkTimer_Tick;
         RefreshMonitorPanel();
+        _ = RefreshHistoryForFailedMaintenanceAsync();
         RefreshAutomationStatusTexts();
         RefreshRebootNeededBanner();
         Loaded += async (_, _) =>
@@ -2858,6 +2900,7 @@ public partial class MainWindow : Window
                 // A check or install started meanwhile has read a newer history; keep that one.
                 if (_historySnapshot.Count == 0) _historySnapshot = history;
                 SyncDefenderHeaderFromHistory();
+                RefreshResultsHeading();
             }
             catch (Exception ex)
             {
@@ -3862,6 +3905,7 @@ public partial class MainWindow : Window
                 StatusText.Text += " " + WindowsUpdateReader.HistoryReadNote;
             SyncDefenderHeaderFromHistory();
             HidePendingAlreadyInHistory(result);
+            RefreshResultsHeading();
             // Historikk may show a newer Defender install than the last header poll.
             await RefreshDefenderAsync(quiet: true);
         }
@@ -3956,6 +4000,7 @@ public partial class MainWindow : Window
             }
             RefreshHealthSummary();
             RefreshUpdateStatusPanel();
+            await RefreshHistoryForFailedMaintenanceAsync(force: true);
             RefreshResultsHeading();
             SyncResultsExpandedForPending(CountAvailableUpdates());
         }
@@ -4197,6 +4242,7 @@ public partial class MainWindow : Window
             var history = await WindowsUpdateReader.RunStaAsync(WindowsUpdateReader.HistoryForDisplay);
             _historySnapshot = history;
             RefreshHealthSummary();
+            RefreshResultsHeading();
             SetTab(_activeTab);
             if (scanCompleted)
                 SyncResultsExpandedForPending(CountAvailableUpdates());
@@ -4767,6 +4813,7 @@ public partial class MainWindow : Window
                     outstandingWork.Remove(historyTask);
                     SyncDefenderHeaderFromHistory();
                     HidePendingAlreadyInHistory(_historySnapshot);
+                    RefreshResultsHeading();
                     _ = RefreshDefenderAsync(quiet: true);
                     foreach (var item in software.Select((update, i) => new { update, i }))
                     {
