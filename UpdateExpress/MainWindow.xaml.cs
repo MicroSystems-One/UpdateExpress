@@ -48,6 +48,14 @@ public partial class MainWindow : Window
         };
     }
     public bool CanSelectDisplayedEntry => _activeTab is "history" or "drivers" or "software" or "all";
+    private static readonly SolidColorBrush InstallPrimaryBackground = CreateFrozenBrush("#005FB8");
+    private static readonly SolidColorBrush InstallPrimaryBorder = CreateFrozenBrush("#0055A8");
+    private static SolidColorBrush CreateFrozenBrush(string hex)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        brush.Freeze();
+        return brush;
+    }
     private bool _busy;
     private bool _scanButtonSearching;
     private bool _historyActionsEnabled = true;
@@ -129,8 +137,27 @@ public partial class MainWindow : Window
         SelectAllUpdates.IsEnabled = !_busy && totalEligible > 0;
         SelectAllUpdates.IsChecked = totalEligible > 0 && totalSelected == totalEligible;
         SelectedCountText.Text = UiFormat("{0} selected", totalSelected);
-        InstallButton.IsEnabled = !_busy && !_showingHistory &&
+        bool installEnabled = !_busy && !_showingHistory &&
             (_pendingSnapshot.Any(e => e.IsSelected && (!string.IsNullOrWhiteSpace(e.UpdateId) || IsOemDownloadable(e))) || appCount > 0);
+        InstallButton.IsEnabled = installEnabled;
+        ApplyInstallButtonEnabledChrome(installEnabled);
+    }
+
+    /// <summary>
+    /// Force primary chrome when selection enables the button. Disabled-trigger Background
+    /// sticks on Windows after IsEnabled flips true (3b4aa45 / 23e7ee9); ClearValue plus
+    /// SetCurrentValue restores #005FB8 without blocking pressed/active template triggers.
+    /// </summary>
+    private void ApplyInstallButtonEnabledChrome(bool enabled)
+    {
+        if (InstallButtonActive) return;
+        if (!enabled) return;
+        InstallButton.ClearValue(BackgroundProperty);
+        InstallButton.ClearValue(ForegroundProperty);
+        InstallButton.ClearValue(BorderBrushProperty);
+        InstallButton.SetCurrentValue(BackgroundProperty, InstallPrimaryBackground);
+        InstallButton.SetCurrentValue(ForegroundProperty, System.Windows.Media.Brushes.White);
+        InstallButton.SetCurrentValue(BorderBrushProperty, InstallPrimaryBorder);
     }
 
     private void UpdateCheckbox_Click(object sender, RoutedEventArgs e)

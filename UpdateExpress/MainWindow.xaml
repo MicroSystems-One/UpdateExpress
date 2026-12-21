@@ -460,9 +460,10 @@
    <Setter Property="BorderBrush" Value="#0055A8"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
-  <!-- Primary when enabled (selection present); muted gray when IsEnabled is false.
-       Set Background/BorderBrush on the Button (not Outer) so TemplateBinding restores
-       #005FB8 after IsEnabled flips from False — TargetName Outer setters stick muted. -->
+  <!-- Primary when selected/enabled; muted when nothing is selected.
+       Explicit IsEnabled=True setters are required: after IsEnabled flips from False,
+       WPF leaves the disabled Background local value (#F0F1F4) and style setters alone
+       do not restore #005FB8 (confirmed on Windows for 3b4aa45 and 23e7ee9). -->
   <Style x:Key="InstallRowButton" TargetType="Button" BasedOn="{StaticResource RowPrimaryButton}">
    <Setter Property="Template">
     <Setter.Value>
@@ -471,16 +472,21 @@
        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
       </Border>
       <ControlTemplate.Triggers>
-       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Outer" Property="Opacity" Value="0.88"/></Trigger>
-       <Trigger Property="IsPressed" Value="True">
-        <Setter Property="Background" Value="#004A94"/>
+       <Trigger Property="IsEnabled" Value="True">
+        <Setter Property="Background" Value="#005FB8"/>
         <Setter Property="Foreground" Value="White"/>
-        <Setter Property="BorderBrush" Value="#003F7D"/>
+        <Setter Property="BorderBrush" Value="#0055A8"/>
        </Trigger>
        <Trigger Property="IsEnabled" Value="False">
         <Setter Property="Background" Value="#F0F1F4"/>
         <Setter Property="Foreground" Value="#8B95A3"/>
         <Setter Property="BorderBrush" Value="#E5E5E5"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Outer" Property="Opacity" Value="0.88"/></Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter Property="Background" Value="#004A94"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="BorderBrush" Value="#003F7D"/>
        </Trigger>
        <DataTrigger Binding="{Binding InstallButtonActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
         <Setter Property="Background" Value="#004A94"/>
