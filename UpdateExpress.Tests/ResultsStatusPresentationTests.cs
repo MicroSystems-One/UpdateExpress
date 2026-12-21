@@ -58,11 +58,23 @@ public class ResultsStatusPresentationTests
     [Fact]
     public void Failed_and_overdue_checks_use_real_monitor_state()
     {
-        var failed = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout");
+        var failed = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout", monitorWrittenAt: Now.AddMinutes(-5));
         var failedSection = ResultsStatusPresentation.LastUpdateCheck(failed, En, EnFormat);
         Assert.Equal("Check failed", failedSection.Primary);
         Assert.Equal(StatusTone.Error, failedSection.Tone);
         Assert.Equal(StatusIconKind.ErrorCircle, failedSection.Icon);
+
+        var stale = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout",
+            lastScan: Now.AddMinutes(-20), monitorWrittenAt: Now.AddMinutes(-5));
+        Assert.Equal("Check failed", ResultsStatusPresentation.LastUpdateCheck(stale, En, EnFormat).Primary);
+
+        var recovered = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout",
+            lastScan: Now, monitorWrittenAt: Now.AddMinutes(-5));
+        var recoveredSection = ResultsStatusPresentation.LastUpdateCheck(recovered, En, EnFormat);
+        Assert.Equal("15:18", recoveredSection.Primary);
+        Assert.Equal("Today", recoveredSection.Secondary);
+        Assert.NotEqual("Check failed", recoveredSection.Primary);
+        Assert.Equal(StatusTone.Accent, recoveredSection.Tone);
 
         var overdue = Copy(BaseSnap(), next: Now.AddMinutes(-10), lastCompleted: Now.AddHours(-6));
         var overdueSection = ResultsStatusPresentation.LastUpdateCheck(overdue, En, EnFormat);
@@ -158,6 +170,19 @@ public class ResultsStatusPresentationTests
 
         var busy = Copy(BaseSnap(), countdown: true);
         Assert.Equal("Restart in progress", ResultsStatusPresentation.PlannedRestart(busy, En, EnFormat).Primary);
+
+        var waitingRequired = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot", windowsReboot: true);
+        var waitingRequiredSection = ResultsStatusPresentation.PlannedRestart(waitingRequired, En, EnFormat);
+        Assert.Equal("Restart required", waitingRequiredSection.Primary);
+        Assert.NotEqual("Restart in progress", waitingRequiredSection.Primary);
+        Assert.False(waitingRequiredSection.Animate);
+
+        var waitingScheduled = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot",
+            pendingPresent: true, pendingAt: Now.AddHours(2));
+        var waitingScheduledSection = ResultsStatusPresentation.PlannedRestart(waitingScheduled, En, EnFormat);
+        Assert.Equal("17:18", waitingScheduledSection.Primary);
+        Assert.Equal("Today · Scheduled", waitingScheduledSection.Secondary);
+        Assert.NotEqual("Restart in progress", waitingScheduledSection.Primary);
     }
 
     [Fact]
@@ -246,6 +271,7 @@ public class ResultsStatusPresentationTests
         DateTime? next = null,
         string? monitorState = null,
         string? monitorError = null,
+        DateTime? monitorWrittenAt = null,
         bool? userScan = null,
         bool? maintenanceAvailable = null,
         bool? maintenanceActive = null,
@@ -269,6 +295,7 @@ public class ResultsStatusPresentationTests
         MonitorLastCompleted = lastCompleted ?? snap.MonitorLastCompleted,
         MonitorNextScheduled = next ?? snap.MonitorNextScheduled,
         MonitorError = monitorError ?? snap.MonitorError,
+        MonitorStatusWrittenAt = monitorWrittenAt ?? snap.MonitorStatusWrittenAt,
         MaintenanceStateAvailable = maintenanceAvailable ?? snap.MaintenanceStateAvailable,
         MaintenanceActive = maintenanceActive ?? snap.MaintenanceActive,
         MaintenancePhase = phase ?? snap.MaintenancePhase,

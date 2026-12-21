@@ -49,6 +49,8 @@ internal sealed class ResultsStatusSnapshot
     public DateTime? MonitorLastCompleted { get; init; }
     public DateTime MonitorNextScheduled { get; init; }
     public string? MonitorError { get; init; }
+    /// <summary>Last write time of monitor-status.json, used to order a later manual success against a stored monitor failure.</summary>
+    public DateTime? MonitorStatusWrittenAt { get; init; }
     public bool MaintenanceStateAvailable { get; init; }
     public bool MaintenanceActive { get; init; }
     public string? MaintenancePhase { get; init; }
@@ -152,7 +154,13 @@ internal static class ResultsStatusPresentation
         DateTime? lastAt = snap.LastSuccessfulScan ?? snap.MonitorLastCompleted;
         bool checking = snap.UserScanRunning
             || string.Equals(snap.MonitorState, "scanning", StringComparison.OrdinalIgnoreCase);
-        bool failed = string.Equals(snap.MonitorState, "failed", StringComparison.OrdinalIgnoreCase);
+        bool monitorFailed = string.Equals(snap.MonitorState, "failed", StringComparison.OrdinalIgnoreCase);
+        bool newerManualSuccess = snap.LastSuccessfulScan is DateTime manual
+            && snap.MonitorStatusWrittenAt is DateTime written
+            && ToLocal(manual) > ToLocal(written);
+        // A later manual check does not rewrite monitor-status.json. Keep Check failed
+        // only while that monitor failure is still the newest known outcome.
+        bool failed = monitorFailed && !newerManualSuccess;
         bool overdue = !checking && !failed
             && snap.MonitorStatusAvailable
             && snap.MonitorNextScheduled != default
@@ -332,8 +340,9 @@ internal static class ResultsStatusPresentation
         }
 
         bool pendingArmed = snap.PendingRebootPresent && !snap.PendingRebootCancelled && snap.PendingRebootAt is DateTime;
-        if (snap.RestartCountdownVisible
-            || (snap.MaintenanceActive && string.Equals(snap.MaintenancePhase, "reboot", StringComparison.OrdinalIgnoreCase)))
+        // Unattended phase "reboot" can mean waiting for a restart, including when auto-reboot
+        // is off or a countdown was postponed. Only a visible countdown is an active restart.
+        if (snap.RestartCountdownVisible)
         {
             string secondary = pendingArmed && snap.PendingRebootAt is DateTime when
                 ? FormatClock(when, snap.Schedule)

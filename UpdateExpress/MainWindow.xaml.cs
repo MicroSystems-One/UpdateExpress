@@ -2477,6 +2477,7 @@ public partial class MainWindow : Window
             MonitorLastCompleted = status?.LastCompleted,
             MonitorNextScheduled = status?.NextScheduled ?? default,
             MonitorError = status?.Error,
+            MonitorStatusWrittenAt = ReadMonitorStatusWrittenAt(),
             MaintenanceStateAvailable = maintenanceAvailable,
             MaintenanceActive = UnattendedUntilClear.IsRunActive(maintenance),
             MaintenancePhase = maintenance.Phase,
@@ -2503,6 +2504,19 @@ public partial class MainWindow : Window
         ResultsStatusPanel.Apply(sections, Ui("Update & Maintenance Status"));
         if (IsLoaded)
             AppTheme.Apply(this);
+    }
+
+    private static DateTime? ReadMonitorStatusWrittenAt()
+    {
+        try
+        {
+            string path = System.IO.Path.Combine(InstallationManager.InstallDir, "monitor-status.json");
+            return System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTime(path) : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public void ShowProxySettings()
