@@ -276,6 +276,15 @@ public class ResultsStatusPresentationTests
             "Planned restart: {0}",
             "Check failed: {0}",
             "The failure was recorded, but no further reason is available.",
+            "The update failed. No further explanation is available.",
+            "{0} failed. No further explanation is available.",
+            "{0} could not be installed.",
+            "It may already be installed, or a newer update may have replaced it.",
+            "It is already installed.",
+            "This update is hidden on this PC.",
+            "This update needs someone to finish a prompt on this PC.",
+            "This update was postponed because of a known issue.",
+            "This update was not compatible with this PC.",
             "The next update check was scheduled for {0}.",
             "Windows reports a pending restart.",
             "The next install window follows the installation schedule. Postponing a restart countdown does not change it.",
@@ -292,6 +301,10 @@ public class ResultsStatusPresentationTests
             No("Remember to save all open files. Restart in 30 seconds"));
         Assert.Equal("Feilen ble registrert, men ingen nærmere årsak er tilgjengelig.",
             No("The failure was recorded, but no further reason is available."));
+        Assert.Equal("Oppdateringen mislyktes. Ingen nærmere forklaring er tilgjengelig.",
+            No("The update failed. No further explanation is available."));
+        Assert.Equal("Den kan allerede være installert, eller en nyere oppdatering kan ha erstattet den.",
+            No("It may already be installed, or a newer update may have replaced it."));
     }
 
     [Fact]
@@ -308,27 +321,58 @@ public class ResultsStatusPresentationTests
                 new MaintenanceFailureRecord { Title = "KB5001", Detail = "Install failed with 0x800f081f" }
             ]);
         var recordedSection = ResultsStatusPresentation.LastMaintenance(recorded, En, EnFormat);
-        Assert.Contains("KB5001: Install failed with 0x800f081f", recordedSection.ToolTip);
+        Assert.Contains("KB5001 failed. No further explanation is available.", recordedSection.ToolTip);
+        Assert.DoesNotContain("0x800f081f", recordedSection.ToolTip);
         Assert.DoesNotContain("Finished.", recordedSection.ToolTip);
-        Assert.DoesNotContain("no further reason", recordedSection.ToolTip);
+        Assert.DoesNotContain("HRESULT", recordedSection.ToolTip);
+
+        var knownCode = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-2), phase: "complete",
+            failures:
+            [
+                new MaintenanceFailureRecord { Title = "KB5002", Detail = "Failed 0x80070002" }
+            ]);
+        var knownCodeSection = ResultsStatusPresentation.LastMaintenance(knownCode, En, EnFormat);
+        Assert.Contains("KB5002 could not be installed.", knownCodeSection.ToolTip);
+        Assert.Contains("A required update file could not be found.", knownCodeSection.ToolTip);
+        Assert.DoesNotContain("0x80070002", knownCodeSection.ToolTip);
+
+        var technical = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-2), phase: "complete",
+            failures:
+            [
+                new MaintenanceFailureRecord
+                {
+                    Title = "KB2267602 — Sikkerhetsinnsiktsoppdatering for Microsoft Defender Antivirus – KB2267602 (versjon 1.467.28.0) – Gjeldende kanal (bred)",
+                    Detail = "Ingen valgte oppdateringer kan installeres. WUA returnerte 1 oppdatering(er); 0 valgte ID-er ble funnet. Detaljer: ID=cdbb87cd-61d4-47b5-bfe8-cfd21cf0105: not returned by current WUA search (possibly superseded or already installed)"
+                }
+            ]);
+        var technicalNo = ResultsStatusPresentation.LastMaintenance(technical, No, NoFormat);
+        Assert.Contains("Siste vedlikehold:", technicalNo.ToolTip);
+        Assert.Contains("Sikkerhetsinnsiktsoppdatering for Microsoft Defender Antivirus kunne ikke installeres.", technicalNo.ToolTip);
+        Assert.Contains("Den kan allerede være installert, eller en nyere oppdatering kan ha erstattet den.", technicalNo.ToolTip);
+        Assert.DoesNotContain("WUA", technicalNo.ToolTip);
+        Assert.DoesNotContain("HRESULT", technicalNo.ToolTip);
+        Assert.DoesNotContain("cdbb87cd", technicalNo.ToolTip);
+        Assert.DoesNotContain("Gjeldende kanal", technicalNo.ToolTip);
+        Assert.DoesNotContain("1.467.28.0", technicalNo.ToolTip);
+        Assert.DoesNotContain("not returned by current WUA search", technicalNo.ToolTip);
 
         var stopped = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddMinutes(-30), phase: "stopped",
             maintenanceMessage: "Inventory scan failed.");
         var stoppedSection = ResultsStatusPresentation.LastMaintenance(stopped, No, NoFormat);
         Assert.Contains("Inventory scan failed.", stoppedSection.ToolTip);
-        Assert.DoesNotContain("ingen nærmere årsak", stoppedSection.ToolTip);
+        Assert.DoesNotContain("ingen nærmere forklaring", stoppedSection.ToolTip);
 
         var armed = Copy(BaseSnap(), lastFailed: true, phase: "armed", maintenanceActive: true,
             maintenanceMessage: "Armed for 16.12 17:00 (windows).");
         var armedSection = ResultsStatusPresentation.LastMaintenance(armed, No, NoFormat);
-        Assert.Equal("Feilen ble registrert, men ingen nærmere årsak er tilgjengelig.", armedSection.ToolTip);
+        Assert.Equal("Oppdateringen mislyktes. Ingen nærmere forklaring er tilgjengelig.", armedSection.ToolTip);
         Assert.DoesNotContain("Armed for", armedSection.ToolTip);
 
         var titleOnly = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
             failures: [new MaintenanceFailureRecord { Title = "Contoso App", Detail = "Failed" }]);
         var titleOnlySection = ResultsStatusPresentation.LastMaintenance(titleOnly, En, EnFormat);
-        Assert.Contains("Contoso App", titleOnlySection.ToolTip);
-        Assert.Contains("The failure was recorded, but no further reason is available.", titleOnlySection.ToolTip);
+        Assert.Contains("Contoso App failed. No further explanation is available.", titleOnlySection.ToolTip);
+        Assert.DoesNotContain("HRESULT", titleOnlySection.ToolTip);
 
         var overdueRestart = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddMinutes(-10),
             pendingReason: "Windows updates require a restart.");

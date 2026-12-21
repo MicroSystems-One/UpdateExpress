@@ -67,6 +67,25 @@ public class UpdatesPageChromeTests
     }
 
     [Fact]
+    public void Window_header_shows_the_running_version_and_the_updates_subtitle_does_not()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+
+        Assert.Contains("Title=\"Windows Update Express\"", xaml);
+        Assert.DoesNotContain("v0.7.2.", xaml);
+        Assert.Contains("Title = ProductVersion.WindowTitle;", code);
+        Assert.Contains(
+            "AppSubtitle.Text = UpdateExpress.Services.AppLanguage.ForLanguage(\"Windows Update Management · Background Monitoring\", _schedule.Language);",
+            code);
+        Assert.DoesNotContain("+ \" v\" + ProductVersion.Display", code);
+        Assert.Equal("Windows Update Express v" + ProductVersion.Display, ProductVersion.WindowTitle);
+        Assert.StartsWith("Windows Update Express v", ProductVersion.WindowTitle);
+        Assert.EndsWith(ProductVersion.Display, ProductVersion.WindowTitle);
+    }
+
+    [Fact]
     public void Filter_tabs_keep_size_and_history_actions_stay_off_the_tab_row()
     {
         string root = RepoRoot();
