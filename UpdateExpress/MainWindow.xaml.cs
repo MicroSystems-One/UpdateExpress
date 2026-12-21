@@ -2378,6 +2378,38 @@ public partial class MainWindow : Window
         ConfirmAndRestart();
     }
 
+    private bool _requiredRestartPromptOpen;
+
+    /// <summary>
+    /// Planned restart offers this only while Windows reports a required restart.
+    /// Ja waits 30 seconds, then uses the existing RebootCoordinator.RestartNow path.
+    /// </summary>
+    private void OfferRequiredRestart()
+    {
+        if (_requiredRestartPromptOpen) return;
+        if (!RebootPendingReader.IsRebootPending()) return;
+        _requiredRestartPromptOpen = true;
+        try
+        {
+            var answer = AppDialog.Show(this,
+                "Restart this PC?",
+                "Update Express – Restart",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+            var wait = new RestartRequiredWaitWindow { Owner = this };
+            if (wait.ShowDialog() != true) return;
+            RebootCoordinator.RestartNow(
+                "status panel",
+                AppLanguage.T("Update Express: restart now."),
+                userChoice: true);
+        }
+        finally
+        {
+            _requiredRestartPromptOpen = false;
+        }
+    }
+
     private void ConfirmAndRestart()
     {
         bool norwegian = _schedule.Language == "no";
@@ -2700,6 +2732,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (ResultsStatusPanel is not null)
+            ResultsStatusPanel.RestartRequiredRequested += (_, _) => OfferRequiredRestart();
         AppTheme.EnsureStarted();
         AppTheme.Apply(this);
         ShellChrome.FitToWorkArea(this);

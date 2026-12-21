@@ -183,31 +183,38 @@ public class ResultsStatusPresentationTests
         Assert.Equal("Not scheduled", none.Primary);
         Assert.Equal(StatusIconKind.Power, none.Icon);
         Assert.Equal(StatusTone.Neutral, none.Tone);
+        Assert.False(none.OffersRestart);
 
         var required = Copy(BaseSnap(), windowsReboot: true);
         var requiredSection = ResultsStatusPresentation.PlannedRestart(required, En, EnFormat);
         Assert.Equal("Restart required", requiredSection.Primary);
         Assert.Equal(StatusTone.Warning, requiredSection.Tone);
+        Assert.True(requiredSection.OffersRestart);
 
         var scheduled = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddHours(2));
         var scheduledSection = ResultsStatusPresentation.PlannedRestart(scheduled, En, EnFormat);
         Assert.Equal("17:18", scheduledSection.Primary);
         Assert.Equal("Today · Scheduled", scheduledSection.Secondary);
         Assert.Equal(StatusIconKind.CalendarClock, scheduledSection.Icon);
+        Assert.False(scheduledSection.OffersRestart);
 
         var overdue = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddMinutes(-10));
         var overdueSection = ResultsStatusPresentation.PlannedRestart(overdue, En, EnFormat);
         Assert.Equal("Restart overdue", overdueSection.Primary);
         Assert.Equal(StatusIconKind.WarningCircle, overdueSection.Icon);
+        Assert.False(overdueSection.OffersRestart);
 
         var busy = Copy(BaseSnap(), countdown: true);
-        Assert.Equal("Restart in progress", ResultsStatusPresentation.PlannedRestart(busy, En, EnFormat).Primary);
+        var busySection = ResultsStatusPresentation.PlannedRestart(busy, En, EnFormat);
+        Assert.Equal("Restart in progress", busySection.Primary);
+        Assert.False(busySection.OffersRestart);
 
         var waitingRequired = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot", windowsReboot: true);
         var waitingRequiredSection = ResultsStatusPresentation.PlannedRestart(waitingRequired, En, EnFormat);
         Assert.Equal("Restart required", waitingRequiredSection.Primary);
         Assert.NotEqual("Restart in progress", waitingRequiredSection.Primary);
         Assert.False(waitingRequiredSection.Animate);
+        Assert.True(waitingRequiredSection.OffersRestart);
 
         var waitingScheduled = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot",
             pendingPresent: true, pendingAt: Now.AddHours(2));
@@ -257,6 +264,8 @@ public class ResultsStatusPresentationTests
             "Check overdue",
             "Check failed",
             "Restart required",
+            "Restart this PC?",
+            "Remember to save all open files. Restart in 30 seconds",
             "Restart overdue",
             "Restart in progress",
             "Last successful update check: {0}",
@@ -278,6 +287,9 @@ public class ResultsStatusPresentationTests
             Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]));
         }
         Assert.Equal("Ikke planlagt", No("Not scheduled"));
+        Assert.Equal("Omstart av denne PC-en?", No("Restart this PC?"));
+        Assert.Equal("Husk å lagre alle åpne filer. Omstart om 30 sekunder",
+            No("Remember to save all open files. Restart in 30 seconds"));
         Assert.Equal("Feilen ble registrert, men ingen nærmere årsak er tilgjengelig.",
             No("The failure was recorded, but no further reason is available."));
     }

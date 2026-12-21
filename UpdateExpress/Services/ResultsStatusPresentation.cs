@@ -39,6 +39,8 @@ internal sealed class StatusSectionModel
     public bool Animate { get; init; }
     /// <summary>True when the section shows an error or failure and the tooltip is the recorded explanation.</summary>
     public bool ExplainsProblem { get; init; }
+    /// <summary>True only when Planned restart shows that Windows requires a restart.</summary>
+    public bool OffersRestart { get; init; }
 }
 
 internal sealed class MaintenanceFailureRecord
@@ -413,7 +415,7 @@ internal static class ResultsStatusPresentation
         {
             return Section(label, t("Restart required"), "",
                 FailureExplanation(RestartRequiredReason(snap, t), t),
-                StatusTone.Warning, StatusIconKind.WarningTriangle, explainsProblem: true);
+                StatusTone.Warning, StatusIconKind.WarningTriangle, explainsProblem: true, offersRestart: true);
         }
 
         return Section(label, t("Not scheduled"), "",
@@ -507,7 +509,7 @@ internal static class ResultsStatusPresentation
 
     private static StatusSectionModel Section(
         string label, string primary, string secondary, string tip,
-        StatusTone tone, StatusIconKind icon, bool animate = false, bool explainsProblem = false) => new()
+        StatusTone tone, StatusIconKind icon, bool animate = false, bool explainsProblem = false, bool offersRestart = false) => new()
     {
         Label = label,
         Primary = string.IsNullOrWhiteSpace(primary) ? label : primary,
@@ -516,6 +518,7 @@ internal static class ResultsStatusPresentation
         Tone = tone,
         Icon = icon,
         Animate = animate,
-        ExplainsProblem = explainsProblem
+        ExplainsProblem = explainsProblem,
+        OffersRestart = offersRestart
     };
 }

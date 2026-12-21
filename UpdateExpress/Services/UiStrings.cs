@@ -171,6 +171,8 @@ internal static class UiStrings
         ["Available updates"] = "Tilgjengelige oppdateringer",
         ["Scheduled maintenance"] = "Planlagt vedlikehold",
         ["Restart required"] = "Omstart kreves",
+        ["Restart this PC?"] = "Omstart av denne PC-en?",
+        ["Remember to save all open files. Restart in 30 seconds"] = "Husk å lagre alle åpne filer. Omstart om 30 sekunder",
         ["Known update issues"] = "Kjente oppdateringsproblemer",
         ["Available remediation"] = "Tilgjengelig feilretting",
         ["Installation failures"] = "Installasjonsfeil",

@@ -29,6 +29,10 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         RepeatBehavior = RepeatBehavior.Forever
     };
 
+    private bool _offersRestart;
+
+    internal event EventHandler? RestartRequiredRequested;
+
     public ResultsStatusPanel()
     {
         InitializeComponent();
@@ -56,6 +60,11 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
     {
         if (sender is not FrameworkElement host || !host.Focusable) return;
         host.Focus();
+        if (TryRequestRestart(host))
+        {
+            e.Handled = true;
+            return;
+        }
         ShowExplanation(host);
         e.Handled = true;
     }
@@ -64,7 +73,8 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
     {
         if (sender is not FrameworkElement host || !host.Focusable) return;
         if (e.Key is not (Key.Enter or Key.Space)) return;
-        ShowExplanation(host);
+        if (!TryRequestRestart(host))
+            ShowExplanation(host);
         e.Handled = true;
     }
 
@@ -86,6 +96,14 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
             CloseExplanation(host);
     }
 
+    private bool TryRequestRestart(FrameworkElement host)
+    {
+        if (!_offersRestart || !ReferenceEquals(host, StatusPanelPlannedRestart)) return false;
+        CloseExplanation(host);
+        RestartRequiredRequested?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     private static void ShowExplanation(FrameworkElement host)
     {
         if (host.ToolTip is not System.Windows.Controls.ToolTip tip) return;
@@ -105,6 +123,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
     {
         if (sections.Length != 6) return;
         AutomationProperties.SetName(this, panelName);
+        _offersRestart = sections[5].OffersRestart;
         ApplySection(StatusPanelLastCheck, StatusPanelLastCheckLabel, StatusPanelLastCheckPrimary, StatusPanelLastCheckSecondary,
             StatusPanelLastCheckIcon, StatusPanelLastCheckSpin, StatusPanelLastCheckRotate, sections[0]);
         ApplySection(StatusPanelNextCheck, StatusPanelNextCheckLabel, StatusPanelNextCheckPrimary, StatusPanelNextCheckSecondary,
