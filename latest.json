@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T19:33:37Z",
-    "sha256":  "0c0ff349d777291dcc993b56cb87d545d1d6ed4518e65d5c73cbd1a5e75d7fdc",
-    "releaseNotes":  "KB failure text, safer status clicks, collapsed menu, recovered maintenance, overview abbreviations, and a fresh update check. PRs #206 #207 #208 #209 #210 #211. Tip e24ad3a954457f0db6506ddb3518849486a6b3ac. Keep 0.7.2.89 for rollback.",
-    "version":  "0.7.2.90",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.90/UpdateExpress_v0.7.2.90.exe"
+    "publishedAt":  "2026-12-21T19:59:49Z",
+    "sha256":  "d3208821c88e8b393e93d6beecfb1c9e0655356bdf4007e08b42ddc4382b202e",
+    "releaseNotes":  "Explain why Planned restart shows Restart required. PR #212. Tip 96984bf9bd631a06b1c4fdaf1c14d9dc5a10476b. Keep 0.7.2.90 for rollback.",
+    "version":  "0.7.2.91",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.91/UpdateExpress_v0.7.2.91.exe"
 }
