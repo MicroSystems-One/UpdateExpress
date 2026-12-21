@@ -65,16 +65,7 @@ public partial class MainWindow
             button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;
         }
 
-        if (NavToggleButton is not null)
-        {
-            NavToggleButton.Padding = _navCollapsed ? new Thickness(0) : new Thickness(18, 0, 18, 0);
-            NavToggleButton.HorizontalContentAlignment = _navCollapsed
-                ? System.Windows.HorizontalAlignment.Center
-                : System.Windows.HorizontalAlignment.Left;
-            NavToggleButton.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
-            NavToggleButton.Width = double.NaN;
-        }
-
+        PlaceNavDividerTab();
         RefreshNavToggleChrome();
     }
 
@@ -99,6 +90,20 @@ public partial class MainWindow
     private string UiFormat(string english, params object[] args) =>
         UpdateExpress.Services.AppLanguage.FormatLanguage(english, _schedule.Language, args);
 
+    private const double NavOpenWidth = 320;
+    private const double NavCollapsedWidth = 64;
+    private const double NavTabWidth = 16;
+
+    /// <summary>Keep the blue tab centered on the divider when the menu is open or collapsed.</summary>
+    private void PlaceNavDividerTab()
+    {
+        if (NavToggleButton is null) return;
+        double navWidth = _navCollapsed ? NavCollapsedWidth : NavOpenWidth;
+        NavToggleButton.Margin = new Thickness(navWidth - (NavTabWidth / 2), 20, 0, 0);
+        NavToggleButton.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        NavToggleButton.VerticalAlignment = System.Windows.VerticalAlignment.Top;
+    }
+
     private void RefreshNavToggleChrome()
     {
         string tip = Ui(_navCollapsed ? "Open menu" : "Collapse menu");
@@ -107,6 +112,22 @@ public partial class MainWindow
             NavToggleButton.ToolTip = tip;
             System.Windows.Automation.AutomationProperties.SetName(NavToggleButton, tip);
         }
+        if (NavToggleCloseGlyph is not null)
+            NavToggleCloseGlyph.Visibility = _navCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        if (NavToggleOpenGlyph is not null)
+            NavToggleOpenGlyph.Visibility = _navCollapsed ? Visibility.Visible : Visibility.Collapsed;
+        RefreshStatusPanelChrome();
+    }
+
+    private void RefreshStatusPanelChrome()
+    {
+        if (ResultsExpander is null) return;
+        bool expanded = ResultsExpander.IsExpanded;
+        string name = Ui(expanded
+            ? "Collapse update and maintenance status"
+            : "Expand update and maintenance status");
+        ResultsExpander.ToolTip = name;
+        System.Windows.Automation.AutomationProperties.SetName(ResultsExpander, name);
     }
 
     /// <summary>Switch the PC Assist-style left nav. Tools that moved into the nav stay on that entry.</summary>

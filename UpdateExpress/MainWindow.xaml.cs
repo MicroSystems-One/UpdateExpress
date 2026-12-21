@@ -2691,8 +2691,9 @@ public partial class MainWindow : Window
             if (change.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove && change.OldItems is not null)
                 UpdateExpress.Services.Security.WindowsUpdateSearchMemory.Remove(change.OldItems.OfType<UpdateEntry>());
         };
-        // First paint: Results starts collapsed — force Auto row (Collapsed event does not run at init).
+        // Search results stay visible; the row stretches whenever the Updates page is showing.
         ApplyResultsRowLayout();
+        RefreshStatusPanelChrome();
         ShowShellPage("updates");
         AppIcon.Apply(this);
         // Tray skips Påminnelse while this Main UI session is open.
@@ -4979,21 +4980,29 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Keep Results grid row Auto when collapsed (no tall empty star gap on first paint)
-    /// and Star when expanded so the results table can stretch.
+    /// Search results stay visible. Stretch the Results row whenever that section is showing,
+    /// including when the status panel is collapsed.
     /// </summary>
     private void ApplyResultsRowLayout()
     {
-        if (ResultsRow is null || ResultsExpander is null) return;
+        if (ResultsRow is null) return;
         bool resultsVisible = ResultsSection is null || ResultsSection.Visibility == Visibility.Visible;
-        ResultsRow.Height = resultsVisible && ResultsExpander.IsExpanded
+        ResultsRow.Height = resultsVisible
             ? new GridLength(1, GridUnitType.Star)
             : GridLength.Auto;
     }
 
-    private void ResultsExpander_Expanded(object sender, RoutedEventArgs e) => ApplyResultsRowLayout();
+    private void ResultsExpander_Expanded(object sender, RoutedEventArgs e)
+    {
+        ApplyResultsRowLayout();
+        RefreshStatusPanelChrome();
+    }
 
-    private void ResultsExpander_Collapsed(object sender, RoutedEventArgs e) => ApplyResultsRowLayout();
+    private void ResultsExpander_Collapsed(object sender, RoutedEventArgs e)
+    {
+        ApplyResultsRowLayout();
+        RefreshStatusPanelChrome();
+    }
 
     private void ResultsExpander_SizeChanged(object sender, SizeChangedEventArgs e) => StretchResultsHeader();
 
@@ -5306,8 +5315,8 @@ public partial class MainWindow : Window
     private void StretchResultsHeader()
     {
         if (ResultsHeaderBar == null) return;
-        // Do not force an explicit Width — that overlapped the fixed 28px chevron column
-        // (gear appeared to push the Results chevron left). Let the header fill naturally.
+        // Do not force an explicit Width — the header already fills the expander title row,
+        // with the gear and the status-panel chevron sharing the top-right corner.
         if (!double.IsNaN(ResultsHeaderBar.Width))
             ResultsHeaderBar.Width = double.NaN;
     }

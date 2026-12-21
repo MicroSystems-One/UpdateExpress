@@ -383,6 +383,8 @@ internal static class UiStrings
         ["Security Overview"] = "Sikkerhetsoversikt",
         ["Open menu"] = "Åpne menyen",
         ["Collapse menu"] = "Lukk menyen",
+        ["Expand update and maintenance status"] = "Utvid oppdaterings- og vedlikeholdsstatus",
+        ["Collapse update and maintenance status"] = "Skjul oppdaterings- og vedlikeholdsstatus",
         ["See Windows, Defender, and connectivity status for this PC"] = "Se Windows-, Defender- og tilkoblingsstatus for denne PC-en",
         ["Run Windows updates until this PC is current"] = "Kjør Windows-oppdateringer til PC-en er ajour",
         ["Schedule automatic maintenance and notifications"] = "Planlegg automatisk vedlikehold og varsler",
