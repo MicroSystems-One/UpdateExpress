@@ -242,15 +242,17 @@ public static class WingetReader
 
         if (IsMachineScopeMiss(exitCode, classifyFrom))
         {
-            string state = norwegian ? "Feilet (brukeromfang)" : "Failed (user scope)";
-            string tip = norwegian
-                ? "WinGet exit -1978335189 (0x8A15002B): ingen oppgradering i maskinomfang. Store-/MSIX-pakker som Windows Terminal installeres per bruker. Update Express prøver på nytt uten --scope machine. Hvis det fortsatt feiler: oppgrader i Microsoft Store eller med winget uten maskinomfang."
-                : "WinGet exit -1978335189 (0x8A15002B): no upgrade in machine scope. Store/MSIX packages such as Windows Terminal install per user. Update Express retries without --scope machine. If it still fails, upgrade in Microsoft Store or with winget without machine scope.";
+            string lang = norwegian ? "no" : "en";
+            string state = AppLanguage.ForLanguage("Failed (user scope)", lang);
+            string tip = AppLanguage.ForLanguage(
+                "The upgrade looked for an install for the whole PC, but this app is installed only for your user account. Apps like Windows Terminal often come from the Microsoft Store as Store/MSIX packages (Store apps that are usually installed per user).\n\nWinGet (Microsoft's command line for app updates) was first tried with machine scope (installation for the whole PC). Update Express then retries without machine scope, for your signed-in user.\n\nIf it still fails: open Microsoft Store and upgrade there, or upgrade with WinGet for your user (not for the whole PC).",
+                lang);
             if (!string.IsNullOrWhiteSpace(output))
                 tip += "\n\n" + output.Trim();
-            string notice = norwegian
-                ? $"{packageLabel}: Store-/MSIX-pakke i brukeromfang — prøver oppgradering uten --scope machine."
-                : $"{packageLabel}: Store/MSIX package is user-scoped — retrying the upgrade without --scope machine.";
+            string notice = AppLanguage.FormatLanguage(
+                "{0}: Store/MSIX app for your user — retrying the upgrade without machine scope.",
+                lang,
+                packageLabel);
             return (state, tip, notice);
         }
 
