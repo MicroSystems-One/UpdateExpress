@@ -1326,6 +1326,7 @@ internal static class UiStrings
         ["The update failed. No further explanation is available."] = "Oppdateringen mislyktes. Ingen nærmere forklaring er tilgjengelig.",
         ["{0} failed. No further explanation is available."] = "{0} mislyktes. Ingen nærmere forklaring er tilgjengelig.",
         ["{0} could not be installed."] = "{0} kunne ikke installeres.",
+        ["{0} ({1})"] = "{0} ({1})",
         ["It may already be installed, or a newer update may have replaced it."] = "Den kan allerede være installert, eller en nyere oppdatering kan ha erstattet den.",
         ["It is already installed."] = "Den er allerede installert.",
         ["The upgrade failed because this app is installed for all users. Close the app if it is running, or try again after a restart."] =
