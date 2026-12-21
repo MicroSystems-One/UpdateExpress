@@ -1,7 +1,7 @@
 {
-    "version":  "0.7.2.81",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.81/UpdateExpress_v0.7.2.81.exe",
-    "sha256":  "e2b6bdb08cd39fb1173a7a665e172725c08584448731be62ef8420b57185d58c",
-    "publishedAt":  "2026-12-20T23:55:35Z",
-    "releaseNotes":  "Loaded ICMP ping during speed-test transfers, and one Internett test for speed and stability. PRs #192, #193. Tip fc3e2a44f331e1cec3131fc0bc418f7157f891ac. Keep 0.7.2.80 for rollback."
+    "version":  "0.7.2.82",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.82/UpdateExpress_v0.7.2.82.exe",
+    "sha256":  "6a8abb5a08ee7cf07f10da8fa586820ca29b79fc85fcf9be27794c1487ce963e",
+    "publishedAt":  "2026-12-21T07:08:45Z",
+    "releaseNotes":  "Install Selected primary blue when selected, and plain-language WinGet install help. PRs #194, #195. Tip 7bd8e67c1bd01f522ce981a83ab8416728c97383. Keep 0.7.2.81 for rollback."
 }
