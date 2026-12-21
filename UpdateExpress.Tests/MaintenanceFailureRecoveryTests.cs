@@ -81,6 +81,16 @@ public class MaintenanceFailureRecoveryTests
     }
 
     [Fact]
+    public void Same_driver_title_with_different_update_ids_does_not_recover()
+    {
+        const string driverTitle = "INTEL - System - 10/3/2016 12:00:00 AM - 10.1.1.38";
+        var failed = Failed("11111111-aaaa-4bbb-8ccc-000000000001", driverTitle, "2026-12-16 22:13:58");
+        var history = new[] { Success(driverTitle, "11111111-aaaa-4bbb-8ccc-000000000099", "2026-12-18 09:00:00") };
+        Assert.False(MaintenanceFailureRecovery.SameUpdate(failed, history[0]));
+        Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
     public void Same_defender_signature_later_success_recovers()
     {
         var failed = Failed("", DefenderTitle, "2026-12-16 22:13:58");
@@ -117,6 +127,38 @@ public class MaintenanceFailureRecoveryTests
         state.Phase = "complete";
         state.Failed.Clear();
         Assert.False(MaintenanceFailureRecovery.RecoveredByHistory(state, recovered));
+    }
+
+    [Fact]
+    public void Recovered_outcome_is_kept_when_the_next_run_is_armed()
+    {
+        var state = new UnattendedUntilClearState
+        {
+            Phase = "complete",
+            CompletedAt = DateTime.Parse("2026-12-16 22:13:58", CultureInfo.InvariantCulture),
+            Failed =
+            [
+                Failed(DefenderId, DefenderTitle, "2026-12-16 22:13:58")
+            ]
+        };
+        var recovered = new[] { Success(DefenderTitle, DefenderId, "2026-12-17 08:00:00", "KB2267602") };
+        Assert.True(UnattendedUntilClear.LastFinishedFailed(state));
+        Assert.True(MaintenanceFailureRecovery.RecoveredByHistory(state, recovered));
+
+        state.Recovered = true;
+        Assert.False(UnattendedUntilClear.LastFinishedFailed(state));
+
+        var armed = new UnattendedUntilClearState
+        {
+            PreviousRunFailed = UnattendedUntilClear.LastFinishedFailed(state),
+            Active = true,
+            Phase = "armed",
+            CompletedAt = null,
+            Failed = []
+        };
+        Assert.False(armed.PreviousRunFailed);
+        Assert.False(UnattendedUntilClear.LastFinishedFailed(armed));
+        Assert.False(MaintenanceFailureRecovery.RecoveredByHistory(armed, recovered));
     }
 
     [Fact]

@@ -2522,7 +2522,13 @@ public partial class MainWindow : Window
         }
         catch { /* window enumeration is best-effort presentation only */ }
 
-        bool recoveredMaintenance = MaintenanceFailureRecovery.RecoveredByHistory(maintenance, _historySnapshot);
+        bool recoveredMaintenance = maintenance.Recovered
+            || MaintenanceFailureRecovery.RecoveredByHistory(maintenance, _historySnapshot);
+        if (recoveredMaintenance && !maintenance.Recovered)
+        {
+            try { UnattendedUntilClear.MarkLastRunRecovered(maintenance); }
+            catch { /* presentation still uses the recovered snapshot if the ledger write fails */ }
+        }
         var snap = new ResultsStatusSnapshot
         {
             Now = DateTime.Now,

@@ -61,8 +61,21 @@ internal static class UnattendedUntilClear
     internal static bool? LastFinishedFailed(UnattendedUntilClearState state)
     {
         if (state.CompletedAt is null) return state.PreviousRunFailed;
+        if (state.Recovered) return false;
         return state.Failed.Count > 0 ||
                string.Equals(state.Phase, "stopped", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Record that History later showed every failed update from this finished run
+    /// as successfully installed. Arm then carries that recovered outcome forward.
+    /// </summary>
+    internal static void MarkLastRunRecovered(UnattendedUntilClearState state)
+    {
+        if (state.CompletedAt is null || state.Recovered) return;
+        if (string.Equals(state.Phase, "stopped", StringComparison.OrdinalIgnoreCase)) return;
+        state.Recovered = true;
+        Save(state);
     }
 
     internal static bool IsRunActive(UnattendedUntilClearState? state = null)
@@ -840,6 +853,8 @@ internal sealed class UnattendedUntilClearState
     public DateTime? CompletedAt { get; set; }
     /// <summary>Outcome of the run that finished before this one was armed; arming resets the rest.</summary>
     public bool? PreviousRunFailed { get; set; }
+    /// <summary>True when History later recorded every failed update from this finished run as installed.</summary>
+    public bool Recovered { get; set; }
     public DateTime? ShowResultAfter { get; set; }
     public DateTime? LastContinueAt { get; set; }
     /// <summary>Boot stamp when Phase entered reboot; used to detect post-restart resume.</summary>

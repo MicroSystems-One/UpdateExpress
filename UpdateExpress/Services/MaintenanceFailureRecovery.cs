@@ -56,15 +56,15 @@ internal static class MaintenanceFailureRecovery
     }
 
     /// <summary>
-    /// Same update when History already treats the rows as one install: matching
-    /// update id, or the History identity used for KB, Defender signature, and title.
+    /// Same update when both records have an update id: only that id comparison.
+    /// KB, Defender signature, and title are used only when an id is missing.
     /// </summary>
     internal static bool SameUpdate(UnattendedRunItem failed, UpdateEntry history)
     {
-        if (!string.IsNullOrWhiteSpace(failed.Id)
-            && !string.IsNullOrWhiteSpace(history.UpdateId)
-            && failed.Id.Equals(history.UpdateId, StringComparison.OrdinalIgnoreCase))
-            return true;
+        bool failedHasId = !string.IsNullOrWhiteSpace(failed.Id);
+        bool historyHasId = !string.IsNullOrWhiteSpace(history.UpdateId);
+        if (failedHasId && historyHasId)
+            return failed.Id.Equals(history.UpdateId, StringComparison.OrdinalIgnoreCase);
 
         return HistoryArchive.SameIdentity(AsHistoryIdentity(failed), history);
     }
