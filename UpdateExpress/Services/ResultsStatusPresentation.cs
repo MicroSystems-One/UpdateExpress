@@ -74,9 +74,23 @@ internal sealed class ResultsStatusSnapshot
 /// <summary>Presentation rules for the Updates status panel. Reads no engine state.</summary>
 internal static class ResultsStatusPresentation
 {
-    /// <summary>Minimum section width, including the section's horizontal margin.</summary>
-    internal const double MinSectionSlot = 120;
+    /// <summary>
+    /// Readable floor for one section, including icon, gap, and horizontal margin.
+    /// Six columns are used only when each section is at least this wide.
+    /// </summary>
+    internal const double MinSectionSlot = 160;
+    /// <summary>Icon, icon gap, section margins, and a small rounding pad around the text.</summary>
+    internal const double SectionTextChrome = 48;
     internal const double SectionGap = 0;
+
+    /// <summary>Section width needed so the longest current word can wrap on spaces.</summary>
+    internal static double SectionSlot(double longestWordWidth)
+    {
+        double measured = longestWordWidth > 0
+            ? Math.Ceiling(longestWordWidth) + SectionTextChrome
+            : 0;
+        return Math.Max(MinSectionSlot, measured);
+    }
 
     internal static int ColumnCount(double availableWidth, double minSectionWidth, double gap = SectionGap)
     {

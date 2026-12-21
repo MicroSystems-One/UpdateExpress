@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Media;
@@ -59,7 +60,8 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         // Use the panel content width the sections actually receive, not the window width.
         double width = SectionGrid.ActualWidth;
         if (width <= 0) width = Math.Max(0, ActualWidth - 26);
-        double slot = ResultsStatusPresentation.MinSectionSlot;
+        // Six columns only when each section can keep the current words intact.
+        double slot = ResultsStatusPresentation.SectionSlot(LongestCurrentWordWidth());
         foreach (var child in SectionGrid.Children)
         {
             if (child is FrameworkElement element)
@@ -71,6 +73,49 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         int columns = ResultsStatusPresentation.ColumnCount(width, slot);
         if (SectionGrid.Columns != columns)
             SectionGrid.Columns = columns;
+    }
+
+    private double LongestCurrentWordWidth()
+    {
+        double longest = 0;
+        foreach (var block in CurrentTextBlocks())
+            longest = Math.Max(longest, LongestWordWidth(block));
+        return longest;
+    }
+
+    private System.Windows.Controls.TextBlock[] CurrentTextBlocks() =>
+    [
+        StatusPanelLastCheckLabel, StatusPanelLastCheckPrimary, StatusPanelLastCheckSecondary,
+        StatusPanelNextCheckLabel, StatusPanelNextCheckPrimary, StatusPanelNextCheckSecondary,
+        StatusPanelLastMaintenanceLabel, StatusPanelLastMaintenancePrimary, StatusPanelLastMaintenanceSecondary,
+        StatusPanelNextInstallLabel, StatusPanelNextInstallPrimary, StatusPanelNextInstallSecondary,
+        StatusPanelLastRestartLabel, StatusPanelLastRestartPrimary, StatusPanelLastRestartSecondary,
+        StatusPanelPlannedRestartLabel, StatusPanelPlannedRestartPrimary, StatusPanelPlannedRestartSecondary
+    ];
+
+    private static double LongestWordWidth(System.Windows.Controls.TextBlock block)
+    {
+        string text = block.Text ?? "";
+        if (text.Length == 0) return 0;
+        double longest = 0;
+        double pixelsPerDip = 1;
+        try { pixelsPerDip = VisualTreeHelper.GetDpi(block).PixelsPerDip; }
+        catch { /* measure in DIPs if the visual is not yet on a screen */ }
+        var typeface = new Typeface(block.FontFamily, block.FontStyle, block.FontWeight, block.FontStretch);
+        foreach (string word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var formatted = new FormattedText(
+                word,
+                CultureInfo.CurrentCulture,
+                System.Windows.FlowDirection.LeftToRight,
+                typeface,
+                block.FontSize,
+                Brushes.Black,
+                pixelsPerDip);
+            if (formatted.Width > longest)
+                longest = formatted.Width;
+        }
+        return longest;
     }
 
     private void ApplySection(

@@ -14,16 +14,22 @@ public class ResultsStatusPresentationTests
     [Fact]
     public void ColumnCount_uses_available_width_and_minimum_section_size()
     {
-        double slot = ResultsStatusPresentation.MinSectionSlot;
-        // Default 1280-wide Updates page with the nav open measures about 817 px;
-        // the section grid inside the panel padding is about 791 px.
-        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(791, slot));
+        // "oppdateringssjekk" is the long Norwegian label word that must stay intact.
+        double slot = ResultsStatusPresentation.SectionSlot(118);
+        Assert.True(slot >= ResultsStatusPresentation.MinSectionSlot);
+        // Default 1280-wide Updates page with the nav open: content about 791 px.
+        // Six columns would split words, so the panel uses three readable columns.
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(791, slot));
+        // Nav collapsed: content about 1047 px, wide enough for six word-safe columns.
         Assert.Equal(6, ResultsStatusPresentation.ColumnCount(1047, slot));
         Assert.Equal(3, ResultsStatusPresentation.ColumnCount(700, slot));
         Assert.Equal(2, ResultsStatusPresentation.ColumnCount(300, slot));
         Assert.Equal(6, ResultsStatusPresentation.ColumnCount(0, slot));
         Assert.Equal(3, ResultsStatusPresentation.ColumnCount(6 * slot - 1, slot));
         Assert.Equal(2, ResultsStatusPresentation.ColumnCount(3 * slot - 1, slot));
+        double wider = ResultsStatusPresentation.SectionSlot(140);
+        Assert.True(wider > slot);
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(1047, wider));
     }
 
     [Fact]
