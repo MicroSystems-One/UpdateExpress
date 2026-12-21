@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T08:08:43Z",
-    "sha256":  "4cad16f98fda21e8d92010f47a5de39b97e445fcebfbeaea81cac2bc696cc65e",
-    "releaseNotes":  "Show Se etter oppdateringer only on Oppdateringer. PR #199. Tip d98847999fadef619daf923592d29f5aff07f027. Keep 0.7.2.83 for rollback.",
-    "version":  "0.7.2.84",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.84/UpdateExpress_v0.7.2.84.exe"
+    "publishedAt":  "2026-12-21T09:05:34Z",
+    "sha256":  "4a086b1ed51f528c733984c733bf4a115eb9232c179822cb480ab2cc99b9e96b",
+    "releaseNotes":  "Animate Se etter oppdateringer to Søker with cycling dots while searching. PR #200. Tip fd4eeefe23750040f5fd685fc7257f85b69851e4. Keep 0.7.2.84 for rollback.",
+    "version":  "0.7.2.85",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.85/UpdateExpress_v0.7.2.85.exe"
 }
