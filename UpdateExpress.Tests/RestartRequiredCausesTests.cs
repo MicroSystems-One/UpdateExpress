@@ -19,8 +19,8 @@ public class RestartRequiredCausesTests
             ],
             successful:
             [
-                new UnattendedRunItem { Id = "app1", Title = "Contoso App", Detail = "Completed (restart needed)" },
-                new UnattendedRunItem { Id = "app2", Title = "Already Fine App", Detail = "Completed" }
+                new UnattendedRunItem { Id = "app1", Title = "Contoso App", Detail = "Completed (restart needed)", At = Boot.AddHours(1) },
+                new UnattendedRunItem { Id = "app2", Title = "Already Fine App", Detail = "Completed", At = Boot.AddHours(1) }
             ],
             history:
             [
@@ -69,7 +69,7 @@ public class RestartRequiredCausesTests
             oemHolds: [],
             successful:
             [
-                new UnattendedRunItem { Id = "wu1", Title = "Security intelligence update", Detail = "Completed" }
+                new UnattendedRunItem { Id = "wu1", Title = "Security intelligence update", Detail = "Completed", At = Boot.AddHours(1) }
             ],
             history:
             [
@@ -87,5 +87,36 @@ public class RestartRequiredCausesTests
         Assert.False(RestartRequiredCauses.MentionsRestart("Completed"));
         Assert.True(RestartRequiredCauses.MentionsRestart("Completed (restart needed)"));
         Assert.True(RestartRequiredCauses.MentionsRestart("Windows Update Agent — Restart required"));
+    }
+
+    [Fact]
+    public void Collect_ignores_unattended_restart_records_from_an_earlier_boot()
+    {
+        var causes = RestartRequiredCauses.Collect(
+            driverHolds: [],
+            oemHolds: [],
+            successful:
+            [
+                new UnattendedRunItem
+                {
+                    Id = "app-old",
+                    Title = "Contoso App",
+                    Detail = "Completed (restart needed)",
+                    At = Boot.AddHours(-3)
+                },
+                new UnattendedRunItem
+                {
+                    Id = "app-new",
+                    Title = "Fabrikam App",
+                    Detail = "Completed (restart needed)",
+                    At = Boot.AddMinutes(20)
+                }
+            ],
+            history: [],
+            bootAt: Boot);
+
+        Assert.Single(causes);
+        Assert.Equal("Fabrikam App", causes[0].Title);
+        Assert.DoesNotContain(causes, cause => cause.Title == "Contoso App");
     }
 }

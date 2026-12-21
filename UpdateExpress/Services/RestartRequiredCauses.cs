@@ -44,6 +44,9 @@ internal static class RestartRequiredCauses
         {
             foreach (var item in successful)
             {
+                // Successful items stay on the ledger after the restart that satisfied them.
+                if (!RecordedAfterBoot(item.At, bootAt))
+                    continue;
                 if (!MentionsRestart(item.Detail) && !MentionsRestart(item.Source))
                     continue;
                 Add(causes, seen, item.Title, item.Detail);
@@ -87,6 +90,9 @@ internal static class RestartRequiredCauses
         if (!DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var at)
             && !DateTime.TryParse(date, CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out at))
             return false;
-        return at >= bootAt.AddMinutes(-2);
+        return RecordedAfterBoot(at, bootAt);
     }
+
+    private static bool RecordedAfterBoot(DateTime at, DateTime bootAt) =>
+        at != default && at >= bootAt.AddMinutes(-2);
 }
