@@ -62,6 +62,19 @@ internal static class OemHandledStore
     internal static void RememberDismissed(UpdateEntry entry, string? localPath = null) =>
         Remember(entry, "Dismissed", localPath);
 
+    /// <summary>OEM packages currently held because a restart is still outstanding.</summary>
+    internal static IReadOnlyList<UpdateEntry> ListRebootHolds()
+    {
+        lock (Gate)
+        {
+            var state = LoadAndPruneUnlocked();
+            return state.Items
+                .Where(i => string.Equals(i.Outcome, "RebootHold", StringComparison.OrdinalIgnoreCase))
+                .Select(ToEntry)
+                .ToList();
+        }
+    }
+
     /// <summary>
     /// Recent package downloads that are not yet Installed/RebootHold/Dismissed.
     /// Used when Windows reports reboot pending after the user ran installers from Downloads.

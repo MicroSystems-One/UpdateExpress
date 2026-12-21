@@ -33,6 +33,10 @@ public class StatusExplanationPopupTests
         Assert.Contains("if (answer != MessageBoxResult.Yes) return;", method);
         Assert.DoesNotContain("Shutdown", method);
         Assert.DoesNotContain("Close()", method);
+
+        string presentation = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "ResultsStatusPresentation.cs"));
+        Assert.Contains("offersRestart: true", presentation);
+        Assert.Contains("Windows reports a pending restart.", presentation);
     }
 
     [Fact]

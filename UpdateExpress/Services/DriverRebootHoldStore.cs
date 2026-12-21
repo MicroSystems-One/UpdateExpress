@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using UpdateExpress.Models;
 
@@ -14,6 +15,21 @@ internal static class DriverRebootHoldStore
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private static string FilePath => Path.Combine(ActivityLog.DirectoryPath, "driver-reboot-hold.json");
+
+    /// <summary>Driver installs that already recorded Restart required. Empty when none are held.</summary>
+    internal static IReadOnlyList<(string Title, string Note)> ListHeld()
+    {
+        lock (Gate)
+        {
+            var state = LoadUnlocked();
+            return state.Items
+                .Where(item => !string.IsNullOrWhiteSpace(item.Title) || !string.IsNullOrWhiteSpace(item.UpdateId))
+                .Select(item => (
+                    string.IsNullOrWhiteSpace(item.Title) ? item.UpdateId : item.Title,
+                    item.Note ?? ""))
+                .ToList();
+        }
+    }
 
     internal static void Remember(UpdateEntry entry, string? note = null)
     {
