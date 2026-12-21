@@ -85,6 +85,14 @@ internal sealed class ResultsStatusSnapshot
     public string? PendingRebootReason { get; init; }
     public string? PendingRebootSource { get; init; }
     public bool WindowsRebootPending { get; init; }
+    /// <summary>Windows Update RebootRequired flag, when that indicator was read.</summary>
+    public bool WindowsUpdateRebootRequired { get; init; }
+    /// <summary>Component Based Servicing RebootPending flag, when that indicator was read.</summary>
+    public bool ServicingRebootPending { get; init; }
+    /// <summary>PendingFileRenameOperations is present, when that indicator was read.</summary>
+    public bool PendingFileRenameOperations { get; init; }
+    /// <summary>Updates or installs the app already recorded as needing a restart.</summary>
+    public RestartCauseRecord[] RecordedRestartCauses { get; init; } = [];
     public bool RestartCountdownVisible { get; init; }
     public ReminderSchedule Schedule { get; init; } = new();
 }
@@ -414,7 +422,7 @@ internal static class ResultsStatusPresentation
         if (snap.WindowsRebootPending)
         {
             return Section(label, t("Restart required"), "",
-                FailureExplanation(RestartRequiredReason(snap, t), t),
+                FailureExplanation(RestartRequiredReason(snap, t, tf), t),
                 StatusTone.Warning, StatusIconKind.WarningTriangle, explainsProblem: true, offersRestart: true);
         }
 
@@ -516,14 +524,73 @@ internal static class ResultsStatusPresentation
         return reason.Length == 0 ? line : line + "\n" + reason;
     }
 
-    private static string? RestartRequiredReason(ResultsStatusSnapshot snap, Func<string, string> t)
+    private static string? RestartRequiredReason(
+        ResultsStatusSnapshot snap, Func<string, string> t, Func<string, object[], string> tf)
     {
-        // WindowsRebootPending is the recorded Windows restart flag. Pending reason is included only when stored.
+        // WindowsRebootPending is the recorded Windows restart flag. Extra lines use only
+        // Windows indicators and update names the app already stored.
         if (!snap.WindowsRebootPending) return null;
-        string recorded = t("Windows reports a pending restart.");
-        string reason = (snap.PendingRebootReason ?? "").Trim();
-        return reason.Length == 0 ? recorded : recorded + "\n" + reason;
+
+        var lines = new List<string> { t("Windows reports a pending restart.") };
+        if (snap.WindowsUpdateRebootRequired)
+            lines.Add(t("Windows Update installed something that needs a restart."));
+        if (snap.ServicingRebootPending)
+            lines.Add(t("Windows servicing is waiting for a restart."));
+        if (snap.PendingFileRenameOperations)
+            lines.Add(t("Windows is waiting to replace or remove files at the next restart."));
+
+        foreach (var cause in snap.RecordedRestartCauses)
+        {
+            string name = MaintenanceFailureCopy.DisplayName(cause.Title, cause.Detail, tf);
+            if (name.Length == 0) continue;
+            string line = tf("A recorded install needs a restart: {0}.", [name]);
+            if (!lines.Contains(line))
+                lines.Add(line);
+        }
+
+        string reason = RecordedPendingReason(snap.PendingRebootReason, t);
+        if (reason.Length > 0 && !lines.Contains(reason))
+            lines.Add(reason);
+
+        string source = RecordedPendingSource(snap.PendingRebootSource, snap.PendingRebootReason, t);
+        if (source.Length > 0 && !lines.Contains(source))
+            lines.Add(source);
+
+        return string.Join("\n", lines);
     }
+
+    private static string RecordedPendingReason(string? recorded, Func<string, string> t)
+    {
+        string reason = (recorded ?? "").Trim();
+        if (reason.Length == 0) return "";
+        // Known stored phrases go through the UI strings. Anything else stays as recorded.
+        if (reason.Equals("Deferred until outside active hours.", StringComparison.OrdinalIgnoreCase))
+            return t("The restart was deferred until outside active hours.");
+        if (reason.Equals("Confirmed maintenance reminder.", StringComparison.OrdinalIgnoreCase)
+            || reason.Equals("Bekreftet vedlikeholdspåminnelse.", StringComparison.OrdinalIgnoreCase))
+            return t("Confirmed maintenance reminder.");
+        if (reason.Equals("Restart notice counting down.", StringComparison.OrdinalIgnoreCase))
+            return t("A restart countdown is already scheduled.");
+        return reason;
+    }
+
+    private static string RecordedPendingSource(string? recorded, string? reason, Func<string, string> t)
+    {
+        string source = (recorded ?? "").Trim();
+        if (source.Length == 0) return "";
+        string storedReason = (reason ?? "").Trim();
+        if (source.Equals("reminder", StringComparison.OrdinalIgnoreCase))
+        {
+            if (storedReason.Equals("Confirmed maintenance reminder.", StringComparison.OrdinalIgnoreCase)
+                || storedReason.Equals("Bekreftet vedlikeholdspåminnelse.", StringComparison.OrdinalIgnoreCase))
+                return "";
+            return t("Update Express recorded this restart from a confirmed maintenance reminder.");
+        }
+        return tfSource(source, t);
+    }
+
+    private static string tfSource(string source, Func<string, string> t) =>
+        t("Update Express recorded this restart from:") + " " + source;
 
     private static StatusSectionModel Section(
         string label, string primary, string secondary, string tip,

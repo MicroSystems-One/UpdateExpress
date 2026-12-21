@@ -192,6 +192,9 @@ public class ResultsStatusPresentationTests
         Assert.Equal("Restart required", requiredSection.Primary);
         Assert.Equal(StatusTone.Warning, requiredSection.Tone);
         Assert.True(requiredSection.OffersRestart);
+        Assert.True(requiredSection.ExplainsProblem);
+        Assert.Equal("Windows reports a pending restart.", requiredSection.ToolTip);
+        Assert.DoesNotContain("KB", requiredSection.ToolTip);
 
         var scheduled = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddHours(2));
         var scheduledSection = ResultsStatusPresentation.PlannedRestart(scheduled, En, EnFormat);
@@ -292,6 +295,15 @@ public class ResultsStatusPresentationTests
             "This update was not compatible with this PC.",
             "The next update check was scheduled for {0}.",
             "Windows reports a pending restart.",
+            "Windows Update installed something that needs a restart.",
+            "Windows servicing is waiting for a restart.",
+            "Windows is waiting to replace or remove files at the next restart.",
+            "A recorded install needs a restart: {0}.",
+            "The restart was deferred until outside active hours.",
+            "A restart countdown is already scheduled.",
+            "Update Express recorded this restart from a confirmed maintenance reminder.",
+            "Update Express recorded this restart from:",
+            "Confirmed maintenance reminder.",
             "The next install window follows the installation schedule. Postponing a restart countdown does not change it.",
             "Planned restart fills only when a reboot is armed. Updates that do not need a reboot use only the install window."
         ];
@@ -304,6 +316,11 @@ public class ResultsStatusPresentationTests
         Assert.Equal("Omstart av denne PC-en?", No("Restart this PC?"));
         Assert.Equal("Husk å lagre alle åpne filer. Omstart om 30 sekunder",
             No("Remember to save all open files. Restart in 30 seconds"));
+        Assert.Equal("Windows rapporterer en ventende omstart.", No("Windows reports a pending restart."));
+        Assert.Equal("Windows Update installerte noe som krever omstart.",
+            No("Windows Update installed something that needs a restart."));
+        Assert.Equal("En registrert installasjon krever omstart: {0}.",
+            No("A recorded install needs a restart: {0}."));
         Assert.Equal("Feilen ble registrert, men ingen nærmere årsak er tilgjengelig.",
             No("The failure was recorded, but no further reason is available."));
         Assert.Equal("Oppdateringen mislyktes. Ingen nærmere forklaring er tilgjengelig.",
@@ -469,6 +486,55 @@ public class ResultsStatusPresentationTests
         Assert.Contains("Windows reports a pending restart.", requiredSection.ToolTip);
         Assert.Contains("Pending updates need a reboot.", requiredSection.ToolTip);
 
+        var windowsOnly = Copy(BaseSnap(), windowsReboot: true, windowsUpdateReboot: true);
+        var windowsOnlySection = ResultsStatusPresentation.PlannedRestart(windowsOnly, En, EnFormat);
+        Assert.Equal(
+            "Windows reports a pending restart.\nWindows Update installed something that needs a restart.",
+            windowsOnlySection.ToolTip);
+        Assert.DoesNotContain("KB", windowsOnlySection.ToolTip);
+        Assert.True(windowsOnlySection.OffersRestart);
+
+        var servicingAndFiles = Copy(BaseSnap(), windowsReboot: true,
+            servicingReboot: true, pendingFileRename: true);
+        var servicingSection = ResultsStatusPresentation.PlannedRestart(servicingAndFiles, No, NoFormat);
+        Assert.Contains("Windows rapporterer en ventende omstart.", servicingSection.ToolTip);
+        Assert.Contains("Windows-vedlikehold venter på omstart.", servicingSection.ToolTip);
+        Assert.Contains("Windows venter med å bytte ut eller fjerne filer til neste omstart.", servicingSection.ToolTip);
+        Assert.DoesNotContain("CBS", servicingSection.ToolTip);
+        Assert.DoesNotContain("PendingFileRenameOperations", servicingSection.ToolTip);
+
+        var recordedUpdate = Copy(BaseSnap(), windowsReboot: true, windowsUpdateReboot: true,
+            restartCauses:
+            [
+                new RestartCauseRecord
+                {
+                    Title = "2026-12 Cumulative Update for Windows 11 (KB5072033)",
+                    Detail = "KB5072033"
+                }
+            ]);
+        var recordedUpdateSection = ResultsStatusPresentation.PlannedRestart(recordedUpdate, En, EnFormat);
+        Assert.Contains("A recorded install needs a restart: 2026-12 Cumulative Update for Windows 11 (KB5072033).",
+            recordedUpdateSection.ToolTip);
+        Assert.Equal(1, CountOccurrences(recordedUpdateSection.ToolTip, "KB5072033"));
+        Assert.True(recordedUpdateSection.OffersRestart);
+
+        var recordedNoKb = Copy(BaseSnap(), windowsReboot: true,
+            restartCauses: [new RestartCauseRecord { Title = "Contoso App", Detail = "Completed (restart needed)" }]);
+        var recordedNoKbSection = ResultsStatusPresentation.PlannedRestart(recordedNoKb, En, EnFormat);
+        Assert.Contains("A recorded install needs a restart: Contoso App.", recordedNoKbSection.ToolTip);
+        Assert.DoesNotContain("KB", recordedNoKbSection.ToolTip);
+
+        var recordedNorwegian = ResultsStatusPresentation.PlannedRestart(recordedUpdate, No, NoFormat);
+        Assert.Contains("En registrert installasjon krever omstart: 2026-12 Cumulative Update for Windows 11 (KB5072033).",
+            recordedNorwegian.ToolTip);
+
+        var deferred = Copy(BaseSnap(), windowsReboot: true,
+            pendingReason: "Deferred until outside active hours.", pendingSource: "Applications");
+        var deferredSection = ResultsStatusPresentation.PlannedRestart(deferred, No, NoFormat);
+        Assert.Contains("Omstarten ble utsatt til utenfor arbeidstid.", deferredSection.ToolTip);
+        Assert.Contains("Update Express registrerte denne omstarten fra: Applications", deferredSection.ToolTip);
+        Assert.DoesNotContain("Deferred until outside active hours.", deferredSection.ToolTip);
+
         var healthy = ResultsStatusPresentation.LastUpdateCheck(Copy(BaseSnap(), lastScan: Now), En, EnFormat);
         Assert.False(healthy.ExplainsProblem);
     }
@@ -521,6 +587,11 @@ public class ResultsStatusPresentationTests
         string? maintenanceMessage = null,
         MaintenanceFailureRecord[]? failures = null,
         string? pendingReason = null,
+        string? pendingSource = null,
+        bool? windowsUpdateReboot = null,
+        bool? servicingReboot = null,
+        bool? pendingFileRename = null,
+        RestartCauseRecord[]? restartCauses = null,
         bool? policyAvailable = null,
         bool? automation = null,
         bool? windowsReboot = null,
@@ -558,8 +629,12 @@ public class ResultsStatusPresentationTests
         PendingRebootCancelled = snap.PendingRebootCancelled,
         PendingRebootAt = pendingAt ?? snap.PendingRebootAt,
         PendingRebootReason = pendingReason ?? snap.PendingRebootReason,
-        PendingRebootSource = snap.PendingRebootSource,
+        PendingRebootSource = pendingSource ?? snap.PendingRebootSource,
         WindowsRebootPending = windowsReboot ?? snap.WindowsRebootPending,
+        WindowsUpdateRebootRequired = windowsUpdateReboot ?? snap.WindowsUpdateRebootRequired,
+        ServicingRebootPending = servicingReboot ?? snap.ServicingRebootPending,
+        PendingFileRenameOperations = pendingFileRename ?? snap.PendingFileRenameOperations,
+        RecordedRestartCauses = restartCauses ?? snap.RecordedRestartCauses,
         RestartCountdownVisible = countdown ?? snap.RestartCountdownVisible,
         Schedule = snap.Schedule
     };

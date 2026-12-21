@@ -2522,6 +2522,8 @@ public partial class MainWindow : Window
         }
         catch { /* window enumeration is best-effort presentation only */ }
 
+        var rebootIndicators = RebootPendingReader.Read();
+
         bool recoveredMaintenance = maintenance.Recovered
             || MaintenanceFailureRecovery.RecoveredByHistory(maintenance, _historySnapshot);
         if (recoveredMaintenance && !maintenance.Recovered)
@@ -2566,7 +2568,18 @@ public partial class MainWindow : Window
             PendingRebootAt = pending?.RestartAt ?? pending?.EarliestRebootAt,
             PendingRebootReason = pending?.Reason,
             PendingRebootSource = pending?.Source,
-            WindowsRebootPending = RebootPendingReader.IsRebootPending(),
+            WindowsRebootPending = rebootIndicators.Any,
+            WindowsUpdateRebootRequired = rebootIndicators.WindowsUpdate,
+            ServicingRebootPending = rebootIndicators.Servicing,
+            PendingFileRenameOperations = rebootIndicators.FileOperations,
+            RecordedRestartCauses = rebootIndicators.Any
+                ? RestartRequiredCauses.Collect(
+                    DriverRebootHoldStore.ListHeld(),
+                    OemHandledStore.ListRebootHolds(),
+                    maintenance.Successful,
+                    _historySnapshot,
+                    _bootedAt)
+                : [],
             RestartCountdownVisible = countdownVisible,
             Schedule = _schedule
         };
