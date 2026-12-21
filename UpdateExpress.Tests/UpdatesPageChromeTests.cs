@@ -80,9 +80,11 @@ public class UpdatesPageChromeTests
         int actions = xaml.IndexOf("x:Name=\"ResultsFilterActions\"", StringComparison.Ordinal);
         int history = xaml.IndexOf("x:Name=\"HistoryTab\"", StringComparison.Ordinal);
         int health = xaml.IndexOf("x:Name=\"UpdateHealthTab\"", StringComparison.Ordinal);
+        int install = xaml.IndexOf("x:Name=\"InstallButton\"", StringComparison.Ordinal);
         int pdf = xaml.IndexOf("x:Name=\"HistoryPdfButton\"", StringComparison.Ordinal);
         int reset = xaml.IndexOf("x:Name=\"HistoryResetButton\"", StringComparison.Ordinal);
         Assert.True(tabs >= 0 && actions > tabs);
+        Assert.True(install >= 0 && install < tabs);
         Assert.InRange(history, tabs, actions);
         Assert.InRange(health, tabs, actions);
         Assert.True(pdf > actions);
@@ -111,6 +113,9 @@ public class UpdatesPageChromeTests
         Assert.Contains("ProductOverviewInfo_Click", xaml);
         Assert.Contains(disclaimer, overview);
         Assert.Contains("Width = 1040", overview);
+        Assert.Contains("FitOverviewToWorkArea", overview);
+        Assert.Contains("DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom)", overview);
+        Assert.DoesNotContain("OpenToContent", overview);
         Assert.Equal("Update Express - oversikt", UiStrings.Norwegian["Update Express - overview"]);
         Assert.Contains("Defender-signaturer kan auto-oppdateres", UiStrings.Norwegian[
             "Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual."]);
