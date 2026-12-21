@@ -658,6 +658,7 @@ internal static class UiStrings
         ["Secondary DNS"] = "Sekundær DNS",
         ["Copied!"] = "Kopiert!",
         ["Update Express – overview"] = "Update Express – oversikt",
+        ["Update Express - overview"] = "Update Express - oversikt",
         ["Update Express is for individuals and small businesses that do not have a dedicated patch management system (such as N-able). The goal is a more secure PC: background checks, clear reminders, and controlled install/restart — manually or more automatically based on your choices."] = "Update Express er laget for privatpersoner og små bedrifter som ikke har et eget patch management-system (som N-able). Målet er en sikrere PC: bakgrunnssøk, tydelige påminnelser og kontrollert installasjon/omstart – manuelt eller mer automatisk etter dine valg.",
         ["Intended use"] = "Tiltenkt bruk",
         ["Help the end user remember and complete Windows updates"] = "Hjelpe sluttbrukeren å huske og gjennomføre Windows-oppdateringer",

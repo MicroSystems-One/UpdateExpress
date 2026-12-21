@@ -15,8 +15,8 @@ internal sealed class ProductOverviewWindow : Window
     {
         Title = AppLanguage.ForLanguage("About Update Express", norwegian ? "no" : "en");
         AppIcon.Apply(this);
-        Width = 920;
-        MinWidth = 760;
+        Width = 1040;
+        MinWidth = 920;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResizeWithGrip;
@@ -132,6 +132,9 @@ internal sealed class ProductOverviewWindow : Window
         body.Children.Add(Bullet(AppLanguage.ForLanguage("Feature updates (major Windows versions) are still installed via Windows Settings.", norwegian ? "no" : "en")));
         body.Children.Add(Bullet(AppLanguage.ForLanguage("If you already have business patching (RMM), use Update Express as a complement on problem PCs — avoid dual control without turning the other off.", norwegian ? "no" : "en"),
             bottom: 16));
+        body.Children.Add(Para(
+            AppLanguage.ForLanguage("Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual.", lang),
+            "#5D5D5D", bottom: 8));
 
         var close = AppDialog.CreateChromeButton(AppLanguage.ForLanguage("Close", norwegian ? "no" : "en"), primary: true, isDefault: true);
         close.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;

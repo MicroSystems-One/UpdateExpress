@@ -3017,7 +3017,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ProductOverviewInfo_Click(object sender, RoutedEventArgs e)
+    private void ProductOverviewInfo_Click(object sender, RoutedEventArgs e) => ShowProductOverview();
+
+    private void ShowProductOverview()
     {
         bool norwegian = _schedule.Language == "no";
         var dlg = new ProductOverviewWindow(norwegian) { Owner = this };
@@ -3140,7 +3142,7 @@ public partial class MainWindow : Window
                     "DefenderLabel" or "DefenderChecked" or "HealthSummary" or "StatusText" or "ScheduleStatus"
                     or "AppsInfo" or "AppsSelectedCount" or "SelectedCountText" or "AutomationStatusText"
                     or "DefenderAutomationStatus" or "CriticalAutomationStatus" or "GeneralAutomationStatus"
-                    or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
+                    or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "StatusPanelLastCheckLabel" or "StatusPanelLastCheckPrimary" or "StatusPanelLastCheckSecondary"
                     or "StatusPanelNextCheckLabel" or "StatusPanelNextCheckPrimary" or "StatusPanelNextCheckSecondary"
@@ -3150,7 +3152,7 @@ public partial class MainWindow : Window
                     or "StatusPanelPlannedRestartLabel" or "StatusPanelPlannedRestartPrimary" or "StatusPanelPlannedRestartSecondary"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
-                    or "NavProxyLabel" or "NavSettingsLabel"
+                    or "NavProxyLabel" or "NavSettingsLabel" or "NavOverviewLabel"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
@@ -3246,12 +3248,6 @@ public partial class MainWindow : Window
         else
             ResetScanButtonLabel();
         ResetInstallButtonLabel();
-        if (FooterSafetyText is not null)
-        {
-            const string footerEn =
-                "Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual.";
-            FooterSafetyText.Text = norwegian && Norwegian.TryGetValue(footerEn, out var footerNo) ? footerNo : footerEn;
-        }
         _fixItWindow?.ApplyLanguage(norwegian);
         _networkInternetWindow?.ApplyLanguage(norwegian);
         _driveHealthWindow?.ApplyLanguage(norwegian);

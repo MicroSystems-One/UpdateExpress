@@ -647,6 +647,12 @@
         <TextBlock x:Name="NavSettingsLabel" Text="Settings" FontSize="16" VerticalAlignment="Center"/>
        </StackPanel>
       </Button>
+      <Button x:Name="NavOverviewButton" Style="{StaticResource ShellNavButton}" Click="NavOverview_Click" AutomationProperties.Name="Update Express - overview">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock x:Name="NavOverviewLabel" Text="Update Express - overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+       </StackPanel>
+      </Button>
      </StackPanel>
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
@@ -681,7 +687,6 @@
  <!-- Scroll when content overflows; Grid MinHeight fills viewport so * rows still stretch when tall enough. -->
  <DockPanel Grid.Column="1" LastChildFill="True">
   <StackPanel DockPanel.Dock="Bottom" Margin="28,4,28,8">
-   <TextBlock x:Name="FooterSafetyText" Text="Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual." Foreground="#5D5D5D" FontSize="14" TextWrapping="Wrap"/>
    <TextBlock x:Name="BrandSiteLink" Text="www.microsystems.one" FontSize="14" FontWeight="SemiBold"
              Foreground="#005FB8" Cursor="Hand" HorizontalAlignment="Center" Margin="0,4,0,0"
              TextDecorations="Underline" ToolTip="https://www.microsystems.one"

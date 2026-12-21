@@ -22,6 +22,8 @@ public partial class MainWindow
 
     private void NavSettings_Click(object sender, RoutedEventArgs e) => ShowSettings();
 
+    private void NavOverview_Click(object sender, RoutedEventArgs e) => ShowProductOverview();
+
     private void NavToggle_Click(object sender, RoutedEventArgs e)
     {
         _navCollapsed = !_navCollapsed;
@@ -41,7 +43,7 @@ public partial class MainWindow
         {
             NavUpdatesLabel, NavHealthLabel, NavCompleteLabel, NavMaintenanceLabel,
             NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
-            NavFixItLabel, NavProxyLabel, NavSettingsLabel
+            NavFixItLabel, NavProxyLabel, NavSettingsLabel, NavOverviewLabel
         })
         {
             if (label is not null)
@@ -52,7 +54,7 @@ public partial class MainWindow
         {
             NavUpdatesButton, NavHealthButton, NavCompleteButton, NavMaintenanceButton,
             NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
-            NavFixItButton, NavProxyButton, NavSettingsButton
+            NavFixItButton, NavProxyButton, NavSettingsButton, NavOverviewButton
         })
         {
             if (button is null) continue;
@@ -223,6 +225,8 @@ public partial class MainWindow
             NavProxyLabel.Text = Ui("Proxy settings");
         if (NavSettingsLabel is not null)
             NavSettingsLabel.Text = Ui("Settings");
+        if (NavOverviewLabel is not null)
+            NavOverviewLabel.Text = Ui("Update Express - overview");
         if (NavThisPcButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, NavThisPcLabel?.Text ?? Ui("This PC"));
         if (NavSecurityButton is not null)
@@ -237,6 +241,8 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavProxyButton, NavProxyLabel?.Text ?? Ui("Proxy settings"));
         if (NavSettingsButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavSettingsButton, NavSettingsLabel?.Text ?? Ui("Settings"));
+        if (NavOverviewButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavOverviewButton, NavOverviewLabel?.Text ?? Ui("Update Express - overview"));
         if (NavCompleteButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavCompleteButton, NavCompleteLabel?.Text ?? Ui("Complete Windows Update"));
         if (NavUpdatesButton is not null)
