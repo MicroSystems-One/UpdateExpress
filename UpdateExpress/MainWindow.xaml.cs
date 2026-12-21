@@ -265,11 +265,7 @@ public partial class MainWindow : Window
         SelectedCountText.Visibility = Visibility.Visible;
         HistoryPdfButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
         HistoryResetButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
-        if (HistoryUninstallButton is not null)
-        {
-            HistoryUninstallButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
-            HistoryUninstallButton.IsEnabled = tab == "history" && !_busy;
-        }
+        RefreshHistoryUninstallButton();
         StabilizeFilterTabSizes();
         // History must not expose the OEM DOC download (even if a row still has URLs).
         if (OemDocColumn != null)
@@ -3916,6 +3912,7 @@ public partial class MainWindow : Window
         InstallButton.Content = "Please wait…";
         ScanButton.IsEnabled = InstallButton.IsEnabled = false;
         SetHistoryActionsEnabled(false);
+        RefreshHistoryUninstallButton();
         UpdateSelectionControls();
         StatusText.Text = Ui("Loading installation history…");
         try
@@ -3945,6 +3942,7 @@ public partial class MainWindow : Window
             SetHistoryActionsEnabled(true);
             ResetInstallButtonLabel();
             UpdateSelectionControls();
+            RefreshHistoryUninstallButton();
         }
     }
     private async void Scan_Click(object sender, RoutedEventArgs e)
@@ -4041,6 +4039,7 @@ public partial class MainWindow : Window
             ResetScanButtonLabel();
             UpdateSelectionControls(); UpdateAppSelection();
             RefreshResultsHeading();
+            RefreshHistoryUninstallButton();
         }
     }
     private async void WindowsUpdateFix_Click(object sender, RoutedEventArgs e) => await RunWindowsUpdateFixAsync();
@@ -4117,6 +4116,13 @@ public partial class MainWindow : Window
         _historyActionsEnabled = enabled;
         if (_fixItWindow?.HistoryButton is { } history)
             history.IsEnabled = enabled;
+    }
+
+    private void RefreshHistoryUninstallButton()
+    {
+        if (HistoryUninstallButton is null) return;
+        HistoryUninstallButton.Visibility = _showingHistory ? Visibility.Visible : Visibility.Collapsed;
+        HistoryUninstallButton.IsEnabled = HistoryUninstall.ButtonEnabled(_showingHistory, _busy);
     }
 
     private void SetFixItHealthEnabled(bool enabled)
@@ -4288,6 +4294,7 @@ public partial class MainWindow : Window
             ScanButton.IsEnabled = true;
             SetHistoryActionsEnabled(true);
             UpdateSelectionControls();
+            RefreshHistoryUninstallButton();
         }
     }
 

@@ -91,8 +91,7 @@ public partial class MainWindow
         finally
         {
             _busy = false;
-            if (HistoryUninstallButton is not null)
-                HistoryUninstallButton.IsEnabled = _showingHistory;
+            RefreshHistoryUninstallButton();
             UpdateSelectionControls();
         }
     }

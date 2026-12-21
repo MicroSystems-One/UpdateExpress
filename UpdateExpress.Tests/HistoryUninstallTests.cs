@@ -249,6 +249,23 @@ public class HistoryUninstallTests
     }
 
     [Fact]
+    public void History_uninstall_button_is_enabled_only_after_history_is_idle()
+    {
+        Assert.False(HistoryUninstall.ButtonEnabled(showingHistory: true, busy: true));
+        Assert.True(HistoryUninstall.ButtonEnabled(showingHistory: true, busy: false));
+        Assert.False(HistoryUninstall.ButtonEnabled(showingHistory: false, busy: false));
+
+        string code = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml.cs"));
+        int load = code.IndexOf("private async Task LoadAsync(", StringComparison.Ordinal);
+        Assert.True(load >= 0);
+        string loadBody = code.Substring(load, 1800);
+        int busyClear = loadBody.LastIndexOf("_busy = false;", StringComparison.Ordinal);
+        int refresh = loadBody.LastIndexOf("RefreshHistoryUninstallButton();", StringComparison.Ordinal);
+        Assert.True(busyClear >= 0 && refresh > busyClear);
+        Assert.Contains("HistoryUninstall.ButtonEnabled(_showingHistory, _busy)", code);
+    }
+
+    [Fact]
     public void History_click_asks_before_uninstall_and_norwegian_strings_exist()
     {
         string root = RepoRoot();

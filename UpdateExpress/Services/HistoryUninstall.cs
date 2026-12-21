@@ -184,6 +184,11 @@ internal static class HistoryUninstall
         || string.Equals(entry.KB, "OEM", StringComparison.OrdinalIgnoreCase)
         || string.Equals(entry.DriverClassification, "OEM", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// History may offer uninstall only after loading or another busy action has finished.
+    /// </summary>
+    internal static bool ButtonEnabled(bool showingHistory, bool busy) => showingHistory && !busy;
+
     private static HistoryUninstallDecision Deny(string reason) => new() { Reason = reason };
 
     private static InstalledWuaUpdate? UniqueTitle(UpdateEntry entry, IReadOnlyList<InstalledWuaUpdate> candidates)
