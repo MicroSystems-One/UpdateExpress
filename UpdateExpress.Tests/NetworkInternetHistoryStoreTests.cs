@@ -65,6 +65,21 @@ public class NetworkInternetHistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void Remember_survives_write_failure_and_returns_in_memory_list()
+    {
+        // Parent path component is a file, so CreateDirectory/WriteAllText cannot succeed.
+        string blocker = Path.Combine(Path.GetTempPath(), "ue-inet-block-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(blocker, "x");
+        NetworkInternetHistoryStore.PathOverride = Path.Combine(blocker, "nested", "history.json");
+
+        var list = NetworkInternetHistoryStore.Remember(SampleResult(42.5));
+
+        Assert.Single(list);
+        Assert.Equal(42.5, list[0].DownloadMbps);
+        try { File.Delete(blocker); } catch { /* ignore */ }
+    }
+
+    [Fact]
     public void FromResult_copies_speed_and_stability_fields()
     {
         var result = SampleResult(91.28);

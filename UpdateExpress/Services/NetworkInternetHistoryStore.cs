@@ -51,7 +51,8 @@ internal static class NetworkInternetHistoryStore
 
     /// <summary>
     /// Prepends a successful measurement and keeps only the newest <see cref="MaxEntries"/>.
-    /// Returns the retained list (newest first).
+    /// Returns the retained list (newest first). Disk writes are best-effort: a full disk or
+    /// read-only path must not throw to callers that already have a successful measurement.
     /// </summary>
     internal static IReadOnlyList<NetworkInternetHistoryEntry> Remember(
         NetworkInternetResult result,
@@ -142,12 +143,23 @@ internal static class NetworkInternetHistoryStore
         }
     }
 
+    /// <summary>
+    /// Best-effort write. Failures are swallowed so Remember/Clear never surface disk errors
+    /// to the Internet test window or Helsesjekk report after a successful measurement.
+    /// </summary>
     private static void SaveUnlocked(HistoryState state)
     {
-        string? dir = Path.GetDirectoryName(FilePath);
-        if (!string.IsNullOrEmpty(dir))
-            Directory.CreateDirectory(dir);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(state, JsonOptions));
+        try
+        {
+            string? dir = Path.GetDirectoryName(FilePath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(state, JsonOptions));
+        }
+        catch
+        {
+            // Optional persistence only.
+        }
     }
 
     private sealed class HistoryState

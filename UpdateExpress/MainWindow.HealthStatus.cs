@@ -589,7 +589,7 @@ public partial class MainWindow
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#F7F7F7")!)
         };
 
-        void Heading(string text, double size = 16)
+        void Heading(string text, double size = 16, bool breakPageBefore = false)
         {
             doc.Blocks.Add(new Paragraph(new Run(text))
             {
@@ -597,7 +597,8 @@ public partial class MainWindow
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new System.Windows.Media.SolidColorBrush(
                     (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#005FB8")!),
-                Margin = new Thickness(0, 12, 0, 8)
+                Margin = new Thickness(0, breakPageBefore ? 0 : 12, 0, 8),
+                BreakPageBefore = breakPageBefore
             });
         }
 
@@ -622,8 +623,8 @@ public partial class MainWindow
             }
         }
 
-        // Page 2: status
-        Heading(Ui("Update Express") + " — " + Ui("Health Check status"));
+        // Page 2: status (forced page break so Print matches the PDF page order)
+        Heading(Ui("Update Express") + " — " + Ui("Health Check status"), breakPageBefore: true);
         doc.Blocks.Add(new Paragraph(new Run(Ui("Generated") + ": " + report.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss zzz")))
         {
             Foreground = new System.Windows.Media.SolidColorBrush(
@@ -676,7 +677,8 @@ public partial class MainWindow
 
         if (report.InternetTest is { } net)
         {
-            Heading(Ui("Internet test"));
+            // Page 3: internet test (optional; own page like the PDF exporter)
+            Heading(Ui("Internet test"), breakPageBefore: true);
             doc.Blocks.Add(new Paragraph(new Run(UiFormat("Users sharing this network: {0}", net.EmployeeCount))));
             doc.Blocks.Add(new Paragraph(new Run(UiFormat("Internet performance score: {0} / 100", net.Score)
                 + " — " + Ui(net.StatusKey)))
