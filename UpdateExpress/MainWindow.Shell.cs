@@ -224,6 +224,10 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavHealthButton, NavHealthLabel?.Text ?? Ui("Health Check status"));
         if (NavMaintenanceButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavMaintenanceButton, NavMaintenanceLabel?.Text ?? Ui("Maintenance"));
+        // Check for updates belongs only on Oppdateringer — not Helsesjekk status / Complete / Maintenance.
+        if (ScanButton is not null)
+            ScanButton.Visibility = _shellPage == "updates" ? Visibility.Visible : Visibility.Collapsed;
+        RefreshUpdateStatusPanel();
         RefreshSecurityShield();
         RefreshNavToggleChrome();
         ApplyNavCollapsed();

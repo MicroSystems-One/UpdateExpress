@@ -3681,7 +3681,9 @@ public partial class MainWindow : Window
     }
     private async void Scan_Click(object sender, RoutedEventArgs e)
     {
-        ShowShellPage("updates");
+        // Always run the search on Oppdateringer (button is Updates-only; keep navigation as a safety net).
+        if (_shellPage != "updates")
+            ShowShellPage("updates");
         if (_busy) return;
         ClearInstallOutcomeHighlight();
         _busy = true;
@@ -4795,6 +4797,12 @@ public partial class MainWindow : Window
     private void RefreshUpdateStatusPanel()
     {
         if (UpdateStatusPanel is null || UpdateStatusTitle is null || UpdateStatusChecked is null) return;
+        // Status + Check for updates are Updates-page chrome only (same HeaderGrid as shell titles).
+        if (_shellPage != "updates")
+        {
+            UpdateStatusPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
         bool upToDate = IsFullyUpToDate();
         bool notUpToDate = IsOutOfDateAfterScan();
         bool show = upToDate || notUpToDate;
