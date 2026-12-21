@@ -462,7 +462,7 @@ internal static class ResultsStatusPresentation
         {
             foreach (var item in snap.MaintenanceFailures)
             {
-                string title = MaintenanceFailureCopy.FriendlyName(item.Title);
+                string title = MaintenanceFailureCopy.DisplayName(item.Title, item.Detail, tf);
                 string? reason = MaintenanceFailureCopy.SimpleReason(item.Detail, t);
                 if (title.Length == 0 && reason is null) continue;
                 causes.Add(DescribeFailure(title, reason, t, tf));

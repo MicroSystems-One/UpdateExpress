@@ -281,6 +281,7 @@ public class ResultsStatusPresentationTests
             "The update failed. No further explanation is available.",
             "{0} failed. No further explanation is available.",
             "{0} could not be installed.",
+            "{0} ({1})",
             "It may already be installed, or a newer update may have replaced it.",
             "It is already installed.",
             "The upgrade failed because this app is installed for all users. Close the app if it is running, or try again after a restart.",
@@ -309,6 +310,7 @@ public class ResultsStatusPresentationTests
             No("The update failed. No further explanation is available."));
         Assert.Equal("Den kan allerede være installert, eller en nyere oppdatering kan ha erstattet den.",
             No("It may already be installed, or a newer update may have replaced it."));
+        Assert.Equal("{0} ({1})", No("{0} ({1})"));
     }
 
     [Fact]
@@ -326,6 +328,7 @@ public class ResultsStatusPresentationTests
             ]);
         var recordedSection = ResultsStatusPresentation.LastMaintenance(recorded, En, EnFormat);
         Assert.Contains("KB5001 failed. No further explanation is available.", recordedSection.ToolTip);
+        Assert.DoesNotContain("KB5001 (KB5001)", recordedSection.ToolTip);
         Assert.DoesNotContain("0x800f081f", recordedSection.ToolTip);
         Assert.DoesNotContain("Finished.", recordedSection.ToolTip);
         Assert.DoesNotContain("HRESULT", recordedSection.ToolTip);
@@ -338,6 +341,7 @@ public class ResultsStatusPresentationTests
         var knownCodeSection = ResultsStatusPresentation.LastMaintenance(knownCode, En, EnFormat);
         Assert.Contains("KB5002 could not be installed.", knownCodeSection.ToolTip);
         Assert.Contains("A required update file could not be found.", knownCodeSection.ToolTip);
+        Assert.DoesNotContain("KB5002 (KB5002)", knownCodeSection.ToolTip);
         Assert.DoesNotContain("0x80070002", knownCodeSection.ToolTip);
 
         var technical = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-2), phase: "complete",
@@ -351,7 +355,7 @@ public class ResultsStatusPresentationTests
             ]);
         var technicalNo = ResultsStatusPresentation.LastMaintenance(technical, No, NoFormat);
         Assert.Contains("Siste vedlikehold:", technicalNo.ToolTip);
-        Assert.Contains("Sikkerhetsinnsiktsoppdatering for Microsoft Defender Antivirus kunne ikke installeres.", technicalNo.ToolTip);
+        Assert.Contains("Sikkerhetsinnsiktsoppdatering for Microsoft Defender Antivirus (KB2267602) kunne ikke installeres.", technicalNo.ToolTip);
         Assert.Contains("Den kan allerede være installert, eller en nyere oppdatering kan ha erstattet den.", technicalNo.ToolTip);
         Assert.DoesNotContain("WUA", technicalNo.ToolTip);
         Assert.DoesNotContain("HRESULT", technicalNo.ToolTip);
@@ -359,6 +363,10 @@ public class ResultsStatusPresentationTests
         Assert.DoesNotContain("Gjeldende kanal", technicalNo.ToolTip);
         Assert.DoesNotContain("1.467.28.0", technicalNo.ToolTip);
         Assert.DoesNotContain("not returned by current WUA search", technicalNo.ToolTip);
+        Assert.Equal(1, CountOccurrences(technicalNo.ToolTip, "KB2267602"));
+
+        var technicalEn = ResultsStatusPresentation.LastMaintenance(technical, En, EnFormat);
+        Assert.Contains("Sikkerhetsinnsiktsoppdatering for Microsoft Defender Antivirus (KB2267602) could not be installed.", technicalEn.ToolTip);
 
         var stopped = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddMinutes(-30), phase: "stopped",
             maintenanceMessage: "Inventory scan failed.");
@@ -377,12 +385,48 @@ public class ResultsStatusPresentationTests
         var titleOnlySection = ResultsStatusPresentation.LastMaintenance(titleOnly, En, EnFormat);
         Assert.Contains("Contoso App failed. No further explanation is available.", titleOnlySection.ToolTip);
         Assert.DoesNotContain("HRESULT", titleOnlySection.ToolTip);
+        Assert.DoesNotContain("KB", titleOnlySection.ToolTip);
+
+        var kbInDetail = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures:
+            [
+                new MaintenanceFailureRecord
+                {
+                    Title = "Security Update for Windows",
+                    Detail = "KB5034123: not returned by current WUA search (possibly superseded or already installed)"
+                }
+            ]);
+        var kbInDetailSection = ResultsStatusPresentation.LastMaintenance(kbInDetail, En, EnFormat);
+        Assert.Contains("Security Update for Windows (KB5034123) could not be installed.", kbInDetailSection.ToolTip);
+        Assert.Contains("It may already be installed, or a newer update may have replaced it.", kbInDetailSection.ToolTip);
+        Assert.DoesNotContain("WUA", kbInDetailSection.ToolTip);
+
+        var parentheticalKb = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures:
+            [
+                new MaintenanceFailureRecord
+                {
+                    Title = "2026-12 Cumulative Update for Windows 11 (KB5072033)",
+                    Detail = "already installed"
+                }
+            ]);
+        var parentheticalKbSection = ResultsStatusPresentation.LastMaintenance(parentheticalKb, En, EnFormat);
+        Assert.Contains("2026-12 Cumulative Update for Windows 11 (KB5072033) could not be installed.", parentheticalKbSection.ToolTip);
+        Assert.Contains("It is already installed.", parentheticalKbSection.ToolTip);
+        Assert.Equal(1, CountOccurrences(parentheticalKbSection.ToolTip, "KB5072033"));
+
+        var noRecordedKb = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures: [new MaintenanceFailureRecord { Title = "Security intelligence update for Microsoft Defender Antivirus", Detail = "Failed" }]);
+        var noRecordedKbSection = ResultsStatusPresentation.LastMaintenance(noRecordedKb, En, EnFormat);
+        Assert.Contains("Security intelligence update for Microsoft Defender Antivirus failed. No further explanation is available.", noRecordedKbSection.ToolTip);
+        Assert.DoesNotContain("KB", noRecordedKbSection.ToolTip);
 
         var alreadyInstalled = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
             failures: [new MaintenanceFailureRecord { Title = "KB5003", Detail = "already installed" }]);
         var alreadyInstalledSection = ResultsStatusPresentation.LastMaintenance(alreadyInstalled, En, EnFormat);
         Assert.Contains("KB5003 could not be installed.", alreadyInstalledSection.ToolTip);
         Assert.Contains("It is already installed.", alreadyInstalledSection.ToolTip);
+        Assert.DoesNotContain("KB5003 (KB5003)", alreadyInstalledSection.ToolTip);
 
         const string allUsersAdmin =
             "Failed (all users) — This app is already installed for all users. Upgrade with administrator, machine scope and ALLUSERS=1 still stopped (MSI 1603). Close the app if it is running, or retry after a restart. Uninstall only if the update keeps failing.";
@@ -394,6 +438,7 @@ public class ResultsStatusPresentationTests
         Assert.DoesNotContain("It is already installed.", allUsersSection.ToolTip);
         Assert.DoesNotContain("ALLUSERS=1", allUsersSection.ToolTip);
         Assert.DoesNotContain("MSI 1603", allUsersSection.ToolTip);
+        Assert.DoesNotContain("KB", allUsersSection.ToolTip);
 
         const string allUsersNo =
             "Feilet (alle brukere) — Appen er allerede installert for alle brukere. Oppgradering med administrator, maskinomfang og ALLUSERS=1 stoppet likevel (MSI 1603). Lukk appen hvis den kjører, eller prøv igjen etter omstart. Avinstaller bare hvis oppdateringen fortsatt feiler.";
@@ -426,6 +471,18 @@ public class ResultsStatusPresentationTests
 
         var healthy = ResultsStatusPresentation.LastUpdateCheck(Copy(BaseSnap(), lastScan: Now), En, EnFormat);
         Assert.False(healthy.ExplainsProblem);
+    }
+
+    private static int CountOccurrences(string text, string value)
+    {
+        int count = 0;
+        int index = 0;
+        while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += value.Length;
+        }
+        return count;
     }
 
     private static ResultsStatusSnapshot BaseSnap() => new()

@@ -30,6 +30,16 @@ internal static class MaintenanceFailureCopy
     private static readonly Regex IdentityToken = new(
         @"\bID\s*=\s*\S+",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    /// <summary>KB followed by digits, as recorded on Windows update titles.</summary>
+    private static readonly Regex KbToken = new(
+        @"\bKB\d+\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex ParentheticalKb = new(
+        @"\s*\(\s*KB\d+\s*\)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex KbOnly = new(
+        @"^KB\d+$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     internal static string FriendlyName(string? title)
     {
@@ -41,6 +51,7 @@ internal static class MaintenanceFailureCopy
         name = IdentityToken.Replace(name, "");
         name = GuidPattern.Replace(name, "");
         name = HResultPattern.Replace(name, "");
+        name = ParentheticalKb.Replace(name, "");
 
         var leading = LeadingKb.Match(name);
         if (leading.Success)
@@ -50,8 +61,41 @@ internal static class MaintenanceFailureCopy
         }
 
         name = TrailingKb.Replace(name, "");
-        name = Regex.Replace(name, @"\s{2,}", " ").Trim(' ', '-', '–', '—', ':');
+        // A title that is only the KB stays readable as that number. Otherwise drop leftover KB tokens
+        // so DisplayName can add one recorded number beside the friendly name.
+        if (!KbOnly.IsMatch(name.Trim()))
+            name = KbToken.Replace(name, "");
+        name = Regex.Replace(name, @"\s{2,}", " ").Trim(' ', '-', '–', '—', ':', '(', ')');
         return name;
+    }
+
+    /// <summary>
+    /// The first recorded KB number in the title, then the detail. Returns null when none is stored.
+    /// Does not invent a KB from an update id or another identifier.
+    /// </summary>
+    internal static string? RecordedKb(string? title, string? detail) =>
+        FirstKb(title) ?? FirstKb(detail);
+
+    /// <summary>
+    /// Friendly update name, with the recorded KB beside it when one exists.
+    /// </summary>
+    internal static string DisplayName(
+        string? title, string? detail, Func<string, object[], string> tf)
+    {
+        string name = FriendlyName(title);
+        string? kb = RecordedKb(title, detail);
+        if (kb is null) return name;
+        if (name.Length == 0 || name.Equals(kb, StringComparison.OrdinalIgnoreCase))
+            return kb;
+        return tf("{0} ({1})", [name, kb]);
+    }
+
+    private static string? FirstKb(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var match = KbToken.Match(text);
+        if (!match.Success) return null;
+        return "KB" + match.Value[2..];
     }
 
     /// <summary>
