@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace UpdateExpress.Services;
@@ -36,6 +37,14 @@ internal sealed class StatusSectionModel
     public StatusTone Tone { get; init; }
     public StatusIconKind Icon { get; init; }
     public bool Animate { get; init; }
+    /// <summary>True when the section shows an error or failure and the tooltip is the recorded explanation.</summary>
+    public bool ExplainsProblem { get; init; }
+}
+
+internal sealed class MaintenanceFailureRecord
+{
+    public string Title { get; init; } = "";
+    public string Detail { get; init; } = "";
 }
 
 internal sealed class ResultsStatusSnapshot
@@ -56,6 +65,10 @@ internal sealed class ResultsStatusSnapshot
     public string? MaintenancePhase { get; init; }
     public bool? LastMaintenanceFailed { get; init; }
     public DateTime? LastMaintenanceCompletedAt { get; init; }
+    /// <summary>Recorded stop or completion text from the maintenance ledger. Presentation only.</summary>
+    public string? MaintenanceMessage { get; init; }
+    /// <summary>Failed items still stored on the last finished maintenance run.</summary>
+    public MaintenanceFailureRecord[] MaintenanceFailures { get; init; } = [];
     public bool PolicyAvailable { get; init; }
     public bool WindowsAutomationEnabled { get; init; }
     public bool CriticalOrGeneralEnabled { get; init; }
@@ -66,6 +79,9 @@ internal sealed class ResultsStatusSnapshot
     public bool PendingRebootPresent { get; init; }
     public bool PendingRebootCancelled { get; init; }
     public DateTime? PendingRebootAt { get; init; }
+    /// <summary>Reason stored with the pending restart, when one was recorded.</summary>
+    public string? PendingRebootReason { get; init; }
+    public string? PendingRebootSource { get; init; }
     public bool WindowsRebootPending { get; init; }
     public bool RestartCountdownVisible { get; init; }
     public ReminderSchedule Schedule { get; init; } = new();
@@ -198,22 +214,22 @@ internal static class ResultsStatusPresentation
 
         if (failed)
         {
-            string tip = string.IsNullOrWhiteSpace(snap.MonitorError)
-                ? t("Check failed")
-                : tf("Check failed: {0}", [snap.MonitorError]);
+            string tip = FailureExplanation(
+                string.IsNullOrWhiteSpace(snap.MonitorError) ? null : tf("Check failed: {0}", [snap.MonitorError.Trim()]),
+                t);
             return Section(label, t("Check failed"),
                 lastAt is DateTime known ? RelativeDate(known, snap.Now, snap.Schedule, t) : t("Not available"),
-                tip, StatusTone.Error, StatusIconKind.ErrorCircle);
+                tip, StatusTone.Error, StatusIconKind.ErrorCircle, explainsProblem: true);
         }
 
         if (overdue)
         {
+            string overdueTip = FailureExplanation(
+                OverdueCheckReason(snap, lastAt, tf),
+                t);
             return Section(label, t("Check overdue"),
                 lastAt is DateTime known ? FormatClock(known, snap.Schedule) : t("Not yet checked"),
-                lastAt is DateTime tip
-                    ? tf("Last successful update check: {0}", [FormatDateTime(tip, snap.Schedule, seconds: true)])
-                    : t("Check overdue"),
-                StatusTone.Warning, StatusIconKind.WarningTriangle);
+                overdueTip, StatusTone.Warning, StatusIconKind.WarningTriangle, explainsProblem: true);
         }
 
         if (lastAt is DateTime at)
@@ -253,11 +269,15 @@ internal static class ResultsStatusPresentation
         bool overdue = snap.Now > next
             && !string.Equals(snap.MonitorState, "scanning", StringComparison.OrdinalIgnoreCase)
             && !snap.UserScanRunning;
+        string nextTip = overdue
+            ? FailureExplanation(tf("The next update check was scheduled for {0}.", [FormatDateTime(next, snap.Schedule, seconds: true)]), t)
+            : tf("Next update check: {0}", [FormatDateTime(next, snap.Schedule, seconds: true)]);
         return Section(label, FormatClock(next, snap.Schedule),
             RelativeDate(next, snap.Now, snap.Schedule, t),
-            tf("Next update check: {0}", [FormatDateTime(next, snap.Schedule, seconds: true)]),
+            nextTip,
             overdue ? StatusTone.Warning : StatusTone.Accent,
-            overdue ? StatusIconKind.WarningTriangle : StatusIconKind.Clock);
+            overdue ? StatusIconKind.WarningTriangle : StatusIconKind.Clock,
+            explainsProblem: overdue);
     }
 
     internal static StatusSectionModel LastMaintenance(ResultsStatusSnapshot snap, Func<string, string> t, Func<string, object[], string> tf)
@@ -283,10 +303,8 @@ internal static class ResultsStatusPresentation
             string secondary = snap.LastMaintenanceCompletedAt is DateTime at
                 ? RelativeDate(at, snap.Now, snap.Schedule, t)
                 : "";
-            string tip = snap.LastMaintenanceCompletedAt is DateTime tipAt
-                ? tf("Last maintenance: {0}", [FormatDateTime(tipAt, snap.Schedule, seconds: true)])
-                : t("Failed");
-            return Section(label, t("Failed"), secondary, tip, StatusTone.Error, StatusIconKind.ErrorCircle);
+            string tip = FailureExplanation(MaintenanceFailureReason(snap, t, tf), t);
+            return Section(label, t("Failed"), secondary, tip, StatusTone.Error, StatusIconKind.ErrorCircle, explainsProblem: true);
         }
 
         if (snap.LastMaintenanceFailed is false)
@@ -379,8 +397,8 @@ internal static class ResultsStatusPresentation
             {
                 return Section(label, t("Restart overdue"),
                     RelativeDate(planned, snap.Now, snap.Schedule, t),
-                    tf("Planned restart: {0}", [FormatDateTime(planned, snap.Schedule, seconds: true)]),
-                    StatusTone.Error, StatusIconKind.WarningCircle);
+                    FailureExplanation(RestartOverdueReason(snap, planned, tf), t),
+                    StatusTone.Error, StatusIconKind.WarningCircle, explainsProblem: true);
             }
 
             string relative = RelativeDate(planned, snap.Now, snap.Schedule, t);
@@ -394,7 +412,8 @@ internal static class ResultsStatusPresentation
         if (snap.WindowsRebootPending)
         {
             return Section(label, t("Restart required"), "",
-                t("Restart required"), StatusTone.Warning, StatusIconKind.WarningTriangle);
+                FailureExplanation(RestartRequiredReason(snap, t), t),
+                StatusTone.Warning, StatusIconKind.WarningTriangle, explainsProblem: true);
         }
 
         return Section(label, t("Not scheduled"), "",
@@ -410,9 +429,85 @@ internal static class ResultsStatusPresentation
         _ => "StatusAccentBrush"
     };
 
+    private static string FailureExplanation(string? recorded, Func<string, string> t) =>
+        string.IsNullOrWhiteSpace(recorded)
+            ? t("The failure was recorded, but no further reason is available.")
+            : recorded.Trim();
+
+    private static string? OverdueCheckReason(
+        ResultsStatusSnapshot snap, DateTime? lastAt, Func<string, object[], string> tf)
+    {
+        if (snap.MonitorNextScheduled == default) return null;
+        string due = tf("The next update check was scheduled for {0}.",
+            [FormatDateTime(snap.MonitorNextScheduled, snap.Schedule, seconds: true)]);
+        if (lastAt is DateTime known)
+            return due + "\n" + tf("Last successful update check: {0}", [FormatDateTime(known, snap.Schedule, seconds: true)]);
+        return due;
+    }
+
+    private static string? MaintenanceFailureReason(
+        ResultsStatusSnapshot snap, Func<string, string> t, Func<string, object[], string> tf)
+    {
+        var causes = new List<string>();
+        bool detailed = false;
+        // A newly armed run clears Failed and Message. PreviousRunFailed then has no stored detail.
+        bool currentLedger = snap.LastMaintenanceCompletedAt is not null;
+        if (currentLedger)
+        {
+            foreach (var item in snap.MaintenanceFailures)
+            {
+                string title = (item.Title ?? "").Trim();
+                string detail = (item.Detail ?? "").Trim();
+                bool usefulDetail = detail.Length > 0
+                    && !string.Equals(detail, "Failed", StringComparison.OrdinalIgnoreCase);
+                if (title.Length == 0 && !usefulDetail) continue;
+                if (title.Length == 0) causes.Add(detail);
+                else if (!usefulDetail) causes.Add(title);
+                else causes.Add(title + ": " + detail);
+                if (usefulDetail) detailed = true;
+            }
+
+            string message = (snap.MaintenanceMessage ?? "").Trim();
+            if (message.Length > 0
+                && string.Equals(snap.MaintenancePhase, "stopped", StringComparison.OrdinalIgnoreCase)
+                && !causes.Contains(message))
+            {
+                causes.Add(message);
+                detailed = true;
+            }
+        }
+
+        if (causes.Count == 0) return null;
+
+        var lines = new List<string>();
+        if (snap.LastMaintenanceCompletedAt is DateTime at)
+            lines.Add(tf("Last maintenance: {0}", [FormatDateTime(at, snap.Schedule, seconds: true)]));
+        lines.AddRange(causes);
+        if (!detailed)
+            lines.Add(t("The failure was recorded, but no further reason is available."));
+        return string.Join("\n", lines);
+    }
+
+    private static string? RestartOverdueReason(
+        ResultsStatusSnapshot snap, DateTime planned, Func<string, object[], string> tf)
+    {
+        string line = tf("Planned restart: {0}", [FormatDateTime(planned, snap.Schedule, seconds: true)]);
+        string reason = (snap.PendingRebootReason ?? "").Trim();
+        return reason.Length == 0 ? line : line + "\n" + reason;
+    }
+
+    private static string? RestartRequiredReason(ResultsStatusSnapshot snap, Func<string, string> t)
+    {
+        // WindowsRebootPending is the recorded Windows restart flag. Pending reason is included only when stored.
+        if (!snap.WindowsRebootPending) return null;
+        string recorded = t("Windows reports a pending restart.");
+        string reason = (snap.PendingRebootReason ?? "").Trim();
+        return reason.Length == 0 ? recorded : recorded + "\n" + reason;
+    }
+
     private static StatusSectionModel Section(
         string label, string primary, string secondary, string tip,
-        StatusTone tone, StatusIconKind icon, bool animate = false) => new()
+        StatusTone tone, StatusIconKind icon, bool animate = false, bool explainsProblem = false) => new()
     {
         Label = label,
         Primary = string.IsNullOrWhiteSpace(primary) ? label : primary,
@@ -420,6 +515,7 @@ internal static class ResultsStatusPresentation
         ToolTip = tip,
         Tone = tone,
         Icon = icon,
-        Animate = animate
+        Animate = animate,
+        ExplainsProblem = explainsProblem
     };
 }

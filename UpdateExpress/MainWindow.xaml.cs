@@ -263,6 +263,7 @@ public partial class MainWindow : Window
         SelectedCountText.Visibility = Visibility.Visible;
         HistoryPdfButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
         HistoryResetButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
+        StabilizeFilterTabSizes();
         // History must not expose the OEM DOC download (even if a row still has URLs).
         if (OemDocColumn != null)
             OemDocColumn.Visibility = tab == "history" ? Visibility.Collapsed : Visibility.Visible;
@@ -287,6 +288,12 @@ public partial class MainWindow : Window
         button.ClearValue(BackgroundProperty);
         button.ClearValue(ForegroundProperty);
         button.ClearValue(BorderBrushProperty);
+        button.FontWeight = FontWeights.Normal;
+        button.Padding = new Thickness(10, 0, 10, 0);
+        button.BorderThickness = new Thickness(1);
+        button.Height = 27;
+        button.MinHeight = 27;
+        button.MaxHeight = 27;
         button.ApplyTemplate();
         if (button.Template?.FindName("Outer", button) is System.Windows.Controls.Border outer)
         {
@@ -294,6 +301,22 @@ public partial class MainWindow : Window
             outer.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
         }
         ClearLocalContentForeground(button);
+    }
+
+    /// <summary>Keep each filter tab the same width whether it is selected or not.</summary>
+    private void StabilizeFilterTabSizes()
+    {
+        Button[] tabs = [AllTab, SoftwareTab, AppsTab, DriversTab, HistoryTab, UpdateHealthTab];
+        foreach (var tab in tabs)
+        {
+            if (tab is null) continue;
+            tab.ClearValue(WidthProperty);
+            tab.FontWeight = FontWeights.Normal;
+            tab.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            double width = Math.Ceiling(tab.DesiredSize.Width);
+            if (width > 0)
+                tab.Width = width;
+        }
     }
 
     private static void ClearLocalContentForeground(System.Windows.DependencyObject node)
@@ -2480,6 +2503,10 @@ public partial class MainWindow : Window
             MaintenancePhase = maintenance.Phase,
             LastMaintenanceFailed = UnattendedUntilClear.LastFinishedFailed(maintenance),
             LastMaintenanceCompletedAt = maintenance.CompletedAt,
+            MaintenanceMessage = maintenance.Message,
+            MaintenanceFailures = (maintenance.Failed ?? [])
+                .Select(item => new MaintenanceFailureRecord { Title = item.Title, Detail = item.Detail })
+                .ToArray(),
             PolicyAvailable = policy is not null,
             WindowsAutomationEnabled = automation?.Enabled == true,
             CriticalOrGeneralEnabled = automation is { Critical.Enabled: true } or { General.Enabled: true },
@@ -2492,6 +2519,8 @@ public partial class MainWindow : Window
             PendingRebootPresent = pending is not null,
             PendingRebootCancelled = pending?.Cancelled == true,
             PendingRebootAt = pending?.RestartAt ?? pending?.EarliestRebootAt,
+            PendingRebootReason = pending?.Reason,
+            PendingRebootSource = pending?.Source,
             WindowsRebootPending = RebootPendingReader.IsRebootPending(),
             RestartCountdownVisible = countdownVisible,
             Schedule = _schedule
@@ -3252,6 +3281,7 @@ public partial class MainWindow : Window
         _networkInternetWindow?.ApplyLanguage(norwegian);
         _driveHealthWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
+        StabilizeFilterTabSizes();
         UpdatesGrid.Items.Refresh();
         AppsGrid.Items.Refresh();
     }

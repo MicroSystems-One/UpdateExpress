@@ -48,6 +48,46 @@ public class UpdatesPageChromeTests
         Assert.Contains("Expand update and maintenance status", shell);
         Assert.Contains("resultsVisible", code);
         Assert.DoesNotContain("resultsVisible && ResultsExpander.IsExpanded", code);
+
+        string panel = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ResultsStatusPanel.xaml.cs"));
+        string panelXaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ResultsStatusPanel.xaml"));
+        Assert.Contains("ExplainsProblem", panel);
+        Assert.Contains("Key.Enter", panel);
+        Assert.Contains("Key.Space", panel);
+        Assert.Contains("GotKeyboardFocus", panel);
+        Assert.Contains("MouseLeftButtonUp", panel);
+        Assert.Contains("TargetType=\"ToolTip\"", panelXaml);
+        Assert.Contains("#FFFFFF", panelXaml);
+        Assert.Contains("#1C1C1C", panelXaml);
+    }
+
+    [Fact]
+    public void Filter_tabs_keep_size_and_history_actions_stay_off_the_tab_row()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+
+        int style = xaml.IndexOf("x:Key=\"ResultTabButton\"", StringComparison.Ordinal);
+        Assert.True(style >= 0);
+        string tabStyle = xaml.Substring(style, 900);
+        Assert.Contains("FontWeight\" Value=\"Normal\"", tabStyle);
+        Assert.Contains("Padding\" Value=\"10,0\"", tabStyle);
+        Assert.Contains("#005FB8", tabStyle);
+        Assert.Contains("Foreground\" Value=\"White\"", tabStyle);
+
+        int tabs = xaml.IndexOf("x:Name=\"ResultsFilterTabs\"", StringComparison.Ordinal);
+        int actions = xaml.IndexOf("x:Name=\"ResultsFilterActions\"", StringComparison.Ordinal);
+        int history = xaml.IndexOf("x:Name=\"HistoryTab\"", StringComparison.Ordinal);
+        int health = xaml.IndexOf("x:Name=\"UpdateHealthTab\"", StringComparison.Ordinal);
+        int pdf = xaml.IndexOf("x:Name=\"HistoryPdfButton\"", StringComparison.Ordinal);
+        int reset = xaml.IndexOf("x:Name=\"HistoryResetButton\"", StringComparison.Ordinal);
+        Assert.True(tabs >= 0 && actions > tabs);
+        Assert.InRange(history, tabs, actions);
+        Assert.InRange(health, tabs, actions);
+        Assert.True(pdf > actions);
+        Assert.True(reset > actions);
+        Assert.Contains("StabilizeFilterTabSizes", code);
     }
 
     [Fact]

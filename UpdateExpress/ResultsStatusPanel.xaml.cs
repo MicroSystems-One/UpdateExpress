@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
@@ -31,6 +33,72 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
     {
         InitializeComponent();
         AutomationProperties.SetName(this, "Update & Maintenance Status");
+        foreach (var section in ProblemSections())
+            WireProblemSection(section);
+    }
+
+    private FrameworkElement[] ProblemSections() =>
+    [
+        StatusPanelLastCheck, StatusPanelNextCheck, StatusPanelLastMaintenance,
+        StatusPanelNextInstall, StatusPanelLastRestart, StatusPanelPlannedRestart
+    ];
+
+    private void WireProblemSection(FrameworkElement host)
+    {
+        host.MouseLeftButtonUp += Section_MouseLeftButtonUp;
+        host.KeyDown += Section_KeyDown;
+        host.GotKeyboardFocus += Section_GotKeyboardFocus;
+        host.LostKeyboardFocus += Section_LostKeyboardFocus;
+        host.MouseLeave += Section_MouseLeave;
+    }
+
+    private void Section_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement host || !host.Focusable) return;
+        host.Focus();
+        ShowExplanation(host);
+        e.Handled = true;
+    }
+
+    private void Section_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (sender is not FrameworkElement host || !host.Focusable) return;
+        if (e.Key is not (Key.Enter or Key.Space)) return;
+        ShowExplanation(host);
+        e.Handled = true;
+    }
+
+    private void Section_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is FrameworkElement host && host.Focusable)
+            ShowExplanation(host);
+    }
+
+    private void Section_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is FrameworkElement host)
+            CloseExplanation(host);
+    }
+
+    private void Section_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is FrameworkElement host && !host.IsKeyboardFocused)
+            CloseExplanation(host);
+    }
+
+    private static void ShowExplanation(FrameworkElement host)
+    {
+        if (host.ToolTip is not System.Windows.Controls.ToolTip tip) return;
+        if (tip.Content is System.Windows.Controls.TextBlock block && string.IsNullOrWhiteSpace(block.Text)) return;
+        if (tip.Content is string text && string.IsNullOrWhiteSpace(text)) return;
+        tip.PlacementTarget = host;
+        tip.IsOpen = true;
+    }
+
+    private static void CloseExplanation(FrameworkElement host)
+    {
+        if (host.ToolTip is System.Windows.Controls.ToolTip tip)
+            tip.IsOpen = false;
     }
 
     internal void Apply(StatusSectionModel[] sections, string panelName)
@@ -132,7 +200,13 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         primary.Text = model.Primary;
         secondary.Text = model.Secondary;
         secondary.Visibility = string.IsNullOrWhiteSpace(model.Secondary) ? Visibility.Collapsed : Visibility.Visible;
-        host.ToolTip = model.ToolTip;
+        bool explain = model.ExplainsProblem && !string.IsNullOrWhiteSpace(model.ToolTip);
+        CloseExplanation(host);
+        host.ToolTip = string.IsNullOrWhiteSpace(model.ToolTip) ? null : ExplanationTip(model.ToolTip);
+        host.Focusable = explain;
+        KeyboardNavigation.SetIsTabStop(host, explain);
+        host.Cursor = explain ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.Arrow;
+        if (!explain) CloseExplanation(host);
         string automation = string.IsNullOrWhiteSpace(model.Secondary)
             ? model.Label + ": " + model.Primary
             : model.Label + ": " + model.Primary + ", " + model.Secondary;
@@ -165,6 +239,16 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
             icon.SetCurrentValue(Shape.StrokeProperty, brush);
         }
     }
+
+    private static System.Windows.Controls.ToolTip ExplanationTip(string text) => new()
+    {
+        Content = new System.Windows.Controls.TextBlock
+        {
+            Text = text,
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 400
+        }
+    };
 
     private System.Windows.Media.Brush BrushFor(StatusTone tone)
     {
