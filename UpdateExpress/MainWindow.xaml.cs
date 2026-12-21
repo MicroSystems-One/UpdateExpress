@@ -58,9 +58,6 @@ public partial class MainWindow : Window
     }
     private bool _busy;
     private bool _scanButtonSearching;
-    private DispatcherTimer? _scanButtonSearchingTimer;
-    private int _scanButtonEllipsisStep;
-    private string _scanButtonSearchingBase = "Searching";
     private bool _historyActionsEnabled = true;
     private bool _healthCheckRunning;
     private bool _diagnosticsRunning;
@@ -3708,17 +3705,18 @@ public partial class MainWindow : Window
 
     private void ResetScanButtonLabel()
     {
-        StopScanButtonSearchingAnimation();
+        StopScanButtonSearchingChrome();
         _scanButtonSearching = false;
         const string english = "Check for updates";
         // ApplyLanguage stores the first text it sees in Tag. A busy "Searching" /
-        // "Søker" / dotted label captured there would be restored on the next language pass.
+        // "Søker" label captured there would be restored on the next language pass.
         if (ScanButton.Tag is not string tag
             || tag.Contains("Searching", StringComparison.Ordinal)
             || tag.Contains("Søker", StringComparison.Ordinal)
             || tag.Contains("⌕", StringComparison.Ordinal))
             ScanButton.Tag = english;
         SetScanButtonLabel(UpdateExpress.Services.AppLanguage.ForLanguage(english, _schedule.Language));
+        ScanButtonChrome.UnlockWidth(ScanButton);
     }
 
     /// <summary>
@@ -3756,7 +3754,6 @@ public partial class MainWindow : Window
     private void SetScanButtonSearching()
     {
         _scanButtonSearching = true;
-        _scanButtonEllipsisStep = 0;
         // Keep Tag on the idle English key so ApplyLanguage does not learn a busy label.
         const string english = "Check for updates";
         if (ScanButton.Tag is not string tag
@@ -3764,44 +3761,24 @@ public partial class MainWindow : Window
             || tag.Contains("Søker", StringComparison.Ordinal)
             || tag.Contains("⌕", StringComparison.Ordinal))
             ScanButton.Tag = english;
+        ScanButtonChrome.SetSearching(ScanButton, true);
         RefreshScanButtonSearchingBase();
-        if (_scanButtonSearchingTimer is null)
-        {
-            _scanButtonSearchingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-            _scanButtonSearchingTimer.Tick += ScanButtonSearchingTimer_Tick;
-        }
-        _scanButtonSearchingTimer.Start();
+        ScanButtonChrome.LockWidth(ScanButton);
     }
 
     private void RefreshScanButtonSearchingBase()
     {
-        _scanButtonSearchingBase = Ui("Searching");
-        ApplyScanButtonSearchingText();
+        if (ScanButton is null) return;
+        SetScanButtonLabel(Ui("Searching"));
+        if (_scanButtonSearching)
+            ScanButtonChrome.LockWidth(ScanButton);
     }
 
-    private void StopScanButtonSearchingAnimation()
-    {
-        if (_scanButtonSearchingTimer is null) return;
-        _scanButtonSearchingTimer.Stop();
-        _scanButtonSearchingTimer.Tick -= ScanButtonSearchingTimer_Tick;
-        _scanButtonSearchingTimer = null;
-    }
-
-    private void ScanButtonSearchingTimer_Tick(object? sender, EventArgs e)
-    {
-        if (!_scanButtonSearching)
-        {
-            StopScanButtonSearchingAnimation();
-            return;
-        }
-        _scanButtonEllipsisStep = (_scanButtonEllipsisStep + 1) % BusyEllipsis.StepCount;
-        ApplyScanButtonSearchingText();
-    }
-
-    private void ApplyScanButtonSearchingText()
+    private void StopScanButtonSearchingChrome()
     {
         if (ScanButton is null) return;
-        SetScanButtonLabel(BusyEllipsis.Format(_scanButtonSearchingBase, _scanButtonEllipsisStep));
+        ScanButtonChrome.SetSearching(ScanButton, false);
+        ScanButtonChrome.StopPulse(ScanButton);
     }
 
     private async Task LoadAsync(Func<List<UpdateEntry>> operation)

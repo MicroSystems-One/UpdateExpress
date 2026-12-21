@@ -470,6 +470,41 @@
    <Setter Property="BorderBrush" Value="#0055A8"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
+  <!-- Searching chrome follows ScanButtonChrome.Searching, not a painted local brush.
+       Own template so disabled mute does not cover the green searching fill.
+       Never set Outer.Background via TargetName — those stick as Local on Windows. -->
+  <Style x:Key="ScanSearchButton" TargetType="Button" BasedOn="{StaticResource RowPrimaryButton}">
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Outer"
+              Background="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"
+              BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="4"
+              Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Outer" Property="Opacity" Value="0.88"/></Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="IsEnabled" Value="False"/>
+         <Condition Property="local:ScanButtonChrome.Searching" Value="False"/>
+        </MultiTrigger.Conditions>
+        <Setter Property="Background" Value="#F3F3F3"/>
+        <Setter Property="Foreground" Value="#5D5D5D"/>
+       </MultiTrigger>
+       <Trigger Property="local:ScanButtonChrome.Searching" Value="True">
+        <Setter Property="Background" Value="#107C10"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="BorderBrush" Value="#0B6A0B"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
   <!-- Primary when selected/enabled; muted when nothing is selected.
        Never set Outer.Background via TargetName — those stick as Local #F0F1F4 on Windows
        and block the Binding (ebb8047: Button was #005FB8, Outer stayed muted). Outer only
@@ -666,7 +701,7 @@
             Padding="12,0" FontSize="14" FontWeight="SemiBold" Cursor="Hand" Focusable="True"
             Content="Manufacturer support" ToolTip="Open manufacturer support"
             AutomationProperties.Name="Manufacturer support"/>
-    <Button x:Name="ScanButton" Style="{StaticResource RowPrimaryButton}"
+    <Button x:Name="ScanButton" Style="{StaticResource ScanSearchButton}"
             Click="Scan_Click" VerticalAlignment="Center" HorizontalAlignment="Right"
             Margin="6,0,6,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" FontSize="14"
             ToolTip="Search Windows Update for available updates"
