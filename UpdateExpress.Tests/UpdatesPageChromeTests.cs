@@ -1,4 +1,5 @@
 using System.IO;
+using UpdateExpress;
 using UpdateExpress.Services;
 using Xunit;
 
@@ -155,6 +156,39 @@ public class UpdatesPageChromeTests
         Assert.Equal("Update Express - oversikt", UiStrings.Norwegian["Update Express - overview"]);
         Assert.Contains("Defender-signaturer kan auto-oppdateres", UiStrings.Norwegian[
             "Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual."]);
+    }
+
+    [Fact]
+    public void Overview_lists_shown_abbreviations_in_the_selected_language()
+    {
+        string root = RepoRoot();
+        string overview = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewWindow.cs"));
+
+        Assert.Contains("Abbreviations", overview);
+        Assert.Contains("AbbreviationLines", overview);
+        Assert.Contains("AbbreviationColumns", overview);
+        Assert.Contains("FitOverviewToWorkArea", overview);
+        Assert.Contains("DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom)", overview);
+        Assert.Equal("Forkortelser", UiStrings.Norwegian["Abbreviations"]);
+        Assert.Equal("Korte forklaringer på forkortelser som vises i Update Express.",
+            UiStrings.Norwegian["Short meanings of abbreviations shown in Update Express."]);
+
+        string[] required =
+        {
+            "WUA", "OEM", "Proxy", "WinGet", "HCP", "UHP", "KB", "TCP", "WAN", "MSI", "MSIX"
+        };
+        foreach (string abbreviation in required)
+            Assert.Contains(ProductOverviewWindow.AbbreviationLines, line => line.StartsWith(abbreviation + " —", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(ProductOverviewWindow.AbbreviationLines, line => line.StartsWith("ISP", StringComparison.Ordinal));
+
+        foreach (string key in ProductOverviewWindow.AbbreviationLines)
+        {
+            Assert.True(UiStrings.Norwegian.ContainsKey(key), key);
+            Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]), key);
+            Assert.NotEqual(key, UiStrings.Norwegian[key]);
+            Assert.StartsWith(key.Split(' ')[0], UiStrings.Norwegian[key], StringComparison.Ordinal);
+        }
     }
 
     private static string RepoRoot()
