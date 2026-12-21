@@ -5,7 +5,8 @@ using System.Text;
 namespace UpdateExpress.Services;
 
 /// <summary>
-/// 1–2 page A4 Helsesjekk status PDF using WinAnsi Helvetica.
+/// Multi-page A4 Helsesjekk PDF using WinAnsi Helvetica.
+/// Page order: PC information → Health Check status → Internet test (optional).
 /// Colours match PC Assist chrome: canvas #F7F7F7, accent #005FB8, critical #C62828,
 /// good #008B68, warning #B7791F, card white with light border.
 /// </summary>
@@ -69,111 +70,253 @@ internal static class HealthStatusPdfReport
             return args is { Length: > 0 } ? Tf(key, args) : T(key);
         }
 
-        var pages = new List<PageBuilder> { new() };
+        string FormatRec(HealthRecommendation rec) =>
+            rec.Args is { Length: > 0 } ? Tf(rec.Key, rec.Args) : T(rec.Key);
+
+        var pages = new List<PageBuilder>();
+
+        void NewPage()
+        {
+            pages.Add(new PageBuilder());
+            var page = pages[^1];
+            FillRect(page, 0, 0, PageWidth, PageHeight, Canvas);
+            FillRect(page, 0, PageHeight - 8, PageWidth, 8, Accent);
+            page.Y = PageHeight - Margin - 4;
+        }
+
         void EnsureSpace(float need)
         {
             var page = pages[^1];
             if (page.Y - need >= Margin + 24) return;
-            pages.Add(new PageBuilder());
-            DrawChrome(pages[^1], report, language, continued: true);
+            NewPage();
+            TextAt(pages[^1], Margin, pages[^1].Y, "Helvetica", 9, TextMuted,
+                Safe(T("Update Express") + " — " + T("Health Check status") + " (" + T("continued") + ")"));
+            pages[^1].Y -= 18;
         }
 
-        void DrawChrome(PageBuilder page, HealthStatusReport source, string lang, bool continued)
+        // —— Page 1: PC information ——
+        NewPage();
         {
-            // Canvas background
-            FillRect(page, 0, 0, PageWidth, PageHeight, Canvas);
-            // Top accent bar
-            FillRect(page, 0, PageHeight - 8, PageWidth, 8, Accent);
+            var page = pages[^1];
+            TextAt(page, Margin, page.Y, "Helvetica-Bold", 14, Accent, Safe(T("PC information")));
+            page.Y -= 22;
 
-            page.Y = PageHeight - Margin - 4;
+            if (report.PcInfo is { } pc)
+            {
+                foreach (var section in pc.Sections)
+                {
+                    EnsureSpace(28 + section.Fields.Count * 14);
+                    page = pages[^1];
+                    TextAt(page, Margin, page.Y, "Helvetica-Bold", 11, TextDark, Safe(T(section.TitleKey)));
+                    page.Y -= 4;
+                    StrokeLine(page, Margin, page.Y, ContentWidth, Border);
+                    page.Y -= 14;
+                    foreach (var field in section.Fields)
+                    {
+                        EnsureSpace(16);
+                        page = pages[^1];
+                        TextAt(page, Margin, page.Y, "Helvetica", 10, TextMuted, Safe(T(field.LabelKey)));
+                        TextAt(page, Margin + 200, page.Y, "Helvetica", 10, TextDark, Safe(field.Value));
+                        page.Y -= 14;
+                    }
+                    page.Y -= 8;
+                }
+            }
+            else
+            {
+                TextAt(page, Margin, page.Y, "Helvetica", 10, TextMuted,
+                    Safe(T("PC information was not collected for this report.")));
+                page.Y -= 16;
+            }
+        }
+
+        // —— Page 2: Health Check status ——
+        NewPage();
+        {
+            var page = pages[^1];
             TextAt(page, Margin, page.Y, "Helvetica-Bold", 14, Accent,
                 Safe(T("Update Express") + " — " + T("Health Check status")));
             page.Y -= 18;
             TextAt(page, Margin, page.Y, "Helvetica", 9, TextMuted,
-                Safe(T("Generated") + ": " + source.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss zzz")
-                     + (continued ? "  (" + T("continued") + ")" : "")));
+                Safe(T("Generated") + ": " + report.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss zzz")));
             page.Y -= 16;
 
-            // Device identity block — first thing after the title so the machine is clear.
             FillRect(page, Margin, page.Y - 52, ContentWidth, 56, Card);
             StrokeRect(page, Margin, page.Y - 52, ContentWidth, 56, Border);
             float idY = page.Y - 14;
-            TextAt(page, Margin + 10, idY, "Helvetica-Bold", 10, TextDark, Safe(T("Device name") + ": " + source.Identity.DeviceName));
+            TextAt(page, Margin + 10, idY, "Helvetica-Bold", 10, TextDark,
+                Safe(T("Device name") + ": " + report.Identity.DeviceName));
             idY -= 14;
-            TextAt(page, Margin + 10, idY, "Helvetica", 10, TextDark, Safe(T("Local IP") + ": " + source.Identity.LocalIp));
+            TextAt(page, Margin + 10, idY, "Helvetica", 10, TextDark,
+                Safe(T("Local IP") + ": " + report.Identity.LocalIp));
             idY -= 14;
-            string wan = string.IsNullOrWhiteSpace(source.Identity.WanIp)
+            string wan = string.IsNullOrWhiteSpace(report.Identity.WanIp)
                 ? T("Unavailable")
-                : source.Identity.WanIp!;
+                : report.Identity.WanIp!;
             TextAt(page, Margin + 10, idY, "Helvetica", 10, TextDark, Safe(T("WAN IP") + ": " + wan));
             page.Y -= 68;
 
-            // Overall score
-            var scoreColor = source.OverallScore >= 80 ? Good
-                : source.OverallScore >= 50 ? Warning
+            var scoreColor = report.OverallScore >= 80 ? Good
+                : report.OverallScore >= 50 ? Warning
                 : Critical;
             FillRect(page, Margin, page.Y - 28, ContentWidth, 32, Card);
             StrokeRect(page, Margin, page.Y - 28, ContentWidth, 32, Border);
             TextAt(page, Margin + 10, page.Y - 12, "Helvetica-Bold", 12, scoreColor,
-                Safe(T("Overall score") + ": " + source.OverallScore + " / 100"));
+                Safe(T("Overall score") + ": " + report.OverallScore + " / 100"));
             page.Y -= 44;
+
+            foreach (var item in report.Items)
+            {
+                string title = FormatItem(item, "title");
+                string status = FormatItem(item, "status");
+                string detail = FormatItem(item, "detail");
+                string recommendation = FormatItem(item, "recommendation");
+                var levelColor = item.Level switch
+                {
+                    HealthStatusLevel.Good => Good,
+                    HealthStatusLevel.Warning => Warning,
+                    HealthStatusLevel.Critical => Critical,
+                    _ => Unknown
+                };
+
+                var detailLines = Wrap(detail, 88).ToList();
+                var recLines = string.IsNullOrWhiteSpace(recommendation)
+                    ? new List<string>()
+                    : Wrap(T("Recommendation") + ": " + recommendation, 88).ToList();
+                float blockHeight = 36 + detailLines.Count * 12 + recLines.Count * 12;
+                EnsureSpace(blockHeight + 8);
+
+                page = pages[^1];
+                float top = page.Y;
+                float boxH = blockHeight;
+                FillRect(page, Margin, top - boxH, ContentWidth, boxH, Card);
+                StrokeRect(page, Margin, top - boxH, ContentWidth, boxH, Border);
+                FillRect(page, Margin, top - boxH, 4, boxH, levelColor);
+
+                float textY = top - 14;
+                TextAt(page, Margin + 12, textY, "Helvetica-Bold", 10, TextDark, Safe(title));
+                TextAt(page, Margin + ContentWidth - 12 - EstimateWidth(status, 10), textY,
+                    "Helvetica-Bold", 10, levelColor, Safe(status));
+                textY -= 14;
+                foreach (var line in detailLines)
+                {
+                    TextAt(page, Margin + 12, textY, "Helvetica", 9, TextMuted, Safe(line));
+                    textY -= 12;
+                }
+                foreach (var line in recLines)
+                {
+                    TextAt(page, Margin + 12, textY, "Helvetica-Bold", 9,
+                        item.IsCritical ? Critical : Warning, Safe(line));
+                    textY -= 12;
+                }
+                page.Y = top - boxH - 8;
+            }
+
+            if (report.Improvements is { Count: > 0 })
+            {
+                EnsureSpace(40);
+                page = pages[^1];
+                TextAt(page, Margin, page.Y, "Helvetica-Bold", 11, TextDark,
+                    Safe(T("Recommendations to reach 100/100")));
+                page.Y -= 16;
+                foreach (var rec in report.Improvements)
+                {
+                    var lines = Wrap("• " + FormatRec(rec), 88).ToList();
+                    EnsureSpace(lines.Count * 12 + 4);
+                    page = pages[^1];
+                    foreach (var line in lines)
+                    {
+                        TextAt(page, Margin, page.Y, "Helvetica", 9, TextMuted, Safe(line));
+                        page.Y -= 12;
+                    }
+                    page.Y -= 2;
+                }
+            }
         }
 
-        DrawChrome(pages[0], report, language, continued: false);
-
-        foreach (var item in report.Items)
+        // —— Page 3: Internet test (optional) ——
+        if (report.InternetTest is { } net)
         {
-            string title = FormatItem(item, "title");
-            string status = FormatItem(item, "status");
-            string detail = FormatItem(item, "detail");
-            string recommendation = FormatItem(item, "recommendation");
-            var levelColor = item.Level switch
-            {
-                HealthStatusLevel.Good => Good,
-                HealthStatusLevel.Warning => Warning,
-                HealthStatusLevel.Critical => Critical,
-                _ => Unknown
-            };
-
-            var detailLines = Wrap(detail, 88).ToList();
-            var recLines = string.IsNullOrWhiteSpace(recommendation)
-                ? new List<string>()
-                : Wrap(T("Recommendation") + ": " + recommendation, 88).ToList();
-            float blockHeight = 36 + detailLines.Count * 12 + recLines.Count * 12;
-            EnsureSpace(blockHeight + 8);
-
+            NewPage();
             var page = pages[^1];
-            float top = page.Y;
-            float boxH = blockHeight;
-            FillRect(page, Margin, top - boxH, ContentWidth, boxH, Card);
-            StrokeRect(page, Margin, top - boxH, ContentWidth, boxH, Border);
-            // Left severity stripe
-            FillRect(page, Margin, top - boxH, 4, boxH, levelColor);
-
-            float textY = top - 14;
-            TextAt(page, Margin + 12, textY, "Helvetica-Bold", 10, TextDark, Safe(title));
-            TextAt(page, Margin + ContentWidth - 12 - EstimateWidth(status, 10), textY, "Helvetica-Bold", 10, levelColor, Safe(status));
-            textY -= 14;
-            foreach (var line in detailLines)
-            {
-                TextAt(page, Margin + 12, textY, "Helvetica", 9, TextMuted, Safe(line));
-                textY -= 12;
-            }
-            foreach (var line in recLines)
-            {
-                TextAt(page, Margin + 12, textY, "Helvetica-Bold", 9, item.IsCritical ? Critical : Warning, Safe(line));
-                textY -= 12;
-            }
-            page.Y = top - boxH - 8;
-        }
-
-        if (report.CriticalItems.Count > 0)
-        {
-            EnsureSpace(40);
-            var page = pages[^1];
-            TextAt(page, Margin, page.Y, "Helvetica-Bold", 11, Critical,
-                Safe(T("Critical findings") + ": " + report.CriticalItems.Count));
+            TextAt(page, Margin, page.Y, "Helvetica-Bold", 14, Accent, Safe(T("Internet test")));
+            page.Y -= 18;
+            TextAt(page, Margin, page.Y, "Helvetica", 9, TextMuted,
+                Safe(T("Users sharing this network") + ": " + net.EmployeeCount));
             page.Y -= 16;
+
+            var netScoreColor = net.Score >= 80 ? Good : net.Score >= 50 ? Warning : Critical;
+            FillRect(page, Margin, page.Y - 28, ContentWidth, 32, Card);
+            StrokeRect(page, Margin, page.Y - 28, ContentWidth, 32, Border);
+            TextAt(page, Margin + 10, page.Y - 12, "Helvetica-Bold", 12, netScoreColor,
+                Safe(T("Internet performance score") + ": " + net.Score + " / 100 — " + T(net.StatusKey)));
+            page.Y -= 44;
+
+            TextAt(page, Margin, page.Y, "Helvetica", 10, TextDark,
+                Safe(net.DetailArgs is { Length: > 0 }
+                    ? Tf(net.DetailKey, net.DetailArgs)
+                    : T(net.DetailKey)));
+            page.Y -= 18;
+
+            void Metric(string label, string value)
+            {
+                EnsureSpace(16);
+                page = pages[^1];
+                TextAt(page, Margin, page.Y, "Helvetica", 10, TextMuted, Safe(T(label)));
+                TextAt(page, Margin + 220, page.Y, "Helvetica", 10, TextDark, Safe(value));
+                page.Y -= 14;
+            }
+
+            Metric("Download", net.DownloadMbps is double d ? $"{d:0.##} Mbps" : "—");
+            Metric("Upload", net.UploadMbps is double u ? $"{u:0.##} Mbps" : "—");
+            Metric("Idle ping", FormatMs(net.IdlePingMs));
+            Metric("Download latency", FormatMs(net.DownloadLatencyMs));
+            Metric("Upload latency", FormatMs(net.UploadLatencyMs));
+            Metric("Jitter", FormatMs(net.JitterMs));
+            Metric("Packet loss", net.LossPercent is double loss ? $"{loss:0.#} %" : "—");
+            Metric("Disconnects", net.DisconnectCount.ToString(CultureInfo.InvariantCulture));
+            Metric("Spikes", net.SpikeCount.ToString(CultureInfo.InvariantCulture));
+            page.Y -= 8;
+
+            TextAt(page, Margin, page.Y, "Helvetica-Bold", 11, TextDark, Safe(T("Activity guidance")));
+            page.Y -= 16;
+            foreach (var activity in net.Activities)
+            {
+                string guidance = activity.GuidanceArgs is { Length: > 0 }
+                    ? Tf(activity.GuidanceKey, activity.GuidanceArgs)
+                    : T(activity.GuidanceKey);
+                var lines = Wrap(T(activity.ActivityKey) + " (" + activity.Rating + "/5): " + guidance, 88).ToList();
+                EnsureSpace(lines.Count * 12 + 4);
+                page = pages[^1];
+                foreach (var line in lines)
+                {
+                    TextAt(page, Margin, page.Y, "Helvetica", 9, TextMuted, Safe(line));
+                    page.Y -= 12;
+                }
+                page.Y -= 2;
+            }
+
+            if (net.Recommendations.Count > 0)
+            {
+                page.Y -= 6;
+                EnsureSpace(20);
+                page = pages[^1];
+                TextAt(page, Margin, page.Y, "Helvetica-Bold", 11, TextDark,
+                    Safe(T("Recommendations to reach 100/100")));
+                page.Y -= 16;
+                foreach (var rec in net.Recommendations)
+                {
+                    var lines = Wrap("• " + FormatRec(rec), 88).ToList();
+                    EnsureSpace(lines.Count * 12 + 4);
+                    page = pages[^1];
+                    foreach (var line in lines)
+                    {
+                        TextAt(page, Margin, page.Y, "Helvetica", 9, TextMuted, Safe(line));
+                        page.Y -= 12;
+                    }
+                    page.Y -= 2;
+                }
+            }
         }
 
         EnsureSpace(30);
@@ -185,6 +328,9 @@ internal static class HealthStatusPdfReport
 
         WritePdf(filename, pages.Select(p => p.Content.ToString()).ToList());
     }
+
+    private static string FormatMs(double? ms) =>
+        ms is double value ? $"{value:0.#} ms" : "—";
 
     private static void FillRect(PageBuilder page, float x, float y, float w, float h, Rgb color)
     {
@@ -198,6 +344,13 @@ internal static class HealthStatusPdfReport
         page.Content.AppendFormat(CultureInfo.InvariantCulture,
             "{0:0.###} {1:0.###} {2:0.###} RG 0.6 w {3:0.##} {4:0.##} {5:0.##} {6:0.##} re S\n",
             color.R, color.G, color.B, x, y, w, h);
+    }
+
+    private static void StrokeLine(PageBuilder page, float x, float y, float w, Rgb color)
+    {
+        page.Content.AppendFormat(CultureInfo.InvariantCulture,
+            "{0:0.###} {1:0.###} {2:0.###} RG 0.5 w {3:0.##} {4:0.##} m {5:0.##} {4:0.##} l S\n",
+            color.R, color.G, color.B, x, y, x + w);
     }
 
     private static void TextAt(PageBuilder page, float x, float y, string font, float size, Rgb color, string text)

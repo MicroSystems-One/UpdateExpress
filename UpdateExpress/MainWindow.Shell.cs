@@ -158,7 +158,7 @@ public partial class MainWindow
         if (maintenance && MaintenanceExpander is not null)
             MaintenanceExpander.IsExpanded = true;
         if (health)
-            _ = RefreshHealthStatusReportAsync(force: false);
+            _ = RefreshHealthStatusReportAsync(force: false, promptForInternet: _healthStatusReport is null);
 
         ApplyNavSelection(NavUpdatesButton, updates);
         ApplyNavSelection(NavHealthButton, health);

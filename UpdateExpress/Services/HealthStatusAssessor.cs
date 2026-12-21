@@ -47,8 +47,16 @@ internal sealed record HealthStatusReport(
     IReadOnlyList<HealthStatusItem> Items,
     int OverallScore,
     DateTime GeneratedAt,
-    IReadOnlyList<HealthStatusItem> CriticalItems)
+    IReadOnlyList<HealthStatusItem> CriticalItems,
+    PcInfoSnapshot? PcInfo = null,
+    InternetSpeedAssessment? InternetTest = null,
+    IReadOnlyList<HealthRecommendation>? Improvements = null)
 {
+    internal bool IncludesInternetTest => InternetTest is not null;
+
+    internal IReadOnlyList<HealthReportPage> Pages =>
+        HealthReportPages.Order(IncludesInternetTest);
+
     internal static HealthStatusReport Empty(HealthStatusIdentity identity) =>
         new(identity, Array.Empty<HealthStatusItem>(), 0, DateTime.Now, Array.Empty<HealthStatusItem>());
 }
@@ -73,7 +81,11 @@ internal sealed record HealthStatusInputs(
     /// <summary>True after a finished Windows Update search this session (including empty).</summary>
     bool WindowsInventoryKnown,
     /// <summary>True after a finished WinGet/application scan (including empty).</summary>
-    bool ApplicationInventoryKnown);
+    bool ApplicationInventoryKnown,
+    PcInfoSnapshot? PcInfo = null,
+    NetworkInternetResult? InternetTestResult = null,
+    int? InternetEmployeeCount = null,
+    bool IncludeInternetTest = false);
 
 /// <summary>
 /// Builds the Helsesjekk status report from existing Defender, firewall, disk, network,
@@ -119,13 +131,73 @@ internal static class HealthStatusAssessor
         if (win11 is not null)
             items.Add(win11);
 
+        InternetSpeedAssessment? internetTest = null;
+        if (input.IncludeInternetTest)
+        {
+            internetTest = InternetTestAssessor.Assess(
+                input.InternetTestResult,
+                input.InternetEmployeeCount ?? 1);
+            // Replace bare connectivity with shared-bandwidth performance when a test was run.
+            int connectivityIndex = items.FindIndex(i => i.Id == IdInternet);
+            var performance = InternetTestAssessor.ToHealthItem(internetTest);
+            if (connectivityIndex >= 0)
+                items[connectivityIndex] = performance;
+            else
+                items.Add(performance);
+        }
+
         var critical = items.Where(i => i.IsCritical).ToList();
+        int overall = Score(items);
+        var improvements = BuildImprovements(items, internetTest, overall);
         return new HealthStatusReport(
             new HealthStatusIdentity(Show(input.DeviceName), Show(input.LocalIp), BlankToNull(input.WanIp)),
             items,
-            Score(items),
+            overall,
             DateTime.Now,
-            critical);
+            critical,
+            input.PcInfo,
+            internetTest,
+            improvements);
+    }
+
+    /// <summary>
+    /// Footer recommendations for any scored check under 100, plus internet guidance
+    /// when a shared-bandwidth test was included.
+    /// </summary>
+    internal static IReadOnlyList<HealthRecommendation> BuildImprovements(
+        IEnumerable<HealthStatusItem> items,
+        InternetSpeedAssessment? internetTest,
+        int overallScore)
+    {
+        if (overallScore >= 100)
+            return Array.Empty<HealthRecommendation>();
+
+        var list = new List<HealthRecommendation>();
+        foreach (var item in items)
+        {
+            if (item.ScorePoints is not int points || points >= 100)
+                continue;
+            if (string.IsNullOrWhiteSpace(item.RecommendationKey))
+                continue;
+            list.Add(new HealthRecommendation(item.RecommendationKey, item.RecommendationArgs));
+        }
+
+        if (internetTest is not null)
+        {
+            foreach (var rec in internetTest.Recommendations)
+            {
+                if (list.Any(existing => existing.Key == rec.Key)) continue;
+                list.Add(rec);
+            }
+        }
+
+        if (list.Count == 0 && overallScore < 100)
+        {
+            list.Add(new HealthRecommendation(
+                "Review each check below 100/100 and follow its recommendation."));
+        }
+
+        return list;
     }
 
     internal static HealthStatusItem AssessDefender(DefenderState? state)

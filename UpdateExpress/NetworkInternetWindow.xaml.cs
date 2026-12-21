@@ -56,6 +56,7 @@ public partial class NetworkInternetWindow : Window
             ApplyAppearance();
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
             EnsureActivityDots();
+            RefreshHistoryUi();
             if (_lastResult is null && _run is null)
                 ShowIdle();
             _ = LoadWanIpAsync();
@@ -197,6 +198,20 @@ public partial class NetworkInternetWindow : Window
         ResultDownLabel.Text = T("Download load");
         ResultUpLabel.Text = T("Upload load");
         LoadExplainText.Text = T("Latency rises while the network is busy. Small increases are normal.");
+        if (HistoryHeading is not null)
+            HistoryHeading.Text = T("Last 10 measurements");
+        if (HistoryWhenHeader is not null)
+            HistoryWhenHeader.Text = T("When");
+        if (HistoryDownHeader is not null)
+            HistoryDownHeader.Text = T("Download");
+        if (HistoryUpHeader is not null)
+            HistoryUpHeader.Text = T("Upload");
+        if (HistoryPingHeader is not null)
+            HistoryPingHeader.Text = T("Idle ping");
+        if (HistoryScoreHeader is not null)
+            HistoryScoreHeader.Text = T("Score");
+        if (HistoryEmptyText is not null)
+            HistoryEmptyText.Text = T("No saved measurements yet.");
         CloseButton.Content = T("Close");
         if (_run is null)
             StartButton.Content = T("Start test");
@@ -211,6 +226,7 @@ public partial class NetworkInternetWindow : Window
             ShowResults(_lastResult);
         else if (_run is null && ResultsPanel.Visibility != Visibility.Visible)
             StatusText.Text = T("Press Start to run the internet test.");
+        RefreshHistoryUi();
     }
 
     private void Window_Closed(object sender, EventArgs e)
@@ -257,7 +273,15 @@ public partial class NetworkInternetWindow : Window
         }
 
         _lastResult = result;
+        if (result.Succeeded)
+        {
+            NetworkInternetHistoryStore.Remember(
+                result,
+                wanIp: _wanIdentity.Ip,
+                isp: _wanIdentity.Provider);
+        }
         ShowResults(result);
+        RefreshHistoryUi();
     }
 
     private void OnProgress(NetworkInternetProgress progress)
@@ -379,6 +403,50 @@ public partial class NetworkInternetWindow : Window
             T("Done. Down {0} MB · Up {1} MB. Ping and stability unavailable."),
             downMb.ToString("0.0", CultureInfo.InvariantCulture),
             upMb.ToString("0.0", CultureInfo.InvariantCulture));
+    }
+
+    private void RefreshHistoryUi()
+    {
+        if (HistoryItems is null) return;
+        HistoryItems.Items.Clear();
+        var entries = NetworkInternetHistoryStore.List();
+        bool dark = AppTheme.IsDark;
+        var primary = Brush(dark ? "#F3F3F3" : "#242424");
+        var secondary = Brush(dark ? "#C8C8C8" : "#616161");
+        if (HistoryEmptyText is not null)
+            HistoryEmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        foreach (var entry in entries)
+        {
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 3) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+
+            void Cell(int col, string text, bool right = false)
+            {
+                var block = new TextBlock
+                {
+                    Text = text,
+                    FontSize = 12,
+                    Foreground = col == 0 ? secondary : primary,
+                    HorizontalAlignment = right
+                        ? System.Windows.HorizontalAlignment.Right
+                        : System.Windows.HorizontalAlignment.Left
+                };
+                Grid.SetColumn(block, col);
+                row.Children.Add(block);
+            }
+
+            Cell(0, entry.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture));
+            Cell(1, entry.DownloadMbps is double d ? d.ToString("0.##", CultureInfo.CurrentCulture) : "—");
+            Cell(2, entry.UploadMbps is double u ? u.ToString("0.##", CultureInfo.CurrentCulture) : "—");
+            Cell(3, FormatMs(entry.IdlePingMs));
+            Cell(4, (entry.SharedScore ?? entry.StabilityScore)?.ToString(CultureInfo.InvariantCulture) ?? "—", right: true);
+            HistoryItems.Items.Add(row);
+        }
     }
 
     private void FillActivityRows(NetworkStabilityMetrics metrics)

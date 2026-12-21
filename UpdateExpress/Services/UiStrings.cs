@@ -378,6 +378,55 @@ internal static class UiStrings
         ["This PC does not meet Windows 11 hardware requirements. Plan a hardware refresh."] = "Denne PC-en oppfyller ikke maskinvarekravene til Windows 11. Planlegg maskinvarebytte.",
         ["Verify Windows 11 readiness with Microsoft's PC Health Check or Installation Assistant."] = "Bekreft Windows 11-klarhet med Microsofts PC-helsesjekk eller installasjonsassistent.",
         ["Review Windows 11 requirements before upgrading."] = "Gå gjennom Windows 11-kravene før oppgradering.",
+
+        // Helsesjekk report expansion: PC info page, internet test prompt, shared scoring.
+        ["Include an Internet test in this Health Check report?"] =
+            "Vil du kjøre en Internett-test som skal inngå i Helsesjekk-rapporten?",
+        ["Users sharing this network"] = "Brukere som deler dette nettverket",
+        ["Users sharing this network: {0}"] = "Brukere som deler dette nettverket: {0}",
+        ["How many users or employees share this network? Default is 1. The score uses shared bandwidth and latency under load."] =
+            "Hvor mange brukere eller ansatte deler dette nettverket? Standard er 1. Poengsummen bruker delt båndbredde og latens under belastning.",
+        ["Enter a whole number between {0} and {1}."] = "Skriv inn et heltall mellom {0} og {1}.",
+        ["Running Internet test…"] = "Kjører Internett-test…",
+        ["Measuring download, upload, and latency…"] = "Måler nedlasting, opplasting og latens…",
+        ["Internet test: {0}%"] = "Internett-test: {0} %",
+        ["Internet performance"] = "Internett-ytelse",
+        ["Internet performance score"] = "Internett-ytelsesscore",
+        ["Internet performance score: {0} / 100"] = "Internett-ytelsesscore: {0} / 100",
+        ["Good for shared use"] = "Bra for delt bruk",
+        ["Limited for shared use"] = "Begrenset for delt bruk",
+        ["Insufficient for shared use"] = "Utilstrekkelig for delt bruk",
+        ["Internet test failed"] = "Internett-testen mislyktes",
+        ["Measured {0:0.#}/{1:0.#} Mbps for {2} user(s) (~{3:0.#}/{4:0.#} Mbps each)."] =
+            "Målt {0:0.#}/{1:0.#} Mbps for {2} bruker(e) (~{3:0.#}/{4:0.#} Mbps hver).",
+        ["Activity guidance"] = "Aktivitetsveiledning",
+        ["Recommendations to reach 100/100"] = "Anbefalinger for å nå 100/100",
+        ["Last 10 measurements"] = "Siste 10 målinger",
+        ["No saved measurements yet."] = "Ingen lagrede målinger ennå.",
+        ["When"] = "Når",
+        ["PC information was not collected for this report."] = "PC-informasjon ble ikke samlet inn for denne rapporten.",
+        ["Hard drive"] = "Harddisk",
+        ["Review each check below 100/100 and follow its recommendation."] =
+            "Gå gjennom hvert sjekkpunkt under 100/100 og følg anbefalingen.",
+        ["Improve remaining gaps until the internet performance score reaches 100/100."] =
+            "Utbedre gjenværende gap til internett-ytelsesscoren når 100/100.",
+        ["Re-run the Internet test and check the cable, Wi-Fi, and firewall."] =
+            "Kjør Internett-testen på nytt og sjekk kabel, Wi-Fi og brannmur.",
+        ["For {0} user(s): aim for ≥{1:0.#} Mbps down / ≥{2:0.#} Mbps up and idle ping ≤{3:0.#} ms."] =
+            "For {0} bruker(e): sikt mot ≥{1:0.#} Mbps ned / ≥{2:0.#} Mbps opp og hvile-ping ≤{3:0.#} ms.",
+        ["For {0} user(s): aim for ≥{1:0.#} Mbps down / ≥{2:0.#} Mbps up."] =
+            "For {0} bruker(e): sikt mot ≥{1:0.#} Mbps ned / ≥{2:0.#} Mbps opp.",
+        ["Upgrade the shared internet plan toward ≥{0:0.#} Mbps download and ≥{1:0.#} Mbps upload for {2} user(s) (browsing, streaming, and video calls)."] =
+            "Oppgrader den delte internettplanen mot ≥{0:0.#} Mbps nedlasting og ≥{1:0.#} Mbps opplasting for {2} bruker(e) (surfing, strømming og videosamtaler).",
+        ["Idle ping is {0:0.#} ms. Prefer a lower-latency link (fiber/business) for gaming and video calls."] =
+            "Hvile-ping er {0:0.#} ms. Foretrekk en linje med lavere latens (fiber/bedrift) for spill og videosamtaler.",
+        ["Latency under load rises to {0:0.#} ms. Enable SQM/QoS on the router or reduce simultaneous heavy downloads while others game or take calls."] =
+            "Latens under belastning stiger til {0:0.#} ms. Aktiver SQM/QoS på ruteren, eller reduser samtidige tunge nedlastinger mens andre spiller eller har samtaler.",
+        ["Per-user download is ~{0:0.#} Mbps. HD streaming typically needs ≥{1:0.#} Mbps each; with {2} people that is ≥{3:0.#} Mbps total."] =
+            "Nedlasting per bruker er ca. {0:0.#} Mbps. HD-strømming trenger vanligvis ≥{1:0.#} Mbps hver; med {2} personer er det ≥{3:0.#} Mbps totalt.",
+        ["Per-user upload is ~{0:0.#} Mbps. Video calls need ≥{1:0.#} Mbps upload each; with {2} people that is ≥{3:0.#} Mbps total."] =
+            "Opplasting per bruker er ca. {0:0.#} Mbps. Videosamtaler trenger ≥{1:0.#} Mbps opplasting hver; med {2} personer er det ≥{3:0.#} Mbps totalt.",
+
         ["Maintenance"] = "Vedlikehold",
         ["Tools"] = "Verktøy",
         ["Settings"] = "Innstillinger",
