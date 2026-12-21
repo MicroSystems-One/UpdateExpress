@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -47,35 +48,62 @@ internal sealed class AppUpdateCheckResult
 /// <summary>
 /// Reads the public UpdateExpress channel on MicroSystems-One.
 /// Phase 1 checks versions; Phase 2a uses the same metadata for verified installation.
+/// The mutable <c>main</c> raw URL is CDN-cached for five minutes, so a check first
+/// resolves the current <c>main</c> commit and then reads <c>latest.json</c> at that SHA.
 /// </summary>
 internal static class AppUpdateChecker
 {
     internal const string LatestJsonUrl =
         "https://raw.githubusercontent.com/MicroSystems-One/UpdateExpress/main/latest.json";
 
-    private static readonly HttpClient Http = CreateClient();
+    internal const string ChannelGitRefsUrl =
+        "https://github.com/MicroSystems-One/UpdateExpress.git/info/refs?service=git-upload-pack";
 
-    private static HttpClient CreateClient()
+    internal const string ChannelRefApiUrl =
+        "https://api.github.com/repos/MicroSystems-One/UpdateExpress/git/ref/heads/main";
+
+    internal const string RawCommitUrlPrefix =
+        "https://raw.githubusercontent.com/MicroSystems-One/UpdateExpress/";
+
+    private static readonly HttpClient Http = CreateClient(handler: null);
+    private static readonly Regex MainRefSha = new(
+        @"([0-9a-f]{40}) refs/heads/main(?:\0|\s|$)",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Test seam. Production leaves this null and uses the shared client.</summary>
+    internal static HttpMessageHandler? HandlerOverride { get; set; }
+
+    private static HttpClient CreateClient(HttpMessageHandler? handler)
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var client = handler is null
+            ? new HttpClient { Timeout = TimeSpan.FromSeconds(15) }
+            : new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("UpdateExpress/" + ProductVersion.Display);
         client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         return client;
     }
 
+    internal static string CommitLatestJsonUrl(string sha) =>
+        RawCommitUrlPrefix + sha + "/latest.json";
+
     internal static async Task<AppUpdateCheckResult> CheckAsync(CancellationToken cancellationToken = default)
     {
         string installed = ProductVersion.Display;
+        HttpClient? owned = null;
         try
         {
-            using var response = await Http.GetAsync(LatestJsonUrl, cancellationToken).ConfigureAwait(false);
-            string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
+            HttpClient http = Http;
+            if (HandlerOverride is not null)
             {
-                return Failed(installed, $"HTTP {(int)response.StatusCode}: {Trim(body)}");
+                owned = CreateClient(HandlerOverride);
+                http = owned;
             }
 
-            var manifest = JsonSerializer.Deserialize<AppUpdateManifest>(body);
+            ChannelManifestFetch fetch = await FetchManifestJsonAsync(http, cancellationToken).ConfigureAwait(false);
+            if (!fetch.Ok || fetch.Body is null)
+                return Failed(installed, fetch.Error ?? "Update channel could not be read.");
+
+            var manifest = JsonSerializer.Deserialize<AppUpdateManifest>(fetch.Body);
             if (manifest is null || string.IsNullOrWhiteSpace(manifest.Version))
                 return Failed(installed, "Update channel returned invalid JSON (missing version).");
 
@@ -92,6 +120,18 @@ internal static class AppUpdateChecker
                     DownloadUrl = NormalizeHttpsUrl(manifest.DownloadUrl),
                     Sha256 = sha256
                 };
+            }
+
+            // A cached main/latest.json body can still be the previous channel file.
+            // Reporting UpToDate from that fallback would hide a newly published release.
+            if (!fetch.Fresh)
+            {
+                return Failed(
+                    installed,
+                    "Could not read a fresh update channel (" + (fetch.Error ?? "commit-specific fetch failed") +
+                    "). The cached channel lists " + manifest.Version.Trim() +
+                    ", which is not newer than " + installed +
+                    ", so this check cannot confirm that Update Express is up to date.");
             }
 
             return new AppUpdateCheckResult
@@ -111,6 +151,10 @@ internal static class AppUpdateChecker
         catch (Exception ex)
         {
             return Failed(installed, ex.Message);
+        }
+        finally
+        {
+            owned?.Dispose();
         }
     }
 
@@ -134,6 +178,137 @@ internal static class AppUpdateChecker
             error = ex.Message;
             return false;
         }
+    }
+
+    /// <summary>
+    /// Resolves <c>main</c> without a GitHub token, then reads latest.json at that commit.
+    /// Git smart HTTP is uncached and does not consume the unauthenticated REST rate limit.
+    /// The REST ref API is a second resolver. The mutable branch raw URL is last and is
+    /// marked not fresh.
+    /// </summary>
+    internal static async Task<ChannelManifestFetch> FetchManifestJsonAsync(
+        HttpClient http,
+        CancellationToken cancellationToken = default)
+    {
+        string? freshError = null;
+
+        var git = await TryGetStringAsync(http, ChannelGitRefsUrl, accept: "*/*", cancellationToken).ConfigureAwait(false);
+        if (git.Ok && TryParseMainShaFromGitAdvertisement(git.Body, out string gitSha))
+        {
+            var pinned = await TryGetStringAsync(http, CommitLatestJsonUrl(gitSha), accept: "application/json", cancellationToken)
+                .ConfigureAwait(false);
+            if (pinned.Ok)
+                return ChannelManifestFetch.FreshBody(pinned.Body!);
+            freshError = "Commit " + gitSha + " latest.json: " + pinned.Error;
+        }
+        else
+        {
+            freshError = git.Ok
+                ? "Git refs advertisement did not include refs/heads/main."
+                : "Git refs: " + git.Error;
+        }
+
+        var api = await TryGetStringAsync(
+                http,
+                ChannelRefApiUrl,
+                accept: "application/vnd.github+json",
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (api.Ok && TryParseMainShaFromRefApi(api.Body, out string apiSha))
+        {
+            var pinned = await TryGetStringAsync(http, CommitLatestJsonUrl(apiSha), accept: "application/json", cancellationToken)
+                .ConfigureAwait(false);
+            if (pinned.Ok)
+                return ChannelManifestFetch.FreshBody(pinned.Body!);
+            freshError = AppendError(freshError, "Commit " + apiSha + " latest.json: " + pinned.Error);
+        }
+        else
+        {
+            freshError = AppendError(
+                freshError,
+                api.Ok ? "GitHub ref API did not return a main commit SHA." : "GitHub ref API: " + api.Error);
+        }
+
+        var cached = await TryGetStringAsync(http, LatestJsonUrl, accept: "application/json", cancellationToken)
+            .ConfigureAwait(false);
+        if (cached.Ok)
+            return ChannelManifestFetch.CachedBody(cached.Body!, freshError);
+
+        return ChannelManifestFetch.Failed(AppendError(freshError, "Cached channel: " + cached.Error));
+    }
+
+    internal static bool TryParseMainShaFromGitAdvertisement(string? body, out string sha)
+    {
+        sha = "";
+        if (string.IsNullOrEmpty(body)) return false;
+        Match match = MainRefSha.Match(body);
+        if (!match.Success) return false;
+        sha = match.Groups[1].Value;
+        return IsCommitSha(sha);
+    }
+
+    internal static bool TryParseMainShaFromRefApi(string? body, out string sha)
+    {
+        sha = "";
+        if (string.IsNullOrWhiteSpace(body)) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (!doc.RootElement.TryGetProperty("object", out var obj)) return false;
+            if (!obj.TryGetProperty("sha", out var shaProp)) return false;
+            string? value = shaProp.GetString();
+            if (!IsCommitSha(value)) return false;
+            sha = value!;
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool IsCommitSha(string? value)
+    {
+        if (value is null || value.Length != 40) return false;
+        foreach (char c in value)
+        {
+            bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!hex) return false;
+        }
+        return true;
+    }
+
+    private static async Task<(bool Ok, string? Body, string? Error)> TryGetStringAsync(
+        HttpClient http,
+        string url,
+        string accept,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Accept.Clear();
+            request.Headers.TryAddWithoutValidation("Accept", accept);
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return (false, body, $"HTTP {(int)response.StatusCode}: {Trim(body)}");
+            return (true, body, null);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return (false, null, ex.Message);
+        }
+    }
+
+    private static string AppendError(string? existing, string next)
+    {
+        if (string.IsNullOrWhiteSpace(existing)) return next;
+        return existing + "; " + next;
     }
 
     private static AppUpdateCheckResult Failed(string installed, string error) => new()
@@ -192,4 +367,34 @@ internal static class AppUpdateChecker
         }
         return numbers;
     }
+}
+
+internal sealed class ChannelManifestFetch
+{
+    public bool Ok { get; init; }
+    public bool Fresh { get; init; }
+    public string? Body { get; init; }
+    public string? Error { get; init; }
+
+    public static ChannelManifestFetch FreshBody(string body) => new()
+    {
+        Ok = true,
+        Fresh = true,
+        Body = body
+    };
+
+    public static ChannelManifestFetch CachedBody(string body, string? freshError) => new()
+    {
+        Ok = true,
+        Fresh = false,
+        Body = body,
+        Error = freshError
+    };
+
+    public static ChannelManifestFetch Failed(string? error) => new()
+    {
+        Ok = false,
+        Fresh = false,
+        Error = error
+    };
 }
