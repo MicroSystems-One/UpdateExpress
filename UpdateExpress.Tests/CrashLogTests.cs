@@ -22,6 +22,19 @@ public class CrashLogTests
     }
 
     [Fact]
+    public void Sanitize_redacts_a_full_authorization_header()
+    {
+        string header = CrashLog.Sanitize("Request failed Authorization: Bearer abc123");
+        Assert.DoesNotContain("abc123", header);
+        Assert.DoesNotContain("Bearer abc123", header);
+        Assert.Contains("authorization=<redacted>", header);
+
+        string assigned = CrashLog.Sanitize("authorization=Bearer xyz-token");
+        Assert.DoesNotContain("xyz-token", assigned);
+        Assert.Contains("authorization=<redacted>", assigned);
+    }
+
+    [Fact]
     public void Unwrap_uses_the_single_task_exception()
     {
         var inner = new InvalidOperationException("popup closed");

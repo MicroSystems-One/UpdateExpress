@@ -76,11 +76,17 @@ internal static class CrashLog
     {
         if (string.IsNullOrWhiteSpace(message)) return "";
         string text = message.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        // Redact the bearer token before named fields, so an Authorization header
+        // cannot leave the credential after the scheme is replaced.
+        text = Regex.Replace(text, @"(?i)\bBearer\s+\S+", "Bearer <redacted>");
         text = Regex.Replace(
             text,
-            @"(?i)\b(password|passwd|pwd|token|secret|authorization|api[_-]?key|access[_-]?key)\b\s*[=:]\s*\S+",
+            @"(?i)\bauthorization\b\s*[=:]\s*(?:Bearer\s+)?(?:<redacted>|\S+)",
+            "authorization=<redacted>");
+        text = Regex.Replace(
+            text,
+            @"(?i)\b(password|passwd|pwd|token|secret|api[_-]?key|access[_-]?key)\b\s*[=:]\s*\S+",
             "$1=<redacted>");
-        text = Regex.Replace(text, @"(?i)\bBearer\s+\S+", "Bearer <redacted>");
         if (text.Length > 500) text = text[..500];
         return text;
     }

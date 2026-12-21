@@ -183,7 +183,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         _explanationChrome = new Border
         {
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(8, 6),
+            Padding = new Thickness(8, 6, 8, 6),
             CornerRadius = new CornerRadius(4),
             MaxWidth = 420,
             Child = _explanationText
