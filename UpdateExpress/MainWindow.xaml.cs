@@ -265,6 +265,7 @@ public partial class MainWindow : Window
         SelectedCountText.Visibility = Visibility.Visible;
         HistoryPdfButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
         HistoryResetButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
+        RefreshHistoryUninstallButton();
         StabilizeFilterTabSizes();
         // History must not expose the OEM DOC download (even if a row still has URLs).
         if (OemDocColumn != null)
@@ -3911,6 +3912,7 @@ public partial class MainWindow : Window
         InstallButton.Content = "Please wait…";
         ScanButton.IsEnabled = InstallButton.IsEnabled = false;
         SetHistoryActionsEnabled(false);
+        RefreshHistoryUninstallButton();
         UpdateSelectionControls();
         StatusText.Text = Ui("Loading installation history…");
         try
@@ -3940,6 +3942,7 @@ public partial class MainWindow : Window
             SetHistoryActionsEnabled(true);
             ResetInstallButtonLabel();
             UpdateSelectionControls();
+            RefreshHistoryUninstallButton();
         }
     }
     private async void Scan_Click(object sender, RoutedEventArgs e)
@@ -4036,6 +4039,7 @@ public partial class MainWindow : Window
             ResetScanButtonLabel();
             UpdateSelectionControls(); UpdateAppSelection();
             RefreshResultsHeading();
+            RefreshHistoryUninstallButton();
         }
     }
     private async void WindowsUpdateFix_Click(object sender, RoutedEventArgs e) => await RunWindowsUpdateFixAsync();
@@ -4112,6 +4116,13 @@ public partial class MainWindow : Window
         _historyActionsEnabled = enabled;
         if (_fixItWindow?.HistoryButton is { } history)
             history.IsEnabled = enabled;
+    }
+
+    private void RefreshHistoryUninstallButton()
+    {
+        if (HistoryUninstallButton is null) return;
+        HistoryUninstallButton.Visibility = _showingHistory ? Visibility.Visible : Visibility.Collapsed;
+        HistoryUninstallButton.IsEnabled = HistoryUninstall.ButtonEnabled(_showingHistory, _busy);
     }
 
     private void SetFixItHealthEnabled(bool enabled)
@@ -4283,6 +4294,7 @@ public partial class MainWindow : Window
             ScanButton.IsEnabled = true;
             SetHistoryActionsEnabled(true);
             UpdateSelectionControls();
+            RefreshHistoryUninstallButton();
         }
     }
 
@@ -4434,7 +4446,7 @@ public partial class MainWindow : Window
             return;
         }
         string assessment = _activeTab == "history"
-            ? "Historical event only. Current installed status and removal capability are NOT verified."
+            ? Ui(HistoryUninstall.DetailsHint)
             : _activeTab == "drivers"
                 ? "Pending driver/firmware update. Removal is not supported in Update Express."
                 : "Pending Windows update. Removal is not applicable until installation is verified.";
@@ -4449,7 +4461,7 @@ public partial class MainWindow : Window
             return;
         }
         string note = string.IsNullOrWhiteSpace(entry.StatusNote) ? "" : entry.StatusNote + "\n\n";
-        UiPrompt.Show(this, $"Update: {entry.Title}\nKB: {entry.KB}\nCategory: {entry.Category}\nPriority: {entry.PriorityDisplay}\nStatus: {HistoryStatusDisplay.Format(entry.Status)}\nDate: {entry.DateShown}\nError: {entry.ErrorCode}\n\n{note}{assessment}\n\nUninstall is not implemented.", "Update Details (read-only)", MessageBoxButton.OK, MessageBoxImage.Information);
+        UiPrompt.Show(this, $"Update: {entry.Title}\nKB: {entry.KB}\nCategory: {entry.Category}\nPriority: {entry.PriorityDisplay}\nStatus: {HistoryStatusDisplay.Format(entry.Status)}\nDate: {entry.DateShown}\nError: {entry.ErrorCode}\n\n{note}{assessment}", "Update Details (read-only)", MessageBoxButton.OK, MessageBoxImage.Information);
     }
     private void Export_Click(object sender, RoutedEventArgs e)
     {

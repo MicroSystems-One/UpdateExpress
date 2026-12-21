@@ -120,12 +120,18 @@ public class UpdatesPageChromeTests
         int install = xaml.IndexOf("x:Name=\"InstallButton\"", StringComparison.Ordinal);
         int pdf = xaml.IndexOf("x:Name=\"HistoryPdfButton\"", StringComparison.Ordinal);
         int reset = xaml.IndexOf("x:Name=\"HistoryResetButton\"", StringComparison.Ordinal);
+        int uninstall = xaml.IndexOf("x:Name=\"HistoryUninstallButton\"", StringComparison.Ordinal);
         Assert.True(tabs >= 0 && actions > tabs);
         Assert.True(install >= 0 && install < tabs);
         Assert.InRange(history, tabs, actions);
         Assert.InRange(health, tabs, actions);
-        Assert.True(pdf > actions);
+        Assert.True(uninstall > actions);
+        Assert.True(pdf > uninstall);
         Assert.True(reset > actions);
+        Assert.Contains("HistoryUninstall_Click", xaml);
+        Assert.Contains("_showingHistory = tab == \"history\";", code);
+        Assert.Contains("RefreshHistoryUninstallButton();", code);
+        Assert.Contains("HistoryUninstallButton.Visibility = _showingHistory ? Visibility.Visible : Visibility.Collapsed", code);
         Assert.Contains("StabilizeFilterTabSizes", code);
     }
 
