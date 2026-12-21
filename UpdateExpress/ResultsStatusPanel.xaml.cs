@@ -56,15 +56,19 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
     private void UpdateColumns()
     {
         if (SectionGrid is null) return;
+        // Use the panel content width the sections actually receive, not the window width.
         double width = SectionGrid.ActualWidth;
-        if (width <= 0) width = Math.Max(0, ActualWidth - 24);
-        double min = 148;
+        if (width <= 0) width = Math.Max(0, ActualWidth - 26);
+        double slot = ResultsStatusPresentation.MinSectionSlot;
         foreach (var child in SectionGrid.Children)
         {
-            if (child is FrameworkElement element && element.MinWidth > min)
-                min = element.MinWidth;
+            if (child is FrameworkElement element)
+            {
+                double needed = element.MinWidth + element.Margin.Left + element.Margin.Right;
+                if (needed > slot) slot = needed;
+            }
         }
-        int columns = ResultsStatusPresentation.ColumnCount(width, min + 8);
+        int columns = ResultsStatusPresentation.ColumnCount(width, slot);
         if (SectionGrid.Columns != columns)
             SectionGrid.Columns = columns;
     }

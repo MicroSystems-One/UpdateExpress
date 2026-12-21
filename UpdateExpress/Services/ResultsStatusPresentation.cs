@@ -74,7 +74,9 @@ internal sealed class ResultsStatusSnapshot
 /// <summary>Presentation rules for the Updates status panel. Reads no engine state.</summary>
 internal static class ResultsStatusPresentation
 {
-    internal const double SectionGap = 8;
+    /// <summary>Minimum section width, including the section's horizontal margin.</summary>
+    internal const double MinSectionSlot = 120;
+    internal const double SectionGap = 0;
 
     internal static int ColumnCount(double availableWidth, double minSectionWidth, double gap = SectionGap)
     {
@@ -151,7 +153,10 @@ internal static class ResultsStatusPresentation
     internal static StatusSectionModel LastUpdateCheck(ResultsStatusSnapshot snap, Func<string, string> t, Func<string, object[], string> tf)
     {
         string label = t("Last update check");
-        DateTime? lastAt = snap.LastSuccessfulScan ?? snap.MonitorLastCompleted;
+        // Monitor last-completed is a real check time only while monitor status is available.
+        // A missing monitor file must not present a leftover timestamp as a healthy check.
+        DateTime? lastAt = snap.LastSuccessfulScan
+            ?? (snap.MonitorStatusAvailable ? snap.MonitorLastCompleted : null);
         bool checking = snap.UserScanRunning
             || string.Equals(snap.MonitorState, "scanning", StringComparison.OrdinalIgnoreCase);
         bool monitorFailed = string.Equals(snap.MonitorState, "failed", StringComparison.OrdinalIgnoreCase);

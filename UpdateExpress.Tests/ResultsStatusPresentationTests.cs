@@ -14,10 +14,16 @@ public class ResultsStatusPresentationTests
     [Fact]
     public void ColumnCount_uses_available_width_and_minimum_section_size()
     {
-        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(980, 148));
-        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(700, 148));
-        Assert.Equal(2, ResultsStatusPresentation.ColumnCount(320, 148));
-        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(0, 148));
+        double slot = ResultsStatusPresentation.MinSectionSlot;
+        // Default 1280-wide Updates page with the nav open measures about 817 px;
+        // the section grid inside the panel padding is about 791 px.
+        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(791, slot));
+        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(1047, slot));
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(700, slot));
+        Assert.Equal(2, ResultsStatusPresentation.ColumnCount(300, slot));
+        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(0, slot));
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(6 * slot - 1, slot));
+        Assert.Equal(2, ResultsStatusPresentation.ColumnCount(3 * slot - 1, slot));
     }
 
     [Fact]
@@ -44,11 +50,26 @@ public class ResultsStatusPresentationTests
     [Fact]
     public void Missing_check_data_is_not_shown_as_healthy()
     {
-        var snap = Copy(BaseSnap(), monitorAvailable: false, next: default);
+        // The live panel leaves MonitorLastCompleted unset when monitor-status.json is missing.
+        var snap = Copy(BaseSnap(), monitorAvailable: false, next: default, clearLastCompleted: true);
+        Assert.Null(snap.MonitorLastCompleted);
+        Assert.Null(snap.LastSuccessfulScan);
         var section = ResultsStatusPresentation.LastUpdateCheck(snap, En, EnFormat);
         Assert.Equal("Not yet checked", section.Primary);
+        Assert.DoesNotContain(":", section.Primary);
         Assert.NotEqual("Successful", section.Primary);
         Assert.Equal(StatusTone.Neutral, section.Tone);
+
+        var leftover = Copy(BaseSnap(), monitorAvailable: false, next: default);
+        var leftoverSection = ResultsStatusPresentation.LastUpdateCheck(leftover, En, EnFormat);
+        Assert.Equal("Not yet checked", leftoverSection.Primary);
+        Assert.Equal(StatusTone.Neutral, leftoverSection.Tone);
+
+        var kept = Copy(BaseSnap(), monitorAvailable: false, lastScan: Now, clearLastCompleted: true);
+        var keptSection = ResultsStatusPresentation.LastUpdateCheck(kept, En, EnFormat);
+        Assert.Equal("15:18", keptSection.Primary);
+        Assert.Equal("Today", keptSection.Secondary);
+        Assert.Equal(StatusTone.Accent, keptSection.Tone);
 
         var next = ResultsStatusPresentation.NextUpdateCheck(snap, En, EnFormat);
         Assert.Equal("Not available", next.Primary);
@@ -284,7 +305,8 @@ public class ResultsStatusPresentationTests
         bool? pendingPresent = null,
         DateTime? pendingAt = null,
         bool? countdown = null,
-        DateTime? boot = null) => new()
+        DateTime? boot = null,
+        bool clearLastCompleted = false) => new()
     {
         Now = snap.Now,
         BootedAt = boot ?? snap.BootedAt,
@@ -292,7 +314,7 @@ public class ResultsStatusPresentationTests
         UserScanRunning = userScan ?? snap.UserScanRunning,
         MonitorStatusAvailable = monitorAvailable ?? snap.MonitorStatusAvailable,
         MonitorState = monitorState ?? snap.MonitorState,
-        MonitorLastCompleted = lastCompleted ?? snap.MonitorLastCompleted,
+        MonitorLastCompleted = clearLastCompleted ? null : lastCompleted ?? snap.MonitorLastCompleted,
         MonitorNextScheduled = next ?? snap.MonitorNextScheduled,
         MonitorError = monitorError ?? snap.MonitorError,
         MonitorStatusWrittenAt = monitorWrittenAt ?? snap.MonitorStatusWrittenAt,

@@ -9,7 +9,7 @@
           CornerRadius="8"
           Padding="12">
     <UniformGrid x:Name="SectionGrid" Columns="6">
-      <Grid x:Name="StatusPanelLastCheck" Margin="4,2" MinWidth="148" ToolTipService.ShowOnDisabled="True">
+      <Grid x:Name="StatusPanelLastCheck" Margin="4,2" MinWidth="112" ToolTipService.ShowOnDisabled="True">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -37,7 +37,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelNextCheck" Margin="4,2" MinWidth="148">
+      <Grid x:Name="StatusPanelNextCheck" Margin="4,2" MinWidth="112">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -58,7 +58,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelLastMaintenance" Margin="4,2" MinWidth="148">
+      <Grid x:Name="StatusPanelLastMaintenance" Margin="4,2" MinWidth="112">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -86,7 +86,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelNextInstall" Margin="4,2" MinWidth="148">
+      <Grid x:Name="StatusPanelNextInstall" Margin="4,2" MinWidth="112">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -107,7 +107,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelLastRestart" Margin="4,2" MinWidth="148">
+      <Grid x:Name="StatusPanelLastRestart" Margin="4,2" MinWidth="112">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -128,7 +128,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelPlannedRestart" Margin="4,2" MinWidth="148">
+      <Grid x:Name="StatusPanelPlannedRestart" Margin="4,2" MinWidth="112">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
