@@ -22,9 +22,11 @@ After publish, `BYGG-EXE.cmd` calls `tools\Sign-Release.ps1`. Until a code-signi
 
 ## Update channel
 
-Clients read:
+The published channel file is:
 
 `https://raw.githubusercontent.com/MicroSystems-One/UpdateExpress/main/latest.json`
+
+Clients resolve the current `main` commit and read `latest.json` at that SHA. The branch URL above can stay cached for five minutes after a channel publish.
 
 Release EXE assets are published as GitHub Releases on this same repository.
 
