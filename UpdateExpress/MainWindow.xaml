@@ -460,7 +460,8 @@
    <Setter Property="BorderBrush" Value="#0055A8"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
-  <Style x:Key="InstallRowButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
+  <!-- Primary when enabled (selection present); muted gray when IsEnabled is false. -->
+  <Style x:Key="InstallRowButton" TargetType="Button" BasedOn="{StaticResource RowPrimaryButton}">
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="Button">
@@ -470,23 +471,19 @@
       <ControlTemplate.Triggers>
        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Outer" Property="Opacity" Value="0.88"/></Trigger>
        <Trigger Property="IsPressed" Value="True">
-        <Setter TargetName="Outer" Property="Background" Value="#C62828"/>
+        <Setter TargetName="Outer" Property="Background" Value="#004A94"/>
         <Setter Property="Foreground" Value="White"/>
-        <Setter TargetName="Outer" Property="BorderBrush" Value="#B71C1C"/>
+        <Setter TargetName="Outer" Property="BorderBrush" Value="#003F7D"/>
        </Trigger>
        <Trigger Property="IsEnabled" Value="False">
         <Setter TargetName="Outer" Property="Background" Value="#F0F1F4"/>
         <Setter Property="Foreground" Value="#8B95A3"/>
+        <Setter TargetName="Outer" Property="BorderBrush" Value="#E5E5E5"/>
        </Trigger>
-       <DataTrigger Binding="{Binding InstallButtonPulse, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-        <Setter TargetName="Outer" Property="Background" Value="#FDECEC"/>
-        <Setter Property="Foreground" Value="#C62828"/>
-        <Setter TargetName="Outer" Property="BorderBrush" Value="#EF9A9A"/>
-       </DataTrigger>
        <DataTrigger Binding="{Binding InstallButtonActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-        <Setter TargetName="Outer" Property="Background" Value="#C62828"/>
+        <Setter TargetName="Outer" Property="Background" Value="#004A94"/>
         <Setter Property="Foreground" Value="White"/>
-        <Setter TargetName="Outer" Property="BorderBrush" Value="#B71C1C"/>
+        <Setter TargetName="Outer" Property="BorderBrush" Value="#003F7D"/>
        </DataTrigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>

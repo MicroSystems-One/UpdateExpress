@@ -57,8 +57,6 @@ public partial class MainWindow : Window
     private NetworkInternetWindow? _networkInternetWindow;
     private DriveHealthWindow? _driveHealthWindow;
     private SettingsWindow? _settingsWindow;
-    private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
-    private bool _installSelectionBlinkOn;
     private static bool IsManuallyInstallableDriver(UpdateEntry e) =>
         e.Category == "Driver / firmware" &&
         !string.IsNullOrWhiteSpace(e.UpdateId) &&
@@ -133,7 +131,6 @@ public partial class MainWindow : Window
         SelectedCountText.Text = UiFormat("{0} selected", totalSelected);
         InstallButton.IsEnabled = !_busy && !_showingHistory &&
             (_pendingSnapshot.Any(e => e.IsSelected && (!string.IsNullOrWhiteSpace(e.UpdateId) || IsOemDownloadable(e))) || appCount > 0);
-        UpdateInstallSelectionBlink();
     }
 
     private void UpdateCheckbox_Click(object sender, RoutedEventArgs e)
@@ -249,14 +246,6 @@ public partial class MainWindow : Window
         get => (bool)GetValue(InstallButtonActiveProperty);
         set => SetValue(InstallButtonActiveProperty, value);
     }
-    public static readonly System.Windows.DependencyProperty InstallButtonPulseProperty =
-        System.Windows.DependencyProperty.Register(nameof(InstallButtonPulse), typeof(bool), typeof(MainWindow), new System.Windows.PropertyMetadata(false));
-    /// <summary>Soft red blink while one or more updates are selected (not during active install).</summary>
-    public bool InstallButtonPulse
-    {
-        get => (bool)GetValue(InstallButtonPulseProperty);
-        set => SetValue(InstallButtonPulseProperty, value);
-    }
     private void AllTab_Click(object sender, RoutedEventArgs e)
     {
         SetTab("all");
@@ -267,36 +256,6 @@ public partial class MainWindow : Window
     {
         SetTab("software");
         HidePendingAlreadyInHistory(_historySnapshot);
-    }
-    private void UpdateInstallSelectionBlink()
-    {
-        bool hasSelection = InstallButton.IsEnabled && !InstallButtonActive && !_busy && !_showingHistory;
-        if (!hasSelection)
-        {
-            if (_installSelectionBlinkTimer.IsEnabled)
-                _installSelectionBlinkTimer.Stop();
-            _installSelectionBlinkOn = false;
-            InstallButtonPulse = false;
-            return;
-        }
-        if (!_installSelectionBlinkTimer.IsEnabled)
-        {
-            _installSelectionBlinkOn = true;
-            InstallButtonPulse = true;
-            _installSelectionBlinkTimer.Start();
-        }
-    }
-    private void InstallSelectionBlinkTimer_Tick(object? sender, EventArgs e)
-    {
-        if (!InstallButton.IsEnabled || InstallButtonActive || _busy || _showingHistory)
-        {
-            _installSelectionBlinkTimer.Stop();
-            _installSelectionBlinkOn = false;
-            InstallButtonPulse = false;
-            return;
-        }
-        _installSelectionBlinkOn = !_installSelectionBlinkOn;
-        InstallButtonPulse = _installSelectionBlinkOn;
     }
     private void DriverMode_Changed(object sender, RoutedEventArgs e)
     {
@@ -2693,7 +2652,6 @@ public partial class MainWindow : Window
         TrySyncAppsFromWingetCache();
         _rebootBlinkTimer.Tick += RebootBlinkTimer_Tick;
         _installOutcomeBlinkTimer.Tick += InstallOutcomeBlinkTimer_Tick;
-        _installSelectionBlinkTimer.Tick += InstallSelectionBlinkTimer_Tick;
         RefreshMonitorPanel();
         RefreshAutomationStatusTexts();
         RefreshRebootNeededBanner();
