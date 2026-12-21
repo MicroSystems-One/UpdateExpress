@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T17:54:31Z",
-    "sha256":  "1eba53ab8db5c8bed1b8920c949593ac130feabe99d92b7a41a18eb94f43b544",
-    "releaseNotes":  "Pulse the scan button green while searching. Present Updates chrome as cards and a divider nav tab. PR #203 and PR #204. Tip b88a512d635c8803f55cfd361bab7e85e954cf7f. Keep 0.7.2.87 for rollback.",
-    "version":  "0.7.2.88",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.88/UpdateExpress_v0.7.2.88.exe"
+    "publishedAt":  "2026-12-21T18:22:41Z",
+    "sha256":  "4530c6e35a2e6f4050228547da054a8d0b7cd998ee2a35f5ca39289453300bcc",
+    "releaseNotes":  "Show the running version in the window title and simplify failed-maintenance text. PR #205. Tip 3ec90b7ea19e5ed7f306768376e0e0f0b9570d29. Keep 0.7.2.88 for rollback.",
+    "version":  "0.7.2.89",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.89/UpdateExpress_v0.7.2.89.exe"
 }
