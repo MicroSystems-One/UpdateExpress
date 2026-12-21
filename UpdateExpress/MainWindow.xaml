@@ -974,7 +974,7 @@
   </Grid>
   </Grid></Border>
   <StackPanel Grid.Row="3">
-  <!-- Helsesjekk status report (shell page "health"). Device identity first, then score and checks. -->
+  <!-- Helsesjekk report: page 1 PC info, page 2 status, optional page 3 internet test. -->
   <Border x:Name="HealthStatusSection" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8" Visibility="Collapsed">
     <StackPanel>
       <DockPanel Margin="0,0,0,12" LastChildFill="False">
@@ -989,6 +989,38 @@
         </StackPanel>
       </DockPanel>
 
+      <!-- Page 1: PC information -->
+      <Border x:Name="HealthStatusPcInfoPanel" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock x:Name="HealthStatusPcInfoHeading" Text="PC information" FontSize="16" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,8"/>
+          <ItemsControl ItemsSource="{Binding HealthPcSections}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,0,0,10">
+                  <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,4"/>
+                  <Border Height="1" Background="#E5E5E5" Margin="0,0,0,6"/>
+                  <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid Margin="0,0,0,2">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" TextWrapping="Wrap"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Page 2: Health Check status -->
       <Border Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
         <StackPanel>
           <TextBlock x:Name="HealthStatusIdentityHeading" Text="This report is for" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,8"/>
@@ -1039,6 +1071,74 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+
+      <!-- Page 3: Internet test results (optional) -->
+      <Border x:Name="HealthStatusInternetPanel" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,8,0,12" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock x:Name="HealthStatusInternetHeading" Text="Internet test" FontSize="16" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HealthStatusInternetUsersText" Text="" FontSize="14" Foreground="#5D5D5D" Margin="0,0,0,4"/>
+          <TextBlock x:Name="HealthStatusInternetScoreText" Text="" FontSize="15" FontWeight="SemiBold" Foreground="#008B68" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HealthStatusInternetDetailText" Text="" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <WrapPanel Margin="0,0,0,8">
+            <TextBlock x:Name="HealthStatusInternetDownText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+            <TextBlock x:Name="HealthStatusInternetUpText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+            <TextBlock x:Name="HealthStatusInternetIdlePingText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+            <TextBlock x:Name="HealthStatusInternetDownLatText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+            <TextBlock x:Name="HealthStatusInternetUpLatText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+            <TextBlock x:Name="HealthStatusInternetJitterText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+            <TextBlock x:Name="HealthStatusInternetLossText" Text="" FontSize="14" Foreground="#1C1C1C" Margin="0,0,16,4"/>
+          </WrapPanel>
+          <ItemsControl ItemsSource="{Binding HealthInternetActivities}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border BorderBrush="#F0F0F0" BorderThickness="0,0,0,1" Padding="0,6">
+                  <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Width="120"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Rating}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding RatingBrush}" Margin="12,0,0,0"/>
+                    <TextBlock Text="{Binding Guidance}" FontSize="13" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="8,0,8,0"/>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel x:Name="HealthStatusInternetHistoryPanel" Margin="0,12,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="HealthStatusInternetHistoryHeading" Text="Last 10 measurements" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,6"/>
+            <ItemsControl ItemsSource="{Binding HealthInternetHistoryRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="140"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="60"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding When}" FontSize="13" Foreground="#5D5D5D"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Download}" FontSize="13" Foreground="#1C1C1C"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Upload}" FontSize="13" Foreground="#1C1C1C"/>
+                    <TextBlock Grid.Column="3" Text="{Binding IdlePing}" FontSize="13" Foreground="#1C1C1C"/>
+                    <TextBlock Grid.Column="4" Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" Foreground="#1C1C1C" HorizontalAlignment="Right"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border x:Name="HealthStatusImprovementsPanel" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,0" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock x:Name="HealthStatusImprovementsHeading" Text="Recommendations to reach 100/100" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,8"/>
+          <ItemsControl ItemsSource="{Binding HealthImprovementRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap" Margin="0,0,0,6"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </Border>
   <Border x:Name="CompleteUpdateSection" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">

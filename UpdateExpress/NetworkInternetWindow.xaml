@@ -222,6 +222,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
           <StackPanel Grid.Row="0">
@@ -439,6 +440,32 @@
             </UniformGrid>
             <TextBlock x:Name="LoadExplainText" TextWrapping="Wrap" Foreground="#616161" FontSize="12"
                        Text="Latency rises while the network is busy. Small increases are normal."/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="3" Margin="0,10,0,0">
+            <TextBlock x:Name="HistoryHeading" Text="Last 10 measurements" FontSize="13" FontWeight="SemiBold"
+                       Foreground="#242424" Margin="0,0,0,4" TextWrapping="Wrap"/>
+            <Border Background="#FFFFFF" BorderBrush="#F0F0F0" BorderThickness="1" CornerRadius="6" Padding="8,6">
+              <StackPanel>
+                <Grid Margin="0,0,0,4">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="70"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="HistoryWhenHeader" Grid.Column="0" Text="When" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
+                  <TextBlock x:Name="HistoryDownHeader" Grid.Column="1" Text="Download" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
+                  <TextBlock x:Name="HistoryUpHeader" Grid.Column="2" Text="Upload" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
+                  <TextBlock x:Name="HistoryPingHeader" Grid.Column="3" Text="Idle ping" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
+                  <TextBlock x:Name="HistoryScoreHeader" Grid.Column="4" Text="Score" FontSize="11" FontWeight="SemiBold" Foreground="#616161" HorizontalAlignment="Right"/>
+                </Grid>
+                <ItemsControl x:Name="HistoryItems"/>
+                <TextBlock x:Name="HistoryEmptyText" Text="No saved measurements yet." FontSize="12"
+                           Foreground="#616161" Visibility="Collapsed" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </Grid>
     </Grid>

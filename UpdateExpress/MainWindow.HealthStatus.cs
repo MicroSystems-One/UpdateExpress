@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -12,9 +13,23 @@ public partial class MainWindow
     private HealthStatusReport? _healthStatusReport;
     private CancellationTokenSource? _healthStatusCts;
     private bool _healthStatusBusy;
+    private bool _includeInternetTest;
+    private int _internetEmployeeCount = 1;
 
     /// <summary>Bound rows for the Helsesjekk status ItemsControl (already localized).</summary>
     public ObservableCollection<HealthStatusRowVm> HealthStatusRows { get; } = new();
+
+    /// <summary>Bound PC-information sections for page 1 of the report.</summary>
+    public ObservableCollection<HealthPcSectionVm> HealthPcSections { get; } = new();
+
+    /// <summary>Bound internet activity guidance rows for page 3.</summary>
+    public ObservableCollection<HealthInternetActivityVm> HealthInternetActivities { get; } = new();
+
+    /// <summary>Bound improvement recommendations at the end of the report.</summary>
+    public ObservableCollection<string> HealthImprovementRows { get; } = new();
+
+    /// <summary>Last 10 internet measurements shown on the report and Internet test window.</summary>
+    public ObservableCollection<HealthInternetHistoryVm> HealthInternetHistoryRows { get; } = new();
 
     public sealed class HealthStatusRowVm
     {
@@ -27,8 +42,37 @@ public partial class MainWindow
         public Visibility RecommendationVisibility { get; init; } = Visibility.Collapsed;
     }
 
+    public sealed class HealthPcFieldVm
+    {
+        public string Label { get; init; } = "";
+        public string Value { get; init; } = "";
+    }
+
+    public sealed class HealthPcSectionVm
+    {
+        public string Title { get; init; } = "";
+        public ObservableCollection<HealthPcFieldVm> Fields { get; init; } = new();
+    }
+
+    public sealed class HealthInternetActivityVm
+    {
+        public string Title { get; init; } = "";
+        public string Rating { get; init; } = "";
+        public string Guidance { get; init; } = "";
+        public System.Windows.Media.Brush RatingBrush { get; init; } = System.Windows.Media.Brushes.Gray;
+    }
+
+    public sealed class HealthInternetHistoryVm
+    {
+        public string When { get; init; } = "";
+        public string Download { get; init; } = "";
+        public string Upload { get; init; } = "";
+        public string IdlePing { get; init; } = "";
+        public string Score { get; init; } = "";
+    }
+
     private async void HealthStatusRefresh_Click(object sender, RoutedEventArgs e) =>
-        await RefreshHealthStatusReportAsync(force: true);
+        await RefreshHealthStatusReportAsync(force: true, promptForInternet: true);
 
     private void HealthStatusPdf_Click(object sender, RoutedEventArgs e)
     {
@@ -86,9 +130,48 @@ public partial class MainWindow
         }
     }
 
-    private async Task RefreshHealthStatusReportAsync(bool force)
+    /// <summary>
+    /// Asks Yes/No for an internet test (and employee count when Yes) before building the report.
+    /// Returns false if the user cancels the employee-count prompt.
+    /// </summary>
+    private bool PromptHealthReportOptions()
+    {
+        var include = UiPrompt.Show(this,
+            Ui("Include an Internet test in this Health Check report?"),
+            Ui("Health Check status"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.Yes);
+
+        _includeInternetTest = include == MessageBoxResult.Yes;
+        if (!_includeInternetTest)
+        {
+            _internetEmployeeCount = 1;
+            return true;
+        }
+
+        int? employees = AppNumberPrompt.Ask(
+            this,
+            "Users sharing this network",
+            "How many users or employees share this network? Default is 1. The score uses shared bandwidth and latency under load.",
+            defaultValue: _internetEmployeeCount > 0 ? _internetEmployeeCount : 1);
+        if (employees is null)
+            return false;
+
+        _internetEmployeeCount = InternetTestAssessor.ClampEmployees(employees.Value);
+        return true;
+    }
+
+    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false)
     {
         if (_healthStatusBusy && !force) return;
+
+        if (promptForInternet || _healthStatusReport is null)
+        {
+            if (!PromptHealthReportOptions())
+                return;
+        }
+
         _healthStatusCts?.Cancel();
         _healthStatusCts = new CancellationTokenSource();
         var token = _healthStatusCts.Token;
@@ -107,9 +190,20 @@ public partial class MainWindow
                 HealthStatusScoreText.Text = Ui("Checking…");
             if (HealthStatusGeneratedText is not null)
                 HealthStatusGeneratedText.Text = "";
+            if (HealthStatusInternetPanel is not null)
+                HealthStatusInternetPanel.Visibility = Visibility.Collapsed;
 
             string deviceName = Environment.MachineName;
-            try { deviceName = MachineIdentityReader.ReadFast().DeviceName; } catch { /* keep MachineName */ }
+            MachineIdentityReader.Identity identity;
+            try
+            {
+                identity = MachineIdentityReader.ReadFast();
+                deviceName = identity.DeviceName;
+            }
+            catch
+            {
+                identity = new("—", "—", "—", "—", deviceName);
+            }
 
             var local = LocalNetworkReader.Read();
             if (HealthStatusDeviceName is not null)
@@ -117,14 +211,20 @@ public partial class MainWindow
             if (HealthStatusLocalIp is not null)
                 HealthStatusLocalIp.Text = local.LocalIp;
 
+            RefreshUptime();
+            var os = WindowsSupportReader.Read();
+            string build = WindowsBuildNumber();
+            string uptimeText = UptimeValue?.Text ?? "—";
+
             var defenderTask = DefenderStatusReader.ReadAsync();
             var firewallTask = FirewallStatusReader.ReadAsync();
             var drivesTask = DriveHealthReader.ReadAsync(token);
             var internetTask = HealthStatusAssessor.ProbeInternetAsync(token);
             var wanTask = WanIpLookup.LookupAsync(token);
             var win11Task = Task.Run(Windows11Eligibility.Evaluate, token);
+            var hardwareTask = Task.Run(() => PcHardwareReader.Read(), token);
 
-            await Task.WhenAll(defenderTask, firewallTask, drivesTask, internetTask, wanTask, win11Task)
+            await Task.WhenAll(defenderTask, firewallTask, drivesTask, internetTask, wanTask, win11Task, hardwareTask)
                 .ConfigureAwait(true);
             token.ThrowIfCancellationRequested();
 
@@ -136,9 +236,40 @@ public partial class MainWindow
                     : wan.Ip!;
             }
 
-            // Windows/driver inventory: last finished WUA search this session (including empty).
-            // Application inventory: applied WinGet scan or on-disk cache (including empty) — never
-            // treat a WinGet-only scan as making Windows Update inventory known.
+            bool norwegian = _schedule.Language == "no";
+            var hardwareDisplay = PcHardwareReader.Describe(hardwareTask.Result, norwegian);
+            var pcInfo = PcInfoSnapshot.Build(identity, os.Name, build, uptimeText, local, hardwareDisplay);
+
+            NetworkInternetResult? internetResult = null;
+            if (_includeInternetTest)
+            {
+                if (HealthStatusScoreText is not null)
+                    HealthStatusScoreText.Text = Ui("Running Internet test…");
+                if (HealthStatusGeneratedText is not null)
+                    HealthStatusGeneratedText.Text = Ui("Measuring download, upload, and latency…");
+
+                var progress = new Progress<NetworkInternetProgress>(p =>
+                {
+                    if (HealthStatusGeneratedText is null) return;
+                    int expected = Math.Max(1, p.ExpectedSamples);
+                    int percent = (int)Math.Clamp(p.CompletedSamples * 100.0 / expected, 0, 100);
+                    HealthStatusGeneratedText.Text = UiFormat("Internet test: {0}%", percent);
+                });
+
+                try
+                {
+                    internetResult = await NetworkInternetTest.RunAsync(progress, token).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    internetResult = new NetworkInternetResult { Error = ex.Message };
+                }
+            }
+
             bool windowsInventoryKnown =
                 UpdateExpress.Services.Security.WindowsUpdateSearchMemory.Last is not null;
             bool applicationInventoryKnown =
@@ -157,14 +288,29 @@ public partial class MainWindow
                 Drives: drivesTask.Result,
                 InternetOk: internetOk,
                 InternetDetail: internetDetail,
-                OsSupport: WindowsSupportReader.Read(),
+                OsSupport: os,
                 Windows11: win11Task.Result,
                 WindowsInventoryKnown: windowsInventoryKnown,
-                ApplicationInventoryKnown: applicationInventoryKnown);
+                ApplicationInventoryKnown: applicationInventoryKnown,
+                PcInfo: pcInfo,
+                InternetTestResult: internetResult,
+                InternetEmployeeCount: _internetEmployeeCount,
+                IncludeInternetTest: _includeInternetTest);
 
             var report = HealthStatusAssessor.Build(input);
             _healthStatusReport = report;
             _windows11Decision ??= win11Task.Result;
+
+            if (internetResult is { Succeeded: true })
+            {
+                NetworkInternetHistoryStore.Remember(
+                    internetResult,
+                    wanIp: wan.Ip,
+                    isp: wan.Provider,
+                    employeeCount: _internetEmployeeCount,
+                    sharedScore: report.InternetTest?.Score);
+            }
+
             ApplyHealthStatusReport(report);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -216,15 +362,165 @@ public partial class MainWindow
         if (HealthStatusGeneratedText is not null)
             HealthStatusGeneratedText.Text = Ui("Generated") + ": " + report.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss");
 
+        ApplyPcInfoSection(report.PcInfo);
         HealthStatusRows.Clear();
         foreach (var item in report.Items)
             HealthStatusRows.Add(ToRowVm(item));
+
+        ApplyInternetSection(report.InternetTest);
+        ApplyImprovements(report.Improvements);
 
         if (HealthStatusPdfButton is not null)
             HealthStatusPdfButton.IsEnabled = true;
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.IsEnabled = true;
     }
+
+    private void ApplyPcInfoSection(PcInfoSnapshot? pc)
+    {
+        HealthPcSections.Clear();
+        if (pc is null)
+        {
+            if (HealthStatusPcInfoPanel is not null)
+                HealthStatusPcInfoPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        foreach (var section in pc.Sections)
+        {
+            var vm = new HealthPcSectionVm { Title = Ui(section.TitleKey) };
+            foreach (var field in section.Fields)
+                vm.Fields.Add(new HealthPcFieldVm { Label = Ui(field.LabelKey), Value = field.Value });
+            HealthPcSections.Add(vm);
+        }
+
+        if (HealthStatusPcInfoPanel is not null)
+            HealthStatusPcInfoPanel.Visibility = Visibility.Visible;
+        if (HealthStatusPcInfoHeading is not null)
+            HealthStatusPcInfoHeading.Text = Ui("PC information");
+    }
+
+    private void ApplyInternetSection(InternetSpeedAssessment? net)
+    {
+        HealthInternetActivities.Clear();
+        HealthInternetHistoryRows.Clear();
+
+        if (net is null)
+        {
+            if (HealthStatusInternetPanel is not null)
+                HealthStatusInternetPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (HealthStatusInternetPanel is not null)
+            HealthStatusInternetPanel.Visibility = Visibility.Visible;
+        if (HealthStatusInternetHeading is not null)
+            HealthStatusInternetHeading.Text = Ui("Internet test");
+        if (HealthStatusInternetUsersText is not null)
+            HealthStatusInternetUsersText.Text = UiFormat("Users sharing this network: {0}", net.EmployeeCount);
+        if (HealthStatusInternetScoreText is not null)
+        {
+            HealthStatusInternetScoreText.Text = UiFormat("Internet performance score: {0} / 100", net.Score)
+                + " — " + Ui(net.StatusKey);
+            HealthStatusInternetScoreText.Foreground =
+                new System.Windows.Media.SolidColorBrush(ScoreColor(net.Score));
+        }
+
+        if (HealthStatusInternetDetailText is not null)
+        {
+            HealthStatusInternetDetailText.Text = net.DetailArgs is { Length: > 0 }
+                ? UiFormat(net.DetailKey, net.DetailArgs)
+                : Ui(net.DetailKey);
+        }
+
+        void SetMetric(TextBlock? block, string labelKey, string value)
+        {
+            if (block is null) return;
+            block.Text = Ui(labelKey) + ": " + value;
+        }
+
+        SetMetric(HealthStatusInternetDownText, "Download",
+            net.DownloadMbps is double d ? $"{d.ToString("0.##", CultureInfo.CurrentCulture)} Mbps" : "—");
+        SetMetric(HealthStatusInternetUpText, "Upload",
+            net.UploadMbps is double u ? $"{u.ToString("0.##", CultureInfo.CurrentCulture)} Mbps" : "—");
+        SetMetric(HealthStatusInternetIdlePingText, "Idle ping", FormatMsUi(net.IdlePingMs));
+        SetMetric(HealthStatusInternetDownLatText, "Download latency", FormatMsUi(net.DownloadLatencyMs));
+        SetMetric(HealthStatusInternetUpLatText, "Upload latency", FormatMsUi(net.UploadLatencyMs));
+        SetMetric(HealthStatusInternetJitterText, "Jitter", FormatMsUi(net.JitterMs));
+        SetMetric(HealthStatusInternetLossText, "Packet loss",
+            net.LossPercent is double loss
+                ? loss.ToString("0.#", CultureInfo.CurrentCulture) + " %"
+                : "—");
+
+        foreach (var activity in net.Activities)
+        {
+            string guidance = activity.GuidanceArgs is { Length: > 0 }
+                ? UiFormat(activity.GuidanceKey, activity.GuidanceArgs)
+                : Ui(activity.GuidanceKey);
+            var brush = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(
+                    NetworkSpeedTest.ActivityColorHex(activity.Rating, dark: false))!);
+            HealthInternetActivities.Add(new HealthInternetActivityVm
+            {
+                Title = Ui(activity.ActivityKey),
+                Rating = activity.Rating + "/5",
+                Guidance = guidance,
+                RatingBrush = brush
+            });
+        }
+
+        foreach (var entry in NetworkInternetHistoryStore.List())
+        {
+            HealthInternetHistoryRows.Add(new HealthInternetHistoryVm
+            {
+                When = entry.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+                Download = entry.DownloadMbps is double downHist
+                    ? downHist.ToString("0.##", CultureInfo.CurrentCulture)
+                    : "—",
+                Upload = entry.UploadMbps is double upHist
+                    ? upHist.ToString("0.##", CultureInfo.CurrentCulture)
+                    : "—",
+                IdlePing = FormatMsUi(entry.IdlePingMs),
+                Score = entry.SharedScore?.ToString(CultureInfo.InvariantCulture)
+                    ?? entry.StabilityScore?.ToString(CultureInfo.InvariantCulture)
+                    ?? "—"
+            });
+        }
+
+        if (HealthStatusInternetHistoryHeading is not null)
+            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        if (HealthStatusInternetHistoryPanel is not null)
+            HealthStatusInternetHistoryPanel.Visibility =
+                HealthInternetHistoryRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyImprovements(IReadOnlyList<HealthRecommendation>? improvements)
+    {
+        HealthImprovementRows.Clear();
+        if (improvements is null || improvements.Count == 0)
+        {
+            if (HealthStatusImprovementsPanel is not null)
+                HealthStatusImprovementsPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        foreach (var rec in improvements)
+        {
+            HealthImprovementRows.Add(rec.Args is { Length: > 0 }
+                ? UiFormat(rec.Key, rec.Args)
+                : Ui(rec.Key));
+        }
+
+        if (HealthStatusImprovementsPanel is not null)
+            HealthStatusImprovementsPanel.Visibility = Visibility.Visible;
+        if (HealthStatusImprovementsHeading is not null)
+            HealthStatusImprovementsHeading.Text = Ui("Recommendations to reach 100/100");
+    }
+
+    private string FormatMsUi(double? ms) =>
+        ms is double value
+            ? value.ToString("0.#", CultureInfo.CurrentCulture) + " ms"
+            : "—";
 
     private HealthStatusRowVm ToRowVm(HealthStatusItem item)
     {
@@ -256,6 +552,8 @@ public partial class MainWindow
     {
         if (HealthStatusHeading is not null)
             HealthStatusHeading.Text = Ui("Health Check status");
+        if (HealthStatusPcInfoHeading is not null)
+            HealthStatusPcInfoHeading.Text = Ui("PC information");
         if (HealthStatusIdentityHeading is not null)
             HealthStatusIdentityHeading.Text = Ui("This report is for");
         if (HealthStatusDeviceNameLabel is not null)
@@ -270,6 +568,12 @@ public partial class MainWindow
             HealthStatusPdfButton.Content = Ui("Save as PDF");
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.Content = Ui("Print");
+        if (HealthStatusInternetHeading is not null)
+            HealthStatusInternetHeading.Text = Ui("Internet test");
+        if (HealthStatusInternetHistoryHeading is not null)
+            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        if (HealthStatusImprovementsHeading is not null)
+            HealthStatusImprovementsHeading.Text = Ui("Recommendations to reach 100/100");
         if (_healthStatusReport is not null)
             ApplyHealthStatusReport(_healthStatusReport);
     }
@@ -285,15 +589,41 @@ public partial class MainWindow
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#F7F7F7")!)
         };
 
-        var header = new Paragraph(new Run(Ui("Update Express") + " — " + Ui("Health Check status")))
+        void Heading(string text, double size = 16)
         {
-            FontSize = 16,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new System.Windows.Media.SolidColorBrush(
-                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#005FB8")!)
-        };
-        doc.Blocks.Add(header);
+            doc.Blocks.Add(new Paragraph(new Run(text))
+            {
+                FontSize = size,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new System.Windows.Media.SolidColorBrush(
+                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#005FB8")!),
+                Margin = new Thickness(0, 12, 0, 8)
+            });
+        }
 
+        // Page 1 content: PC information
+        Heading(Ui("PC information"));
+        if (report.PcInfo is { } pc)
+        {
+            foreach (var section in pc.Sections)
+            {
+                doc.Blocks.Add(new Paragraph(new Bold(new Run(Ui(section.TitleKey))))
+                {
+                    Margin = new Thickness(0, 8, 0, 2)
+                });
+                foreach (var field in section.Fields)
+                {
+                    var row = new Paragraph();
+                    row.Inlines.Add(new Run(Ui(field.LabelKey) + ": ") { Foreground = System.Windows.Media.Brushes.DimGray });
+                    row.Inlines.Add(new Run(field.Value));
+                    row.Margin = new Thickness(0, 0, 0, 0);
+                    doc.Blocks.Add(row);
+                }
+            }
+        }
+
+        // Page 2: status
+        Heading(Ui("Update Express") + " — " + Ui("Health Check status"));
         doc.Blocks.Add(new Paragraph(new Run(Ui("Generated") + ": " + report.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss zzz")))
         {
             Foreground = new System.Windows.Media.SolidColorBrush(
@@ -341,6 +671,39 @@ public partial class MainWindow
                     FontWeight = FontWeights.SemiBold,
                     Margin = new Thickness(0, 0, 0, 4)
                 });
+            }
+        }
+
+        if (report.InternetTest is { } net)
+        {
+            Heading(Ui("Internet test"));
+            doc.Blocks.Add(new Paragraph(new Run(UiFormat("Users sharing this network: {0}", net.EmployeeCount))));
+            doc.Blocks.Add(new Paragraph(new Run(UiFormat("Internet performance score: {0} / 100", net.Score)
+                + " — " + Ui(net.StatusKey)))
+            {
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new System.Windows.Media.SolidColorBrush(ScoreColor(net.Score))
+            });
+            doc.Blocks.Add(new Paragraph(new Run(net.DetailArgs is { Length: > 0 }
+                ? UiFormat(net.DetailKey, net.DetailArgs)
+                : Ui(net.DetailKey))));
+            foreach (var activity in net.Activities)
+            {
+                string guidance = activity.GuidanceArgs is { Length: > 0 }
+                    ? UiFormat(activity.GuidanceKey, activity.GuidanceArgs)
+                    : Ui(activity.GuidanceKey);
+                doc.Blocks.Add(new Paragraph(new Run(
+                    Ui(activity.ActivityKey) + " (" + activity.Rating + "/5): " + guidance)));
+            }
+        }
+
+        if (report.Improvements is { Count: > 0 })
+        {
+            Heading(Ui("Recommendations to reach 100/100"), size: 14);
+            foreach (var rec in report.Improvements)
+            {
+                string text = rec.Args is { Length: > 0 } ? UiFormat(rec.Key, rec.Args) : Ui(rec.Key);
+                doc.Blocks.Add(new Paragraph(new Run("• " + text)));
             }
         }
 
