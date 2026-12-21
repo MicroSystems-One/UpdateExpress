@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T21:00:30Z",
-    "sha256":  "3dae36f8b110148189abe7bb7fcf7423773e24520d073ae7195ba82fb73552e9",
-    "releaseNotes":  "Offer History uninstall only when Windows can remove the update. PR #213. Tip e3b2c2bdbc9bd27a30cf5fdedd65a31f5d810664. Keep 0.7.2.91 for rollback.",
-    "version":  "0.7.2.92",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.92/UpdateExpress_v0.7.2.92.exe"
+    "publishedAt":  "2026-12-21T21:46:10Z",
+    "sha256":  "802a834eb95616dcacdaf096dde4e9edb2636456c59d960f960f8639b2edc020",
+    "releaseNotes":  "Expand Helsesjekk report: PC info, status, optional Internet test. PR #214. Tip 65dfee2a01222336e89e9ba470322516033a8e4b. Keep 0.7.2.92 for rollback.",
+    "version":  "0.7.2.93",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.93/UpdateExpress_v0.7.2.93.exe"
 }
