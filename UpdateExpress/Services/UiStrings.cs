@@ -774,6 +774,7 @@ internal static class UiStrings
         ["Windows uninstalled the selected update."] = "Windows avinstallerte den valgte oppdateringen.",
         ["Windows uninstalled the selected update. A restart is required. Update Express will not restart the PC."] = "Windows avinstallerte den valgte oppdateringen. Omstart kreves. Update Express starter ikke PC-en på nytt.",
         ["Windows did not uninstall the selected update."] = "Windows avinstallerte ikke den valgte oppdateringen.",
+        ["Windows reported a partial uninstall. The selected update may still be installed."] = "Windows rapporterte en delvis avinstallasjon. Den valgte oppdateringen kan fortsatt være installert.",
         ["Use Uninstall update on the History tab. Update Express offers removal only when Windows reports that this update can be uninstalled."] = "Bruk Avinstaller oppdatering i Historikk. Update Express tilbyr fjerning bare når Windows sier at denne oppdateringen kan avinstalleres.",
         ["Uninstall the selected successful History update when Windows reports that it can be uninstalled."] = "Avinstaller den valgte vellykkede historikkoppdateringen når Windows sier at den kan avinstalleres.",
         ["OEM install"] = "OEM-installasjon",

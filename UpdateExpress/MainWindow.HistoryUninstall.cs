@@ -113,6 +113,9 @@ public partial class MainWindow
         if (message.StartsWith(HistoryUninstall.Failed, StringComparison.Ordinal)
             && message.Length > HistoryUninstall.Failed.Length)
             return Ui(HistoryUninstall.Failed) + message[HistoryUninstall.Failed.Length..];
+        if (message.StartsWith(HistoryUninstall.Partial, StringComparison.Ordinal)
+            && message.Length > HistoryUninstall.Partial.Length)
+            return Ui(HistoryUninstall.Partial) + message[HistoryUninstall.Partial.Length..];
         return Ui(message);
     }
 }

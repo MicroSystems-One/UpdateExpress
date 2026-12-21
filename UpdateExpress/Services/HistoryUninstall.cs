@@ -93,6 +93,8 @@ internal static class HistoryUninstall
         "Windows uninstalled the selected update. A restart is required. Update Express will not restart the PC.";
     internal const string Failed =
         "Windows did not uninstall the selected update.";
+    internal const string Partial =
+        "Windows reported a partial uninstall. The selected update may still be installed.";
     internal const string DetailsHint =
         "Use Uninstall update on the History tab. Update Express offers removal only when Windows reports that this update can be uninstalled.";
 
@@ -150,6 +152,9 @@ internal static class HistoryUninstall
                 .ToList();
             if (byId.Count == 1) return byId[0];
             if (byId.Count > 1) return UniqueTitle(entry, byId);
+            // A supplied identity that Windows no longer lists must not fall through
+            // to another UpdateID that happens to share a KB or title.
+            return null;
         }
 
         // Defender intelligence reuses KB2267602. A KB match would pick the wrong definition.
@@ -217,6 +222,47 @@ internal static class HistoryUninstall
 
     private static string Normalize(string? title) =>
         System.Text.RegularExpressions.Regex.Replace(title ?? "", @"\s+", " ").Trim().ToUpperInvariant();
+
+    /// <summary>
+    /// Maps a WUA uninstall job to History. SucceededWithErrors is not treated as
+    /// success unless the selected update's own result is Succeeded with HRESULT 0.
+    /// </summary>
+    internal static HistoryUninstallOutcome InterpretUninstallResult(
+        int jobResultCode,
+        int? itemResultCode,
+        int itemHResult,
+        bool rebootRequired)
+    {
+        string hex = "0x" + unchecked((uint)itemHResult).ToString("X8");
+        if (itemResultCode is null)
+            return FailedOutcome(Failed + " Result could not be read.");
+
+        int item = itemResultCode.Value;
+        bool itemSucceeded = item == 2 && itemHResult == 0;
+        bool jobSucceeded = jobResultCode == 2;
+        if (itemSucceeded && (jobSucceeded || jobResultCode == 3))
+        {
+            return new HistoryUninstallOutcome
+            {
+                Started = true,
+                Succeeded = true,
+                RebootRequired = rebootRequired,
+                Message = rebootRequired ? SucceededRestart : Succeeded
+            };
+        }
+
+        if (item == 3 || jobResultCode == 3)
+            return FailedOutcome(Partial + " HRESULT=" + hex + ".");
+
+        return FailedOutcome(itemHResult == 0 ? Failed : Failed + " HRESULT=" + hex + ".");
+    }
+
+    private static HistoryUninstallOutcome FailedOutcome(string message) => new()
+    {
+        Started = true,
+        Succeeded = false,
+        Message = message
+    };
 }
 
 internal interface IHistoryUninstallRuntime
@@ -296,20 +342,23 @@ internal sealed class WuaHistoryUninstallRuntime : IHistoryUninstallRuntime
             dynamic installer = session.CreateUpdateInstaller();
             installer.Updates = collection;
             dynamic result = installer.Uninstall();
-            int code = 0;
+            int jobCode = 0;
             bool reboot = false;
-            try { code = (int)result.ResultCode; } catch { }
+            int? itemCode = null;
+            int itemHr = 0;
+            try { jobCode = (int)result.ResultCode; } catch { }
             try { reboot = (bool)result.RebootRequired; } catch { }
-            bool ok = code is 2 or 3;
-            return new HistoryUninstallOutcome
+            try
             {
-                Started = true,
-                Succeeded = ok,
-                RebootRequired = reboot,
-                Message = ok
-                    ? (reboot ? HistoryUninstall.SucceededRestart : HistoryUninstall.Succeeded)
-                    : HistoryUninstall.Failed
-            };
+                dynamic item = result.GetUpdateResult(0);
+                itemCode = (int)item.ResultCode;
+                itemHr = (int)item.HResult;
+            }
+            catch
+            {
+                itemCode = null;
+            }
+            return HistoryUninstall.InterpretUninstallResult(jobCode, itemCode, itemHr, reboot);
         }
         catch (Exception ex)
         {

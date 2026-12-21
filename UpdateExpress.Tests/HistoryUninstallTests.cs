@@ -129,6 +129,93 @@ public class HistoryUninstallTests
     }
 
     [Fact]
+    public void Missing_update_id_does_not_fall_back_to_another_identity_with_the_same_title()
+    {
+        var entry = Success("", "Intel Graphics Driver", "driver-old");
+        entry.Category = "Driver / firmware";
+        var catalog = InstalledWuaRead.From(new[]
+        {
+            Installed("driver-current", "Intel Graphics Driver", uninstallable: true)
+        });
+
+        var decision = HistoryUninstall.Evaluate(entry, catalog);
+        var runtime = new FakeRuntime(catalog);
+        var outcome = HistoryUninstall.UninstallConfirmed(entry, runtime);
+
+        Assert.False(decision.CanUninstall);
+        Assert.Equal(HistoryUninstall.NotInstalled, decision.Reason);
+        Assert.Equal("", decision.UpdateId);
+        Assert.False(outcome.Started);
+        Assert.Equal(0, runtime.UninstallCalls);
+    }
+
+    [Fact]
+    public void Missing_update_id_does_not_fall_back_to_a_unique_kb_match()
+    {
+        var entry = Success("KB5034123", "2026-03 Cumulative Update", "update-old");
+        var catalog = InstalledWuaRead.From(new[]
+        {
+            Installed("update-current", "2026-03 Cumulative Update", uninstallable: true, "KB5034123")
+        });
+
+        var decision = HistoryUninstall.Evaluate(entry, catalog);
+
+        Assert.False(decision.CanUninstall);
+        Assert.Equal(HistoryUninstall.NotInstalled, decision.Reason);
+    }
+
+    [Fact]
+    public void Row_without_an_update_id_can_still_match_a_unique_kb()
+    {
+        var entry = Success("KB5034123", "2026-03 Cumulative Update", "");
+        var catalog = InstalledWuaRead.From(new[]
+        {
+            Installed("update-1", "2026-03 Cumulative Update", uninstallable: true, "KB5034123")
+        });
+
+        var decision = HistoryUninstall.Evaluate(entry, catalog);
+
+        Assert.True(decision.CanUninstall);
+        Assert.Equal("update-1", decision.UpdateId);
+    }
+
+    [Fact]
+    public void SucceededWithErrors_is_not_reported_as_success_when_the_item_result_is_partial()
+    {
+        var outcome = HistoryUninstall.InterpretUninstallResult(
+            jobResultCode: 3, itemResultCode: 3, itemHResult: unchecked((int)0x80240022), rebootRequired: false);
+
+        Assert.True(outcome.Started);
+        Assert.False(outcome.Succeeded);
+        Assert.StartsWith(HistoryUninstall.Partial, outcome.Message);
+        Assert.Contains("0x80240022", outcome.Message);
+    }
+
+    [Fact]
+    public void Item_success_with_a_failed_hresult_is_not_reported_as_success()
+    {
+        var outcome = HistoryUninstall.InterpretUninstallResult(
+            jobResultCode: 3, itemResultCode: 2, itemHResult: unchecked((int)0x80070643), rebootRequired: false);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Contains("0x80070643", outcome.Message);
+    }
+
+    [Fact]
+    public void Item_success_is_required_even_when_the_job_result_is_succeeded()
+    {
+        var failed = HistoryUninstall.InterpretUninstallResult(2, 4, unchecked((int)0x80240022), rebootRequired: false);
+        var unread = HistoryUninstall.InterpretUninstallResult(2, null, 0, rebootRequired: false);
+        var ok = HistoryUninstall.InterpretUninstallResult(2, 2, 0, rebootRequired: true);
+
+        Assert.False(failed.Succeeded);
+        Assert.False(unread.Succeeded);
+        Assert.True(ok.Succeeded);
+        Assert.True(ok.RebootRequired);
+        Assert.Equal(HistoryUninstall.SucceededRestart, ok.Message);
+    }
+
+    [Fact]
     public void UninstallConfirmed_does_not_call_runtime_when_windows_cannot_uninstall()
     {
         var runtime = new FakeRuntime(InstalledWuaRead.From(new[]
@@ -195,6 +282,7 @@ public class HistoryUninstallTests
             HistoryUninstall.Succeeded,
             HistoryUninstall.SucceededRestart,
             HistoryUninstall.Failed,
+            HistoryUninstall.Partial,
             HistoryUninstall.DetailsHint
         })
         {
@@ -208,8 +296,12 @@ public class HistoryUninstallTests
     public void Tests_never_call_the_live_wua_uninstall_runtime()
     {
         string tests = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress.Tests", "HistoryUninstallTests.cs"));
+        string runtime = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "HistoryUninstall.cs"));
         Assert.DoesNotContain("new " + "WuaHistoryUninstallRuntime", tests);
         Assert.DoesNotContain("installer." + "Uninstall", tests);
+        Assert.Contains("GetUpdateResult(0)", runtime);
+        Assert.Contains("InterpretUninstallResult", runtime);
+        Assert.DoesNotContain("code is 2 or 3", runtime);
     }
 
     private static UpdateEntry Success(string kb, string title, string updateId) => new()
