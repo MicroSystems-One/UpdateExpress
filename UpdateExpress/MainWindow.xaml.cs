@@ -270,17 +270,32 @@ public partial class MainWindow : Window
     }
     private static void PaintResultTab(Button button, bool selected)
     {
-        if (selected)
-        {
-            // Same blue as RowPrimaryButton ("Check for updates" / "Se etter oppdateringer").
-            button.Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#005FB8"));
-            button.Foreground = System.Windows.Media.Brushes.White;
-            button.BorderBrush = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#005FB8"));
-            return;
-        }
+        // Drive selected chrome from a style trigger. Local Background/Foreground paints
+        // lose to AppTheme/template locals on Windows, which left Alle stuck selected.
+        ResultTabChrome.SetSelected(button, selected);
         button.ClearValue(BackgroundProperty);
         button.ClearValue(ForegroundProperty);
         button.ClearValue(BorderBrushProperty);
+        button.ApplyTemplate();
+        if (button.Template?.FindName("Outer", button) is System.Windows.Controls.Border outer)
+        {
+            outer.ClearValue(System.Windows.Controls.Border.BackgroundProperty);
+            outer.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
+        }
+        ClearLocalContentForeground(button);
+    }
+
+    private static void ClearLocalContentForeground(System.Windows.DependencyObject node)
+    {
+        if (node is System.Windows.Controls.TextBlock text
+            && System.Windows.DependencyPropertyHelper.GetValueSource(text, System.Windows.Controls.TextBlock.ForegroundProperty).BaseValueSource
+                == System.Windows.BaseValueSource.Local)
+        {
+            text.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+        }
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+        for (int i = 0; i < count; i++)
+            ClearLocalContentForeground(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
     }
     public static readonly System.Windows.DependencyProperty InstallButtonActiveProperty =
         System.Windows.DependencyProperty.Register(nameof(InstallButtonActive), typeof(bool), typeof(MainWindow), new System.Windows.PropertyMetadata(false));

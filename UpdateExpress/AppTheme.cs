@@ -16,7 +16,7 @@ namespace UpdateExpress;
 /// <summary>Applies Settings appearance (light, dark, or Windows) to open windows.</summary>
 internal static class AppTheme
 {
-    private static readonly ConditionalWeakTable<DependencyObject, Paint> Originals = new();
+    private static readonly ConditionalWeakTable<DependencyObject, ThemeFlags> Themed = new();
     private static bool _started;
     private static bool _dark;
 
@@ -125,79 +125,93 @@ internal static class AppTheme
 
     private static void PaintNode(DependencyObject node)
     {
-        var paint = Originals.GetValue(node, Snapshot);
+        var flags = Themed.GetValue(node, _ => new ThemeFlags());
         if (node is Window window)
         {
-            window.Background = Choose(paint.Background, window.Background, MapBackground);
-            window.Foreground = Choose(paint.Foreground, window.Foreground, MapForeground);
+            PaintBrush(window, Window.BackgroundProperty, MapBackground, flags, ThemeSlot.Background);
+            PaintBrush(window, Window.ForegroundProperty, MapForeground, flags, ThemeSlot.Foreground);
         }
         if (node is Control control)
         {
-            control.Background = Choose(paint.Background, control.Background, MapBackground);
-            control.Foreground = Choose(paint.Foreground, control.Foreground, MapForeground);
-            control.BorderBrush = Choose(paint.BorderBrush, control.BorderBrush, MapBorder);
+            PaintBrush(control, Control.BackgroundProperty, MapBackground, flags, ThemeSlot.Background);
+            PaintBrush(control, Control.ForegroundProperty, MapForeground, flags, ThemeSlot.Foreground);
+            PaintBrush(control, Control.BorderBrushProperty, MapBorder, flags, ThemeSlot.BorderBrush);
         }
         if (node is Border border)
         {
-            border.Background = Choose(paint.Background, border.Background, MapBackground);
-            border.BorderBrush = Choose(paint.BorderBrush, border.BorderBrush, MapBorder);
+            PaintBrush(border, Border.BackgroundProperty, MapBackground, flags, ThemeSlot.Background);
+            PaintBrush(border, Border.BorderBrushProperty, MapBorder, flags, ThemeSlot.BorderBrush);
         }
         if (node is Panel panel)
-            panel.Background = Choose(paint.Background, panel.Background, MapBackground);
+            PaintBrush(panel, Panel.BackgroundProperty, MapBackground, flags, ThemeSlot.Background);
         if (node is TextBlock text)
-            text.Foreground = Choose(paint.Foreground, text.Foreground, MapForeground);
+            PaintBrush(text, TextBlock.ForegroundProperty, MapForeground, flags, ThemeSlot.Foreground);
         if (node is Shape shape)
         {
-            shape.Fill = Choose(paint.Fill, shape.Fill, MapBackground);
-            shape.Stroke = Choose(paint.Stroke, shape.Stroke, MapForeground);
+            PaintBrush(shape, Shape.FillProperty, MapBackground, flags, ThemeSlot.Fill);
+            PaintBrush(shape, Shape.StrokeProperty, MapForeground, flags, ThemeSlot.Stroke);
         }
         if (node is TextElement textElement)
-            textElement.Foreground = Choose(paint.Foreground, textElement.Foreground, MapForeground);
+            PaintBrush(textElement, TextElement.ForegroundProperty, MapForeground, flags, ThemeSlot.Foreground);
     }
 
-    private static Paint Snapshot(DependencyObject node)
+    /// <summary>
+    /// Theme a brush without promoting style, trigger, inherited, or template values to Local.
+    /// Local writes freeze TemplateBinding on button chrome (Alle stayed blue after another tab).
+    /// </summary>
+    private static void PaintBrush(
+        DependencyObject node,
+        DependencyProperty property,
+        Func<MediaColor, MediaColor?> map,
+        ThemeFlags flags,
+        ThemeSlot slot)
     {
-        var paint = new Paint();
-        if (node is Window window)
+        bool marked = flags.Get(slot);
+        if (!_dark)
         {
-            paint.Background = window.Background;
-            paint.Foreground = window.Foreground;
+            if (!marked) return;
+            node.InvalidateProperty(property);
+            flags.Set(slot, false);
+            return;
         }
-        if (node is Control control)
-        {
-            paint.Background = control.Background;
-            paint.Foreground = control.Foreground;
-            paint.BorderBrush = control.BorderBrush;
-        }
-        if (node is Border border)
-        {
-            paint.Background = border.Background;
-            paint.BorderBrush = border.BorderBrush;
-        }
-        if (node is Panel panel)
-            paint.Background = panel.Background;
-        if (node is TextBlock text)
-            paint.Foreground = text.Foreground;
-        if (node is Shape shape)
-        {
-            paint.Fill = shape.Fill;
-            paint.Stroke = shape.Stroke;
-        }
-        if (node is TextElement textElement)
-            paint.Foreground = textElement.Foreground;
-        return paint;
-    }
 
-    private static Brush? Choose(Brush? original, Brush? current, Func<MediaColor, MediaColor?> map)
-    {
-        Brush? source = original ?? current;
-        if (!_dark) return source;
-        if (source is not SolidColorBrush solid) return source;
+        if (!CanTheme(node, property))
+        {
+            if (marked)
+            {
+                node.InvalidateProperty(property);
+                flags.Set(slot, false);
+            }
+            return;
+        }
+
+        Brush? current = node.GetValue(property) as Brush;
+        if (current is not SolidColorBrush solid)
+            return;
         MediaColor? mapped = map(solid.Color);
-        if (mapped is null) return source;
+        if (mapped is null)
+        {
+            if (marked)
+            {
+                node.InvalidateProperty(property);
+                flags.Set(slot, false);
+            }
+            return;
+        }
+
         var brush = new SolidColorBrush(mapped.Value);
         brush.Freeze();
-        return brush;
+        node.SetCurrentValue(property, brush);
+        flags.Set(slot, true);
+    }
+
+    private static bool CanTheme(DependencyObject node, DependencyProperty property)
+    {
+        var source = DependencyPropertyHelper.GetValueSource(node, property).BaseValueSource;
+        // Inherited text and templated Outer fills must keep following the parent Button.
+        return source is not BaseValueSource.Inherited
+            and not BaseValueSource.ParentTemplate
+            and not BaseValueSource.ParentTemplateTrigger;
     }
 
     private static MediaColor? MapBackground(MediaColor color)
@@ -231,12 +245,17 @@ internal static class AppTheme
     private static bool Near(MediaColor color, byte r, byte g, byte b) =>
         color.A > 0 && color.R == r && color.G == g && color.B == b;
 
-    private sealed class Paint
+    private enum ThemeSlot { Background, Foreground, BorderBrush, Fill, Stroke }
+
+    private sealed class ThemeFlags
     {
-        public Brush? Background;
-        public Brush? Foreground;
-        public Brush? BorderBrush;
-        public Brush? Fill;
-        public Brush? Stroke;
+        private int _bits;
+        public bool Get(ThemeSlot slot) => (_bits & (1 << (int)slot)) != 0;
+        public void Set(ThemeSlot slot, bool value)
+        {
+            int mask = 1 << (int)slot;
+            if (value) _bits |= mask;
+            else _bits &= ~mask;
+        }
     }
 }
