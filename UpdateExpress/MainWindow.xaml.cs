@@ -3053,8 +3053,8 @@ public partial class MainWindow : Window
             if (element is null || !seen.Add(element)) return;
             if (element is System.Windows.Controls.ContentControl control && control.Content is string content)
             {
-                // ScanButton busy text is owned by the searching animation; keep Tag on the idle key.
-                if (!(ReferenceEquals(control, ScanButton) && _scanButtonSearching))
+                // ScanButton caption lives on ScanButtonLabel; skip string-Content Tag restore.
+                if (!ReferenceEquals(control, ScanButton))
                 {
                     if (control.Tag is not string original) { original = content; control.Tag = original; }
                     var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
@@ -3081,9 +3081,10 @@ public partial class MainWindow : Window
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
                     or "WuaStatusText" or "ProxyStatusText" or "HcpStatusText" or "UhpStatusText" or "UhpSummaryText" or "OsVersionLabel" or "OsSupportIcon"
-                    or "MaintenanceSummaryText")
+                    or "MaintenanceSummaryText" or "ScanButtonLabel")
                 && !string.IsNullOrEmpty(block.Text)
-                && !System.Windows.Data.BindingOperations.IsDataBound(block, System.Windows.Controls.TextBlock.TextProperty))
+                && !System.Windows.Data.BindingOperations.IsDataBound(block, System.Windows.Controls.TextBlock.TextProperty)
+                && !IsGeneratedButtonContentText(block))
             {
                 if (block.Tag is not string original) { original = block.Text; block.Tag = original; }
                 block.Text = UpdateExpress.Services.AppLanguage.ForLanguage(original, _schedule.Language);
@@ -3641,7 +3642,39 @@ public partial class MainWindow : Window
             || tag.Contains("Søker", StringComparison.Ordinal)
             || tag.Contains("⌕", StringComparison.Ordinal))
             ScanButton.Tag = english;
-        ScanButton.Content = UpdateExpress.Services.AppLanguage.ForLanguage(english, _schedule.Language);
+        SetScanButtonLabel(UpdateExpress.Services.AppLanguage.ForLanguage(english, _schedule.Language));
+    }
+
+    /// <summary>
+    /// Paint ScanButton via the named TextBlock. Do not assign string Content: ContentPresenter
+    /// then generates a TextBlock whose Text ApplyLanguage can pin locally, so the button keeps
+    /// showing the idle caption while Content already says Søker.
+    /// </summary>
+    private void SetScanButtonLabel(string text)
+    {
+        if (ScanButton is null) return;
+        if (ScanButtonLabel is not null)
+            ScanButtonLabel.Text = text;
+        System.Windows.Automation.AutomationProperties.SetName(ScanButton, text);
+    }
+
+    /// <summary>
+    /// ContentPresenter / AccessText children are generated from Button.Content. Writing
+    /// TextBlock.Text there replaces the Content binding (TemplateBinding is not IsDataBound).
+    /// </summary>
+    private static bool IsGeneratedButtonContentText(System.Windows.Controls.TextBlock block)
+    {
+        for (System.Windows.DependencyObject? parent = System.Windows.Media.VisualTreeHelper.GetParent(block);
+             parent is not null;
+             parent = System.Windows.Media.VisualTreeHelper.GetParent(parent))
+        {
+            if (parent is System.Windows.Controls.ContentPresenter
+                || parent is System.Windows.Controls.AccessText)
+                return true;
+            if (parent is System.Windows.Controls.Button)
+                return string.IsNullOrEmpty(block.Name);
+        }
+        return false;
     }
 
     private void SetScanButtonSearching()
@@ -3692,7 +3725,7 @@ public partial class MainWindow : Window
     private void ApplyScanButtonSearchingText()
     {
         if (ScanButton is null) return;
-        ScanButton.Content = BusyEllipsis.Format(_scanButtonSearchingBase, _scanButtonEllipsisStep);
+        SetScanButtonLabel(BusyEllipsis.Format(_scanButtonSearchingBase, _scanButtonEllipsisStep));
     }
 
     private async Task LoadAsync(Func<List<UpdateEntry>> operation)
