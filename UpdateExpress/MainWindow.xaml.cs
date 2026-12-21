@@ -2414,69 +2414,96 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Results expander title. First line is the search clock and last restart.
-    /// Second line is last scheduled maintenance, the next install window (schedule), and any planned reboot.
-    /// The install window is not moved when a restart countdown is postponed.
+    /// Results expander status panel. Reuses the same monitor, maintenance, schedule, and restart
+    /// sources as the previous heading lines. The install window is not moved when a restart
+    /// countdown is postponed.
     /// </summary>
     private void RefreshResultsHeading()
     {
         if (ListHeading is null) return;
-        string title = Ui("Search results");
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(RefreshResultsHeading);
+            return;
+        }
+
+        ListHeading.Text = Ui("Update & Maintenance Status");
+        ListHeading.ToolTip = Ui("Update & Maintenance Status");
+        if (ResultsStatusPanel is null) return;
+
         var status = MonitorStatus.Read();
-        DateTime? lastAt = _lastSuccessfulScan ?? status?.LastCompleted;
-        string last = lastAt is DateTime t ? t.ToString("HH:mm") : "—";
-        string next = status is not null && status.NextScheduled != default
-            ? status.NextScheduled.ToString("HH:mm")
-            : "—";
-        string restart = _bootedAt.ToString("dd.MM.yyyy HH:mm");
-        string maintenance = LastScheduledMaintenanceResult(_schedule.Language == "no");
-        string planned = NextScheduledInstallWindow();
-        string plannedReboot = PlannedRebootSummary();
-        string text = UiFormat("{0}   Last checked: {1} - next check: {2} - Last restart: {3}\nLast scheduled maintenance: {4} - Next install window (schedule): {5} - Planned restart: {6}", title, last, next, restart, maintenance, planned, plannedReboot);
-        ListHeading.Text = text;
-        ListHeading.ToolTip = text + Ui("\n\n“Next install window (schedule)” is the installation schedule (days + clock). Postponing a restart countdown does not change it.\n“Planned restart” only fills when a reboot is armed (countdown/postpone). Updates that do not need a reboot use only the install window.");
-    }
+        UnattendedUntilClearState maintenance;
+        bool maintenanceAvailable = true;
+        try { maintenance = UnattendedUntilClear.Load(); }
+        catch
+        {
+            maintenance = new UnattendedUntilClearState();
+            maintenanceAvailable = false;
+        }
 
-    /// <summary>Next shared install window (days + clock) while Windows automation is on. Not the reboot postpone clock.</summary>
-    private string NextScheduledInstallWindow()
-    {
-        var policy = _policy;
-        if (policy?.WindowsAutomation is not { Enabled: true } automation) return "—";
-        if (!automation.Critical.Enabled && !automation.General.Enabled) return "—";
-        DateTime? when = MaintenanceSetup.NextInstallOccurrence(policy.InstallDaysMask, policy.InstallTime, DateTime.Now);
-        return when is DateTime at ? at.ToString("dd.MM.yyyy HH:mm") : "—";
-    }
-
-    /// <summary>Armed restart from pending-reboot.json, if any. Separate from the install schedule window.</summary>
-    private static string PlannedRebootSummary()
-    {
+        bool pendingFailed = false;
+        PendingRebootState? pending = null;
         try
         {
-            var pending = RebootCoordinator.LoadPending();
-            if (pending is null || pending.Cancelled) return "—";
-            DateTime? when = pending.RestartAt ?? pending.EarliestRebootAt;
-            if (when is null) return "—";
-            if (when.Value < DateTime.Now.AddMinutes(-2)) return "—";
-            return when.Value.ToString("dd.MM.yyyy HH:mm");
+            pending = RebootCoordinator.LoadPending();
+            string pendingPath = System.IO.Path.Combine(AutomationStatePaths.Directory, "pending-reboot.json");
+            if (pending is null && System.IO.File.Exists(pendingPath))
+                pendingFailed = true;
         }
         catch
         {
-            return "—";
+            pendingFailed = true;
         }
-    }
 
-    /// <summary>
-    /// Outcome of the last finished unattended «install at HH:mm» run (unattended-until-clear.json):
-    /// failed when any item failed or the run was stopped, “—” when no run has finished yet.
-    /// Stays on the previous run's outcome while the next run is armed or running.
-    /// </summary>
-    private static string LastScheduledMaintenanceResult(bool norwegian) =>
-        UnattendedUntilClear.LastFinishedFailed(UnattendedUntilClear.Load()) switch
+        var policy = _policy;
+        var automation = policy?.WindowsAutomation;
+        bool countdownVisible = false;
+        try
         {
-            null => "—",
-            true => UpdateExpress.Services.AppLanguage.ForLanguage("failed", norwegian ? "no" : "en"),
-            false => UpdateExpress.Services.AppLanguage.ForLanguage("successful", norwegian ? "no" : "en")
+            countdownVisible = System.Windows.Application.Current?.Windows
+                .OfType<RebootCountdownWindow>()
+                .Any(window => window.IsVisible) == true;
+        }
+        catch { /* window enumeration is best-effort presentation only */ }
+
+        var snap = new ResultsStatusSnapshot
+        {
+            Now = DateTime.Now,
+            BootedAt = _bootedAt,
+            LastSuccessfulScan = _lastSuccessfulScan,
+            UserScanRunning = _scanButtonSearching,
+            MonitorStatusAvailable = status is not null,
+            MonitorState = status?.State,
+            MonitorLastCompleted = status?.LastCompleted,
+            MonitorNextScheduled = status?.NextScheduled ?? default,
+            MonitorError = status?.Error,
+            MaintenanceStateAvailable = maintenanceAvailable,
+            MaintenanceActive = UnattendedUntilClear.IsRunActive(maintenance),
+            MaintenancePhase = maintenance.Phase,
+            LastMaintenanceFailed = UnattendedUntilClear.LastFinishedFailed(maintenance),
+            LastMaintenanceCompletedAt = maintenance.CompletedAt,
+            PolicyAvailable = policy is not null,
+            WindowsAutomationEnabled = automation?.Enabled == true,
+            CriticalOrGeneralEnabled = automation is { Critical.Enabled: true } or { General.Enabled: true },
+            InstallDaysMask = policy?.InstallDaysMask ?? 0,
+            InstallTime = policy?.InstallTime ?? "",
+            NextInstallAt = policy is null
+                ? null
+                : MaintenanceSetup.NextInstallOccurrence(policy.InstallDaysMask, policy.InstallTime, DateTime.Now),
+            PendingRebootReadFailed = pendingFailed,
+            PendingRebootPresent = pending is not null,
+            PendingRebootCancelled = pending?.Cancelled == true,
+            PendingRebootAt = pending?.RestartAt ?? pending?.EarliestRebootAt,
+            WindowsRebootPending = RebootPendingReader.IsRebootPending(),
+            RestartCountdownVisible = countdownVisible,
+            Schedule = _schedule
         };
+
+        var sections = ResultsStatusPresentation.Build(snap, Ui, (key, args) => UiFormat(key, args));
+        ResultsStatusPanel.Apply(sections, Ui("Update & Maintenance Status"));
+        if (IsLoaded)
+            AppTheme.Apply(this);
+    }
 
     public void ShowProxySettings()
     {
@@ -3103,6 +3130,12 @@ public partial class MainWindow : Window
                     or "DefenderAutomationStatus" or "CriticalAutomationStatus" or "GeneralAutomationStatus"
                     or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
+                    or "StatusPanelLastCheckLabel" or "StatusPanelLastCheckPrimary" or "StatusPanelLastCheckSecondary"
+                    or "StatusPanelNextCheckLabel" or "StatusPanelNextCheckPrimary" or "StatusPanelNextCheckSecondary"
+                    or "StatusPanelLastMaintenanceLabel" or "StatusPanelLastMaintenancePrimary" or "StatusPanelLastMaintenanceSecondary"
+                    or "StatusPanelNextInstallLabel" or "StatusPanelNextInstallPrimary" or "StatusPanelNextInstallSecondary"
+                    or "StatusPanelLastRestartLabel" or "StatusPanelLastRestartPrimary" or "StatusPanelLastRestartSecondary"
+                    or "StatusPanelPlannedRestartLabel" or "StatusPanelPlannedRestartPrimary" or "StatusPanelPlannedRestartSecondary"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
                     or "NavProxyLabel" or "NavSettingsLabel"
@@ -3806,6 +3839,7 @@ public partial class MainWindow : Window
         SetHistoryActionsEnabled(false);
         UpdateSelectionControls(); UpdateAppSelection();
         SetScanButtonSearching();
+        RefreshResultsHeading();
         try
         {
             // Capture WPF checkbox state on the UI thread BEFORE passing work to the STA worker.
@@ -3885,6 +3919,7 @@ public partial class MainWindow : Window
             SetHistoryActionsEnabled(true);
             ResetScanButtonLabel();
             UpdateSelectionControls(); UpdateAppSelection();
+            RefreshResultsHeading();
         }
     }
     private async void WindowsUpdateFix_Click(object sender, RoutedEventArgs e) => await RunWindowsUpdateFixAsync();
