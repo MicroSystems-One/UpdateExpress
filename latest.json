@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T13:06:25Z",
-    "sha256":  "15b92ce10c5c24e428534e791dae4d4df70c8e99f7167dabcfbfa7d1fa8e9667",
-    "releaseNotes":  "Show the selected Oppdateringer filter tab. PR #201. Tip 732b6f3173054be170d8950b815995e0a6e76f6b. Keep 0.7.2.85 for rollback.",
-    "version":  "0.7.2.86",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.86/UpdateExpress_v0.7.2.86.exe"
+    "publishedAt":  "2026-12-21T15:09:40Z",
+    "sha256":  "1f57bc1ad99032d4be9eefd1269103425bd0b31086d0c793a39b76622b1da74f",
+    "releaseNotes":  "Show Updates status as a themed maintenance panel. PR #202. Tip 5a9ccdf851441e02d60ef584e4ccc6e42569e4ab. Keep 0.7.2.86 for rollback.",
+    "version":  "0.7.2.87",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.87/UpdateExpress_v0.7.2.87.exe"
 }
