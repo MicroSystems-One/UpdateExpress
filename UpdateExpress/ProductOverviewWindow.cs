@@ -11,34 +11,39 @@ namespace UpdateExpress;
 /// </summary>
 internal sealed class ProductOverviewWindow : Window
 {
+    private readonly ScrollViewer _scroll;
+
     public ProductOverviewWindow(bool norwegian)
     {
         Title = AppLanguage.ForLanguage("About Update Express", norwegian ? "no" : "en");
         AppIcon.Apply(this);
-        Width = 920;
-        MinWidth = 760;
+        Width = 1040;
+        MinWidth = 920;
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.CanResizeWithGrip;
         ShowInTaskbar = false;
         ShellChrome.ApplyWindow(this);
-        ShellChrome.OpenToContent(this);
+        SizeToContent = SizeToContent.Height;
+        Loaded += (_, _) => FitOverviewToWorkArea();
 
         var root = new Border
         {
-            Margin = new Thickness(16),
+            Margin = new Thickness(12),
             Background = Brushes.White,
             BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(20)
+            Padding = new Thickness(16)
         };
 
         var scroll = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            CanContentScroll = false
         };
+        _scroll = scroll;
 
         var body = new StackPanel();
         body.Children.Add(TitleBlock(
@@ -131,11 +136,16 @@ internal sealed class ProductOverviewWindow : Window
         body.Children.Add(Bullet(AppLanguage.ForLanguage("Update Express does not replace Microsoft’s update catalog — it controls when and how you follow up.", norwegian ? "no" : "en")));
         body.Children.Add(Bullet(AppLanguage.ForLanguage("Feature updates (major Windows versions) are still installed via Windows Settings.", norwegian ? "no" : "en")));
         body.Children.Add(Bullet(AppLanguage.ForLanguage("If you already have business patching (RMM), use Update Express as a complement on problem PCs — avoid dual control without turning the other off.", norwegian ? "no" : "en"),
-            bottom: 16));
+            bottom: 10));
+        body.Children.Add(Para(
+            AppLanguage.ForLanguage("Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual.", lang),
+            "#5D5D5D", bottom: 4));
+        // Extra scroll extent so the last disclaimer line can sit fully above Lukk.
+        body.Margin = new Thickness(0, 0, 0, 8);
 
         var close = AppDialog.CreateChromeButton(AppLanguage.ForLanguage("Close", norwegian ? "no" : "en"), primary: true, isDefault: true);
         close.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
-        close.Margin = new Thickness(0, 12, 0, 0);
+        close.Margin = new Thickness(0, 8, 0, 0);
         close.Click += (_, _) => Close();
 
         scroll.Content = body;
@@ -145,6 +155,32 @@ internal sealed class ProductOverviewWindow : Window
         layout.Children.Add(scroll);
         root.Child = layout;
         Content = root;
+    }
+
+    /// <summary>
+    /// Open tall enough for the disclaimer and Lukk. This window only: do not change the shared work-area clamp.
+    /// </summary>
+    private void FitOverviewToWorkArea()
+    {
+        var area = SystemParameters.WorkArea;
+        double maxWidth = Math.Max(MinWidth, area.Width - 16);
+        double maxHeight = Math.Max(MinHeight, area.Height - 8);
+        MaxWidth = maxWidth;
+        MaxHeight = maxHeight;
+        if (Width > maxWidth) Width = maxWidth;
+
+        SizeToContent = SizeToContent.Height;
+        UpdateLayout();
+        double needed = ActualHeight + Math.Max(0, _scroll.ScrollableHeight);
+        SizeToContent = SizeToContent.Manual;
+        Height = Math.Min(Math.Max(needed, MinHeight), maxHeight);
+        UpdateLayout();
+
+        if (Left < area.Left) Left = area.Left;
+        if (Top < area.Top) Top = area.Top;
+        if (Left + ActualWidth > area.Right) Left = Math.Max(area.Left, area.Right - ActualWidth);
+        if (Top + ActualHeight > area.Bottom) Top = Math.Max(area.Top, area.Bottom - ActualHeight);
+        AppTheme.Apply(this);
     }
 
     private static TextBlock TitleBlock(string text, double size, bool bold) => new()

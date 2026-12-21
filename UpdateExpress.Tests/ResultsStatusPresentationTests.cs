@@ -90,6 +90,8 @@ public class ResultsStatusPresentationTests
         Assert.Equal("Check failed", failedSection.Primary);
         Assert.Equal(StatusTone.Error, failedSection.Tone);
         Assert.Equal(StatusIconKind.ErrorCircle, failedSection.Icon);
+        Assert.True(failedSection.ExplainsProblem);
+        Assert.Contains("timeout", failedSection.ToolTip);
 
         var stale = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout",
             lastScan: Now.AddMinutes(-20), monitorWrittenAt: Now.AddMinutes(-5));
@@ -134,12 +136,15 @@ public class ResultsStatusPresentationTests
         Assert.Equal("Failed", failedSection.Primary);
         Assert.Equal(StatusIconKind.ErrorCircle, failedSection.Icon);
         Assert.Equal("StatusErrorBrush", ResultsStatusPresentation.ToneBrushKey(failedSection.Tone));
+        Assert.True(failedSection.ExplainsProblem);
+        Assert.Equal("The failure was recorded, but no further reason is available.", failedSection.ToolTip);
 
         var ok = Copy(BaseSnap(), lastFailed: false, completedAt: Now);
         var okSection = ResultsStatusPresentation.LastMaintenance(ok, En, EnFormat);
         Assert.Equal("Successful", okSection.Primary);
         Assert.Equal(StatusIconKind.CheckCircle, okSection.Icon);
         Assert.Equal("Today", okSection.Secondary);
+        Assert.False(okSection.ExplainsProblem);
     }
 
     [Fact]
@@ -178,31 +183,38 @@ public class ResultsStatusPresentationTests
         Assert.Equal("Not scheduled", none.Primary);
         Assert.Equal(StatusIconKind.Power, none.Icon);
         Assert.Equal(StatusTone.Neutral, none.Tone);
+        Assert.False(none.OffersRestart);
 
         var required = Copy(BaseSnap(), windowsReboot: true);
         var requiredSection = ResultsStatusPresentation.PlannedRestart(required, En, EnFormat);
         Assert.Equal("Restart required", requiredSection.Primary);
         Assert.Equal(StatusTone.Warning, requiredSection.Tone);
+        Assert.True(requiredSection.OffersRestart);
 
         var scheduled = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddHours(2));
         var scheduledSection = ResultsStatusPresentation.PlannedRestart(scheduled, En, EnFormat);
         Assert.Equal("17:18", scheduledSection.Primary);
         Assert.Equal("Today · Scheduled", scheduledSection.Secondary);
         Assert.Equal(StatusIconKind.CalendarClock, scheduledSection.Icon);
+        Assert.False(scheduledSection.OffersRestart);
 
         var overdue = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddMinutes(-10));
         var overdueSection = ResultsStatusPresentation.PlannedRestart(overdue, En, EnFormat);
         Assert.Equal("Restart overdue", overdueSection.Primary);
         Assert.Equal(StatusIconKind.WarningCircle, overdueSection.Icon);
+        Assert.False(overdueSection.OffersRestart);
 
         var busy = Copy(BaseSnap(), countdown: true);
-        Assert.Equal("Restart in progress", ResultsStatusPresentation.PlannedRestart(busy, En, EnFormat).Primary);
+        var busySection = ResultsStatusPresentation.PlannedRestart(busy, En, EnFormat);
+        Assert.Equal("Restart in progress", busySection.Primary);
+        Assert.False(busySection.OffersRestart);
 
         var waitingRequired = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot", windowsReboot: true);
         var waitingRequiredSection = ResultsStatusPresentation.PlannedRestart(waitingRequired, En, EnFormat);
         Assert.Equal("Restart required", waitingRequiredSection.Primary);
         Assert.NotEqual("Restart in progress", waitingRequiredSection.Primary);
         Assert.False(waitingRequiredSection.Animate);
+        Assert.True(waitingRequiredSection.OffersRestart);
 
         var waitingScheduled = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot",
             pendingPresent: true, pendingAt: Now.AddHours(2));
@@ -252,6 +264,8 @@ public class ResultsStatusPresentationTests
             "Check overdue",
             "Check failed",
             "Restart required",
+            "Restart this PC?",
+            "Remember to save all open files. Restart in 30 seconds",
             "Restart overdue",
             "Restart in progress",
             "Last successful update check: {0}",
@@ -261,6 +275,9 @@ public class ResultsStatusPresentationTests
             "Last restart: {0}",
             "Planned restart: {0}",
             "Check failed: {0}",
+            "The failure was recorded, but no further reason is available.",
+            "The next update check was scheduled for {0}.",
+            "Windows reports a pending restart.",
             "The next install window follows the installation schedule. Postponing a restart countdown does not change it.",
             "Planned restart fills only when a reboot is armed. Updates that do not need a reboot use only the install window."
         ];
@@ -270,6 +287,63 @@ public class ResultsStatusPresentationTests
             Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]));
         }
         Assert.Equal("Ikke planlagt", No("Not scheduled"));
+        Assert.Equal("Omstart av denne PC-en?", No("Restart this PC?"));
+        Assert.Equal("Husk å lagre alle åpne filer. Omstart om 30 sekunder",
+            No("Remember to save all open files. Restart in 30 seconds"));
+        Assert.Equal("Feilen ble registrert, men ingen nærmere årsak er tilgjengelig.",
+            No("The failure was recorded, but no further reason is available."));
+    }
+
+    [Fact]
+    public void Failed_sections_explain_the_recorded_reason()
+    {
+        var missingMonitor = Copy(BaseSnap(), monitorState: "failed", monitorError: "  ");
+        var missingMonitorSection = ResultsStatusPresentation.LastUpdateCheck(missingMonitor, En, EnFormat);
+        Assert.Equal("The failure was recorded, but no further reason is available.", missingMonitorSection.ToolTip);
+
+        var recorded = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-2), phase: "complete",
+            maintenanceMessage: "Finished.",
+            failures:
+            [
+                new MaintenanceFailureRecord { Title = "KB5001", Detail = "Install failed with 0x800f081f" }
+            ]);
+        var recordedSection = ResultsStatusPresentation.LastMaintenance(recorded, En, EnFormat);
+        Assert.Contains("KB5001: Install failed with 0x800f081f", recordedSection.ToolTip);
+        Assert.DoesNotContain("Finished.", recordedSection.ToolTip);
+        Assert.DoesNotContain("no further reason", recordedSection.ToolTip);
+
+        var stopped = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddMinutes(-30), phase: "stopped",
+            maintenanceMessage: "Inventory scan failed.");
+        var stoppedSection = ResultsStatusPresentation.LastMaintenance(stopped, No, NoFormat);
+        Assert.Contains("Inventory scan failed.", stoppedSection.ToolTip);
+        Assert.DoesNotContain("ingen nærmere årsak", stoppedSection.ToolTip);
+
+        var armed = Copy(BaseSnap(), lastFailed: true, phase: "armed", maintenanceActive: true,
+            maintenanceMessage: "Armed for 16.12 17:00 (windows).");
+        var armedSection = ResultsStatusPresentation.LastMaintenance(armed, No, NoFormat);
+        Assert.Equal("Feilen ble registrert, men ingen nærmere årsak er tilgjengelig.", armedSection.ToolTip);
+        Assert.DoesNotContain("Armed for", armedSection.ToolTip);
+
+        var titleOnly = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-1), phase: "complete",
+            failures: [new MaintenanceFailureRecord { Title = "Contoso App", Detail = "Failed" }]);
+        var titleOnlySection = ResultsStatusPresentation.LastMaintenance(titleOnly, En, EnFormat);
+        Assert.Contains("Contoso App", titleOnlySection.ToolTip);
+        Assert.Contains("The failure was recorded, but no further reason is available.", titleOnlySection.ToolTip);
+
+        var overdueRestart = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddMinutes(-10),
+            pendingReason: "Windows updates require a restart.");
+        var overdueRestartSection = ResultsStatusPresentation.PlannedRestart(overdueRestart, En, EnFormat);
+        Assert.True(overdueRestartSection.ExplainsProblem);
+        Assert.Contains("Windows updates require a restart.", overdueRestartSection.ToolTip);
+
+        var required = Copy(BaseSnap(), windowsReboot: true, pendingReason: "Pending updates need a reboot.");
+        var requiredSection = ResultsStatusPresentation.PlannedRestart(required, En, EnFormat);
+        Assert.True(requiredSection.ExplainsProblem);
+        Assert.Contains("Windows reports a pending restart.", requiredSection.ToolTip);
+        Assert.Contains("Pending updates need a reboot.", requiredSection.ToolTip);
+
+        var healthy = ResultsStatusPresentation.LastUpdateCheck(Copy(BaseSnap(), lastScan: Now), En, EnFormat);
+        Assert.False(healthy.ExplainsProblem);
     }
 
     private static ResultsStatusSnapshot BaseSnap() => new()
@@ -305,6 +379,9 @@ public class ResultsStatusPresentationTests
         string? phase = null,
         bool? lastFailed = null,
         DateTime? completedAt = null,
+        string? maintenanceMessage = null,
+        MaintenanceFailureRecord[]? failures = null,
+        string? pendingReason = null,
         bool? policyAvailable = null,
         bool? automation = null,
         bool? windowsReboot = null,
@@ -329,6 +406,8 @@ public class ResultsStatusPresentationTests
         MaintenancePhase = phase ?? snap.MaintenancePhase,
         LastMaintenanceFailed = lastFailed ?? snap.LastMaintenanceFailed,
         LastMaintenanceCompletedAt = completedAt ?? snap.LastMaintenanceCompletedAt,
+        MaintenanceMessage = maintenanceMessage ?? snap.MaintenanceMessage,
+        MaintenanceFailures = failures ?? snap.MaintenanceFailures,
         PolicyAvailable = policyAvailable ?? snap.PolicyAvailable,
         WindowsAutomationEnabled = automation ?? snap.WindowsAutomationEnabled,
         CriticalOrGeneralEnabled = snap.CriticalOrGeneralEnabled,
@@ -339,6 +418,8 @@ public class ResultsStatusPresentationTests
         PendingRebootPresent = pendingPresent ?? snap.PendingRebootPresent,
         PendingRebootCancelled = snap.PendingRebootCancelled,
         PendingRebootAt = pendingAt ?? snap.PendingRebootAt,
+        PendingRebootReason = pendingReason ?? snap.PendingRebootReason,
+        PendingRebootSource = snap.PendingRebootSource,
         WindowsRebootPending = windowsReboot ?? snap.WindowsRebootPending,
         RestartCountdownVisible = countdown ?? snap.RestartCountdownVisible,
         Schedule = snap.Schedule

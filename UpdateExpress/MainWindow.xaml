@@ -456,11 +456,20 @@
   </Style>
   <!-- Filter tabs: selected chrome follows ResultTabChrome.Selected, not a painted local brush. -->
   <Style x:Key="ResultTabButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
+   <Setter Property="FontWeight" Value="Normal"/>
+   <Setter Property="Padding" Value="10,0"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Height" Value="27"/>
+   <Setter Property="MinHeight" Value="27"/>
+   <Setter Property="MaxHeight" Value="27"/>
    <Style.Triggers>
     <Trigger Property="local:ResultTabChrome.Selected" Value="True">
      <Setter Property="Background" Value="#005FB8"/>
      <Setter Property="Foreground" Value="White"/>
      <Setter Property="BorderBrush" Value="#005FB8"/>
+     <Setter Property="FontWeight" Value="Normal"/>
+     <Setter Property="Padding" Value="10,0"/>
+     <Setter Property="BorderThickness" Value="1"/>
     </Trigger>
    </Style.Triggers>
   </Style>
@@ -548,6 +557,40 @@
     </Setter.Value>
    </Setter>
   </Style>
+  <!-- Blue tab on the divider between the left menu and the content. -->
+  <Style x:Key="NavDividerTab" TargetType="Button">
+    <Setter Property="Width" Value="16"/>
+    <Setter Property="Height" Value="48"/>
+    <Setter Property="MinWidth" Value="16"/>
+    <Setter Property="MinHeight" Value="48"/>
+    <Setter Property="MaxWidth" Value="16"/>
+    <Setter Property="MaxHeight" Value="48"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="Background" Value="#005FB8"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Focusable" Value="True"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"
+                  CornerRadius="4" Width="16" Height="48" SnapsToDevicePixels="True">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter Property="Background" Value="#004A94"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter Property="Background" Value="#003F7D"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
  </Window.Resources>
  <Grid x:Name="ShellRoot">
   <Grid.ColumnDefinitions>
@@ -557,10 +600,6 @@
   <!-- PC Assist shell: full-height left nav. Brand stays in the window title bar. -->
   <Border x:Name="NavPane" Grid.Column="0" Padding="8,12,8,16" Background="White" BorderBrush="#EDEDED" BorderThickness="0,0,1,0">
     <DockPanel>
-     <Button x:Name="NavToggleButton" DockPanel.Dock="Top" Style="{StaticResource ShellNavButton}" Click="NavToggle_Click"
-             Margin="8,0,8,8" ToolTip="Collapse menu" AutomationProperties.Name="Collapse menu">
-      <TextBlock x:Name="NavToggleGlyph" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" FontSize="16" Width="20" Foreground="#242424" TextAlignment="Center" VerticalAlignment="Center"/>
-     </Button>
      <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
       <TextBlock x:Name="NavToolsHeading" Text="Tools" FontSize="16" FontWeight="SemiBold" Foreground="#616161" Margin="20,0,8,6"/>
       <Button x:Name="NavThisPcButton" Style="{StaticResource ShellNavButton}" Click="ThisPc_Click" AutomationProperties.Name="This PC">
@@ -617,6 +656,12 @@
         <TextBlock x:Name="NavSettingsLabel" Text="Settings" FontSize="16" VerticalAlignment="Center"/>
        </StackPanel>
       </Button>
+      <Button x:Name="NavOverviewButton" Style="{StaticResource ShellNavButton}" Click="NavOverview_Click" AutomationProperties.Name="Update Express - overview">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock x:Name="NavOverviewLabel" Text="Update Express - overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+       </StackPanel>
+      </Button>
      </StackPanel>
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
@@ -651,7 +696,6 @@
  <!-- Scroll when content overflows; Grid MinHeight fills viewport so * rows still stretch when tall enough. -->
  <DockPanel Grid.Column="1" LastChildFill="True">
   <StackPanel DockPanel.Dock="Bottom" Margin="28,4,28,8">
-   <TextBlock x:Name="FooterSafetyText" Text="Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual." Foreground="#5D5D5D" FontSize="14" TextWrapping="Wrap"/>
    <TextBlock x:Name="BrandSiteLink" Text="www.microsystems.one" FontSize="14" FontWeight="SemiBold"
              Foreground="#005FB8" Cursor="Hand" HorizontalAlignment="Center" Margin="0,4,0,0"
              TextDecorations="Underline" ToolTip="https://www.microsystems.one"
@@ -659,8 +703,9 @@
   </StackPanel>
  <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
  <Grid x:Name="MainLayout" Margin="24,4,24,8" MinHeight="{Binding ActualHeight, ElementName=MainScroll}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="ResultsRow" Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <!-- Header: page title; update status; Check for updates. Sits below HealthSection. -->
-  <Grid x:Name="HeaderGrid" Grid.Row="1" Margin="0,0,0,16" MinHeight="72"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <!-- Updates (Oppdateringer) header in its own card: title, info, description, status, scan. -->
+  <Border x:Name="UpdatesHeaderCard" Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8" VerticalAlignment="Top">
+  <Grid x:Name="HeaderGrid" MinHeight="72"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
     <Border x:Name="BrandLogo" Width="0" Height="0" Visibility="Collapsed"/>
     <StackPanel VerticalAlignment="Center">
@@ -716,6 +761,7 @@
     </Button>
    </StackPanel>
   </Grid>
+  </Border>
   <!-- Health check sits above the Updates (Oppdateringer) header. -->
   <Border x:Name="HealthSection" Grid.Row="0" Style="{StaticResource Card}" Padding="12,8" Margin="0,8,0,8" VerticalAlignment="Top"><Expander x:Name="WindowsUpdateControlExpander" Style="{StaticResource SectionExpanderNoChevron}" IsExpanded="False"><Expander.Header><StackPanel><Grid VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><WrapPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Windows Update Status – Health Check" FontSize="14" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center" Margin="0,0,16,0"/><TextBlock x:Name="OsSupportIcon" Text="?" FontSize="14" FontWeight="Bold" Foreground="#B7791F" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock x:Name="OsVersionLabel" Text="Checking Windows…" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/><Button x:Name="OsSupportInfo" Click="OsSupportInfo_Click" ToolTip="Windows lifecycle and security support" Padding="0" Margin="3,0,0,0" Height="18" MinHeight="18" MaxHeight="18" MinWidth="18" VerticalAlignment="Center" Cursor="Hand" Background="Transparent" BorderThickness="0" Focusable="True" AutomationProperties.Name="Windows support details"><Image Source="Assets/InfoIcon.png" Height="18" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/></Button><Button x:Name="Windows11AssistantButton" Click="Windows11Assistant_Click" Visibility="Collapsed" Content="Windows 11 Assistant" Margin="6,0,0,0" Height="27" MinHeight="27" MaxHeight="27" Padding="10,0" FontSize="14" VerticalAlignment="Center" Cursor="Hand" Focusable="True" AutomationProperties.Name="Windows 11 Assistant"/><TextBlock x:Name="Windows11AssistantTestMark" Visibility="Collapsed" Text="TEST" FontSize="14" FontWeight="Bold" Foreground="#C62828" VerticalAlignment="Center" Margin="6,0,0,0"/></WrapPanel><WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0"><Viewbox Width="22" Height="22" Margin="0,0,8,0" ToolTip="Antivirus protection status"><Canvas Width="96" Height="96"><Path x:Name="DefenderShield" Fill="#9099A6" Data="M48,5 L83,18 L83,43 C83,67 68,82 48,91 C28,82 13,67 13,43 L13,18 Z"/><Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M31,48 L43,60 L66,35"/></Canvas></Viewbox><TextBlock Text="Microsoft Defender" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center" Margin="0,0,7,0"/><TextBlock x:Name="DefenderLabel" Text="Checking…" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,7,0" TextWrapping="Wrap"/><TextBlock x:Name="DefenderChecked" Text="Not checked" FontSize="14" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap"/><Button x:Name="DefenderRefreshButton" Click="DefenderRefresh_Click" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="0"
               Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand" Focusable="True"
@@ -816,18 +862,20 @@
               MouseLeftButtonUp="LongUptimeHint_Click"/>
    <TextBlock x:Name="StatusText" Visibility="Collapsed" Text="Ready"/>
   </StackPanel></Expander></Border>
-  <Border x:Name="ResultsSection" Grid.Row="2" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8" VerticalAlignment="Top"><Expander x:Name="ResultsExpander" Style="{StaticResource SectionExpander}" IsExpanded="True" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" Expanded="ResultsExpander_Expanded" Collapsed="ResultsExpander_Collapsed" SizeChanged="ResultsExpander_SizeChanged"><Expander.Header>
+  <Border x:Name="ResultsSection" Grid.Row="2" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8" VerticalAlignment="Top">
+  <Grid>
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+   </Grid.RowDefinitions>
+   <Expander x:Name="ResultsExpander" Grid.Row="0" Style="{StaticResource SectionExpander}" IsExpanded="True" VerticalAlignment="Top" VerticalContentAlignment="Stretch" Expanded="ResultsExpander_Expanded" Collapsed="ResultsExpander_Collapsed" SizeChanged="ResultsExpander_SizeChanged" AutomationProperties.Name="Update &amp; Maintenance Status"><Expander.Header>
 <Grid x:Name="ResultsHeaderBar" VerticalAlignment="Center">
- <Grid.RowDefinitions>
-  <RowDefinition Height="Auto"/>
-  <RowDefinition Height="Auto"/>
- </Grid.RowDefinitions>
  <Grid.ColumnDefinitions>
   <ColumnDefinition Width="*"/>
   <ColumnDefinition Width="Auto"/>
  </Grid.ColumnDefinitions>
- <TextBlock x:Name="ListHeading" Grid.Row="0" Grid.Column="0" Text="Update &amp; Maintenance Status" Foreground="#202020" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
- <StackPanel x:Name="ResultsHeaderActions" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0">
+ <TextBlock x:Name="ListHeading" Grid.Column="0" Text="Update &amp; Maintenance Status" Foreground="#202020" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+ <StackPanel x:Name="ResultsHeaderActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0">
  <Button x:Name="ToolsGearButton" Click="ToolsGear_Click" PreviewMouseLeftButtonDown="ToolsGear_PreviewMouseDown" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="0,0,0,0"
          Background="Transparent" BorderThickness="0" Cursor="Hand" Focusable="True"
          ToolTip="Tools" AutomationProperties.Name="Tools">
@@ -862,9 +910,11 @@
   <Button x:Name="AppsExportButton" Content="Export WinGet" Click="AppsRaw_Click"/>
  </StackPanel>
  </StackPanel>
- <local:ResultsStatusPanel x:Name="ResultsStatusPanel" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,8,0,0"/>
 </Grid>
-</Expander.Header><Grid Margin="0,8,0,0" VerticalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+</Expander.Header>
+   <local:ResultsStatusPanel x:Name="ResultsStatusPanel" Margin="0,8,0,0"/>
+   </Expander>
+   <Grid Grid.Row="1" Margin="0,8,0,0" VerticalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <Border x:Name="MonitorDetailsPanel" Grid.Row="0" Visibility="Collapsed" Background="#F3F3F3" CornerRadius="8" BorderBrush="#E5E5E5" BorderThickness="1" Padding="9,6,8,6" Margin="0,0,0,8">
       <StackPanel>
         <TextBlock x:Name="MonitorDetailsText" Text="Available: —  |  New: —" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
@@ -878,7 +928,7 @@
       <TextBlock x:Name="InstallProgressLabel" Text="Preparing installation…" FontSize="14" FontWeight="SemiBold" Foreground="#005FB8" Margin="0,0,0,4" TextWrapping="Wrap"/>
       <ProgressBar x:Name="InstallProgressBar" Height="10" IsIndeterminate="True" Foreground="#005FB8"/>
     </StackPanel>
-    <Grid Grid.Row="3" x:Name="WindowsResultsPanel"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="WindowsResultsRow" Height="*"/><RowDefinition x:Name="AppsResultsRow" Height="0"/></Grid.RowDefinitions><Grid Grid.Row="0" Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,16,0"><CheckBox x:Name="SelectAllUpdates" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" Foreground="#5D5D5D" Margin="0,0,8,0" VerticalAlignment="Center" VerticalContentAlignment="Center" Click="SelectAllUpdates_Click"/><TextBlock Text="Select All" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock x:Name="SelectedCountText" Text="0 selected" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,8,0"/></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,16,0"><Button x:Name="InstallButton" Content="↓  Install Selected Updates" Style="{StaticResource InstallRowButton}" Click="Install_Click" IsEnabled="False" Margin="0,0,12,0"/><Button x:Name="AllTab" Content="All" Style="{StaticResource ResultTabButton}" Click="AllTab_Click" ToolTip="Show all found Windows, application, and driver updates"/><Button x:Name="SoftwareTab" Content="Windows Updates" Style="{StaticResource ResultTabButton}" Click="SoftwareTab_Click"/><Button x:Name="AppsTab" Content="Applications" Style="{StaticResource ResultTabButton}" Click="AppsTab_Click"/><Button x:Name="DriversTab" Content="Drivers / Firmware" Style="{StaticResource ResultTabButton}" Click="DriversTab_Click"/><Button x:Name="HistoryTab" Content="History" Style="{StaticResource ResultTabButton}" Click="HistoryTab_Click"/><Button x:Name="UpdateHealthTab" Content="Update health" Style="{StaticResource ResultTabButton}" Click="UpdateHealthTab_Click" ToolTip="Known Windows update issues from Microsoft advisory data"/></StackPanel><StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="ScanProgressText" Text="" Visibility="Collapsed" Foreground="#005FB8" FontSize="14" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/><Button x:Name="OpenWindowsUpdateButton" Content="Open Windows Update" Click="OpenWindowsUpdate_Click" Margin="8,0,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" Visibility="Collapsed" ToolTip="Install the feature update shown above in Windows Settings. Update Express cannot install it."/><Button x:Name="HistoryPdfButton" Content="Export PDF" Click="HistoryPdf_Click" Margin="8,0,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" Visibility="Collapsed"/><Button x:Name="HistoryResetButton" Content="Clear / reset history" Click="HistoryReset_Click" Margin="8,0,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" Visibility="Collapsed"/></StackPanel></Grid>
+    <Grid Grid.Row="3" x:Name="WindowsResultsPanel"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="WindowsResultsRow" Height="*"/><RowDefinition x:Name="AppsResultsRow" Height="0"/></Grid.RowDefinitions><Grid Grid.Row="0" x:Name="ResultsFilterBar" Margin="0,0,0,5"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,0,6"><CheckBox x:Name="SelectAllUpdates" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" Foreground="#5D5D5D" Margin="0,0,8,0" VerticalAlignment="Center" VerticalContentAlignment="Center" Click="SelectAllUpdates_Click"/><TextBlock Text="Select All" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock x:Name="SelectedCountText" Text="0 selected" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,16,0"/><Button x:Name="InstallButton" Content="↓  Install Selected Updates" Style="{StaticResource InstallRowButton}" Click="Install_Click" IsEnabled="False" Margin="0"/></StackPanel><WrapPanel x:Name="ResultsFilterTabs" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="AllTab" Content="All" Style="{StaticResource ResultTabButton}" Click="AllTab_Click" ToolTip="Show all found Windows, application, and driver updates"/><Button x:Name="SoftwareTab" Content="Windows Updates" Style="{StaticResource ResultTabButton}" Click="SoftwareTab_Click"/><Button x:Name="AppsTab" Content="Applications" Style="{StaticResource ResultTabButton}" Click="AppsTab_Click"/><Button x:Name="DriversTab" Content="Drivers / Firmware" Style="{StaticResource ResultTabButton}" Click="DriversTab_Click"/><Button x:Name="HistoryTab" Content="History" Style="{StaticResource ResultTabButton}" Click="HistoryTab_Click"/><Button x:Name="UpdateHealthTab" Content="Update health" Style="{StaticResource ResultTabButton}" Click="UpdateHealthTab_Click" ToolTip="Known Windows update issues from Microsoft advisory data"/></WrapPanel><StackPanel x:Name="ResultsFilterActions" Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="ScanProgressText" Text="" Visibility="Collapsed" Foreground="#005FB8" FontSize="14" FontWeight="SemiBold" Margin="0,6,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/><Button x:Name="OpenWindowsUpdateButton" Content="Open Windows Update" Click="OpenWindowsUpdate_Click" Margin="8,6,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" Visibility="Collapsed" ToolTip="Install the feature update shown above in Windows Settings. Update Express cannot install it."/><Button x:Name="HistoryPdfButton" Content="Export PDF" Click="HistoryPdf_Click" Margin="8,6,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" Visibility="Collapsed"/><Button x:Name="HistoryResetButton" Content="Clear / reset history" Click="HistoryReset_Click" Margin="8,6,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" Visibility="Collapsed"/></StackPanel></Grid>
     <Grid Grid.Row="1" MinHeight="120">
     <Border x:Name="WindowsUpdatesTable" MinHeight="90" CornerRadius="8" Background="White" BorderBrush="#E5E5E5" BorderThickness="1" ClipToBounds="True"><DataGrid Margin="1" BorderThickness="0" x:Name="UpdatesGrid" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal" CanUserAddRows="False" HeadersVisibility="Column" RowHeaderWidth="0" MouseDoubleClick="UpdateDetails_Click" ToolTip="Double-click an entry for update details" ItemsSource="{Binding Entries}" AutoGenerateColumns="False" IsReadOnly="False" SelectionMode="Extended" ColumnWidth="SizeToCells" MinRowHeight="35" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><DataGrid.Columns><DataGridTemplateColumn Header="Select" Width="52" HeaderStyle="{StaticResource CenteredStatusHeader}" CellStyle="{StaticResource CenteredCheckCell}"><DataGridTemplateColumn.CellTemplate><DataTemplate><Grid VerticalAlignment="Stretch"><CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" IsEnabled="{Binding DataContext.CanSelectDisplayedEntry, RelativeSource={RelativeSource AncestorType=Window}}" IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Click="UpdateCheckbox_Click"/></Grid></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTextColumn IsReadOnly="True" x:Name="KbColumn" Header="KB" Binding="{Binding KB}" Width="78" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"/></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn IsReadOnly="True" x:Name="CategoryColumn" Header="Version" Binding="{Binding UnifiedVersion}" Width="216" MinWidth="216" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"><Setter Property="TextTrimming" Value="None"/><Setter Property="TextWrapping" Value="NoWrap"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTemplateColumn IsReadOnly="True" Header="Update" Width="*"><DataGridTemplateColumn.CellTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding DisplayTitle}" VerticalAlignment="Center" TextWrapping="Wrap" TextTrimming="None" ToolTip="{Binding Title}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" FontWeight="Normal"/><Button Grid.Column="1" Content="Open Windows Update to install" Margin="12,0,0,0" Padding="10,0" Height="27" MinHeight="27" MaxHeight="27" VerticalAlignment="Center" Click="OpenWindowsUpdate_Click" ToolTip="Opens Windows Update in Settings so this feature update can be downloaded and installed."><Button.Style><Style TargetType="Button"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding OpensWindowsUpdate}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Button.Style></Button></Grid></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTemplateColumn x:Name="OemDocColumn" IsReadOnly="True" Header="DOC" Width="58" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="DOC ↓" Padding="8,0" Margin="0" Height="27" MinHeight="27" MaxHeight="27" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14" Click="OpenOemReadme_Click" ToolTip="Download the OEM TXT/README companion when available."><Button.Style><Style TargetType="Button"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding OpensExternalReadme}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Button.Style></Button></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTemplateColumn IsReadOnly="True" Header="Status" Width="124" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate><Grid><TextBlock Text="{Binding DisplayStatus}" VerticalAlignment="Center" TextAlignment="Center" HorizontalAlignment="Stretch" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusDetails}" Foreground="#344054"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding DisplayStatus}" Value="Newest"><Setter Property="Foreground" Value="#008B68"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger><DataTrigger Binding="{Binding DisplayStatus}" Value="Recommended"><Setter Property="Foreground" Value="#008B68"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger><DataTrigger Binding="{Binding IsHistoryFailed}" Value="True"><Setter Property="Foreground" Value="#C62828"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger><DataTrigger Binding="{Binding IsHistorySuccessful}" Value="True"><Setter Property="Foreground" Value="#008B68"/></DataTrigger><DataTrigger Binding="{Binding IsHistoryFixed}" Value="True"><Setter Property="Foreground" Value="#0F766E"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger><DataTrigger Binding="{Binding IsHistoryPartial}" Value="True"><Setter Property="Foreground" Value="#B7791F"/></DataTrigger><DataTrigger Binding="{Binding DisplayStatus}" Value="Firmware"><Setter Property="Foreground" Value="#B7791F"/></DataTrigger><DataTrigger Binding="{Binding HasFixableErrorCode}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock><local:ErrorCodeStatusControl ErrorCode="{Binding ErrorCode}" FixRequested="ErrorCodeFix_Click"><local:ErrorCodeStatusControl.Style><Style TargetType="local:ErrorCodeStatusControl"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasFixableErrorCode}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></local:ErrorCodeStatusControl.Style></local:ErrorCodeStatusControl></Grid></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTemplateColumn x:Name="VerificationColumn" Header="Verification" Width="100" SortMemberPath="VerificationLabel" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding VerificationTooltip}"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShowVerification}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style><Viewbox Width="14" Height="14" Margin="0,0,6,0"><Canvas Width="16" Height="16"><Path Fill="{Binding VerificationColorHex, Converter={StaticResource HexToBrush}}" Data="M8,0.8 L14.6,3.2 V8.2 C14.6,11.6 11.8,14.2 8,15.2 C4.2,14.2 1.4,11.6 1.4,8.2 V3.2 Z"/><Path Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M5.1,8.2 L7.1,10.1 L11.1,5.7"/></Canvas></Viewbox><TextBlock Text="{Binding VerificationLabel}" Foreground="{Binding VerificationColorHex, Converter={StaticResource HexToBrush}}" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTextColumn x:Name="PendingDateColumn" Visibility="Collapsed" IsReadOnly="True" Header="Date / Time" Binding="{Binding DateShown}" SortMemberPath="Date" Width="140" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"/></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTemplateColumn x:Name="PriorityColumn" Header="Priority" Width="100" IsReadOnly="True" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding PriorityDisplay}" Foreground="{Binding PriorityColorHex, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" HorizontalAlignment="Stretch" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PriorityExplanation}" Style="{StaticResource CenteredGridText}" FontWeight="SemiBold"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Border>
     <Border x:Name="UpdateHealthPanel" Visibility="Collapsed" Background="White" Padding="4">
@@ -921,7 +971,8 @@
        <DataGridTextColumn Header="KB" Binding="{Binding KB}" IsReadOnly="True" Width="78" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"/></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn Header="Version" Binding="{Binding VersionSummary}" IsReadOnly="True" Width="216" MinWidth="216" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"><Setter Property="ToolTip" Value="{Binding VersionDetails}"/><Setter Property="TextTrimming" Value="None"/><Setter Property="TextWrapping" Value="NoWrap"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn Header="Update" Binding="{Binding DisplayName}" IsReadOnly="True" Width="*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource LeftAlignedGridText}"><Setter Property="ToolTip" Value="{Binding Id}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextTrimming" Value="None"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="124" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"/></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTemplateColumn x:Name="AppsVerificationColumn" Header="Verification" Width="100" SortMemberPath="VerificationLabel" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding VerificationTooltip}"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShowVerification}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style><Viewbox Width="14" Height="14" Margin="0,0,6,0"><Canvas Width="16" Height="16"><Path Fill="{Binding VerificationColorHex, Converter={StaticResource HexToBrush}}" Data="M8,0.8 L14.6,3.2 V8.2 C14.6,11.6 11.8,14.2 8,15.2 C4.2,14.2 1.4,11.6 1.4,8.2 V3.2 Z"/><Path Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M5.1,8.2 L7.1,10.1 L11.1,5.7"/></Canvas></Viewbox><TextBlock Text="{Binding VerificationLabel}" Foreground="{Binding VerificationColorHex, Converter={StaticResource HexToBrush}}" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn><DataGridTextColumn x:Name="AppsDateColumn" Visibility="Collapsed" Header="Date / Time" Binding="{Binding DateShown}" SortMemberPath="Date" IsReadOnly="True" Width="140" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CenteredGridText}"/></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTemplateColumn x:Name="AppsPriorityColumn" Header="Priority" Width="100" IsReadOnly="True" HeaderStyle="{StaticResource CenteredStatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding PriorityDisplay}" Foreground="{Binding PriorityColorHex, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" HorizontalAlignment="Stretch" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PriorityExplanation}" Style="{StaticResource CenteredGridText}" FontWeight="SemiBold"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns></DataGrid></Border>
 
      </Grid></Grid>
-  </Grid></Expander></Border>
+  </Grid>
+  </Grid></Border>
   <StackPanel Grid.Row="3">
   <!-- Helsesjekk status report (shell page "health"). Device identity first, then score and checks. -->
   <Border x:Name="HealthStatusSection" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8" Visibility="Collapsed">
@@ -1313,5 +1364,18 @@
  </Grid>
  </ScrollViewer>
  </DockPanel>
+  <Button x:Name="NavToggleButton" Grid.ColumnSpan="2" Style="{StaticResource NavDividerTab}"
+          HorizontalAlignment="Left" VerticalAlignment="Top" Margin="312,20,0,0"
+          Panel.ZIndex="20" Click="NavToggle_Click"
+          ToolTip="Collapse menu" AutomationProperties.Name="Collapse menu">
+   <Grid Width="10" Height="16">
+    <Path x:Name="NavToggleCloseGlyph" Stroke="White" StrokeThickness="1.6"
+          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+          Fill="Transparent" Data="M7,2 L3,8 L7,14"/>
+    <Path x:Name="NavToggleOpenGlyph" Stroke="White" StrokeThickness="1.6"
+          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+          Fill="Transparent" Data="M3,2 L7,8 L3,14" Visibility="Collapsed"/>
+   </Grid>
+  </Button>
  </Grid>
 </Window>

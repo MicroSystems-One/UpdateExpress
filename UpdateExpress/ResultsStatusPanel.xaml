@@ -3,13 +3,36 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="Segoe UI Variable Text, Segoe UI"
              SizeChanged="Panel_SizeChanged">
+  <UserControl.Resources>
+    <Style TargetType="ToolTip">
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="Foreground" Value="#1C1C1C"/>
+      <Setter Property="BorderBrush" Value="#E5E5E5"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="MaxWidth" Value="420"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    Padding="{TemplateBinding Padding}"
+                    CornerRadius="4">
+              <ContentPresenter TextBlock.Foreground="{TemplateBinding Foreground}"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
   <Border Background="{DynamicResource StatusPanelBackgroundBrush}"
           BorderBrush="{DynamicResource StatusPanelBorderBrush}"
           BorderThickness="1"
           CornerRadius="8"
           Padding="12">
     <UniformGrid x:Name="SectionGrid" Columns="6">
-      <Grid x:Name="StatusPanelLastCheck" Margin="4,2" MinWidth="112" ToolTipService.ShowOnDisabled="True">
+      <Grid x:Name="StatusPanelLastCheck" Margin="4,2" MinWidth="112" Background="Transparent" ToolTipService.ShowOnDisabled="True">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -37,7 +60,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelNextCheck" Margin="4,2" MinWidth="112">
+      <Grid x:Name="StatusPanelNextCheck" Margin="4,2" MinWidth="112" Background="Transparent">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -58,7 +81,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelLastMaintenance" Margin="4,2" MinWidth="112">
+      <Grid x:Name="StatusPanelLastMaintenance" Margin="4,2" MinWidth="112" Background="Transparent">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -86,7 +109,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelNextInstall" Margin="4,2" MinWidth="112">
+      <Grid x:Name="StatusPanelNextInstall" Margin="4,2" MinWidth="112" Background="Transparent">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -107,7 +130,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelLastRestart" Margin="4,2" MinWidth="112">
+      <Grid x:Name="StatusPanelLastRestart" Margin="4,2" MinWidth="112" Background="Transparent">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
@@ -128,7 +151,7 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="StatusPanelPlannedRestart" Margin="4,2" MinWidth="112">
+      <Grid x:Name="StatusPanelPlannedRestart" Margin="4,2" MinWidth="112" Background="Transparent">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>

@@ -263,6 +263,7 @@ public partial class MainWindow : Window
         SelectedCountText.Visibility = Visibility.Visible;
         HistoryPdfButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
         HistoryResetButton.Visibility = tab == "history" ? Visibility.Visible : Visibility.Collapsed;
+        StabilizeFilterTabSizes();
         // History must not expose the OEM DOC download (even if a row still has URLs).
         if (OemDocColumn != null)
             OemDocColumn.Visibility = tab == "history" ? Visibility.Collapsed : Visibility.Visible;
@@ -287,6 +288,12 @@ public partial class MainWindow : Window
         button.ClearValue(BackgroundProperty);
         button.ClearValue(ForegroundProperty);
         button.ClearValue(BorderBrushProperty);
+        button.FontWeight = FontWeights.Normal;
+        button.Padding = new Thickness(10, 0, 10, 0);
+        button.BorderThickness = new Thickness(1);
+        button.Height = 27;
+        button.MinHeight = 27;
+        button.MaxHeight = 27;
         button.ApplyTemplate();
         if (button.Template?.FindName("Outer", button) is System.Windows.Controls.Border outer)
         {
@@ -294,6 +301,22 @@ public partial class MainWindow : Window
             outer.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
         }
         ClearLocalContentForeground(button);
+    }
+
+    /// <summary>Keep each filter tab the same width whether it is selected or not.</summary>
+    private void StabilizeFilterTabSizes()
+    {
+        Button[] tabs = [AllTab, SoftwareTab, AppsTab, DriversTab, HistoryTab, UpdateHealthTab];
+        foreach (var tab in tabs)
+        {
+            if (tab is null) continue;
+            tab.ClearValue(WidthProperty);
+            tab.FontWeight = FontWeights.Normal;
+            tab.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            double width = Math.Ceiling(tab.DesiredSize.Width);
+            if (width > 0)
+                tab.Width = width;
+        }
     }
 
     private static void ClearLocalContentForeground(System.Windows.DependencyObject node)
@@ -2355,6 +2378,38 @@ public partial class MainWindow : Window
         ConfirmAndRestart();
     }
 
+    private bool _requiredRestartPromptOpen;
+
+    /// <summary>
+    /// Planned restart offers this only while Windows reports a required restart.
+    /// Ja waits 30 seconds, then uses the existing RebootCoordinator.RestartNow path.
+    /// </summary>
+    private void OfferRequiredRestart()
+    {
+        if (_requiredRestartPromptOpen) return;
+        if (!RebootPendingReader.IsRebootPending()) return;
+        _requiredRestartPromptOpen = true;
+        try
+        {
+            var answer = AppDialog.Show(this,
+                "Restart this PC?",
+                "Update Express – Restart",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+            var wait = new RestartRequiredWaitWindow { Owner = this };
+            if (wait.ShowDialog() != true) return;
+            RebootCoordinator.RestartNow(
+                "status panel",
+                AppLanguage.T("Update Express: restart now."),
+                userChoice: true);
+        }
+        finally
+        {
+            _requiredRestartPromptOpen = false;
+        }
+    }
+
     private void ConfirmAndRestart()
     {
         bool norwegian = _schedule.Language == "no";
@@ -2480,6 +2535,10 @@ public partial class MainWindow : Window
             MaintenancePhase = maintenance.Phase,
             LastMaintenanceFailed = UnattendedUntilClear.LastFinishedFailed(maintenance),
             LastMaintenanceCompletedAt = maintenance.CompletedAt,
+            MaintenanceMessage = maintenance.Message,
+            MaintenanceFailures = (maintenance.Failed ?? [])
+                .Select(item => new MaintenanceFailureRecord { Title = item.Title, Detail = item.Detail })
+                .ToArray(),
             PolicyAvailable = policy is not null,
             WindowsAutomationEnabled = automation?.Enabled == true,
             CriticalOrGeneralEnabled = automation is { Critical.Enabled: true } or { General.Enabled: true },
@@ -2492,6 +2551,8 @@ public partial class MainWindow : Window
             PendingRebootPresent = pending is not null,
             PendingRebootCancelled = pending?.Cancelled == true,
             PendingRebootAt = pending?.RestartAt ?? pending?.EarliestRebootAt,
+            PendingRebootReason = pending?.Reason,
+            PendingRebootSource = pending?.Source,
             WindowsRebootPending = RebootPendingReader.IsRebootPending(),
             RestartCountdownVisible = countdownVisible,
             Schedule = _schedule
@@ -2671,6 +2732,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (ResultsStatusPanel is not null)
+            ResultsStatusPanel.RestartRequiredRequested += (_, _) => OfferRequiredRestart();
         AppTheme.EnsureStarted();
         AppTheme.Apply(this);
         ShellChrome.FitToWorkArea(this);
@@ -2691,8 +2754,9 @@ public partial class MainWindow : Window
             if (change.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove && change.OldItems is not null)
                 UpdateExpress.Services.Security.WindowsUpdateSearchMemory.Remove(change.OldItems.OfType<UpdateEntry>());
         };
-        // First paint: Results starts collapsed — force Auto row (Collapsed event does not run at init).
+        // Search results stay visible; the row stretches whenever the Updates page is showing.
         ApplyResultsRowLayout();
+        RefreshStatusPanelChrome();
         ShowShellPage("updates");
         AppIcon.Apply(this);
         // Tray skips Påminnelse while this Main UI session is open.
@@ -3016,7 +3080,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ProductOverviewInfo_Click(object sender, RoutedEventArgs e)
+    private void ProductOverviewInfo_Click(object sender, RoutedEventArgs e) => ShowProductOverview();
+
+    private void ShowProductOverview()
     {
         bool norwegian = _schedule.Language == "no";
         var dlg = new ProductOverviewWindow(norwegian) { Owner = this };
@@ -3139,7 +3205,7 @@ public partial class MainWindow : Window
                     "DefenderLabel" or "DefenderChecked" or "HealthSummary" or "StatusText" or "ScheduleStatus"
                     or "AppsInfo" or "AppsSelectedCount" or "SelectedCountText" or "AutomationStatusText"
                     or "DefenderAutomationStatus" or "CriticalAutomationStatus" or "GeneralAutomationStatus"
-                    or "FooterSafetyText" or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
+                    or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "StatusPanelLastCheckLabel" or "StatusPanelLastCheckPrimary" or "StatusPanelLastCheckSecondary"
                     or "StatusPanelNextCheckLabel" or "StatusPanelNextCheckPrimary" or "StatusPanelNextCheckSecondary"
@@ -3149,7 +3215,7 @@ public partial class MainWindow : Window
                     or "StatusPanelPlannedRestartLabel" or "StatusPanelPlannedRestartPrimary" or "StatusPanelPlannedRestartSecondary"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
-                    or "NavProxyLabel" or "NavSettingsLabel"
+                    or "NavProxyLabel" or "NavSettingsLabel" or "NavOverviewLabel"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
@@ -3245,16 +3311,11 @@ public partial class MainWindow : Window
         else
             ResetScanButtonLabel();
         ResetInstallButtonLabel();
-        if (FooterSafetyText is not null)
-        {
-            const string footerEn =
-                "Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual.";
-            FooterSafetyText.Text = norwegian && Norwegian.TryGetValue(footerEn, out var footerNo) ? footerNo : footerEn;
-        }
         _fixItWindow?.ApplyLanguage(norwegian);
         _networkInternetWindow?.ApplyLanguage(norwegian);
         _driveHealthWindow?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
+        StabilizeFilterTabSizes();
         UpdatesGrid.Items.Refresh();
         AppsGrid.Items.Refresh();
     }
@@ -4979,21 +5040,29 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Keep Results grid row Auto when collapsed (no tall empty star gap on first paint)
-    /// and Star when expanded so the results table can stretch.
+    /// Search results stay visible. Stretch the Results row whenever that section is showing,
+    /// including when the status panel is collapsed.
     /// </summary>
     private void ApplyResultsRowLayout()
     {
-        if (ResultsRow is null || ResultsExpander is null) return;
+        if (ResultsRow is null) return;
         bool resultsVisible = ResultsSection is null || ResultsSection.Visibility == Visibility.Visible;
-        ResultsRow.Height = resultsVisible && ResultsExpander.IsExpanded
+        ResultsRow.Height = resultsVisible
             ? new GridLength(1, GridUnitType.Star)
             : GridLength.Auto;
     }
 
-    private void ResultsExpander_Expanded(object sender, RoutedEventArgs e) => ApplyResultsRowLayout();
+    private void ResultsExpander_Expanded(object sender, RoutedEventArgs e)
+    {
+        ApplyResultsRowLayout();
+        RefreshStatusPanelChrome();
+    }
 
-    private void ResultsExpander_Collapsed(object sender, RoutedEventArgs e) => ApplyResultsRowLayout();
+    private void ResultsExpander_Collapsed(object sender, RoutedEventArgs e)
+    {
+        ApplyResultsRowLayout();
+        RefreshStatusPanelChrome();
+    }
 
     private void ResultsExpander_SizeChanged(object sender, SizeChangedEventArgs e) => StretchResultsHeader();
 
@@ -5306,8 +5375,8 @@ public partial class MainWindow : Window
     private void StretchResultsHeader()
     {
         if (ResultsHeaderBar == null) return;
-        // Do not force an explicit Width — that overlapped the fixed 28px chevron column
-        // (gear appeared to push the Results chevron left). Let the header fill naturally.
+        // Do not force an explicit Width — the header already fills the expander title row,
+        // with the gear and the status-panel chevron sharing the top-right corner.
         if (!double.IsNaN(ResultsHeaderBar.Width))
             ResultsHeaderBar.Width = double.NaN;
     }
