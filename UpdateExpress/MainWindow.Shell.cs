@@ -6,7 +6,7 @@ namespace UpdateExpress;
 public partial class MainWindow
 {
     private string _shellPage = "updates";
-    private bool _navCollapsed;
+    private bool _navCollapsed = true;
 
     private void NavUpdates_Click(object sender, RoutedEventArgs e) => ShowShellPage("updates");
 

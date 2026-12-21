@@ -594,30 +594,30 @@
  </Window.Resources>
  <Grid x:Name="ShellRoot">
   <Grid.ColumnDefinitions>
-   <ColumnDefinition x:Name="NavColumn" Width="320"/>
+   <ColumnDefinition x:Name="NavColumn" Width="64"/>
    <ColumnDefinition Width="*"/>
   </Grid.ColumnDefinitions>
   <!-- PC Assist shell: full-height left nav. Brand stays in the window title bar. -->
-  <Border x:Name="NavPane" Grid.Column="0" Padding="8,12,8,16" Background="White" BorderBrush="#EDEDED" BorderThickness="0,0,1,0">
+  <Border x:Name="NavPane" Grid.Column="0" Padding="4,12,4,16" Background="White" BorderBrush="#EDEDED" BorderThickness="0,0,1,0">
     <DockPanel>
      <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-      <TextBlock x:Name="NavToolsHeading" Text="Tools" FontSize="16" FontWeight="SemiBold" Foreground="#616161" Margin="20,0,8,6"/>
-      <Button x:Name="NavThisPcButton" Style="{StaticResource ShellNavButton}" Click="ThisPc_Click" AutomationProperties.Name="This PC">
+      <TextBlock x:Name="NavToolsHeading" Text="Tools" FontSize="16" FontWeight="SemiBold" Foreground="#616161" Margin="20,0,8,6" Visibility="Collapsed"/>
+      <Button x:Name="NavThisPcButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="ThisPc_Click" AutomationProperties.Name="This PC">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7F4;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavThisPcLabel" Text="This PC" FontSize="16" VerticalAlignment="Center"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7F4;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavThisPcLabel" Text="This PC" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavSecurityButton" Style="{StaticResource ShellNavButton}" Click="NavSecurity_Click" AutomationProperties.Name="Security Overview">
+      <Button x:Name="NavSecurityButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavSecurity_Click" AutomationProperties.Name="Security Overview">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavSecurityLabel" Text="Security Overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavSecurityLabel" Text="Security Overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavInternetTestButton" Style="{StaticResource ShellNavButton}" Click="NetworkInternetOpen_Click" AutomationProperties.Name="Internet test">
+      <Button x:Name="NavInternetTestButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NetworkInternetOpen_Click" AutomationProperties.Name="Internet test">
        <StackPanel Orientation="Horizontal">
         <!-- One gray speedometer in the same 20px slot as the other nav icons. -->
-        <Viewbox x:Name="NavInternetTestIcon" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,12,0">
+        <Viewbox x:Name="NavInternetTestIcon" Width="20" Height="20" VerticalAlignment="Center">
          <Canvas Width="24" Height="24">
           <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                 StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"
@@ -629,64 +629,64 @@
                    Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
          </Canvas>
         </Viewbox>
-        <TextBlock x:Name="NavInternetTestLabel" Text="Internet test" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock x:Name="NavInternetTestLabel" Text="Internet test" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavDriveHealthButton" Style="{StaticResource ShellNavButton}" Click="DriveHealthOpen_Click" AutomationProperties.Name="Hard disk status">
+      <Button x:Name="NavDriveHealthButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="DriveHealthOpen_Click" AutomationProperties.Name="Hard disk status">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xEDA2;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavDriveHealthLabel" Text="Hard disk status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xEDA2;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavDriveHealthLabel" Text="Hard disk status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavFixItButton" Style="{StaticResource ShellNavButton}" Click="FixItOpen_Click" AutomationProperties.Name="Fix update issues">
+      <Button x:Name="NavFixItButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="FixItOpen_Click" AutomationProperties.Name="Fix update issues">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE90F;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavFixItLabel" Text="Fix update issues" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE90F;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavFixItLabel" Text="Fix update issues" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavProxyButton" Style="{StaticResource ShellNavButton}" Click="NavProxy_Click" AutomationProperties.Name="Proxy settings">
+      <Button x:Name="NavProxyButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavProxy_Click" AutomationProperties.Name="Proxy settings">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE968;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavProxyLabel" Text="Proxy settings" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE968;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavProxyLabel" Text="Proxy settings" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavSettingsButton" Style="{StaticResource ShellNavButton}" Click="NavSettings_Click" AutomationProperties.Name="Settings">
+      <Button x:Name="NavSettingsButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavSettings_Click" AutomationProperties.Name="Settings">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavSettingsLabel" Text="Settings" FontSize="16" VerticalAlignment="Center"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavSettingsLabel" Text="Settings" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavOverviewButton" Style="{StaticResource ShellNavButton}" Click="NavOverview_Click" AutomationProperties.Name="Update Express - overview">
+      <Button x:Name="NavOverviewButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavOverview_Click" AutomationProperties.Name="Update Express - overview">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavOverviewLabel" Text="Update Express - overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavOverviewLabel" Text="Update Express - overview" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
      </StackPanel>
      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
-      <Button x:Name="NavUpdatesButton" Style="{StaticResource ShellNavButton}" Click="NavUpdates_Click" Tag="Selected" AutomationProperties.Name="Updates">
+      <Button x:Name="NavUpdatesButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavUpdates_Click" Tag="Selected" AutomationProperties.Name="Updates">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavUpdatesLabel" Text="Updates" FontSize="16" VerticalAlignment="Center"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavUpdatesLabel" Text="Updates" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavHealthButton" Style="{StaticResource ShellNavButton}" Click="NavHealth_Click" AutomationProperties.Name="Health Check status">
+      <Button x:Name="NavHealthButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavHealth_Click" AutomationProperties.Name="Health Check status">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE95E;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavHealthLabel" Text="Health Check status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE95E;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavHealthLabel" Text="Health Check status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavCompleteButton" Style="{StaticResource ShellNavButton}" Click="NavComplete_Click" AutomationProperties.Name="Complete Windows Update">
+      <Button x:Name="NavCompleteButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavComplete_Click" AutomationProperties.Name="Complete Windows Update">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE777;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavCompleteLabel" Text="Complete Windows Update" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE777;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavCompleteLabel" Text="Complete Windows Update" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavMaintenanceButton" Style="{StaticResource ShellNavButton}" Click="NavMaintenance_Click" AutomationProperties.Name="Maintenance">
+      <Button x:Name="NavMaintenanceButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavMaintenance_Click" AutomationProperties.Name="Maintenance">
        <StackPanel Orientation="Horizontal">
-        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="16" Width="20" VerticalAlignment="Center" Margin="0,0,12,0"/>
-        <TextBlock x:Name="NavMaintenanceLabel" Text="Maintenance" FontSize="16" VerticalAlignment="Center"/>
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavMaintenanceLabel" Text="Maintenance" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
      </StackPanel>
@@ -1365,16 +1365,16 @@
  </ScrollViewer>
  </DockPanel>
   <Button x:Name="NavToggleButton" Grid.ColumnSpan="2" Style="{StaticResource NavDividerTab}"
-          HorizontalAlignment="Left" VerticalAlignment="Top" Margin="312,20,0,0"
+          HorizontalAlignment="Left" VerticalAlignment="Top" Margin="56,20,0,0"
           Panel.ZIndex="20" Click="NavToggle_Click"
-          ToolTip="Collapse menu" AutomationProperties.Name="Collapse menu">
+          ToolTip="Open menu" AutomationProperties.Name="Open menu">
    <Grid Width="10" Height="16">
     <Path x:Name="NavToggleCloseGlyph" Stroke="White" StrokeThickness="1.6"
           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-          Fill="Transparent" Data="M7,2 L3,8 L7,14"/>
+          Fill="Transparent" Data="M7,2 L3,8 L7,14" Visibility="Collapsed"/>
     <Path x:Name="NavToggleOpenGlyph" Stroke="White" StrokeThickness="1.6"
           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-          Fill="Transparent" Data="M3,2 L7,8 L3,14" Visibility="Collapsed"/>
+          Fill="Transparent" Data="M3,2 L7,8 L3,14"/>
    </Grid>
   </Button>
  </Grid>
