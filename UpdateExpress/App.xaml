@@ -27,12 +27,22 @@
   <Setter Property="Template">
    <Setter.Value>
     <ControlTemplate TargetType="Button">
-     <Border x:Name="Outer" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+     <!-- Bind Outer to the templated Button. TargetName Background setters stick as Local
+          on Windows and then ignore later selected/enabled chrome (same family as PR #194). -->
+     <Border x:Name="Outer"
+             Background="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"
+             BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"
+             BorderThickness="{TemplateBinding BorderThickness}"
+             CornerRadius="4"
+             Padding="{TemplateBinding Padding}">
       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
      </Border>
      <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Outer" Property="Opacity" Value="0.88"/></Trigger>
-      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Outer" Property="Background" Value="#F3F3F3"/><Setter Property="Foreground" Value="#5D5D5D"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False">
+       <Setter Property="Background" Value="#F3F3F3"/>
+       <Setter Property="Foreground" Value="#5D5D5D"/>
+      </Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value>
