@@ -305,7 +305,7 @@ internal static class ResultsStatusPresentation
             string secondary = snap.LastMaintenanceCompletedAt is DateTime at
                 ? RelativeDate(at, snap.Now, snap.Schedule, t)
                 : "";
-            string tip = FailureExplanation(MaintenanceFailureReason(snap, t, tf), t);
+            string tip = MaintenanceFailureExplanation(MaintenanceFailureReason(snap, t, tf), t);
             return Section(label, t("Failed"), secondary, tip, StatusTone.Error, StatusIconKind.ErrorCircle, explainsProblem: true);
         }
 
@@ -436,6 +436,11 @@ internal static class ResultsStatusPresentation
             ? t("The failure was recorded, but no further reason is available.")
             : recorded.Trim();
 
+    private static string MaintenanceFailureExplanation(string? recorded, Func<string, string> t) =>
+        string.IsNullOrWhiteSpace(recorded)
+            ? t("The update failed. No further explanation is available.")
+            : recorded.Trim();
+
     private static string? OverdueCheckReason(
         ResultsStatusSnapshot snap, DateTime? lastAt, Func<string, object[], string> tf)
     {
@@ -451,43 +456,56 @@ internal static class ResultsStatusPresentation
         ResultsStatusSnapshot snap, Func<string, string> t, Func<string, object[], string> tf)
     {
         var causes = new List<string>();
-        bool detailed = false;
         // A newly armed run clears Failed and Message. PreviousRunFailed then has no stored detail.
         bool currentLedger = snap.LastMaintenanceCompletedAt is not null;
         if (currentLedger)
         {
             foreach (var item in snap.MaintenanceFailures)
             {
-                string title = (item.Title ?? "").Trim();
-                string detail = (item.Detail ?? "").Trim();
-                bool usefulDetail = detail.Length > 0
-                    && !string.Equals(detail, "Failed", StringComparison.OrdinalIgnoreCase);
-                if (title.Length == 0 && !usefulDetail) continue;
-                if (title.Length == 0) causes.Add(detail);
-                else if (!usefulDetail) causes.Add(title);
-                else causes.Add(title + ": " + detail);
-                if (usefulDetail) detailed = true;
+                string title = MaintenanceFailureCopy.FriendlyName(item.Title);
+                string? reason = MaintenanceFailureCopy.SimpleReason(item.Detail, t);
+                if (title.Length == 0 && reason is null) continue;
+                causes.Add(DescribeFailure(title, reason, t, tf));
             }
 
             string message = (snap.MaintenanceMessage ?? "").Trim();
             if (message.Length > 0
-                && string.Equals(snap.MaintenancePhase, "stopped", StringComparison.OrdinalIgnoreCase)
-                && !causes.Contains(message))
+                && string.Equals(snap.MaintenancePhase, "stopped", StringComparison.OrdinalIgnoreCase))
             {
-                causes.Add(message);
-                detailed = true;
+                string? reason = MaintenanceFailureCopy.SimpleReason(message, t);
+                if (reason is not null && !causes.Contains(reason))
+                    causes.Add(reason);
             }
         }
-
-        if (causes.Count == 0) return null;
 
         var lines = new List<string>();
         if (snap.LastMaintenanceCompletedAt is DateTime at)
             lines.Add(tf("Last maintenance: {0}", [FormatDateTime(at, snap.Schedule, seconds: true)]));
+
+        if (causes.Count == 0)
+        {
+            if (lines.Count == 0) return null;
+            lines.Add(t("The update failed. No further explanation is available."));
+            return string.Join("\n", lines);
+        }
+
         lines.AddRange(causes);
-        if (!detailed)
-            lines.Add(t("The failure was recorded, but no further reason is available."));
         return string.Join("\n", lines);
+    }
+
+    private static string DescribeFailure(
+        string title, string? reason, Func<string, string> t, Func<string, object[], string> tf)
+    {
+        if (title.Length == 0)
+        {
+            return reason
+                ?? t("The update failed. No further explanation is available.");
+        }
+
+        if (reason is null)
+            return tf("{0} failed. No further explanation is available.", [title]);
+
+        return tf("{0} could not be installed.", [title]) + " " + reason;
     }
 
     private static string? RestartOverdueReason(

@@ -2732,6 +2732,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = ProductVersion.WindowTitle;
         if (ResultsStatusPanel is not null)
             ResultsStatusPanel.RestartRequiredRequested += (_, _) => OfferRequiredRestart();
         AppTheme.EnsureStarted();
@@ -3325,10 +3326,9 @@ public partial class MainWindow : Window
         bool norwegian = _schedule.Language == "no";
         if (AppSubtitle is not null)
         {
-            AppSubtitle.Text = UpdateExpress.Services.AppLanguage.ForLanguage("Windows Update Management · Background Monitoring", _schedule.Language)
-                + " v" + ProductVersion.Display;
+            AppSubtitle.Text = UpdateExpress.Services.AppLanguage.ForLanguage("Windows Update Management · Background Monitoring", _schedule.Language);
         }
-        Title = "Windows Update Express";
+        Title = ProductVersion.WindowTitle;
         RefreshShellPageChrome();
     }
     private void RefreshScheduleStatus()

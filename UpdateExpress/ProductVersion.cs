@@ -9,4 +9,7 @@ internal static class ProductVersion
             ?.InformationalVersion.Split('+')[0]
         ?? typeof(ProductVersion).Assembly.GetName().Version?.ToString()
         ?? "Unknown";
+
+    /// <summary>Main window caption. Product name stays as-is; the running version is appended.</summary>
+    internal static string WindowTitle => "Windows Update Express v" + Display;
 }
