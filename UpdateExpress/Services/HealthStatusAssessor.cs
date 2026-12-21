@@ -1,0 +1,447 @@
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using UpdateExpress.Models;
+
+namespace UpdateExpress.Services;
+
+/// <summary>Traffic-light level for one Helsesjekk status check.</summary>
+internal enum HealthStatusLevel
+{
+    Good,
+    Warning,
+    Critical,
+    Unknown
+}
+
+/// <summary>One scored check on the Helsesjekk status report.</summary>
+internal sealed record HealthStatusItem(
+    string Id,
+    string TitleKey,
+    HealthStatusLevel Level,
+    string StatusKey,
+    string DetailKey,
+    string? RecommendationKey,
+    object[]? DetailArgs = null,
+    object[]? RecommendationArgs = null)
+{
+    internal bool IsCritical => Level == HealthStatusLevel.Critical;
+
+    internal int? ScorePoints => Level switch
+    {
+        HealthStatusLevel.Good => 100,
+        HealthStatusLevel.Warning => 50,
+        HealthStatusLevel.Critical => 0,
+        _ => null
+    };
+}
+
+/// <summary>Device identity shown at the top of the page and PDF.</summary>
+internal sealed record HealthStatusIdentity(
+    string DeviceName,
+    string LocalIp,
+    string? WanIp);
+
+/// <summary>Full Helsesjekk status snapshot used by the UI and PDF.</summary>
+internal sealed record HealthStatusReport(
+    HealthStatusIdentity Identity,
+    IReadOnlyList<HealthStatusItem> Items,
+    int OverallScore,
+    DateTime GeneratedAt,
+    IReadOnlyList<HealthStatusItem> CriticalItems)
+{
+    internal static HealthStatusReport Empty(HealthStatusIdentity identity) =>
+        new(identity, Array.Empty<HealthStatusItem>(), 0, DateTime.Now, Array.Empty<HealthStatusItem>());
+}
+
+/// <summary>
+/// Inputs the assessor needs from live readers and the main window's update inventory.
+/// Kept as a DTO so unit tests can score without PowerShell or WUA.
+/// </summary>
+internal sealed record HealthStatusInputs(
+    string DeviceName,
+    string LocalIp,
+    string? WanIp,
+    DefenderState? Defender,
+    IReadOnlyDictionary<string, bool?> FirewallProfiles,
+    IReadOnlyList<UpdateEntry> PendingUpdates,
+    int ApplicationUpdateCount,
+    IReadOnlyList<DriveHealthInfo> Drives,
+    bool? InternetOk,
+    string? InternetDetail,
+    WindowsSupportReader.Result OsSupport,
+    Windows11Eligibility.Decision? Windows11,
+    bool UpdatesInventoryKnown);
+
+/// <summary>
+/// Builds the Helsesjekk status report from existing Defender, firewall, disk, network,
+/// Windows 11 eligibility, and update-inventory services.
+/// </summary>
+internal static class HealthStatusAssessor
+{
+    internal const string IdDefender = "defender";
+    internal const string IdFirewall = "firewall";
+    internal const string IdWindowsUpdates = "windows-updates";
+    internal const string IdSoftwareUpdates = "software-updates";
+    internal const string IdDriverUpdates = "driver-updates";
+    internal const string IdDisk = "disk";
+    internal const string IdInternet = "internet";
+    internal const string IdWindows11 = "windows11";
+
+    /// <summary>
+    /// Overall score is the average of scored checks (Good=100, Warning=50, Critical=0).
+    /// Unknown checks are omitted from the average. When nothing scored, the result is 0.
+    /// Windows 11 readiness is included when it yields a Critical or Warning row.
+    /// </summary>
+    internal static int Score(IEnumerable<HealthStatusItem> items)
+    {
+        var points = items.Select(i => i.ScorePoints).Where(p => p.HasValue).Select(p => p!.Value).ToList();
+        if (points.Count == 0) return 0;
+        return (int)Math.Round(points.Average(), MidpointRounding.AwayFromZero);
+    }
+
+    internal static HealthStatusReport Build(HealthStatusInputs input)
+    {
+        var items = new List<HealthStatusItem>
+        {
+            AssessDefender(input.Defender),
+            AssessFirewall(input.FirewallProfiles),
+            AssessWindowsUpdates(input.PendingUpdates, input.UpdatesInventoryKnown),
+            AssessSoftwareUpdates(input.ApplicationUpdateCount, input.UpdatesInventoryKnown),
+            AssessDriverUpdates(input.PendingUpdates, input.UpdatesInventoryKnown),
+            AssessDisks(input.Drives),
+            AssessInternet(input.InternetOk, input.InternetDetail)
+        };
+
+        var win11 = AssessWindows11(input.OsSupport, input.Windows11);
+        if (win11 is not null)
+            items.Add(win11);
+
+        var critical = items.Where(i => i.IsCritical).ToList();
+        return new HealthStatusReport(
+            new HealthStatusIdentity(Show(input.DeviceName), Show(input.LocalIp), BlankToNull(input.WanIp)),
+            items,
+            Score(items),
+            DateTime.Now,
+            critical);
+    }
+
+    internal static HealthStatusItem AssessDefender(DefenderState? state)
+    {
+        const string title = "Windows Defender";
+        if (state is null || state.ReadFailed || state.Level == "unknown")
+        {
+            return new(IdDefender, title, HealthStatusLevel.Unknown, "Unknown",
+                "Defender status could not be verified.",
+                "Open Security Overview and refresh Microsoft Defender.");
+        }
+
+        if (state.Level == "red")
+        {
+            bool outdated = (state.Label ?? "").Contains("Critical", StringComparison.OrdinalIgnoreCase)
+                || (state.Label ?? "").Contains("7+", StringComparison.OrdinalIgnoreCase);
+            if (outdated || (state.SignatureLastUpdated is DateTime updated
+                && DateTime.Now - updated >= TimeSpan.FromDays(2)))
+            {
+                return new(IdDefender, title, HealthStatusLevel.Critical, "Antivirus not updated",
+                    state.Details,
+                    "Update Microsoft Defender security intelligence immediately.");
+            }
+
+            return new(IdDefender, title, HealthStatusLevel.Critical, "Protection disabled",
+                state.Details,
+                "Turn on Microsoft Defender real-time protection.");
+        }
+
+        if (state.Level == "orange")
+        {
+            // Signature age 2–6 days: treat as critical on the status report (antivirus not current).
+            return new(IdDefender, title, HealthStatusLevel.Critical, "Antivirus not updated",
+                state.Details,
+                "Update Microsoft Defender security intelligence immediately.");
+        }
+
+        return new(IdDefender, title, HealthStatusLevel.Good, "Updated",
+            state.Details, null);
+    }
+
+    internal static HealthStatusItem AssessFirewall(IReadOnlyDictionary<string, bool?> profiles)
+    {
+        const string title = "Firewall";
+        if (profiles.Count == 0)
+        {
+            return new(IdFirewall, title, HealthStatusLevel.Unknown, "Unknown",
+                "Firewall profiles could not be read.",
+                "Open Security Overview and refresh the firewall check.");
+        }
+
+        var off = profiles.Where(p => p.Value == false).Select(p => p.Key).ToList();
+        if (off.Count > 0)
+        {
+            string names = string.Join(", ", off);
+            return new(IdFirewall, title, HealthStatusLevel.Critical, "Firewall off",
+                "Firewall profile(s) disabled: {0}",
+                "Turn on Windows Firewall for every network profile.",
+                DetailArgs: new object[] { names });
+        }
+
+        if (profiles.Values.Any(v => v is null))
+        {
+            return new(IdFirewall, title, HealthStatusLevel.Warning, "Partially verified",
+                "Some firewall profiles could not be confirmed as on.",
+                "Review Windows Firewall in Security Overview.");
+        }
+
+        return new(IdFirewall, title, HealthStatusLevel.Good, "On",
+            "Domain, private, and public firewall profiles are enabled.", null);
+    }
+
+    internal static HealthStatusItem AssessWindowsUpdates(IReadOnlyList<UpdateEntry> pending, bool inventoryKnown)
+    {
+        const string title = "Windows updates";
+        if (!inventoryKnown)
+        {
+            return new(IdWindowsUpdates, title, HealthStatusLevel.Unknown, "Not checked",
+                "Run Check for updates to refresh the Windows update inventory.",
+                "Search for Windows updates on the Updates page.");
+        }
+
+        var windows = pending.Where(IsWindowsSoftwareUpdate).ToList();
+        int critical = windows.Count(IsCriticalPriority);
+        int total = windows.Count;
+        if (critical > 0)
+        {
+            return new(IdWindowsUpdates, title, HealthStatusLevel.Critical, "Critical updates missing",
+                "{0} Windows update(s) available, including {1} critical.",
+                "Install critical Windows updates now.",
+                DetailArgs: new object[] { total, critical });
+        }
+
+        if (total > 0)
+        {
+            return new(IdWindowsUpdates, title, HealthStatusLevel.Warning, "Updates available",
+                "{0} Windows update(s) available.",
+                "Install available Windows updates.",
+                DetailArgs: new object[] { total });
+        }
+
+        return new(IdWindowsUpdates, title, HealthStatusLevel.Good, "Up to date",
+            "No pending Windows updates in the current inventory.", null);
+    }
+
+    internal static HealthStatusItem AssessSoftwareUpdates(int appCount, bool inventoryKnown)
+    {
+        const string title = "Software updates";
+        if (!inventoryKnown)
+        {
+            return new(IdSoftwareUpdates, title, HealthStatusLevel.Unknown, "Not checked",
+                "Run Check for updates / Check WinGet to refresh application updates.",
+                "Search for application updates on the Updates page.");
+        }
+
+        if (appCount > 0)
+        {
+            return new(IdSoftwareUpdates, title, HealthStatusLevel.Warning, "Updates available",
+                "{0} application update(s) available.",
+                "Install available application updates.",
+                DetailArgs: new object[] { appCount });
+        }
+
+        return new(IdSoftwareUpdates, title, HealthStatusLevel.Good, "Up to date",
+            "No pending application updates in the current inventory.", null);
+    }
+
+    internal static HealthStatusItem AssessDriverUpdates(IReadOnlyList<UpdateEntry> pending, bool inventoryKnown)
+    {
+        const string title = "Driver and firmware updates";
+        if (!inventoryKnown)
+        {
+            return new(IdDriverUpdates, title, HealthStatusLevel.Unknown, "Not checked",
+                "Run Check for updates to refresh driver and firmware inventory.",
+                "Search for driver and firmware updates on the Updates page.");
+        }
+
+        var drivers = pending.Where(e => e.Category == "Driver / firmware").ToList();
+        int critical = drivers.Count(IsCriticalPriority);
+        int total = drivers.Count;
+        if (critical > 0)
+        {
+            return new(IdDriverUpdates, title, HealthStatusLevel.Critical, "Critical updates missing",
+                "{0} driver/firmware update(s) available, including {1} critical.",
+                "Install critical driver and firmware updates now.",
+                DetailArgs: new object[] { total, critical });
+        }
+
+        if (total > 0)
+        {
+            return new(IdDriverUpdates, title, HealthStatusLevel.Warning, "Updates available",
+                "{0} driver/firmware update(s) available.",
+                "Review and install driver and firmware updates.",
+                DetailArgs: new object[] { total });
+        }
+
+        return new(IdDriverUpdates, title, HealthStatusLevel.Good, "Up to date",
+            "No pending driver or firmware updates in the current inventory.", null);
+    }
+
+    internal static HealthStatusItem AssessDisks(IReadOnlyList<DriveHealthInfo> drives)
+    {
+        const string title = "Hard disk(s)";
+        if (drives.Count == 0)
+        {
+            return new(IdDisk, title, HealthStatusLevel.Unknown, "Unknown",
+                "No disk health data was returned.",
+                "Open Hard disk status and refresh the scan.");
+        }
+
+        if (drives.Any(d => d.Level == DriveHealthLevel.Bad || d.PredictFailure == true))
+        {
+            var bad = drives.First(d => d.Level == DriveHealthLevel.Bad || d.PredictFailure == true);
+            return new(IdDisk, title, HealthStatusLevel.Critical, "Disk problem",
+                "Disk \"{0}\" reports a health problem.",
+                "Back up important files and replace or repair the failing disk.",
+                DetailArgs: new object[] { bad.DisplayName });
+        }
+
+        if (drives.Any(d => d.Level == DriveHealthLevel.Caution))
+        {
+            var caution = drives.First(d => d.Level == DriveHealthLevel.Caution);
+            return new(IdDisk, title, HealthStatusLevel.Warning, "Caution",
+                "Disk \"{0}\" reports a caution status.",
+                "Monitor the disk and back up important files.",
+                DetailArgs: new object[] { caution.DisplayName });
+        }
+
+        if (drives.All(d => d.Level == DriveHealthLevel.Unknown))
+        {
+            return new(IdDisk, title, HealthStatusLevel.Unknown, "Unknown",
+                "Disk health could not be confirmed for every drive.",
+                "Open Hard disk status for details.");
+        }
+
+        return new(IdDisk, title, HealthStatusLevel.Good, "Good",
+            "{0} disk(s) report a healthy status.",
+            null,
+            DetailArgs: new object[] { drives.Count });
+    }
+
+    internal static HealthStatusItem AssessInternet(bool? ok, string? detail)
+    {
+        const string title = "Internet";
+        if (ok is null)
+        {
+            return new(IdInternet, title, HealthStatusLevel.Unknown, "Unknown",
+                detail ?? "Internet connectivity was not checked.",
+                "Open Internet test and run a connectivity check.");
+        }
+
+        if (!ok.Value)
+        {
+            return new(IdInternet, title, HealthStatusLevel.Critical, "Offline or unreachable",
+                detail ?? "This PC could not reach the internet.",
+                "Check the network cable, Wi-Fi, and firewall rules.");
+        }
+
+        return new(IdInternet, title, HealthStatusLevel.Good, "Connected",
+            detail ?? "Internet connectivity looks OK.", null);
+    }
+
+    /// <summary>
+    /// Windows 11 readiness is reported when the PC is still on Windows 10 (or support is ended).
+    /// Not Windows 11 compatible → Critical. Windows 10 and ready to upgrade → Critical with upgrade advice.
+    /// </summary>
+    internal static HealthStatusItem? AssessWindows11(
+        WindowsSupportReader.Result osSupport,
+        Windows11Eligibility.Decision? decision)
+    {
+        const string title = "Windows 11 readiness";
+        int build = Environment.OSVersion.Version.Build;
+        bool alreadyWin11 = build >= Windows11Eligibility.FirstWindows11Build;
+
+        if (osSupport.Status == "expired" && !alreadyWin11)
+        {
+            return new(IdWindows11, title, HealthStatusLevel.Critical, "Windows support ended",
+                osSupport.Details,
+                "Upgrade to a supported Windows release.");
+        }
+
+        if (alreadyWin11)
+            return null;
+
+        if (decision is null)
+        {
+            return new(IdWindows11, title, HealthStatusLevel.Unknown, "Not checked",
+                "Windows 11 hardware readiness was not evaluated yet.",
+                "Wait for the readiness check, or open Windows 11 Assistant when shown.");
+        }
+
+        if (decision.Eligible)
+        {
+            return new(IdWindows11, title, HealthStatusLevel.Critical, "Ready for Windows 11",
+                "This PC runs Windows 10 and meets the Windows 11 requirements.",
+                "Upgrade to Windows 11 using Microsoft's Windows 11 Installation Assistant.");
+        }
+
+        bool hardFail = decision.Requirements.Any(r =>
+            r.Result == Windows11Eligibility.Check.NotMet
+            && !r.Name.Equals("Windows 10", StringComparison.OrdinalIgnoreCase));
+
+        if (hardFail)
+        {
+            return new(IdWindows11, title, HealthStatusLevel.Critical, "Not Windows 11 compatible",
+                decision.Summary,
+                "This PC does not meet Windows 11 hardware requirements. Plan a hardware refresh.");
+        }
+
+        // Still on Windows 10 but eligibility unknown / Windows 10 check alone failed (e.g. already classified oddly).
+        if (decision.Requirements.Any(r => r.Result == Windows11Eligibility.Check.Unknown))
+        {
+            return new(IdWindows11, title, HealthStatusLevel.Warning, "Compatibility unknown",
+                decision.Summary,
+                "Verify Windows 11 readiness with Microsoft's PC Health Check or Installation Assistant.");
+        }
+
+        return new(IdWindows11, title, HealthStatusLevel.Warning, "Not ready for Windows 11",
+            decision.Summary,
+            "Review Windows 11 requirements before upgrading.");
+    }
+
+    internal static async Task<(bool? Ok, string Detail)> ProbeInternetAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!NetworkInterface.GetIsNetworkAvailable())
+                return (false, "No network is available.");
+
+            using var client = new TcpClient();
+            var connect = client.ConnectAsync("www.microsoft.com", 443);
+            var completed = await Task.WhenAny(connect, Task.Delay(TimeSpan.FromSeconds(5), cancellationToken))
+                .ConfigureAwait(false);
+            if (completed != connect)
+                return (false, "Timed out reaching www.microsoft.com:443.");
+            await connect.ConfigureAwait(false);
+            return (true, "Reached www.microsoft.com over TCP 443.");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return (false, "Internet check failed: " + ex.Message);
+        }
+    }
+
+    private static bool IsWindowsSoftwareUpdate(UpdateEntry e) =>
+        e.Category != "Driver / firmware"
+        && (!string.IsNullOrEmpty(e.UpdateId) || e.Source == FeatureUpdateOfferReader.Source);
+
+    private static bool IsCriticalPriority(UpdateEntry e) =>
+        string.Equals(e.Priority, "Critical", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(PriorityGrade.ForUpdate(e).Display, "Critical", StringComparison.OrdinalIgnoreCase);
+
+    private static string Show(string? value) =>
+        string.IsNullOrWhiteSpace(value) || value == "—" ? "—" : value.Trim();
+
+    private static string? BlankToNull(string? value) =>
+        string.IsNullOrWhiteSpace(value) || value == "—" ? null : value.Trim();
+}

@@ -118,8 +118,11 @@ public partial class MainWindow
         bool complete = _shellPage == "complete";
         bool maintenance = _shellPage == "maintenance";
 
+        // Windows Update health card stays on Updates; the shell Health page is the status report.
         if (HealthSection is not null)
-            HealthSection.Visibility = updates || health ? Visibility.Visible : Visibility.Collapsed;
+            HealthSection.Visibility = updates ? Visibility.Visible : Visibility.Collapsed;
+        if (HealthStatusSection is not null)
+            HealthStatusSection.Visibility = health ? Visibility.Visible : Visibility.Collapsed;
         if (ResultsSection is not null)
             ResultsSection.Visibility = updates ? Visibility.Visible : Visibility.Collapsed;
         if (CompleteUpdateSection is not null)
@@ -127,12 +130,12 @@ public partial class MainWindow
         if (MaintenanceSection is not null)
             MaintenanceSection.Visibility = maintenance ? Visibility.Visible : Visibility.Collapsed;
 
-        if (health && WindowsUpdateControlExpander is not null)
-            WindowsUpdateControlExpander.IsExpanded = true;
         if (updates && ResultsExpander is not null)
             ResultsExpander.IsExpanded = true;
         if (maintenance && MaintenanceExpander is not null)
             MaintenanceExpander.IsExpanded = true;
+        if (health)
+            _ = RefreshHealthStatusReportAsync(force: false);
 
         ApplyNavSelection(NavUpdatesButton, updates);
         ApplyNavSelection(NavHealthButton, health);
@@ -158,7 +161,7 @@ public partial class MainWindow
         {
             ShellPageTitle.Text = Ui(_shellPage switch
             {
-                "health" => "Health Check",
+                "health" => "Health Check status",
                 "complete" => "Complete Windows Update",
                 "maintenance" => "Maintenance",
                 _ => "Updates"
@@ -168,7 +171,7 @@ public partial class MainWindow
         {
             ShellPageSubtitle.Text = Ui(_shellPage switch
             {
-                "health" => "See Windows, Defender, and connectivity status for this PC",
+                "health" => "Status report for Defender, firewall, updates, disks, internet, and overall score",
                 "complete" => "Run Windows updates until this PC is current",
                 "maintenance" => "Schedule automatic maintenance and notifications",
                 _ => "Search, install, and review Windows, driver, and application updates"
@@ -177,7 +180,8 @@ public partial class MainWindow
         if (NavUpdatesLabel is not null)
             NavUpdatesLabel.Text = Ui("Updates");
         if (NavHealthLabel is not null)
-            NavHealthLabel.Text = Ui("Health Check");
+            NavHealthLabel.Text = Ui("Health Check status");
+        RefreshHealthStatusChrome();
         if (NavCompleteLabel is not null)
             NavCompleteLabel.Text = Ui("Complete Windows Update");
         if (NavMaintenanceLabel is not null)
@@ -217,7 +221,7 @@ public partial class MainWindow
         if (NavUpdatesButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavUpdatesButton, NavUpdatesLabel?.Text ?? Ui("Updates"));
         if (NavHealthButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavHealthButton, NavHealthLabel?.Text ?? Ui("Health Check"));
+            System.Windows.Automation.AutomationProperties.SetName(NavHealthButton, NavHealthLabel?.Text ?? Ui("Health Check status"));
         if (NavMaintenanceButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavMaintenanceButton, NavMaintenanceLabel?.Text ?? Ui("Maintenance"));
         RefreshSecurityShield();
