@@ -89,10 +89,17 @@ public partial class InstallStatusHelpWindow : Window
             || item.State.Contains("teknologi-mismatch", StringComparison.OrdinalIgnoreCase)
             || (item.Tip?.Contains("0x8A15008E", StringComparison.OrdinalIgnoreCase) ?? false)
             || (item.Tip?.Contains("-1978335090", StringComparison.OrdinalIgnoreCase) ?? false);
+        bool userScope = item.State.Contains("user scope", StringComparison.OrdinalIgnoreCase)
+            || item.State.Contains("brukeromfang", StringComparison.OrdinalIgnoreCase);
 
         if (winget && mismatch)
         {
             return AppLanguage.ForLanguage("1. Uninstall the existing install (Store app or MSI) if possible.\n2. Reinstall with winget, or upgrade in Microsoft Store if that was the original channel.\n3. Run Check for Updates / Check WinGet again afterwards.\n4. Update Express cannot switch install channels automatically for this error.", language);
+        }
+
+        if (winget && userScope)
+        {
+            return AppLanguage.ForLanguage("1. Open Microsoft Store and upgrade the app there (often the simplest for Store apps).\n2. Or retry in Update Express — it tries again for your user account, not the whole PC.\n3. Check the Activity Log if you need the technical WinGet output.", language);
         }
 
         if (winget)

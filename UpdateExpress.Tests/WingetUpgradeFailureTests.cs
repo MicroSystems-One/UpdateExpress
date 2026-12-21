@@ -122,10 +122,21 @@ public class WingetUpgradeFailureTests
         var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(
             WingetReader.ExitUpdateNotApplicable, "Microsoft Windows Terminal", norwegian: false, output);
         Assert.Equal("Failed (user scope)", state);
-        Assert.Contains("0x8A15002B", tip);
-        Assert.Contains("Windows Terminal", tip);
+        Assert.Contains("whole PC", tip);
+        Assert.Contains("WinGet", tip);
+        Assert.Contains("machine scope", tip);
+        Assert.Contains("Microsoft Store", tip);
         Assert.Contains("No available upgrade found", tip);
-        Assert.Contains("without --scope machine", notice);
+        Assert.Contains("Microsoft Windows Terminal", notice);
+        Assert.Contains("without machine scope", notice);
+
+        var (_, tipNo, noticeNo) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitUpdateNotApplicable, "Microsoft Windows Terminal", norwegian: true, output);
+        Assert.Contains("hele PC-en", tipNo);
+        Assert.Contains("WinGet", tipNo);
+        Assert.Contains("maskinomfang", tipNo);
+        Assert.Contains("Microsoft Store", tipNo);
+        Assert.Contains("uten maskinomfang", noticeNo);
     }
 
     [Fact]
