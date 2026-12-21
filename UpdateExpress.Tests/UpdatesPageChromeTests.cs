@@ -129,7 +129,9 @@ public class UpdatesPageChromeTests
         Assert.True(pdf > uninstall);
         Assert.True(reset > actions);
         Assert.Contains("HistoryUninstall_Click", xaml);
-        Assert.Contains("HistoryUninstallButton.Visibility = tab == \"history\"", code);
+        Assert.Contains("_showingHistory = tab == \"history\";", code);
+        Assert.Contains("RefreshHistoryUninstallButton();", code);
+        Assert.Contains("HistoryUninstallButton.Visibility = _showingHistory ? Visibility.Visible : Visibility.Collapsed", code);
         Assert.Contains("StabilizeFilterTabSizes", code);
     }
 
