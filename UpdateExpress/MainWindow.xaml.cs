@@ -144,12 +144,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Force primary chrome when selection enables the button. Disabled-trigger Background
-    /// sticks on Windows after IsEnabled flips true (3b4aa45 / 23e7ee9); ClearValue plus
-    /// SetCurrentValue restores #005FB8 without blocking pressed/active template triggers.
+    /// Force primary chrome when selection enables the button. On Windows, disabled chrome
+    /// left Button and/or Outer on sticky #F0F1F4 (3b4aa45–ebb8047). Clear Outer’s local
+    /// Background so the TemplatedParent Binding paints #005FB8 (Windows diagnostic on ebb8047).
     /// </summary>
     private void ApplyInstallButtonEnabledChrome(bool enabled)
     {
+        ClearInstallButtonOuterBackgroundLocal();
         if (InstallButtonActive) return;
         if (!enabled) return;
         InstallButton.ClearValue(BackgroundProperty);
@@ -158,6 +159,18 @@ public partial class MainWindow : Window
         InstallButton.SetCurrentValue(BackgroundProperty, InstallPrimaryBackground);
         InstallButton.SetCurrentValue(ForegroundProperty, System.Windows.Media.Brushes.White);
         InstallButton.SetCurrentValue(BorderBrushProperty, InstallPrimaryBorder);
+        // Binding may not replace an existing Local Outer fill until cleared again after SetCurrentValue.
+        ClearInstallButtonOuterBackgroundLocal();
+    }
+
+    private void ClearInstallButtonOuterBackgroundLocal()
+    {
+        InstallButton.ApplyTemplate();
+        if (InstallButton.Template?.FindName("Outer", InstallButton) is System.Windows.Controls.Border outer)
+        {
+            outer.ClearValue(System.Windows.Controls.Border.BackgroundProperty);
+            outer.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
+        }
     }
 
     private void UpdateCheckbox_Click(object sender, RoutedEventArgs e)

@@ -461,14 +461,19 @@
    <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
   <!-- Primary when selected/enabled; muted when nothing is selected.
-       Explicit IsEnabled=True setters are required: after IsEnabled flips from False,
-       WPF leaves the disabled Background local value (#F0F1F4) and style setters alone
-       do not restore #005FB8 (confirmed on Windows for 3b4aa45 and 23e7ee9). -->
+       Never set Outer.Background via TargetName — those stick as Local #F0F1F4 on Windows
+       and block the Binding (ebb8047: Button was #005FB8, Outer stayed muted). Outer only
+       binds to Button.Background; code clears Outer local Background when enabling. -->
   <Style x:Key="InstallRowButton" TargetType="Button" BasedOn="{StaticResource RowPrimaryButton}">
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="Button">
-      <Border x:Name="Outer" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+      <Border x:Name="Outer"
+              Background="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"
+              BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="4"
+              Padding="{TemplateBinding Padding}">
        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
       </Border>
       <ControlTemplate.Triggers>
