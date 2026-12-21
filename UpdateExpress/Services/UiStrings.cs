@@ -770,8 +770,6 @@ internal static class UiStrings
         ["The Installation Assistant was not started.\n\n"] = "Installasjonsassistenten ble ikke startet.\n\n",
         ["\n\nOpen Microsoft's Windows 11 download page in your browser instead?"] = "\n\nVil du åpne Microsofts nedlastingsside for Windows 11 i nettleseren i stedet?",
         ["Hide failures, cancelled installs, and fixed rows so History shows only successful updates. Windows' own history is not deleted. A new failure after this will show again."] = "Skjul feil, avbrutte og reparerte rader, slik at historikken viser bare vellykkede oppdateringer. Windows sin egen historikk slettes ikke. En ny feil etterpå vises igjen.",
-        // Base label for animated busy dots on ScanButton (., .., ..., ...., .....); keep the
-        // dotted key for any call site that still wants a fixed four-dot string.
         ["Searching"] = "Søker",
         ["Searching...."] = "Søker....",
         ["Reminders disabled. You can test notifications without modifying Windows."] = "Påminnelser deaktivert. Du kan teste varsler uten å endre Windows.",
