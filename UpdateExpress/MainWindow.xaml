@@ -656,11 +656,19 @@
             Padding="12,0" FontSize="14" FontWeight="SemiBold" Cursor="Hand" Focusable="True"
             Content="Manufacturer support" ToolTip="Open manufacturer support"
             AutomationProperties.Name="Manufacturer support"/>
-    <Button x:Name="ScanButton" Content="Check for updates" Style="{StaticResource RowPrimaryButton}"
+    <Button x:Name="ScanButton" Style="{StaticResource RowPrimaryButton}"
             Click="Scan_Click" VerticalAlignment="Center" HorizontalAlignment="Right"
             Margin="6,0,6,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" FontSize="14"
             ToolTip="Search Windows Update for available updates"
-            AutomationProperties.Name="Check for updates"/>
+            AutomationProperties.Name="Check for updates">
+     <!-- Own TextBlock (not string Content). String Content makes ContentPresenter generate a
+          TextBlock; ApplyLanguage then writes a local Text that replaces the Content binding,
+          so Button.Content can change to Søker while the painted label stays idle. -->
+     <TextBlock x:Name="ScanButtonLabel" Text="Check for updates"
+                VerticalAlignment="Center" HorizontalAlignment="Center"
+                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                FontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=Button}}"/>
+    </Button>
    </StackPanel>
   </Grid>
   <!-- Health check sits above the Updates (Oppdateringer) header. -->
