@@ -48,6 +48,14 @@ public partial class MainWindow : Window
         };
     }
     public bool CanSelectDisplayedEntry => _activeTab is "history" or "drivers" or "software" or "all";
+    private static readonly SolidColorBrush InstallPrimaryBackground = CreateFrozenBrush("#005FB8");
+    private static readonly SolidColorBrush InstallPrimaryBorder = CreateFrozenBrush("#0055A8");
+    private static SolidColorBrush CreateFrozenBrush(string hex)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+        brush.Freeze();
+        return brush;
+    }
     private bool _busy;
     private bool _scanButtonSearching;
     private bool _historyActionsEnabled = true;
@@ -57,8 +65,6 @@ public partial class MainWindow : Window
     private NetworkInternetWindow? _networkInternetWindow;
     private DriveHealthWindow? _driveHealthWindow;
     private SettingsWindow? _settingsWindow;
-    private readonly DispatcherTimer _installSelectionBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(850) };
-    private bool _installSelectionBlinkOn;
     private static bool IsManuallyInstallableDriver(UpdateEntry e) =>
         e.Category == "Driver / firmware" &&
         !string.IsNullOrWhiteSpace(e.UpdateId) &&
@@ -131,9 +137,40 @@ public partial class MainWindow : Window
         SelectAllUpdates.IsEnabled = !_busy && totalEligible > 0;
         SelectAllUpdates.IsChecked = totalEligible > 0 && totalSelected == totalEligible;
         SelectedCountText.Text = UiFormat("{0} selected", totalSelected);
-        InstallButton.IsEnabled = !_busy && !_showingHistory &&
+        bool installEnabled = !_busy && !_showingHistory &&
             (_pendingSnapshot.Any(e => e.IsSelected && (!string.IsNullOrWhiteSpace(e.UpdateId) || IsOemDownloadable(e))) || appCount > 0);
-        UpdateInstallSelectionBlink();
+        InstallButton.IsEnabled = installEnabled;
+        ApplyInstallButtonEnabledChrome(installEnabled);
+    }
+
+    /// <summary>
+    /// Force primary chrome when selection enables the button. On Windows, disabled chrome
+    /// left Button and/or Outer on sticky #F0F1F4 (3b4aa45–ebb8047). Clear Outer’s local
+    /// Background so the TemplatedParent Binding paints #005FB8 (Windows diagnostic on ebb8047).
+    /// </summary>
+    private void ApplyInstallButtonEnabledChrome(bool enabled)
+    {
+        ClearInstallButtonOuterBackgroundLocal();
+        if (InstallButtonActive) return;
+        if (!enabled) return;
+        InstallButton.ClearValue(BackgroundProperty);
+        InstallButton.ClearValue(ForegroundProperty);
+        InstallButton.ClearValue(BorderBrushProperty);
+        InstallButton.SetCurrentValue(BackgroundProperty, InstallPrimaryBackground);
+        InstallButton.SetCurrentValue(ForegroundProperty, System.Windows.Media.Brushes.White);
+        InstallButton.SetCurrentValue(BorderBrushProperty, InstallPrimaryBorder);
+        // Binding may not replace an existing Local Outer fill until cleared again after SetCurrentValue.
+        ClearInstallButtonOuterBackgroundLocal();
+    }
+
+    private void ClearInstallButtonOuterBackgroundLocal()
+    {
+        InstallButton.ApplyTemplate();
+        if (InstallButton.Template?.FindName("Outer", InstallButton) is System.Windows.Controls.Border outer)
+        {
+            outer.ClearValue(System.Windows.Controls.Border.BackgroundProperty);
+            outer.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
+        }
     }
 
     private void UpdateCheckbox_Click(object sender, RoutedEventArgs e)
@@ -249,14 +286,6 @@ public partial class MainWindow : Window
         get => (bool)GetValue(InstallButtonActiveProperty);
         set => SetValue(InstallButtonActiveProperty, value);
     }
-    public static readonly System.Windows.DependencyProperty InstallButtonPulseProperty =
-        System.Windows.DependencyProperty.Register(nameof(InstallButtonPulse), typeof(bool), typeof(MainWindow), new System.Windows.PropertyMetadata(false));
-    /// <summary>Soft red blink while one or more updates are selected (not during active install).</summary>
-    public bool InstallButtonPulse
-    {
-        get => (bool)GetValue(InstallButtonPulseProperty);
-        set => SetValue(InstallButtonPulseProperty, value);
-    }
     private void AllTab_Click(object sender, RoutedEventArgs e)
     {
         SetTab("all");
@@ -267,36 +296,6 @@ public partial class MainWindow : Window
     {
         SetTab("software");
         HidePendingAlreadyInHistory(_historySnapshot);
-    }
-    private void UpdateInstallSelectionBlink()
-    {
-        bool hasSelection = InstallButton.IsEnabled && !InstallButtonActive && !_busy && !_showingHistory;
-        if (!hasSelection)
-        {
-            if (_installSelectionBlinkTimer.IsEnabled)
-                _installSelectionBlinkTimer.Stop();
-            _installSelectionBlinkOn = false;
-            InstallButtonPulse = false;
-            return;
-        }
-        if (!_installSelectionBlinkTimer.IsEnabled)
-        {
-            _installSelectionBlinkOn = true;
-            InstallButtonPulse = true;
-            _installSelectionBlinkTimer.Start();
-        }
-    }
-    private void InstallSelectionBlinkTimer_Tick(object? sender, EventArgs e)
-    {
-        if (!InstallButton.IsEnabled || InstallButtonActive || _busy || _showingHistory)
-        {
-            _installSelectionBlinkTimer.Stop();
-            _installSelectionBlinkOn = false;
-            InstallButtonPulse = false;
-            return;
-        }
-        _installSelectionBlinkOn = !_installSelectionBlinkOn;
-        InstallButtonPulse = _installSelectionBlinkOn;
     }
     private void DriverMode_Changed(object sender, RoutedEventArgs e)
     {
@@ -2693,7 +2692,6 @@ public partial class MainWindow : Window
         TrySyncAppsFromWingetCache();
         _rebootBlinkTimer.Tick += RebootBlinkTimer_Tick;
         _installOutcomeBlinkTimer.Tick += InstallOutcomeBlinkTimer_Tick;
-        _installSelectionBlinkTimer.Tick += InstallSelectionBlinkTimer_Tick;
         RefreshMonitorPanel();
         RefreshAutomationStatusTexts();
         RefreshRebootNeededBanner();
