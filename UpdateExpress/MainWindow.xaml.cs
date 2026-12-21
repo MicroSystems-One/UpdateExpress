@@ -58,6 +58,9 @@ public partial class MainWindow : Window
     }
     private bool _busy;
     private bool _scanButtonSearching;
+    private DispatcherTimer? _scanButtonSearchingTimer;
+    private int _scanButtonEllipsisStep;
+    private string _scanButtonSearchingBase = "Searching";
     private bool _historyActionsEnabled = true;
     private bool _healthCheckRunning;
     private bool _diagnosticsRunning;
@@ -3050,10 +3053,14 @@ public partial class MainWindow : Window
             if (element is null || !seen.Add(element)) return;
             if (element is System.Windows.Controls.ContentControl control && control.Content is string content)
             {
-                if (control.Tag is not string original) { original = content; control.Tag = original; }
-                var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
-                if (match != null)
-                    control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, _schedule.Language)) : original;
+                // ScanButton busy text is owned by the searching animation; keep Tag on the idle key.
+                if (!(ReferenceEquals(control, ScanButton) && _scanButtonSearching))
+                {
+                    if (control.Tag is not string original) { original = content; control.Tag = original; }
+                    var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
+                    if (match != null)
+                        control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, _schedule.Language)) : original;
+                }
             }
             if (element is System.Windows.Controls.MenuItem menu && menu.Header is string menuHeader)
             {
@@ -3160,7 +3167,7 @@ public partial class MainWindow : Window
         RefreshHealthSummary();
         // Translate() restores ScanButton from Tag; keep the busy label while a scan is running.
         if (_scanButtonSearching)
-            ScanButton.Content = Ui("Searching....");
+            RefreshScanButtonSearchingBase();
         else
             ResetScanButtonLabel();
         ResetInstallButtonLabel();
@@ -3624,10 +3631,11 @@ public partial class MainWindow : Window
 
     private void ResetScanButtonLabel()
     {
+        StopScanButtonSearchingAnimation();
         _scanButtonSearching = false;
         const string english = "Check for updates";
-        // ApplyLanguage stores the first text it sees in Tag. A busy "Searching...." /
-        // "Søker...." label captured there would be restored on the next language pass.
+        // ApplyLanguage stores the first text it sees in Tag. A busy "Searching" /
+        // "Søker" / dotted label captured there would be restored on the next language pass.
         if (ScanButton.Tag is not string tag
             || tag.Contains("Searching", StringComparison.Ordinal)
             || tag.Contains("Søker", StringComparison.Ordinal)
@@ -3639,7 +3647,52 @@ public partial class MainWindow : Window
     private void SetScanButtonSearching()
     {
         _scanButtonSearching = true;
-        ScanButton.Content = Ui("Searching....");
+        _scanButtonEllipsisStep = 0;
+        // Keep Tag on the idle English key so ApplyLanguage does not learn a busy label.
+        const string english = "Check for updates";
+        if (ScanButton.Tag is not string tag
+            || tag.Contains("Searching", StringComparison.Ordinal)
+            || tag.Contains("Søker", StringComparison.Ordinal)
+            || tag.Contains("⌕", StringComparison.Ordinal))
+            ScanButton.Tag = english;
+        RefreshScanButtonSearchingBase();
+        if (_scanButtonSearchingTimer is null)
+        {
+            _scanButtonSearchingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            _scanButtonSearchingTimer.Tick += ScanButtonSearchingTimer_Tick;
+        }
+        _scanButtonSearchingTimer.Start();
+    }
+
+    private void RefreshScanButtonSearchingBase()
+    {
+        _scanButtonSearchingBase = Ui("Searching");
+        ApplyScanButtonSearchingText();
+    }
+
+    private void StopScanButtonSearchingAnimation()
+    {
+        if (_scanButtonSearchingTimer is null) return;
+        _scanButtonSearchingTimer.Stop();
+        _scanButtonSearchingTimer.Tick -= ScanButtonSearchingTimer_Tick;
+        _scanButtonSearchingTimer = null;
+    }
+
+    private void ScanButtonSearchingTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_scanButtonSearching)
+        {
+            StopScanButtonSearchingAnimation();
+            return;
+        }
+        _scanButtonEllipsisStep = (_scanButtonEllipsisStep + 1) % BusyEllipsis.StepCount;
+        ApplyScanButtonSearchingText();
+    }
+
+    private void ApplyScanButtonSearchingText()
+    {
+        if (ScanButton is null) return;
+        ScanButton.Content = BusyEllipsis.Format(_scanButtonSearchingBase, _scanButtonEllipsisStep);
     }
 
     private async Task LoadAsync(Func<List<UpdateEntry>> operation)
