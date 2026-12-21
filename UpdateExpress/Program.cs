@@ -10,6 +10,7 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        CrashLog.Install();
         if (args.Any(a => string.Equals(a, "--service", StringComparison.OrdinalIgnoreCase)))
         {
             try { WindowsServiceHost.Run(); }

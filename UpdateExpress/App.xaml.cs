@@ -13,6 +13,12 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
         base.OnStartup(e);
+        CrashLog.Install();
+        DispatcherUnhandledException += (_, args) =>
+        {
+            // Record the crash, then let WPF close the process. Do not swallow it.
+            CrashLog.RecordDispatcher(args.Exception);
+        };
         AppTheme.EnsureStarted();
         var args = e.Args;
         // Every elevated start (installer, helper, main window run as administrator) puts the
