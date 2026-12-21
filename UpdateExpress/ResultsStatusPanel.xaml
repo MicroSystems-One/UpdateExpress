@@ -1,0 +1,160 @@
+<UserControl x:Class="UpdateExpress.ResultsStatusPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             SizeChanged="Panel_SizeChanged">
+  <Border Background="{DynamicResource StatusPanelBackgroundBrush}"
+          BorderBrush="{DynamicResource StatusPanelBorderBrush}"
+          BorderThickness="1"
+          CornerRadius="8"
+          Padding="12">
+    <UniformGrid x:Name="SectionGrid" Columns="6">
+      <Grid x:Name="StatusPanelLastCheck" Margin="4,2" MinWidth="112" ToolTipService.ShowOnDisabled="True">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Viewbox Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Grid Width="24" Height="24">
+            <Path x:Name="StatusPanelLastCheckIcon" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+            <Path x:Name="StatusPanelLastCheckSpin" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Visibility="Collapsed"
+                  Data="M12,3.2 A8.8,8.8 0 1 1 4.4,7.2">
+              <Path.RenderTransform>
+                <RotateTransform x:Name="StatusPanelLastCheckRotate" CenterX="12" CenterY="12"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+        </Viewbox>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusPanelLastCheckLabel" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelLastCheckPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelLastCheckSecondary" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid x:Name="StatusPanelNextCheck" Margin="4,2" MinWidth="112">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Viewbox Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Grid Width="24" Height="24">
+            <Path x:Name="StatusPanelNextCheckIcon" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+          </Grid>
+        </Viewbox>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusPanelNextCheckLabel" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelNextCheckPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelNextCheckSecondary" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid x:Name="StatusPanelLastMaintenance" Margin="4,2" MinWidth="112">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Viewbox Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Grid Width="24" Height="24">
+            <Path x:Name="StatusPanelLastMaintenanceIcon" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+            <Path x:Name="StatusPanelLastMaintenanceSpin" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Visibility="Collapsed"
+                  Data="M12,3.2 A8.8,8.8 0 1 1 4.4,7.2">
+              <Path.RenderTransform>
+                <RotateTransform x:Name="StatusPanelLastMaintenanceRotate" CenterX="12" CenterY="12"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+        </Viewbox>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusPanelLastMaintenanceLabel" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelLastMaintenancePrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelLastMaintenanceSecondary" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid x:Name="StatusPanelNextInstall" Margin="4,2" MinWidth="112">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Viewbox Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Grid Width="24" Height="24">
+            <Path x:Name="StatusPanelNextInstallIcon" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+          </Grid>
+        </Viewbox>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusPanelNextInstallLabel" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelNextInstallPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelNextInstallSecondary" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid x:Name="StatusPanelLastRestart" Margin="4,2" MinWidth="112">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Viewbox Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Grid Width="24" Height="24">
+            <Path x:Name="StatusPanelLastRestartIcon" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+          </Grid>
+        </Viewbox>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusPanelLastRestartLabel" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelLastRestartPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelLastRestartSecondary" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid x:Name="StatusPanelPlannedRestart" Margin="4,2" MinWidth="112">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Viewbox Width="26" Height="26" Margin="0,0,12,0" VerticalAlignment="Center">
+          <Grid Width="24" Height="24">
+            <Path x:Name="StatusPanelPlannedRestartIcon" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+            <Path x:Name="StatusPanelPlannedRestartSpin" Stretch="Uniform" StrokeThickness="1.6"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Visibility="Collapsed"
+                  Data="M12,3.2 A8.8,8.8 0 1 1 4.4,7.2">
+              <Path.RenderTransform>
+                <RotateTransform x:Name="StatusPanelPlannedRestartRotate" CenterX="12" CenterY="12"/>
+              </Path.RenderTransform>
+            </Path>
+          </Grid>
+        </Viewbox>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusPanelPlannedRestartLabel" FontSize="12" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelPlannedRestartPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
+          <TextBlock x:Name="StatusPanelPlannedRestartSecondary" FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
+        </StackPanel>
+      </Grid>
+    </UniformGrid>
+  </Border>
+</UserControl>

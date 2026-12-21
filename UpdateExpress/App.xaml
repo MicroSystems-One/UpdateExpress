@@ -9,6 +9,15 @@
  <SolidColorBrush x:Key="CardBorderBrush" Color="#F0F0F0"/>
  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#242424"/>
  <SolidColorBrush x:Key="TextSecondaryBrush" Color="#616161"/>
+ <SolidColorBrush x:Key="StatusAccentBrush" Color="#005FB8"/>
+ <SolidColorBrush x:Key="StatusSuccessBrush" Color="#107C41"/>
+ <SolidColorBrush x:Key="StatusWarningBrush" Color="#CA5010"/>
+ <SolidColorBrush x:Key="StatusErrorBrush" Color="#C42B1C"/>
+ <SolidColorBrush x:Key="StatusNeutralBrush" Color="#64748B"/>
+ <SolidColorBrush x:Key="StatusPrimaryTextBrush" Color="#202020"/>
+ <SolidColorBrush x:Key="StatusSecondaryTextBrush" Color="#616161"/>
+ <SolidColorBrush x:Key="StatusPanelBackgroundBrush" Color="#FFFFFF"/>
+ <SolidColorBrush x:Key="StatusPanelBorderBrush" Color="#E5E7EB"/>
  <FontFamily x:Key="AppFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
 
  <Style TargetType="Button">

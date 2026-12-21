@@ -781,7 +781,18 @@
               MouseLeftButtonUp="LongUptimeHint_Click"/>
    <TextBlock x:Name="StatusText" Visibility="Collapsed" Text="Ready"/>
   </StackPanel></Expander></Border>
-  <Border x:Name="ResultsSection" Grid.Row="2" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8" VerticalAlignment="Top"><Expander x:Name="ResultsExpander" Style="{StaticResource SectionExpander}" IsExpanded="True" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" Expanded="ResultsExpander_Expanded" Collapsed="ResultsExpander_Collapsed" SizeChanged="ResultsExpander_SizeChanged"><Expander.Header><Grid x:Name="ResultsHeaderBar" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0"><TextBlock x:Name="ListHeading" Text="Search results   Last checked: — - next check: —" Foreground="#005FB8" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" TextWrapping="Wrap"/></StackPanel><StackPanel x:Name="ResultsHeaderActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0">
+  <Border x:Name="ResultsSection" Grid.Row="2" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8" VerticalAlignment="Top"><Expander x:Name="ResultsExpander" Style="{StaticResource SectionExpander}" IsExpanded="True" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" Expanded="ResultsExpander_Expanded" Collapsed="ResultsExpander_Collapsed" SizeChanged="ResultsExpander_SizeChanged"><Expander.Header>
+<Grid x:Name="ResultsHeaderBar" VerticalAlignment="Center">
+ <Grid.RowDefinitions>
+  <RowDefinition Height="Auto"/>
+  <RowDefinition Height="Auto"/>
+ </Grid.RowDefinitions>
+ <Grid.ColumnDefinitions>
+  <ColumnDefinition Width="*"/>
+  <ColumnDefinition Width="Auto"/>
+ </Grid.ColumnDefinitions>
+ <TextBlock x:Name="ListHeading" Grid.Row="0" Grid.Column="0" Text="Update &amp; Maintenance Status" Foreground="#202020" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+ <StackPanel x:Name="ResultsHeaderActions" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0">
  <Button x:Name="ToolsGearButton" Click="ToolsGear_Click" PreviewMouseLeftButtonDown="ToolsGear_PreviewMouseDown" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="0,0,0,0"
          Background="Transparent" BorderThickness="0" Cursor="Hand" Focusable="True"
          ToolTip="Tools" AutomationProperties.Name="Tools">
@@ -815,8 +826,10 @@
   <Button x:Name="AppsScanButton" Content="Check WinGet" Click="AppsScan_Click"/>
   <Button x:Name="AppsExportButton" Content="Export WinGet" Click="AppsRaw_Click"/>
  </StackPanel>
-</StackPanel>
-</Grid></Expander.Header><Grid Margin="0,8,0,0" VerticalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+ </StackPanel>
+ <local:ResultsStatusPanel x:Name="ResultsStatusPanel" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,8,0,0"/>
+</Grid>
+</Expander.Header><Grid Margin="0,8,0,0" VerticalAlignment="Stretch"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <Border x:Name="MonitorDetailsPanel" Grid.Row="0" Visibility="Collapsed" Background="#F3F3F3" CornerRadius="8" BorderBrush="#E5E5E5" BorderThickness="1" Padding="9,6,8,6" Margin="0,0,0,8">
       <StackPanel>
         <TextBlock x:Name="MonitorDetailsText" Text="Available: —  |  New: —" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>

@@ -1,0 +1,346 @@
+using UpdateExpress.Services;
+using Xunit;
+
+namespace UpdateExpress.Tests;
+
+public class ResultsStatusPresentationTests
+{
+    private static readonly DateTime Now = new(2026, 12, 21, 15, 18, 0);
+    private static string En(string key) => key;
+    private static string EnFormat(string key, object[] args) => string.Format(key, args);
+    private static string No(string key) => AppLanguage.ForLanguage(key, "no");
+    private static string NoFormat(string key, object[] args) => AppLanguage.FormatLanguage(key, "no", args);
+
+    [Fact]
+    public void ColumnCount_uses_available_width_and_minimum_section_size()
+    {
+        // "oppdateringssjekk" is the long Norwegian label word that must stay intact.
+        double slot = ResultsStatusPresentation.SectionSlot(118);
+        Assert.True(slot >= ResultsStatusPresentation.MinSectionSlot);
+        // Default 1280-wide Updates page with the nav open: content about 791 px.
+        // Six columns would split words, so the panel uses three readable columns.
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(791, slot));
+        // Nav collapsed: content about 1047 px, wide enough for six word-safe columns.
+        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(1047, slot));
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(700, slot));
+        Assert.Equal(2, ResultsStatusPresentation.ColumnCount(300, slot));
+        Assert.Equal(6, ResultsStatusPresentation.ColumnCount(0, slot));
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(6 * slot - 1, slot));
+        Assert.Equal(2, ResultsStatusPresentation.ColumnCount(3 * slot - 1, slot));
+        double wider = ResultsStatusPresentation.SectionSlot(140);
+        Assert.True(wider > slot);
+        Assert.Equal(3, ResultsStatusPresentation.ColumnCount(1047, wider));
+    }
+
+    [Fact]
+    public void Relative_dates_follow_the_calendar_day()
+    {
+        var schedule = new ReminderSchedule { Language = "en", DateFormat = "dmy", Use24HourClock = true };
+        Assert.Equal("Today", ResultsStatusPresentation.RelativeDate(Now, Now, schedule, En));
+        Assert.Equal("Yesterday", ResultsStatusPresentation.RelativeDate(Now.AddDays(-1), Now, schedule, En));
+        Assert.Equal("Tomorrow", ResultsStatusPresentation.RelativeDate(Now.AddDays(1), Now, schedule, En));
+        Assert.Equal("24.12.2026", ResultsStatusPresentation.RelativeDate(new DateTime(2026, 12, 24, 9, 0, 0), Now, schedule, En));
+        Assert.Equal("I dag", ResultsStatusPresentation.RelativeDate(Now, Now, schedule, No));
+    }
+
+    [Fact]
+    public void Clock_and_tooltip_follow_schedule_settings()
+    {
+        var schedule = new ReminderSchedule { Language = "en", DateFormat = "dmy", Use24HourClock = true };
+        Assert.Equal("15:18", ResultsStatusPresentation.FormatClock(Now, schedule));
+        Assert.Equal("21.12.2026 15:18:00", ResultsStatusPresentation.FormatDateTime(Now, schedule, seconds: true));
+        schedule.Use24HourClock = false;
+        Assert.Equal("3:18 PM", ResultsStatusPresentation.FormatClock(Now, schedule));
+    }
+
+    [Fact]
+    public void Missing_check_data_is_not_shown_as_healthy()
+    {
+        // The live panel leaves MonitorLastCompleted unset when monitor-status.json is missing.
+        var snap = Copy(BaseSnap(), monitorAvailable: false, next: default, clearLastCompleted: true);
+        Assert.Null(snap.MonitorLastCompleted);
+        Assert.Null(snap.LastSuccessfulScan);
+        var section = ResultsStatusPresentation.LastUpdateCheck(snap, En, EnFormat);
+        Assert.Equal("Not yet checked", section.Primary);
+        Assert.DoesNotContain(":", section.Primary);
+        Assert.NotEqual("Successful", section.Primary);
+        Assert.Equal(StatusTone.Neutral, section.Tone);
+
+        var leftover = Copy(BaseSnap(), monitorAvailable: false, next: default);
+        var leftoverSection = ResultsStatusPresentation.LastUpdateCheck(leftover, En, EnFormat);
+        Assert.Equal("Not yet checked", leftoverSection.Primary);
+        Assert.Equal(StatusTone.Neutral, leftoverSection.Tone);
+
+        var kept = Copy(BaseSnap(), monitorAvailable: false, lastScan: Now, clearLastCompleted: true);
+        var keptSection = ResultsStatusPresentation.LastUpdateCheck(kept, En, EnFormat);
+        Assert.Equal("15:18", keptSection.Primary);
+        Assert.Equal("Today", keptSection.Secondary);
+        Assert.Equal(StatusTone.Accent, keptSection.Tone);
+
+        var next = ResultsStatusPresentation.NextUpdateCheck(snap, En, EnFormat);
+        Assert.Equal("Not available", next.Primary);
+        Assert.Equal(StatusTone.Neutral, next.Tone);
+    }
+
+    [Fact]
+    public void Failed_and_overdue_checks_use_real_monitor_state()
+    {
+        var failed = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout", monitorWrittenAt: Now.AddMinutes(-5));
+        var failedSection = ResultsStatusPresentation.LastUpdateCheck(failed, En, EnFormat);
+        Assert.Equal("Check failed", failedSection.Primary);
+        Assert.Equal(StatusTone.Error, failedSection.Tone);
+        Assert.Equal(StatusIconKind.ErrorCircle, failedSection.Icon);
+
+        var stale = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout",
+            lastScan: Now.AddMinutes(-20), monitorWrittenAt: Now.AddMinutes(-5));
+        Assert.Equal("Check failed", ResultsStatusPresentation.LastUpdateCheck(stale, En, EnFormat).Primary);
+
+        var recovered = Copy(BaseSnap(), monitorState: "failed", monitorError: "timeout",
+            lastScan: Now, monitorWrittenAt: Now.AddMinutes(-5));
+        var recoveredSection = ResultsStatusPresentation.LastUpdateCheck(recovered, En, EnFormat);
+        Assert.Equal("15:18", recoveredSection.Primary);
+        Assert.Equal("Today", recoveredSection.Secondary);
+        Assert.NotEqual("Check failed", recoveredSection.Primary);
+        Assert.Equal(StatusTone.Accent, recoveredSection.Tone);
+
+        var overdue = Copy(BaseSnap(), next: Now.AddMinutes(-10), lastCompleted: Now.AddHours(-6));
+        var overdueSection = ResultsStatusPresentation.LastUpdateCheck(overdue, En, EnFormat);
+        Assert.Equal("Check overdue", overdueSection.Primary);
+        Assert.Equal(StatusTone.Warning, overdueSection.Tone);
+        Assert.Equal(StatusIconKind.WarningTriangle, overdueSection.Icon);
+    }
+
+    [Fact]
+    public void Checking_scan_uses_spinner_and_accent()
+    {
+        var snap = Copy(BaseSnap(), userScan: true, lastScan: Now);
+        var section = ResultsStatusPresentation.LastUpdateCheck(snap, En, EnFormat);
+        Assert.Equal("Checking", section.Primary);
+        Assert.True(section.Animate);
+        Assert.Equal(StatusIconKind.Spinner, section.Icon);
+        Assert.Equal(StatusTone.Accent, section.Tone);
+        Assert.Equal("Today", section.Secondary);
+    }
+
+    [Fact]
+    public void Maintenance_never_is_not_successful_and_failure_is_explicit()
+    {
+        var never = ResultsStatusPresentation.LastMaintenance(BaseSnap(), En, EnFormat);
+        Assert.Equal("Never", never.Primary);
+        Assert.Equal(StatusTone.Neutral, never.Tone);
+
+        var failed = Copy(BaseSnap(), lastFailed: true, completedAt: Now.AddHours(-2));
+        var failedSection = ResultsStatusPresentation.LastMaintenance(failed, En, EnFormat);
+        Assert.Equal("Failed", failedSection.Primary);
+        Assert.Equal(StatusIconKind.ErrorCircle, failedSection.Icon);
+        Assert.Equal("StatusErrorBrush", ResultsStatusPresentation.ToneBrushKey(failedSection.Tone));
+
+        var ok = Copy(BaseSnap(), lastFailed: false, completedAt: Now);
+        var okSection = ResultsStatusPresentation.LastMaintenance(ok, En, EnFormat);
+        Assert.Equal("Successful", okSection.Primary);
+        Assert.Equal(StatusIconKind.CheckCircle, okSection.Icon);
+        Assert.Equal("Today", okSection.Secondary);
+    }
+
+    [Fact]
+    public void Maintenance_in_progress_and_unavailable_are_distinct()
+    {
+        var running = Copy(BaseSnap(), maintenanceActive: true, phase: "installing");
+        var section = ResultsStatusPresentation.LastMaintenance(running, En, EnFormat);
+        Assert.Equal("In progress", section.Primary);
+        Assert.Equal(StatusIconKind.Spinner, section.Icon);
+
+        var missing = Copy(BaseSnap(), maintenanceAvailable: false);
+        var unavailable = ResultsStatusPresentation.LastMaintenance(missing, En, EnFormat);
+        Assert.Equal("Not available", unavailable.Primary);
+        Assert.Equal(StatusIconKind.Information, unavailable.Icon);
+    }
+
+    [Fact]
+    public void Install_window_distinguishes_disabled_from_unavailable()
+    {
+        var disabled = Copy(BaseSnap(), automation: false);
+        Assert.Equal("Disabled", ResultsStatusPresentation.NextInstallWindow(disabled, En, EnFormat).Primary);
+
+        var missing = Copy(BaseSnap(), policyAvailable: false);
+        Assert.Equal("Not available", ResultsStatusPresentation.NextInstallWindow(missing, En, EnFormat).Primary);
+
+        var scheduled = ResultsStatusPresentation.NextInstallWindow(BaseSnap(), En, EnFormat);
+        Assert.Equal("17:00", scheduled.Primary);
+        Assert.Equal("Today · Scheduled", scheduled.Secondary);
+        Assert.Equal(StatusIconKind.CalendarClock, scheduled.Icon);
+    }
+
+    [Fact]
+    public void Planned_restart_uses_pending_and_windows_reboot_state()
+    {
+        var none = ResultsStatusPresentation.PlannedRestart(BaseSnap(), En, EnFormat);
+        Assert.Equal("Not scheduled", none.Primary);
+        Assert.Equal(StatusIconKind.Power, none.Icon);
+        Assert.Equal(StatusTone.Neutral, none.Tone);
+
+        var required = Copy(BaseSnap(), windowsReboot: true);
+        var requiredSection = ResultsStatusPresentation.PlannedRestart(required, En, EnFormat);
+        Assert.Equal("Restart required", requiredSection.Primary);
+        Assert.Equal(StatusTone.Warning, requiredSection.Tone);
+
+        var scheduled = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddHours(2));
+        var scheduledSection = ResultsStatusPresentation.PlannedRestart(scheduled, En, EnFormat);
+        Assert.Equal("17:18", scheduledSection.Primary);
+        Assert.Equal("Today · Scheduled", scheduledSection.Secondary);
+        Assert.Equal(StatusIconKind.CalendarClock, scheduledSection.Icon);
+
+        var overdue = Copy(BaseSnap(), pendingPresent: true, pendingAt: Now.AddMinutes(-10));
+        var overdueSection = ResultsStatusPresentation.PlannedRestart(overdue, En, EnFormat);
+        Assert.Equal("Restart overdue", overdueSection.Primary);
+        Assert.Equal(StatusIconKind.WarningCircle, overdueSection.Icon);
+
+        var busy = Copy(BaseSnap(), countdown: true);
+        Assert.Equal("Restart in progress", ResultsStatusPresentation.PlannedRestart(busy, En, EnFormat).Primary);
+
+        var waitingRequired = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot", windowsReboot: true);
+        var waitingRequiredSection = ResultsStatusPresentation.PlannedRestart(waitingRequired, En, EnFormat);
+        Assert.Equal("Restart required", waitingRequiredSection.Primary);
+        Assert.NotEqual("Restart in progress", waitingRequiredSection.Primary);
+        Assert.False(waitingRequiredSection.Animate);
+
+        var waitingScheduled = Copy(BaseSnap(), maintenanceActive: true, phase: "reboot",
+            pendingPresent: true, pendingAt: Now.AddHours(2));
+        var waitingScheduledSection = ResultsStatusPresentation.PlannedRestart(waitingScheduled, En, EnFormat);
+        Assert.Equal("17:18", waitingScheduledSection.Primary);
+        Assert.Equal("Today · Scheduled", waitingScheduledSection.Secondary);
+        Assert.NotEqual("Restart in progress", waitingScheduledSection.Primary);
+    }
+
+    [Fact]
+    public void Last_restart_and_successful_check_show_time_and_relative_day()
+    {
+        var snap = Copy(BaseSnap(), lastScan: Now, boot: Now.AddHours(-1));
+        var check = ResultsStatusPresentation.LastUpdateCheck(snap, En, EnFormat);
+        Assert.Equal("15:18", check.Primary);
+        Assert.Equal("Today", check.Secondary);
+        Assert.Contains("21.12.2026 15:18:00", check.ToolTip);
+
+        var restart = ResultsStatusPresentation.LastRestart(snap, En, EnFormat);
+        Assert.Equal("14:18", restart.Primary);
+        Assert.Equal("Today", restart.Secondary);
+    }
+
+    [Fact]
+    public void Norwegian_strings_exist_for_panel_copy()
+    {
+        string[] keys =
+        [
+            "Update & Maintenance Status",
+            "Last update check",
+            "Next update check",
+            "Last maintenance",
+            "Next install window",
+            "Last restart",
+            "Planned restart",
+            "Not scheduled",
+            "Not available",
+            "Not yet checked",
+            "Never",
+            "Loading...",
+            "Today",
+            "Yesterday",
+            "Tomorrow",
+            "In progress",
+            "Scheduled",
+            "Checking",
+            "Check overdue",
+            "Check failed",
+            "Restart required",
+            "Restart overdue",
+            "Restart in progress",
+            "Last successful update check: {0}",
+            "Next update check: {0}",
+            "Last maintenance: {0}",
+            "Next install window: {0}",
+            "Last restart: {0}",
+            "Planned restart: {0}",
+            "Check failed: {0}",
+            "The next install window follows the installation schedule. Postponing a restart countdown does not change it.",
+            "Planned restart fills only when a reboot is armed. Updates that do not need a reboot use only the install window."
+        ];
+        foreach (string key in keys)
+        {
+            Assert.True(UiStrings.Norwegian.ContainsKey(key), key);
+            Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]));
+        }
+        Assert.Equal("Ikke planlagt", No("Not scheduled"));
+    }
+
+    private static ResultsStatusSnapshot BaseSnap() => new()
+    {
+        Now = Now,
+        BootedAt = Now.AddHours(-1),
+        MonitorStatusAvailable = true,
+        MonitorState = "completed",
+        MonitorLastCompleted = Now,
+        MonitorNextScheduled = Now.AddHours(5),
+        MaintenanceStateAvailable = true,
+        PolicyAvailable = true,
+        WindowsAutomationEnabled = true,
+        CriticalOrGeneralEnabled = true,
+        InstallDaysMask = 0b0011111,
+        InstallTime = "17:00",
+        NextInstallAt = Now.Date.AddHours(17),
+        Schedule = new ReminderSchedule { Language = "en", DateFormat = "dmy", Use24HourClock = true }
+    };
+
+    private static ResultsStatusSnapshot Copy(
+        ResultsStatusSnapshot snap,
+        bool? monitorAvailable = null,
+        DateTime? lastScan = null,
+        DateTime? lastCompleted = null,
+        DateTime? next = null,
+        string? monitorState = null,
+        string? monitorError = null,
+        DateTime? monitorWrittenAt = null,
+        bool? userScan = null,
+        bool? maintenanceAvailable = null,
+        bool? maintenanceActive = null,
+        string? phase = null,
+        bool? lastFailed = null,
+        DateTime? completedAt = null,
+        bool? policyAvailable = null,
+        bool? automation = null,
+        bool? windowsReboot = null,
+        bool? pendingPresent = null,
+        DateTime? pendingAt = null,
+        bool? countdown = null,
+        DateTime? boot = null,
+        bool clearLastCompleted = false) => new()
+    {
+        Now = snap.Now,
+        BootedAt = boot ?? snap.BootedAt,
+        LastSuccessfulScan = lastScan ?? snap.LastSuccessfulScan,
+        UserScanRunning = userScan ?? snap.UserScanRunning,
+        MonitorStatusAvailable = monitorAvailable ?? snap.MonitorStatusAvailable,
+        MonitorState = monitorState ?? snap.MonitorState,
+        MonitorLastCompleted = clearLastCompleted ? null : lastCompleted ?? snap.MonitorLastCompleted,
+        MonitorNextScheduled = next ?? snap.MonitorNextScheduled,
+        MonitorError = monitorError ?? snap.MonitorError,
+        MonitorStatusWrittenAt = monitorWrittenAt ?? snap.MonitorStatusWrittenAt,
+        MaintenanceStateAvailable = maintenanceAvailable ?? snap.MaintenanceStateAvailable,
+        MaintenanceActive = maintenanceActive ?? snap.MaintenanceActive,
+        MaintenancePhase = phase ?? snap.MaintenancePhase,
+        LastMaintenanceFailed = lastFailed ?? snap.LastMaintenanceFailed,
+        LastMaintenanceCompletedAt = completedAt ?? snap.LastMaintenanceCompletedAt,
+        PolicyAvailable = policyAvailable ?? snap.PolicyAvailable,
+        WindowsAutomationEnabled = automation ?? snap.WindowsAutomationEnabled,
+        CriticalOrGeneralEnabled = snap.CriticalOrGeneralEnabled,
+        InstallDaysMask = snap.InstallDaysMask,
+        InstallTime = snap.InstallTime,
+        NextInstallAt = snap.NextInstallAt,
+        PendingRebootReadFailed = snap.PendingRebootReadFailed,
+        PendingRebootPresent = pendingPresent ?? snap.PendingRebootPresent,
+        PendingRebootCancelled = snap.PendingRebootCancelled,
+        PendingRebootAt = pendingAt ?? snap.PendingRebootAt,
+        WindowsRebootPending = windowsReboot ?? snap.WindowsRebootPending,
+        RestartCountdownVisible = countdown ?? snap.RestartCountdownVisible,
+        Schedule = snap.Schedule
+    };
+}
