@@ -181,6 +181,16 @@ public class UpdatesPageChromeTests
         Assert.Contains("Clear history so only successful updates stay visible?", code);
         Assert.Contains("bool allDrivers = ShowAllDrivers.IsChecked == true;", code);
         Assert.Contains("bool oemDrivers = ShowOemDrivers.IsChecked == true;", code);
+        Assert.Contains("ApplyToolsGearMenuLanguage();", code);
+        Assert.Contains("private void ApplyToolsGearMenuLanguage()", code);
+        int applyLanguage = code.IndexOf("private void ApplyLanguage()", StringComparison.Ordinal);
+        int gearLanguage = code.IndexOf("private void ApplyToolsGearMenuLanguage()", StringComparison.Ordinal);
+        int gearClick = code.IndexOf("private void ToolsGear_Click(", StringComparison.Ordinal);
+        Assert.True(applyLanguage >= 0 && gearClick > applyLanguage && gearLanguage > gearClick);
+        Assert.Contains("ApplyToolsGearMenuLanguage();", code.Substring(applyLanguage, gearClick - applyLanguage));
+        Assert.Contains("ApplyToolsGearMenuLanguage();", code.Substring(gearClick, gearLanguage - gearClick));
+        Assert.Equal("Aktivitetslogg", UiStrings.Norwegian["Activity Log"]);
+        Assert.Equal("Eksporter logg", UiStrings.Norwegian["Export Log"]);
     }
 
     [Fact]
