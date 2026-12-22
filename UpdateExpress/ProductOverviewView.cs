@@ -66,7 +66,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
     {
         var root = new Border
         {
-            Margin = new Thickness(12),
+            Margin = new Thickness(0),
             Background = Brushes.White,
             BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),

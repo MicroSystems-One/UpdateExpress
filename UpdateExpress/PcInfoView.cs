@@ -31,7 +31,7 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         _norwegian = norwegian;
         var root = new Border
         {
-            Margin = new Thickness(12),
+            Margin = new Thickness(0),
             Background = Brushes.White,
             BorderBrush = ShellChrome.CardBorder,
             BorderThickness = new Thickness(1),

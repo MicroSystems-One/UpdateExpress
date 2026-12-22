@@ -25,25 +25,19 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
     private readonly RadioButton _appearanceLight = new() { Content = "Light", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _appearanceDark = new() { Content = "Dark", Margin = new Thickness(0, 0, 16, 0) };
     private readonly RadioButton _appearanceSystem = new() { Content = "System", Margin = new Thickness(0, 0, 16, 0) };
-    private readonly ComboBox _dateFormat = new() { Width = 280, Height = 32, VerticalContentAlignment = System.Windows.VerticalAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-    private readonly TextBlock _preview = new() { Margin = new Thickness(0, 14, 0, 0), Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x52, 0x61, 0x7A)), TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _languageCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
-    private readonly TextBlock _appearanceCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
-    private readonly TextBlock _clockCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
-    private readonly TextBlock _dateCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) };
-    private readonly TextBlock _diagCaption = new() { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 6) };
-    private readonly CheckBox _verboseInstall = new() { Margin = new Thickness(0, 0, 0, 6) };
-    private readonly TextBlock _diagPath = new()
-    {
-        Margin = new Thickness(0, 0, 0, 8),
-        FontSize = 14,
-        Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x52, 0x61, 0x7A)),
-        TextWrapping = TextWrapping.Wrap
-    };
-    private readonly Button _openLogs = CreateDiagButton(marginRight: 8);
-    private readonly Button _openLastLog = CreateDiagButton(marginRight: 8);
-    private readonly Button _exportLog = CreateDiagButton(marginRight: 0);
-    private readonly TextBlock _note = new() { Margin = new Thickness(0, 16, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x52, 0x61, 0x7A)) };
+    private readonly ComboBox _dateFormat = new() { Width = 280 };
+    private readonly TextBlock _preview = new() { Margin = new Thickness(0, 10, 0, 0) };
+    private readonly TextBlock _languageCaption = new();
+    private readonly TextBlock _appearanceCaption = new();
+    private readonly TextBlock _clockCaption = new();
+    private readonly TextBlock _dateCaption = new();
+    private readonly TextBlock _diagCaption = new();
+    private readonly CheckBox _verboseInstall = new();
+    private readonly TextBlock _diagPath = new() { Margin = new Thickness(0, 8, 0, 10) };
+    private readonly Button _openLogs = new();
+    private readonly Button _openLastLog = new();
+    private readonly Button _exportLog = new();
+    private readonly TextBlock _note = new() { Margin = new Thickness(0, 16, 0, 0) };
     private readonly Button _close = new() { HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
     private bool _applying;
     private readonly bool _hostedInShell;
@@ -52,6 +46,29 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
     public SettingsView(bool hostedInShell = false)
     {
         _hostedInShell = hostedInShell;
+        SettingsFormChrome.ApplyPage(this);
+        SettingsFormChrome.StyleChoice(_english, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_norwegian, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_appearanceLight, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_appearanceDark, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_appearanceSystem, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_clock12, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_clock24, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleCaption(_languageCaption, new Thickness(0, 0, 0, 8));
+        SettingsFormChrome.StyleCaption(_appearanceCaption, new Thickness(0, 16, 0, 8));
+        SettingsFormChrome.StyleCaption(_clockCaption, new Thickness(0, 16, 0, 8));
+        SettingsFormChrome.StyleCaption(_dateCaption, new Thickness(0, 16, 0, 8));
+        SettingsFormChrome.StyleCaption(_diagCaption, new Thickness(0, 18, 0, 8));
+        SettingsFormChrome.StyleCombo(_dateFormat);
+        SettingsFormChrome.StyleSecondary(_preview);
+        SettingsFormChrome.StyleSwitch(_verboseInstall, new Thickness(0, 0, 0, 8));
+        SettingsFormChrome.StyleSecondary(_diagPath);
+        SettingsFormChrome.StyleSecondary(_note);
+        SettingsFormChrome.StyleSecondaryButton(_openLogs);
+        SettingsFormChrome.StyleSecondaryButton(_openLastLog);
+        SettingsFormChrome.StyleSecondaryButton(_exportLog, marginRight: 0);
+        SettingsFormChrome.StyleSecondaryButton(_close, marginRight: 0);
+        _close.MinWidth = 88;
         _english.GroupName = "SettingsLanguage";
         _norwegian.GroupName = "SettingsLanguage";
         _clock12.GroupName = "SettingsClock";
@@ -100,58 +117,35 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _exportLog.Click += (_, _) => ExportLastLog();
         _close.Click += (_, _) => Window.GetWindow(this)?.Close();
         _close.Visibility = hostedInShell ? Visibility.Collapsed : Visibility.Visible;
-        Content = new Border
+        Content = SettingsFormChrome.PageCard(new StackPanel
         {
-            Margin = new Thickness(16),
-            Background = System.Windows.Media.Brushes.White,
-            BorderBrush = ShellChrome.CardBorder,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(22),
-            Child = new StackPanel
+            Children =
             {
-                Children =
+                _languageCaption,
+                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _english, _norwegian } },
+                _appearanceCaption,
+                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } },
+                _clockCaption,
+                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _clock12, _clock24 } },
+                _dateCaption,
+                _dateFormat,
+                _preview,
+                _diagCaption,
+                _verboseInstall,
+                _diagPath,
+                new StackPanel
                 {
-                    _languageCaption,
-                    new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _english, _norwegian } },
-                    _appearanceCaption,
-                    new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } },
-                    _clockCaption,
-                    new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _clock12, _clock24 } },
-                    _dateCaption,
-                    _dateFormat,
-                    _preview,
-                    _diagCaption,
-                    _verboseInstall,
-                    _diagPath,
-                    new StackPanel
-                    {
-                        Orientation = System.Windows.Controls.Orientation.Horizontal,
-                        VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                        Children = { _openLogs, _openLastLog, _exportLog }
-                    },
-                    _note,
-                    _close
-                }
+                    Orientation = System.Windows.Controls.Orientation.Horizontal,
+                    VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                    Children = { _openLogs, _openLastLog, _exportLog }
+                },
+                _note,
+                _close
             }
-        };
+        });
         Apply(save: false);
         AppTheme.EnsureStarted();
     }
-
-    private static Button CreateDiagButton(double marginRight) =>
-        new()
-        {
-            Height = 27,
-            MinHeight = 27,
-            MaxHeight = 27,
-            Padding = new Thickness(10, 0, 10, 0),
-            Margin = new Thickness(0, 0, marginRight, 0),
-            VerticalAlignment = System.Windows.VerticalAlignment.Center,
-            VerticalContentAlignment = System.Windows.VerticalAlignment.Center,
-            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Center,
-            FontSize = 14
-        };
 
     private void ExportLastLog()
     {
