@@ -1,0 +1,150 @@
+using System.IO;
+using UpdateExpress.Models;
+using UpdateExpress.Services;
+using UpdateExpress.Services.Health;
+using Xunit;
+
+namespace UpdateExpress.Tests;
+
+public class HealthScreenPresentationTests
+{
+    [Fact]
+    public void Health_page_follows_extended_pdf_section_order_and_keeps_actions()
+    {
+        string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
+        int health = xaml.IndexOf("x:Name=\"HealthStatusSection\"", StringComparison.Ordinal);
+        int complete = xaml.IndexOf("x:Name=\"CompleteUpdateSection\"", StringComparison.Ordinal);
+        Assert.True(health >= 0 && complete > health);
+        string page = xaml[health..complete];
+
+        Assert.Contains("x:Name=\"HealthStatusRefreshButton\"", page);
+        Assert.Contains("x:Name=\"HealthStatusPdfButton\"", page);
+        Assert.Contains("x:Name=\"HealthStatusPrintButton\"", page);
+        Assert.Contains("x:Name=\"HealthStatusScoreRing\"", page);
+        Assert.Contains("x:Name=\"HealthStatusCoverageRing\"", page);
+        Assert.Contains("x:Name=\"HealthStatusInternetRing\"", page);
+        Assert.Contains("x:Name=\"HealthStatusInternetHistoryPanel\"", page);
+        Assert.DoesNotContain("PC information", page);
+        Assert.DoesNotContain("This report is for", page);
+
+        int report = page.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
+        int rings = page.IndexOf("x:Name=\"HealthStatusScoreRing\"", StringComparison.Ordinal);
+        int recommendations = page.IndexOf("x:Name=\"HealthStatusRecommendationsHeading\"", StringComparison.Ordinal);
+        int readings = page.IndexOf("x:Name=\"HealthStatusReadingsHeading\"", StringComparison.Ordinal);
+        int compact = page.IndexOf("x:Name=\"HealthStatusCompactHeading\"", StringComparison.Ordinal);
+        int detail = page.IndexOf("x:Name=\"HealthStatusDetailHeading\"", StringComparison.Ordinal);
+        int system = page.IndexOf("x:Name=\"HealthStatusSystemHeading\"", StringComparison.Ordinal);
+        int internet = page.IndexOf("x:Name=\"HealthStatusInternetHeading\"", StringComparison.Ordinal);
+        int history = page.IndexOf("x:Name=\"HealthStatusInternetHistoryPanel\"", StringComparison.Ordinal);
+        Assert.True(report < rings && rings < recommendations && recommendations < readings);
+        Assert.True(readings < compact && compact < detail && detail < system);
+        Assert.True(system < internet && internet < history);
+
+        string shell = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.Shell.cs"));
+        Assert.Contains("\"health\" => \"Health Check status\"", shell);
+        Assert.Contains("Status report for Defender, firewall, updates, disks, internet, and overall score", shell);
+        Assert.Contains("x:Name=\"ProductOverviewInfo\"", xaml);
+        Assert.Equal("Helsesjekk status", UiStrings.Norwegian["Health Check status"]);
+        Assert.Equal("Helserapport", UiStrings.Norwegian["Health Report"]);
+        Assert.Equal("Viktigste anbefalinger", UiStrings.Norwegian["Most important recommendations"]);
+        Assert.Equal("Gjeldende målinger", UiStrings.Norwegian["Current readings"]);
+        Assert.Equal("Kontrollresultater", UiStrings.Norwegian["Control results"]);
+        Assert.Equal("System, maskinvare, sikkerhet og oppdateringer",
+            UiStrings.Norwegian["System, hardware, security and updates"]);
+    }
+
+    [Fact]
+    public void Presentation_uses_snapshot_scores_and_pdf_headings_in_norwegian_and_english()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        var snapshot = report.Assessment!;
+        var norwegian = HealthScreenPresentation.Build(snapshot, "no");
+        var english = HealthScreenPresentation.Build(snapshot, "en");
+
+        Assert.Equal(snapshot.Score.SystemHealthScore, report.SystemHealthScore);
+        Assert.Equal("Helserapport", norwegian.ReportTitle);
+        Assert.Equal("Health Report", english.ReportTitle);
+        Assert.Contains("Kontroll ikke fullført", norwegian.OverallStatus);
+        Assert.Contains("Check not complete", english.OverallStatus);
+        Assert.Equal(snapshot.Score.SystemHealthScore + "/100", norwegian.ScoreRing.ValueText);
+        Assert.Equal("Foreløpig resultat", norwegian.ScoreRing.Label);
+        Assert.Equal("Preliminary result", english.ScoreRing.Label);
+        Assert.EndsWith(" %", norwegian.CoverageRing.ValueText);
+        Assert.Equal(snapshot.Internet!.Assessment.Score + "/100", norwegian.InternetRing.ValueText);
+        Assert.Equal("Kontroller gjennomført: " + snapshot.Score.CompletedCount + " / " + snapshot.Score.RelevantCount,
+            norwegian.CompletedText);
+        Assert.Contains("Ikke beregnet", norwegian.Categories.Select(c => c.Score));
+        Assert.True(norwegian.Recommendations.Count <= 6);
+        Assert.All(norwegian.Recommendations, rec => Assert.StartsWith("• ", rec));
+        Assert.Equal(HealthHardwareReadings.Ids.Length, norwegian.Readings.Count);
+        Assert.DoesNotContain(norwegian.CompactChecks, c => c.Status == "Ikke relevant");
+        Assert.Contains(norwegian.DetailChecks, c => c.Title == "Antivirus");
+        Assert.Contains(norwegian.DetailChecks, c => !string.IsNullOrWhiteSpace(c.Detail));
+        Assert.Equal("System, maskinvare, sikkerhet og oppdateringer", norwegian.SystemHeading);
+        Assert.Contains(norwegian.SystemSections.SelectMany(s => s.Fields), f => f.Label == "Enhetsnavn");
+        Assert.Equal("Internett-test", norwegian.Internet!.Heading);
+        Assert.Equal(snapshot.Internet.Assessment.Score + "/100", norwegian.Internet.ScoreText);
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Nedlasting");
+        Assert.Contains(norwegian.Internet.Activities, a => a.Contains("/5", StringComparison.Ordinal));
+        Assert.Equal("Internet test", english.Internet!.Heading);
+        Assert.Contains(english.Internet.Activities, a => a.Contains("Very good", StringComparison.Ordinal) || a.Contains("/5", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Presentation_does_not_replace_connectivity_with_the_internet_performance_row()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        var screen = HealthScreenPresentation.Build(report.Assessment!, "en");
+        Assert.Contains(screen.DetailChecks, c => c.Title == "Internet");
+        Assert.DoesNotContain(screen.DetailChecks, c => c.Title == "Internet performance");
+        Assert.Contains(report.Items, i => i.Id == InternetTestAssessor.IdInternetPerformance);
+    }
+
+    private static HealthStatusInputs HealthyInputs(
+        bool includeInternet = false,
+        NetworkInternetResult? internet = null) =>
+        new(
+            DeviceName: "PC",
+            LocalIp: "10.0.0.2",
+            WanIp: "203.0.113.1",
+            Defender: new DefenderState("green", "Updated", "ok", DateTime.Now, DateTime.Now, "1.2.3"),
+            FirewallProfiles: new Dictionary<string, bool?> { ["Domain"] = true, ["Private"] = true, ["Public"] = true },
+            PendingUpdates: Array.Empty<UpdateEntry>(),
+            ApplicationUpdateCount: 0,
+            Drives: new[]
+            {
+                new DriveHealthInfo { DiskNumber = 0, Model = "Disk0", Level = DriveHealthLevel.Good, HealthStatus = "Healthy", SmartStatusAvailable = true }
+            },
+            InternetOk: true,
+            InternetDetail: "ok",
+            OsSupport: new WindowsSupportReader.Result("Windows 11", "24H2", "supported", "ok"),
+            Windows11: null,
+            WindowsInventoryKnown: false,
+            ApplicationInventoryKnown: true,
+            InternetTestResult: internet,
+            InternetEmployeeCount: 1,
+            IncludeInternetTest: includeInternet);
+
+    private static NetworkInternetResult FastInternet()
+    {
+        var samples = new[]
+        {
+            new NetworkStabilitySample(NetworkStabilityPhase.IdlePing, true, 12),
+            new NetworkStabilitySample(NetworkStabilityPhase.DownloadLoad, true, 18),
+            new NetworkStabilitySample(NetworkStabilityPhase.UploadLoad, true, 16)
+        };
+        return NetworkInternetTest.Compose(samples, 200, 80, 1000, 1000);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "UpdateExpress", "MainWindow.xaml")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("UpdateExpress repo root");
+    }
+}
