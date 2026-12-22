@@ -3203,6 +3203,9 @@ public partial class MainWindow : Window
         void Translate(object? element)
         {
             if (element is null || !seen.Add(element)) return;
+            // Hosted tool pages own their labels and live readings. The shell translator
+            // would cache placeholders such as "…" and later write them back over the values.
+            if (ReferenceEquals(element, ToolPageHost)) return;
             if (element is System.Windows.Controls.ContentControl control && control.Content is string content)
             {
                 // ScanButton caption lives on ScanButtonLabel; skip string-Content Tag restore.
@@ -3333,6 +3336,7 @@ public partial class MainWindow : Window
         _fixItView?.ApplyLanguage(norwegian);
         _internetView?.ApplyLanguage(norwegian);
         _driveHealthView?.ApplyLanguage(norwegian);
+        RefreshHostedToolPageLanguage();
         RefreshUpdateStatusPanel();
         StabilizeFilterTabSizes();
         UpdatesGrid.Items.Refresh();
@@ -4035,7 +4039,18 @@ public partial class MainWindow : Window
     internal void FixItWindowsUpdateFix() => _ = RunWindowsUpdateFixAsync();
     internal void FixItProblemPcPipeline() => _ = RunProblemPcPipelineAsync();
     internal void FixItWuaDeepCheck() => RunWuaDeepCheck();
-    internal void FixItHistory() => _ = LoadAsync(WindowsUpdateReader.HistoryForDisplay);
+    internal void FixItHistory()
+    {
+        // History lives on Oppdateringer. The hosted Fix it page replaces that pane, so open it first.
+        ShowShellPage("updates");
+        if (_busy)
+        {
+            // A scan already owns the load. Show the history tab with whatever is already there.
+            SetTab("history");
+            return;
+        }
+        _ = LoadAsync(WindowsUpdateReader.HistoryForDisplay);
+    }
     internal void FixItExportCsv() => Export_Click(_fixItView ?? (object)this, new RoutedEventArgs());
     internal void FixItErrorReport() => RunErrorReport();
     internal void FixItWuaStatusReport() => RunWuaStatusReport();

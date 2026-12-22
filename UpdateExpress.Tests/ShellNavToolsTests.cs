@@ -72,6 +72,33 @@ public class ShellNavToolsTests
         Assert.Contains("hostedInShell", settings);
     }
 
+    [Fact]
+    public void Fix_it_history_opens_the_updates_page_and_hosted_pages_keep_their_own_text()
+    {
+        string root = RepoRoot();
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+        string fixIt = File.ReadAllText(Path.Combine(root, "UpdateExpress", "FixItView.xaml"));
+
+        int history = code.IndexOf("internal void FixItHistory()", StringComparison.Ordinal);
+        Assert.True(history >= 0);
+        string method = code.Substring(history, Math.Min(520, code.Length - history));
+        Assert.Contains("ShowShellPage(\"updates\")", method);
+        Assert.Contains("SetTab(\"history\")", method);
+        Assert.Contains("LoadAsync(WindowsUpdateReader.HistoryForDisplay)", method);
+        Assert.Contains("Show Windows Update installation history in the main window", fixIt);
+
+        int translate = code.IndexOf("void Translate(object? element)", StringComparison.Ordinal);
+        Assert.True(translate >= 0);
+        string walker = code.Substring(translate, Math.Min(700, code.Length - translate));
+        Assert.Contains("ReferenceEquals(element, ToolPageHost)", walker);
+        string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
+        Assert.Contains("RefreshHostedToolPageLanguage()", code);
+        Assert.Contains("_fixItView?.ApplyLanguage(norwegian)", code);
+        Assert.Contains("_internetView?.ApplyLanguage(norwegian)", code);
+        Assert.Contains("_driveHealthView?.ApplyLanguage(norwegian)", code);
+        Assert.Contains("CreateToolPage(_shellPage)", shell);
+    }
+
     private static string ExtractShowProductOverview(string code)
     {
         int start = code.IndexOf("private void ShowProductOverview()", StringComparison.Ordinal);

@@ -17,6 +17,7 @@ public partial class MainWindow
     private SettingsView? _settingsView;
     private ProductOverviewView? _overviewView;
     private bool? _securityViewNorwegian;
+    private string? _toolPageLanguage;
 
     private void NavUpdates_Click(object sender, RoutedEventArgs e) => ShowShellPage("updates");
 
@@ -183,6 +184,7 @@ public partial class MainWindow
             {
                 ToolPageHost.Content = CreateToolPage(_shellPage);
                 ToolPageHost.Visibility = Visibility.Visible;
+                _toolPageLanguage = _schedule.Language;
             }
             else
             {
@@ -289,6 +291,26 @@ public partial class MainWindow
     {
         _schedule = ReminderSchedule.Load();
         ApplyLanguage();
+    }
+
+    /// <summary>
+    /// Hosted pages own their text, so a language change has to refresh the ones that
+    /// were built for the previous language. Pages that already call ApplyLanguage keep
+    /// their live readings.
+    /// </summary>
+    private void RefreshHostedToolPageLanguage()
+    {
+        if (ToolPageHost is null || ToolPageHost.Visibility != Visibility.Visible || !IsToolPage(_shellPage))
+            return;
+        if (_shellPage is "internet" or "drives" or "fixit")
+        {
+            _toolPageLanguage = _schedule.Language;
+            return;
+        }
+        if (string.Equals(_toolPageLanguage, _schedule.Language, StringComparison.OrdinalIgnoreCase))
+            return;
+        ToolPageHost.Content = CreateToolPage(_shellPage);
+        _toolPageLanguage = _schedule.Language;
     }
 
     private static void ApplyNavSelection(Button? button, bool selected)
