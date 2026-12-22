@@ -79,7 +79,9 @@ public class SidebarStatusTests
         Assert.Contains("await RefreshDefenderAsync(); await RefreshFirewallAsync();", code);
         Assert.Contains("Ui(\"TCP: \")", code);
         Assert.DoesNotContain("Microsoft TCP", code);
-        Assert.Contains("x:Name=\"NavMenuScroll\" VerticalScrollBarVisibility=\"Disabled\"", xaml);
+        Assert.Contains("x:Name=\"NavMenuScroll\" VerticalScrollBarVisibility=\"Hidden\"", xaml);
+        Assert.DoesNotContain("x:Name=\"NavMenuScroll\" VerticalScrollBarVisibility=\"Disabled\"", xaml);
+        Assert.DoesNotContain("x:Name=\"NavMenuScroll\" VerticalScrollBarVisibility=\"Auto\"", xaml);
         Assert.Contains("NavStatusFirewallName.Visibility", shell);
         string updateHealth = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.UpdateHealth.cs"));
         Assert.Contains("Ui(\"HCP: Unknown\")", updateHealth);

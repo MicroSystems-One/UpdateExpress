@@ -663,7 +663,7 @@
        </StackPanel>
       </Button>
      </StackPanel>
-     <ScrollViewer x:Name="NavMenuScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+     <ScrollViewer x:Name="NavMenuScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
       <Button x:Name="NavUpdatesButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavUpdates_Click" Tag="Selected" AutomationProperties.Name="Updates">
        <StackPanel Orientation="Horizontal">
