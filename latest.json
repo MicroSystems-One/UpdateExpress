@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-21T21:46:10Z",
-    "sha256":  "802a834eb95616dcacdaf096dde4e9edb2636456c59d960f960f8639b2edc020",
-    "releaseNotes":  "Expand Helsesjekk report: PC info, status, optional Internet test. PR #214. Tip 65dfee2a01222336e89e9ba470322516033a8e4b. Keep 0.7.2.92 for rollback.",
-    "version":  "0.7.2.93",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.93/UpdateExpress_v0.7.2.93.exe"
+    "publishedAt":  "2026-12-22T06:44:00Z",
+    "sha256":  "c561aa6acab2eac889eead48ef79982a9960d90cd3dbdf27bdea1d6c83a16dcf",
+    "releaseNotes":  "Center the shared-user count and limit it to four digits. PR #215. Open every left-menu Tools page in the main window. PR #216. Tip ffe38e5bc5e565179f61e3c42ce7fa04042ee994. Keep 0.7.2.93 for rollback.",
+    "version":  "0.7.2.94",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.94/UpdateExpress_v0.7.2.94.exe"
 }
