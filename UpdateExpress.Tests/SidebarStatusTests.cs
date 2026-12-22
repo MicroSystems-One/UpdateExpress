@@ -68,6 +68,10 @@ public class SidebarStatusTests
         Assert.DoesNotContain("new Thickness(26, 12, 8, 0)", shell);
         Assert.DoesNotContain("new Thickness(12, 10, 8, 4)", shell);
         Assert.DoesNotContain("new Thickness(12, 4, 8, 0)", shell);
+        Assert.Contains("x:Name=\"HcpUhpInfoButton\"", menu);
+        Assert.Contains("Click=\"HcpUhpInfo_Click\"", menu);
+        Assert.Contains("Style=\"{StaticResource MaintenanceInfoButton}\"", menu);
+        Assert.Contains("AutomationProperties.Name=\"What HCP and UHP mean\"", menu);
         Assert.Contains("PaintProxyStatusTooltip", code);
         Assert.Contains("endpoint + \"\\n\" + note", code);
         Assert.DoesNotContain("Click=\"Nav", menu);
@@ -109,10 +113,16 @@ public class SidebarStatusTests
         Assert.DoesNotContain("x:Name=\"NavMenuScroll\" VerticalScrollBarVisibility=\"Auto\"", xaml);
         Assert.Contains("NavStatusFirewallName.Visibility", shell);
         string updateHealth = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.UpdateHealth.cs"));
+        Assert.Contains("UpdateCompatibility.HardwareContextReady", updateHealth);
         Assert.Contains("Ui(\"HCP: Unknown\")", updateHealth);
+        Assert.Contains("RefreshAsync(available, Array.Empty<string>()", updateHealth);
         Assert.DoesNotContain("HCP: Not checked", updateHealth);
         Assert.Contains("UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian)", updateHealth);
         Assert.Contains("UhpStatusText.Text = \"UHP: \" + status", updateHealth);
+        Assert.Contains("HcpUhpInfo_Click", updateHealth);
+        Assert.Contains("HcpUhpHelp.Body(norwegian)", updateHealth);
+        Assert.Contains("HcpUhpHelp.Title(norwegian)", updateHealth);
+        Assert.Contains("HcpUhpHelp.AutomationName(norwegian)", updateHealth);
         Assert.DoesNotContain("status = \"Unavailable\"", updateHealth);
         Assert.Equal("Ukjent", UpdateExpress.Services.UpdateHealth.UpdateHealthProtectionService.SidebarHeaderStatus("Ikke tilgjengelig", norwegian: true));
         Assert.Equal("Unknown", UpdateExpress.Services.UpdateHealth.UpdateHealthProtectionService.SidebarHeaderStatus("Ikke tilgjengelig", norwegian: false));
@@ -126,6 +136,46 @@ public class SidebarStatusTests
         Assert.False(UiStrings.Norwegian.ContainsKey("Microsoft TCP: "));
         Assert.False(UiStrings.Norwegian.ContainsKey("HCP: Not checked"));
         Assert.Equal("Oppdater Defender- og brannmurstatus", UiStrings.Norwegian["Refresh Defender and firewall status"]);
+        Assert.Equal("Hva HCP og UHP betyr", UiStrings.Norwegian["What HCP and UHP mean"]);
+        Assert.Equal("Mer informasjon", UiStrings.Norwegian["More information"]);
+    }
+
+    [Fact]
+    public void Left_menu_hcp_and_uhp_info_explains_both_in_plain_language()
+    {
+        Assert.Equal("HCP and UHP", HcpUhpHelp.Title(norwegian: false));
+        Assert.Equal("HCP og UHP", HcpUhpHelp.Title(norwegian: true));
+        Assert.Equal("What HCP and UHP mean", HcpUhpHelp.AutomationName(norwegian: false));
+        Assert.Equal("Hva HCP og UHP betyr", HcpUhpHelp.AutomationName(norwegian: true));
+
+        string english = HcpUhpHelp.Body(norwegian: false);
+        Assert.Contains("HCP is Hardware Compatibility Protection.", english);
+        Assert.Contains("It hides updates that do not match this PC.", english);
+        Assert.Contains("The left-menu line is OK when this PC's hardware and OS facts have been read.", english);
+        Assert.Contains("Otherwise it shows Unknown.", english);
+        Assert.Contains("UHP is Update Health Protection.", english);
+        Assert.Contains("It checks Microsoft's known update problems against this PC.", english);
+        Assert.Contains("Unknown means the app does not have a current Microsoft issue list", english);
+        Assert.Contains("That does not mean there are no known problems.", english);
+
+        string norwegian = HcpUhpHelp.Body(norwegian: true);
+        Assert.Contains("HCP er Hardware Compatibility Protection.", norwegian);
+        Assert.Contains("Det skjuler oppdateringer som ikke passer denne PC-en.", norwegian);
+        Assert.Contains("Linjen i venstremenyen viser OK når maskinvare- og OS-opplysningene for denne PC-en er lest.", norwegian);
+        Assert.Contains("Ellers viser den Ukjent.", norwegian);
+        Assert.Contains("UHP er Update Health Protection.", norwegian);
+        Assert.Contains("Det sjekker Microsofts kjente oppdateringsproblemer mot denne PC-en.", norwegian);
+        Assert.Contains("Ukjent betyr at appen ikke har en gjeldende problemliste fra Microsoft", norwegian);
+        Assert.Contains("Det betyr ikke at det ikke finnes kjente problemer.", norwegian);
+        Assert.NotEqual(english, norwegian);
+
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        Assert.Contains("x:Key=\"MaintenanceInfoButton\"", xaml);
+        Assert.Contains("Source=\"Assets/InfoIcon.png\"", xaml);
+        int infoStyle = xaml.IndexOf("x:Key=\"MaintenanceInfoButton\"", StringComparison.Ordinal);
+        int infoImage = xaml.IndexOf("Source=\"Assets/InfoIcon.png\"", infoStyle, StringComparison.Ordinal);
+        Assert.True(infoStyle >= 0 && infoImage > infoStyle);
     }
 
     private static Dictionary<string, bool?> Profiles(bool? privateOn, bool? publicOn, bool? domainOn) =>

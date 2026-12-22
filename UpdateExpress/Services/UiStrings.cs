@@ -873,6 +873,7 @@ internal static class UiStrings
         ["Changes are saved. The restart permission is kept as shown in the form."] = "Endringene er lagret. Eksisterende omstartstillatelse er beholdt slik den står i skjemaet.",
         ["Show the default settings in the form? Nothing is saved until you press Save changes."] = "Vis standardinnstillingene i skjemaet? Ingenting lagres før du trykker Lagre endringer.",
         ["HCP: Unknown"] = "HCP: Ukjent",
+        ["What HCP and UHP mean"] = "Hva HCP og UHP betyr",
         ["The KB number cannot be used for removal."] = "KB-nummeret kan ikke brukes til fjerning.",
         ["Select one successful update in History to uninstall."] = "Velg én vellykket oppdatering i Historikk for å avinstallere.",
         ["Select only one History update to uninstall."] = "Velg bare én historikkoppdatering å avinstallere.",

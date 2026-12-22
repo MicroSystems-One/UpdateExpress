@@ -211,6 +211,47 @@ public class UpdateHealthProtectionTests
     }
 
     [Fact]
+    public void StaleIssueList_SidebarSaysUnknown_AndDoesNotClaimNoProblems()
+    {
+        var report = UpdateHealthProtectionService.Evaluate(Pc(), Array.Empty<UpdateAdvisory>(), new AdvisorySourceState
+        {
+            AnySourceReachable = true,
+            IssueListRetrieved = true,
+            RetrievedAt = Now.AddHours(-3)
+        }, Now, TimeSpan.FromMinutes(60));
+        Assert.Equal(AdvisoryFreshness.Stale, report.Freshness);
+        Assert.Equal("Ikke tilgjengelig", report.HeaderStatus);
+        Assert.Equal("Ukjent", UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian: true));
+        Assert.Equal("Unknown", UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian: false));
+        var entry = new UpdateEntry { KB = "KB1", Category = "Programvare / sikkerhet", Source = "WUA / Software", ShowVerification = true };
+        UpdateHealthProtectionService.ApplyVerification(new[] { entry }, report, norwegian: false);
+        Assert.Equal("Not checked", entry.VerificationLabel);
+        Assert.Contains("does not mean there are no known issues", entry.VerificationTooltip);
+    }
+
+    [Fact]
+    public void HardwareConditionedIssue_IsNotAffected_WhenThisPcHardwareTokensAreMissing()
+    {
+        var advisory = Issue("adv-hw-empty", "5034123", MicrosoftIssueStatus.Confirmed, "Graphics timeout", hardware: "Intel UHD Graphics");
+        var inventory = new LocalUpdateInventory
+        {
+            ProductName = "Windows 11 Pro",
+            Edition = "Professional",
+            DisplayVersion = "24H2",
+            Build = "26100",
+            Ubr = "1000",
+            Architecture = "X64",
+            InventoryComplete = true,
+            Packages = new[] { new InstalledPackage { Kb = "5034123", Active = true } },
+            AvailableKbs = new[] { "5040000" },
+            HardwareTokens = Array.Empty<string>()
+        };
+        var assessment = UpdateAdvisoryMatcher.Match(advisory, inventory, Now);
+        Assert.Equal(LocalApplicability.NotAffected, assessment.Applicability);
+        Assert.Contains("hardware", assessment.ApplicabilityReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void OutdatedCache_IsStale()
     {
         var freshness = UpdateHealthProtectionService.JudgeFreshness(new AdvisorySourceState
