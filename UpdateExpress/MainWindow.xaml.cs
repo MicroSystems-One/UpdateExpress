@@ -2178,6 +2178,10 @@ public partial class MainWindow : Window
         System.Windows.Controls.ToolTipService.SetToolTip(DefenderShield, status.Details);
         System.Windows.Controls.ToolTipService.SetToolTip(DefenderLabel, status.Details);
         System.Windows.Controls.ToolTipService.SetToolTip(DefenderChecked, status.Details);
+        if (NavStatusDefenderName is not null)
+            System.Windows.Controls.ToolTipService.SetToolTip(NavStatusDefenderName, status.Details);
+        if (NavStatusDefenderIcon is not null)
+            System.Windows.Controls.ToolTipService.SetToolTip(NavStatusDefenderIcon, status.Details);
     }
 
     private static string LocalizeDefenderLabel(string label, bool norwegian)
@@ -2196,6 +2200,35 @@ public partial class MainWindow : Window
             border.ToolTip = UiFormat("{0} firewall: {1}. This is the configured profile status, not necessarily the currently active network.", Ui(name), text.Text);
         }
         Lamp(PrivateLamp, PrivateLampText, "Private"); Lamp(PublicLamp, PublicLampText, "Public"); Lamp(DomainLamp, DomainLampText, "Domain");
+        _lastFirewallProfiles = profiles;
+        PaintFirewallNavStatus(profiles);
+    }
+
+    private Dictionary<string, bool?>? _lastFirewallProfiles;
+
+    /// <summary>One left-menu firewall glyph: red if any profile is off, green if all three are on.</summary>
+    private void PaintFirewallNavStatus(IReadOnlyDictionary<string, bool?> profiles)
+    {
+        if (FirewallStatusIcon is null) return;
+        string hex = FirewallNavStatus.ColorHex(profiles);
+        FirewallStatusIcon.Fill = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+        string tip = FirewallNavTooltip(profiles);
+        if (NavStatusFirewallRow is not null)
+            NavStatusFirewallRow.ToolTip = tip;
+        if (FirewallStatusIconHost is not null)
+            FirewallStatusIconHost.ToolTip = tip;
+    }
+
+    private string FirewallNavTooltip(IReadOnlyDictionary<string, bool?> profiles)
+    {
+        string Line(string name)
+        {
+            bool? state = FirewallNavStatus.Read(profiles, name);
+            string text = state switch { true => Ui("ON"), false => Ui("OFF"), _ => "?" };
+            return UiFormat("{0} firewall: {1}. This is the configured profile status, not necessarily the currently active network.", Ui(name), text);
+        }
+        return Line("Private") + "\n" + Line("Public") + "\n" + Line("Domain");
     }
     private readonly DispatcherTimer _reminderTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     /// <summary>True while a ReminderDialog Present callback is queued or modal — prevents stacking.</summary>
@@ -2662,8 +2695,17 @@ public partial class MainWindow : Window
         ProxyStatusText.Text = UpdateExpress.Services.AppLanguage.ForLanguage(proxy, _schedule.Language);
         InternetStatusText.ToolTip = internet.Detail;
         UpdateServerStatusText.ToolTip = update.Detail;
-        ProxyStatusText.ToolTip = Ui("Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.");
+        PaintProxyStatusTooltip();
         PaintUhpHeader(UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.Latest, no);
+    }
+
+    /// <summary>Keep the full proxy endpoint readable when the sidebar wraps or clips the line.</summary>
+    private void PaintProxyStatusTooltip()
+    {
+        if (ProxyStatusText is null) return;
+        string endpoint = ProxyStatusText.Text ?? "";
+        string note = Ui("Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.");
+        ProxyStatusText.ToolTip = string.IsNullOrWhiteSpace(endpoint) ? note : endpoint + "\n" + note;
     }
     private MachineIdentityReader.Identity _machineIdentity = new("—", "—", "—", "—", "—");
     private void RefreshUptime()
@@ -3289,6 +3331,8 @@ public partial class MainWindow : Window
             }
         }
         Translate(this);
+        // A Button.ContextMenu is in neither the window logical tree nor its visual tree.
+        ApplyToolsGearMenuLanguage();
         string copyTip = UpdateExpress.Services.AppLanguage.ForLanguage("Copy this value", _schedule.Language);
         MachineModelCopy.ToolTip = copyTip;
         MachineProductCopy.ToolTip = copyTip;
@@ -3326,6 +3370,9 @@ public partial class MainWindow : Window
         if (_lastDefender is not null) ApplyDefenderUi(_lastDefender);
         else if (DefenderChecked is not null && (DefenderChecked.Text == "Not checked" || DefenderChecked.Text == "Ikke sjekket"))
             DefenderChecked.Text = Ui("Not checked");
+        if (_lastFirewallProfiles is not null)
+            PaintFirewallNavStatus(_lastFirewallProfiles);
+        PaintProxyStatusTooltip();
         RefreshHealthSummary();
         // Translate() restores ScanButton from Tag; keep the busy label while a scan is running.
         if (_scanButtonSearching)
@@ -3988,7 +4035,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ActivityLog.TryWrite("UpdateScan", "Failed", new { Exception = ex.ToString() });
-            UiPrompt.Show(this, ex.Message, "Update scan error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "The update search could not be completed. You can try again.", "Update scan error", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -5387,9 +5434,34 @@ public partial class MainWindow : Window
     {
         e.Handled = true;
         if (sender is not System.Windows.Controls.Button btn || btn.ContextMenu is null) return;
+        ApplyToolsGearMenuLanguage();
         btn.ContextMenu.PlacementTarget = btn;
         btn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         btn.ContextMenu.IsOpen = true;
+    }
+
+    private void ApplyToolsGearMenuLanguage()
+    {
+        if (ToolsGearButton?.ContextMenu is not System.Windows.Controls.ContextMenu menu) return;
+        foreach (object item in menu.Items)
+        {
+            if (item is not System.Windows.Controls.MenuItem menuItem) continue;
+            if (menuItem.Header is string menuHeader)
+            {
+                if (menuItem.Tag is not string originalHeader) { originalHeader = menuHeader; menuItem.Tag = originalHeader; }
+                menuItem.Header = UpdateExpress.Services.AppLanguage.ForLanguage(originalHeader, _schedule.Language);
+            }
+            if (menuItem.ToolTip is string tip && tip.Length > 0
+                && !System.Windows.Data.BindingOperations.IsDataBound(menuItem, System.Windows.FrameworkElement.ToolTipProperty))
+            {
+                if (!_tooltipOriginals.TryGetValue(menuItem, out var originalTip))
+                {
+                    originalTip = tip;
+                    _tooltipOriginals[menuItem] = originalTip;
+                }
+                menuItem.ToolTip = UpdateExpress.Services.AppLanguage.ForLanguage(originalTip, _schedule.Language);
+            }
+        }
     }
 
     private void ThisPc_Click(object sender, RoutedEventArgs e) => ShowShellPage("thispc");

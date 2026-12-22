@@ -86,8 +86,43 @@ public partial class MainWindow
             button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;
         }
 
+        ApplyNavStatusCollapsed();
         PlaceNavDividerTab();
         RefreshNavToggleChrome();
+    }
+
+    /// <summary>
+    /// Left-menu status is display-only. When the rail is collapsed, keep the Defender
+    /// shield and firewall glyph; hide the text lines that need the open menu width.
+    /// </summary>
+    private void ApplyNavStatusCollapsed()
+    {
+        bool open = !_navCollapsed;
+        if (NavStatusPanel is not null)
+        {
+            NavStatusPanel.Margin = open ? new Thickness(12, 16, 8, 8) : new Thickness(0, 12, 0, 8);
+            NavStatusPanel.HorizontalAlignment = open
+                ? System.Windows.HorizontalAlignment.Stretch
+                : System.Windows.HorizontalAlignment.Center;
+        }
+        if (NavStatusDefenderName is not null)
+            NavStatusDefenderName.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (DefenderRefreshButton is not null)
+            DefenderRefreshButton.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (NavStatusConnectivityRow is not null)
+            NavStatusConnectivityRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (NavStatusProxyRow is not null)
+            NavStatusProxyRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (NavStatusDefenderRow is not null)
+            NavStatusDefenderRow.HorizontalAlignment = open
+                ? System.Windows.HorizontalAlignment.Stretch
+                : System.Windows.HorizontalAlignment.Center;
+        if (NavStatusFirewallRow is not null)
+            NavStatusFirewallRow.HorizontalAlignment = open
+                ? System.Windows.HorizontalAlignment.Left
+                : System.Windows.HorizontalAlignment.Center;
+        if (NavStatusDefenderIcon is not null)
+            NavStatusDefenderIcon.Margin = open ? new Thickness(0, 0, 8, 0) : new Thickness(0);
     }
 
     private static void AlignNavIcon(Button button, bool collapsed)
@@ -347,8 +382,8 @@ public partial class MainWindow
             "internet" => "Internet test",
             "drives" => "Hard disk status",
             "fixit" => "Fix update issues",
-            "proxy" => "Proxy settings",
-            "settings" => "Settings",
+            "proxy" => "Connection-test proxy and saved PAC profile",
+            "settings" => "Language, appearance, clock, date format, and install logs",
             "overview" => "About Update Express vs Windows Update",
             _ => "Search, install, and review Windows, driver, and application updates"
         });

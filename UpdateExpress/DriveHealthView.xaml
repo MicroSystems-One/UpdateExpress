@@ -4,7 +4,7 @@
         MinHeight="520"
         Background="#F7F7F7" FontFamily="Segoe UI Variable Text, Segoe UI"
         Unloaded="View_Unloaded">
-  <Border Margin="14" Background="White" BorderBrush="#F0F0F0" BorderThickness="1" CornerRadius="8" Padding="14">
+  <Border Margin="0" Background="White" BorderBrush="#F0F0F0" BorderThickness="1" CornerRadius="8" Padding="14">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>

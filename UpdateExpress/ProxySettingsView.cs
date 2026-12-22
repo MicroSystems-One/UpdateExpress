@@ -9,40 +9,63 @@ using System.Windows.Controls;
 using RadioButton = System.Windows.Controls.RadioButton;
 using TextBox = System.Windows.Controls.TextBox;
 using CheckBox = System.Windows.Controls.CheckBox;
-using System.Windows.Media;
 using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
 public sealed class ProxySettingsView : System.Windows.Controls.UserControl
 {
-    private readonly RadioButton _current = new() { Content = AppLanguage.T("Use current config"), GroupName = "ProxyMode", Margin = new Thickness(0, 8, 0, 5) };
-    private readonly RadioButton _manual = new() { Content = AppLanguage.T("Manually configure"), GroupName = "ProxyMode", Margin = new Thickness(0, 0, 0, 14) };
-    private readonly TextBox _winHttp = new() { Margin = new Thickness(0, 4, 0, 12) };
-    private readonly CheckBox _pacEnabled = new() { Content = AppLanguage.T("Enable PAC script"), Margin = new Thickness(0, 0, 0, 6) };
-    private readonly TextBox _pac = new() { Margin = new Thickness(0, 4, 0, 12) };
-    private readonly TextBox _report = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 170, FontFamily = ShellChrome.BodyFont };
+    private readonly RadioButton _current = new() { Content = AppLanguage.T("Use current config"), GroupName = "ProxyMode" };
+    private readonly RadioButton _manual = new() { Content = AppLanguage.T("Manually configure"), GroupName = "ProxyMode" };
+    private readonly TextBox _winHttp = new() { Margin = new Thickness(0, 0, 0, 12) };
+    private readonly CheckBox _pacEnabled = new() { Content = AppLanguage.T("Enable PAC script") };
+    private readonly TextBox _pac = new() { Margin = new Thickness(0, 0, 0, 12) };
+    private readonly TextBox _report = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 220 };
+    private readonly TextBlock _modeCaption = new() { Text = AppLanguage.T("Proxy configuration mode") };
+    private readonly TextBlock _serverCaption = new() { Text = AppLanguage.T("Proxy server (host:port)") };
+    private readonly TextBlock _pacCaption = new() { Text = AppLanguage.T("PAC script URL (HTTP/HTTPS)") };
+    private readonly TextBlock _help = new()
+    {
+        Text = AppLanguage.T("Manual HTTP proxy is used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. Manual PAC is saved but PAC execution is not implemented; use current Windows configuration for PAC routing."),
+        Margin = new Thickness(0, 0, 0, 12)
+    };
+    private readonly TextBlock _reportCaption = new() { Text = AppLanguage.T("Current Windows configuration (read only)"), Margin = new Thickness(0, 0, 0, 8) };
     private static readonly string ConfigPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UpdateExpress", "proxy-profile.json");
     private sealed record ProxyProfile(bool Manual, string ProxyServer, bool PacEnabled, string PacUrl);
 
     public ProxySettingsView()
     {
-        var panel = new DockPanel { Margin = new Thickness(18) };
-        Content = panel;
+        SettingsFormChrome.ApplyPage(this);
+        SettingsFormChrome.StyleChoice(_current, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleChoice(_manual, new Thickness(0, 0, 6, 0));
+        SettingsFormChrome.StyleCaption(_modeCaption, new Thickness(0, 0, 0, 8));
+        SettingsFormChrome.StyleCaption(_serverCaption, new Thickness(0, 16, 0, 8));
+        SettingsFormChrome.StyleCaption(_pacCaption, new Thickness(0, 12, 0, 8));
+        SettingsFormChrome.StyleCaption(_reportCaption, new Thickness(0, 0, 0, 8));
+        SettingsFormChrome.StyleInput(_winHttp);
+        SettingsFormChrome.StyleInput(_pac);
+        SettingsFormChrome.StyleInput(_report, multiline: true);
+        SettingsFormChrome.StyleSwitch(_pacEnabled, new Thickness(0, 0, 0, 8));
+        SettingsFormChrome.StyleSecondary(_help);
+
+        var panel = new DockPanel();
+        Content = SettingsFormChrome.PageCard(panel);
         var form = new StackPanel();
         DockPanel.SetDock(form, Dock.Top);
         panel.Children.Add(form);
-        form.Children.Add(new TextBlock { Text = AppLanguage.T("Proxy configuration mode"), FontWeight = FontWeights.SemiBold });
-        form.Children.Add(_current); form.Children.Add(_manual);
-        form.Children.Add(new TextBlock { Text = AppLanguage.T("Proxy server (host:port)"), FontWeight = FontWeights.SemiBold });
+        form.Children.Add(_modeCaption);
+        form.Children.Add(new StackPanel
+        {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 4),
+            Children = { _current, _manual }
+        });
+        form.Children.Add(_serverCaption);
         form.Children.Add(_winHttp);
         form.Children.Add(_pacEnabled);
-        form.Children.Add(new TextBlock { Text = AppLanguage.T("PAC script URL (HTTP/HTTPS)"), FontWeight = FontWeights.SemiBold });
+        form.Children.Add(_pacCaption);
         form.Children.Add(_pac);
-        form.Children.Add(new TextBlock {
-            Text = AppLanguage.T("Manual HTTP proxy is used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. Manual PAC is saved but PAC execution is not implemented; use current Windows configuration for PAC routing."),
-            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 12)
-        });
+        form.Children.Add(_help);
         var actions = new System.Windows.Controls.StackPanel
         {
             Orientation = System.Windows.Controls.Orientation.Horizontal,
@@ -50,17 +73,17 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
             Margin = new Thickness(0, 0, 0, 16),
             Height = 27
         };
-        var test = new Button { Content = AppLanguage.T("Test connection"), Height = 27, MinHeight = 27, MaxHeight = 27, MinWidth = 180, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-        var save = new Button { Content = AppLanguage.T("Save configuration"), Height = 27, MinHeight = 27, MaxHeight = 27, MinWidth = 180, Padding = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Background = ShellChrome.Accent, Foreground = Brushes.White, BorderBrush = ShellChrome.Accent, FontWeight = FontWeights.SemiBold };
+        var test = new Button { Content = AppLanguage.T("Test connection"), MinWidth = 180 };
+        var save = new Button { Content = AppLanguage.T("Save configuration"), MinWidth = 180 };
+        SettingsFormChrome.StyleSecondaryButton(test);
+        SettingsFormChrome.StylePrimaryButton(save);
         test.Click += async (_, _) => await TestConnectionAsync(test);
         save.Click += (_, _) => Save();
         actions.Children.Add(test); actions.Children.Add(save);
         form.Children.Add(actions);
         var reportHost = new DockPanel();
-        var reportLabel = new TextBlock { Text = AppLanguage.T("Current Windows configuration (read only)"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 5) };
-        DockPanel.SetDock(reportLabel, Dock.Top);
-        reportHost.Children.Add(reportLabel);
-        _report.MinHeight = 220;
+        DockPanel.SetDock(_reportCaption, Dock.Top);
+        reportHost.Children.Add(_reportCaption);
         _report.VerticalAlignment = VerticalAlignment.Stretch;
         reportHost.Children.Add(_report);
         panel.Children.Add(reportHost);

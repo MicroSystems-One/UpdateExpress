@@ -1,0 +1,100 @@
+using System.Collections.Generic;
+using System.IO;
+using UpdateExpress.Services;
+using Xunit;
+
+namespace UpdateExpress.Tests;
+
+public class SidebarStatusTests
+{
+    [Fact]
+    public void Firewall_icon_is_red_when_any_profile_is_off_and_green_when_all_are_on()
+    {
+        Assert.Equal(FirewallNavStatus.OnHex, FirewallNavStatus.ColorHex(Profiles(true, true, true)));
+        Assert.Equal(FirewallNavStatus.OffHex, FirewallNavStatus.ColorHex(Profiles(false, true, true)));
+        Assert.Equal(FirewallNavStatus.OffHex, FirewallNavStatus.ColorHex(Profiles(true, false, true)));
+        Assert.Equal(FirewallNavStatus.OffHex, FirewallNavStatus.ColorHex(Profiles(true, true, false)));
+        Assert.Equal(FirewallNavStatus.OffHex, FirewallNavStatus.ColorHex(Profiles(false, false, false)));
+        Assert.Equal(FirewallNavStatus.UnknownHex, FirewallNavStatus.ColorHex(Profiles(true, true, null)));
+        Assert.Equal(FirewallNavStatus.UnknownHex, FirewallNavStatus.ColorHex(new Dictionary<string, bool?>()));
+    }
+
+    [Fact]
+    public void Left_menu_shows_moved_status_and_the_top_strip_does_not_repeat_it()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+
+        int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
+        int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
+        int health = xaml.IndexOf("x:Name=\"HealthSection\"", StringComparison.Ordinal);
+        Assert.True(maintenance >= 0 && status > maintenance);
+        Assert.Contains("x:Name=\"NavToolsHeading\"", xaml);
+        Assert.True(health > status);
+
+        string menu = xaml.Substring(status, health - status);
+        Assert.Contains("x:Name=\"DefenderShield\"", menu);
+        Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", menu);
+        Assert.Contains("x:Name=\"DefenderRefreshButton\"", menu);
+        Assert.Contains("Click=\"DefenderRefresh_Click\"", menu);
+        Assert.Contains("x:Name=\"FirewallStatusIcon\"", menu);
+        Assert.Contains("x:Name=\"InternetStatusText\"", menu);
+        Assert.Contains("x:Name=\"UpdateServerStatusText\"", menu);
+        Assert.Contains("x:Name=\"WuaStatusText\"", menu);
+        Assert.Contains("x:Name=\"ProxyStatusText\"", menu);
+        Assert.Contains("TextWrapping=\"WrapWithOverflow\"", menu);
+        Assert.Contains("MaxWidth=\"{Binding ActualWidth, ElementName=NavStatusProxyRow}\"", menu);
+        Assert.Contains("x:Name=\"HcpStatusText\"", menu);
+        Assert.Contains("x:Name=\"UhpStatusText\"", menu);
+        Assert.Contains("PaintProxyStatusTooltip", code);
+        Assert.Contains("endpoint + \"\\n\" + note", code);
+        Assert.DoesNotContain("Click=\"Nav", menu);
+
+        int defender = menu.IndexOf("x:Name=\"NavStatusDefenderRow\"", StringComparison.Ordinal);
+        int firewall = menu.IndexOf("x:Name=\"NavStatusFirewallRow\"", StringComparison.Ordinal);
+        int connectivity = menu.IndexOf("x:Name=\"NavStatusConnectivityRow\"", StringComparison.Ordinal);
+        int proxy = menu.IndexOf("x:Name=\"NavStatusProxyRow\"", StringComparison.Ordinal);
+        Assert.True(defender >= 0 && firewall > defender && connectivity > firewall && proxy > connectivity);
+
+        string strip = xaml.Substring(health);
+        int stripEnd = strip.IndexOf("x:Name=\"ResultsSection\"", StringComparison.Ordinal);
+        Assert.True(stripEnd > 0);
+        strip = strip.Substring(0, stripEnd);
+        Assert.Contains("Windows Update Status – Health Check", strip);
+        Assert.Contains("x:Name=\"OsVersionLabel\"", strip);
+        Assert.DoesNotContain("x:Name=\"DefenderShield\"", strip);
+        Assert.DoesNotContain("x:Name=\"InternetStatusText\"", strip);
+        Assert.DoesNotContain("x:Name=\"PrivateLamp\"", strip);
+        Assert.DoesNotContain("Microsoft Defender", strip);
+
+        Assert.Contains("ApplyNavStatusCollapsed", shell);
+        Assert.Contains("FirewallNavStatus.ColorHex", code);
+        Assert.Contains("DefenderRefresh_Click", code);
+        Assert.Contains("await RefreshDefenderAsync(); await RefreshFirewallAsync();", code);
+        Assert.Equal("Microsoft Defender", UiStrings.Norwegian["Microsoft Defender"]);
+        Assert.Equal("Internett: ", UiStrings.Norwegian["Internet: "]);
+        Assert.Equal("Oppdater Defender- og brannmurstatus", UiStrings.Norwegian["Refresh Defender and firewall status"]);
+    }
+
+    private static Dictionary<string, bool?> Profiles(bool? privateOn, bool? publicOn, bool? domainOn) =>
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Private"] = privateOn,
+            ["Public"] = publicOn,
+            ["Domain"] = domainOn
+        };
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "UpdateExpress", "MainWindow.xaml")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("UpdateExpress repo root");
+    }
+}
