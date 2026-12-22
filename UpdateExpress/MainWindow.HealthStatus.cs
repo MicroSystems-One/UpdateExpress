@@ -27,8 +27,8 @@ public partial class MainWindow
     public ObservableCollection<HealthScreenPresentation.Section> HealthSystemSections { get; } = new();
     public ObservableCollection<HealthScreenPresentation.FieldRow> HealthInternetMetricRows { get; } = new();
 
-    /// <summary>Bound internet activity lines, matching the Extended PDF.</summary>
-    public ObservableCollection<string> HealthInternetActivities { get; } = new();
+    /// <summary>Bound internet activity rows, matching the Extended PDF.</summary>
+    public ObservableCollection<HealthScreenPresentation.ActivityRow> HealthInternetActivities { get; } = new();
 
     /// <summary>Last 10 internet measurements shown on the report and Internet test window.</summary>
     public ObservableCollection<HealthInternetHistoryVm> HealthInternetHistoryRows { get; } = new();
@@ -554,8 +554,8 @@ public partial class MainWindow
             foreach (var metric in internet.Metrics)
                 Line(metric.Label + "    " + metric.Value);
             Heading(internet.ActivityHeading, 14);
-            foreach (var activity in internet.Activities)
-                Line(activity);
+            if (internet.Activities.Count > 0)
+                doc.Blocks.Add(ActivityTable(internet.Activities));
             Line(internet.StabilityNote, "#64748B");
         }
 
@@ -569,6 +569,34 @@ public partial class MainWindow
         Line(screen.Disclaimer, "#64748B");
         return doc;
     }
+
+    private Table ActivityTable(IReadOnlyList<HealthScreenPresentation.ActivityRow> activities)
+    {
+        var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 4) };
+        table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+        table.Columns.Add(new TableColumn { Width = GridLength.Auto });
+        table.Columns.Add(new TableColumn { Width = new GridLength(140) });
+        var group = new TableRowGroup();
+        foreach (var activity in activities)
+        {
+            var row = new TableRow();
+            row.Cells.Add(ActivityCell(activity.Name, "#1E293B", TextAlignment.Left, bold: false));
+            row.Cells.Add(ActivityCell(activity.Score, activity.ColorHex, TextAlignment.Right, bold: true));
+            row.Cells.Add(ActivityCell(activity.Grade, activity.ColorHex, TextAlignment.Right, bold: true));
+            group.Rows.Add(row);
+        }
+        table.RowGroups.Add(group);
+        return table;
+    }
+
+    private static TableCell ActivityCell(string text, string color, TextAlignment align, bool bold) =>
+        new(new Paragraph(new Run(text))
+        {
+            TextAlignment = align,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            Foreground = BrushFrom(color),
+            Margin = new Thickness(align == TextAlignment.Right ? 12 : 0, 0, 0, 2)
+        });
 
     private static HealthStatusInputs ToLegacyInputs(HealthStatusReport report) =>
         new(report.Identity.DeviceName, report.Identity.LocalIp, report.Identity.WanIp, null,
