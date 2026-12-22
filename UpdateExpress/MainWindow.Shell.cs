@@ -100,13 +100,15 @@ public partial class MainWindow
         bool open = !_navCollapsed;
         if (NavStatusPanel is not null)
         {
-            NavStatusPanel.Margin = open ? new Thickness(12, 16, 8, 8) : new Thickness(0, 12, 0, 8);
+            NavStatusPanel.Margin = open ? new Thickness(12, 10, 8, 4) : new Thickness(0, 12, 0, 8);
             NavStatusPanel.HorizontalAlignment = open
                 ? System.Windows.HorizontalAlignment.Stretch
                 : System.Windows.HorizontalAlignment.Center;
         }
         if (NavStatusDefenderName is not null)
             NavStatusDefenderName.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (NavStatusFirewallName is not null)
+            NavStatusFirewallName.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (DefenderRefreshButton is not null)
             DefenderRefreshButton.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (NavStatusConnectivityRow is not null)
@@ -123,6 +125,8 @@ public partial class MainWindow
                 : System.Windows.HorizontalAlignment.Center;
         if (NavStatusDefenderIcon is not null)
             NavStatusDefenderIcon.Margin = open ? new Thickness(0, 0, 8, 0) : new Thickness(0);
+        if (FirewallStatusIconHost is not null)
+            FirewallStatusIconHost.Margin = open ? new Thickness(0, 0, 8, 0) : new Thickness(0);
     }
 
     private static void AlignNavIcon(Button button, bool collapsed)

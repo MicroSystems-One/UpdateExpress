@@ -40,8 +40,12 @@ public class SidebarStatusTests
         Assert.Contains("x:Name=\"DefenderRefreshButton\"", menu);
         Assert.Contains("Click=\"DefenderRefresh_Click\"", menu);
         Assert.Contains("x:Name=\"FirewallStatusIcon\"", menu);
+        Assert.Contains("x:Name=\"NavStatusFirewallName\" Text=\"Firewall status\"", menu);
+        Assert.DoesNotContain("M3,5 H21 V8.2 H3 Z M3,10.4 H21 V13.6 H3 Z M3,15.8 H21 V19 H3 Z", menu);
+        Assert.Contains("M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z", menu);
         Assert.Contains("x:Name=\"InternetStatusText\"", menu);
-        Assert.Contains("x:Name=\"UpdateServerStatusText\"", menu);
+        Assert.Contains("x:Name=\"UpdateServerStatusText\" Text=\"TCP: checking …\"", menu);
+        Assert.DoesNotContain("Microsoft TCP", menu);
         Assert.Contains("x:Name=\"WuaStatusText\"", menu);
         Assert.Contains("x:Name=\"ProxyStatusText\"", menu);
         Assert.Contains("TextWrapping=\"WrapWithOverflow\"", menu);
@@ -73,8 +77,21 @@ public class SidebarStatusTests
         Assert.Contains("FirewallNavStatus.ColorHex", code);
         Assert.Contains("DefenderRefresh_Click", code);
         Assert.Contains("await RefreshDefenderAsync(); await RefreshFirewallAsync();", code);
+        Assert.Contains("Ui(\"TCP: \")", code);
+        Assert.DoesNotContain("Microsoft TCP", code);
+        Assert.Contains("x:Name=\"NavMenuScroll\" VerticalScrollBarVisibility=\"Disabled\"", xaml);
+        Assert.Contains("NavStatusFirewallName.Visibility", shell);
+        string updateHealth = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.UpdateHealth.cs"));
+        Assert.Contains("Ui(\"HCP: Unknown\")", updateHealth);
+        Assert.DoesNotContain("HCP: Not checked", updateHealth);
         Assert.Equal("Microsoft Defender", UiStrings.Norwegian["Microsoft Defender"]);
+        Assert.Equal("Firewall status", UiStrings.Norwegian["Firewall status"]);
         Assert.Equal("Internett: ", UiStrings.Norwegian["Internet: "]);
+        Assert.Equal("TCP: ", UiStrings.Norwegian["TCP: "]);
+        Assert.Equal("TCP: sjekker …", UiStrings.Norwegian["TCP: checking …"]);
+        Assert.Equal("HCP: Ukjent", UiStrings.Norwegian["HCP: Unknown"]);
+        Assert.False(UiStrings.Norwegian.ContainsKey("Microsoft TCP: "));
+        Assert.False(UiStrings.Norwegian.ContainsKey("HCP: Not checked"));
         Assert.Equal("Oppdater Defender- og brannmurstatus", UiStrings.Norwegian["Refresh Defender and firewall status"]);
     }
 

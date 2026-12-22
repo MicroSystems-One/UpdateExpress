@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace UpdateExpress.Services;
 
 /// <summary>
-/// One firewall glyph for the left-menu status block.
+/// One filled brick-wall firewall icon for the left-menu status block.
 /// Red when any of Private, Public, or Domain is off; green only when all three are on.
 /// </summary>
 internal static class FirewallNavStatus

@@ -663,7 +663,7 @@
        </StackPanel>
       </Button>
      </StackPanel>
-     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <ScrollViewer x:Name="NavMenuScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
       <Button x:Name="NavUpdatesButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavUpdates_Click" Tag="Selected" AutomationProperties.Name="Updates">
        <StackPanel Orientation="Horizontal">
@@ -690,7 +690,7 @@
        </StackPanel>
       </Button>
       <!-- Status only: Defender, firewall, connectivity, proxy. Lives in the gap above Tools. -->
-      <StackPanel x:Name="NavStatusPanel" Margin="12,16,8,8">
+      <StackPanel x:Name="NavStatusPanel" Margin="12,10,8,4">
        <DockPanel x:Name="NavStatusDefenderRow" LastChildFill="True" Margin="0,0,0,8">
         <Button x:Name="DefenderRefreshButton" DockPanel.Dock="Right" Click="DefenderRefresh_Click" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="4,0,0,0"
                 Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand" Focusable="True"
@@ -727,11 +727,13 @@
         </StackPanel>
        </DockPanel>
        <StackPanel x:Name="NavStatusFirewallRow" Orientation="Horizontal" Margin="0,0,0,8" ToolTip="Windows Defender Firewall profiles">
-        <Viewbox x:Name="FirewallStatusIconHost" Width="22" Height="22" VerticalAlignment="Center">
-         <Canvas Width="24" Height="24">
-          <Path x:Name="FirewallStatusIcon" Fill="#9099A6" Data="M3,5 H21 V8.2 H3 Z M3,10.4 H21 V13.6 H3 Z M3,15.8 H21 V19 H3 Z"/>
+        <Viewbox x:Name="FirewallStatusIconHost" Width="22" Height="22" Margin="0,0,8,0" VerticalAlignment="Center">
+         <Canvas Width="96" Height="96">
+          <!-- Filled brick wall, same 22px slot and status colors as the Defender shield. -->
+          <Path x:Name="FirewallStatusIcon" Fill="#9099A6" Data="M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z M8,44 H28 V68 H8 Z M36,44 H60 V68 H36 Z M68,44 H88 V68 H68 Z M8,76 H44 V90 H8 Z M52,76 H88 V90 H52 Z"/>
          </Canvas>
         </Viewbox>
+        <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
         <StackPanel Visibility="Collapsed">
          <Border x:Name="PrivateLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PrivateLampText" Text="?"/></Border>
          <Border x:Name="PublicLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PublicLampText" Text="?"/></Border>
@@ -745,7 +747,7 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,12,4" VerticalAlignment="Center">
          <Ellipse x:Name="UpdateServerLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
-         <TextBlock x:Name="UpdateServerStatusText" Text="Microsoft TCP: checking …" FontSize="13" Foreground="#5D5D5D"/>
+         <TextBlock x:Name="UpdateServerStatusText" Text="TCP: checking …" FontSize="13" Foreground="#5D5D5D"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
          <Ellipse x:Name="WuaLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>

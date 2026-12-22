@@ -90,7 +90,7 @@ public partial class MainWindow
         if (HcpStatusText is not null)
         {
             bool ready = UpdateExpress.Services.UpdateCompatibility.HardwareContextReady;
-            HcpStatusText.Text = ready ? "HCP: OK" : (Ui("HCP: Not checked"));
+            HcpStatusText.Text = ready ? "HCP: OK" : (Ui("HCP: Unknown"));
             HcpStatusText.Foreground = ready ? Brushes.ForestGreen : Brushes.Gray;
         }
         if (UhpStatusText is null) return;
