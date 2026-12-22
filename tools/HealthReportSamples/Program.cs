@@ -81,6 +81,12 @@ var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
         ProcessorName = "Intel Core i7-1165G7",
         MemoryVisibleBytes = 16L * 1024 * 1024 * 1024,
         MemoryUsedBytes = 9L * 1024 * 1024 * 1024,
+        CpuUsagePercent = 18,
+        CpuUsagePercentSecond = 21,
+        ThermalZones = new[] { new PcHardwareReader.ThermalZone("CPU", 47) },
+        GpuAdapters = new[] { new PcHardwareReader.GpuAdapter("Intel Iris Xe", 52, 2400) },
+        Fans = new[] { new PcHardwareReader.FanReading("CPU", 2100), new PcHardwareReader.FanReading("Intel Iris Xe", 2400) },
+        Drives = new[] { new PcHardwareReader.DriveUse("C:", 512L * 1024 * 1024 * 1024, 332L * 1024 * 1024 * 1024) },
         Firmware = new[] { new PcHardwareReader.FirmwareItem("bios", "Lenovo", "N34ET48W", "2024-11-02") }
     },
     Machine = new MachineIdentityReader.Identity("Lenovo", "ThinkPad T14", "20W1", "PF123456", "KONTOR-PC-ØST"),

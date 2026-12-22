@@ -82,6 +82,18 @@ public class PcHardwareReaderTests
         Assert.Contains(@"\_TZ.THM0", display.CpuTemperature.Tooltip);
         Assert.Equal("52 °C", display.GpuTemperature.Value);
         Assert.Contains("NVIDIA GeForce RTX 3060", display.GpuTemperature.Tooltip);
+        Assert.Equal("Not available", display.FanRpm!.Value);
+        Assert.Equal("Not available", display.CpuUsage!.Value);
+        Assert.Equal("59 % · 9.5 GB used of 16 GB", display.MemoryUsage!.Value);
+        var withFan = PcHardwareReader.Describe(FullSnapshot() with
+        {
+            Fans = new[] { new PcHardwareReader.FanReading("CPU", 1850) },
+            CpuUsagePercent = 18
+        }, norwegian: false);
+        Assert.Equal("CPU 1850 RPM", withFan.FanRpm!.Value);
+        Assert.Equal("18 %", withFan.CpuUsage!.Value);
+        Assert.Equal("C: 42 %", display.DiskUsage!.Value);
+        Assert.Equal("C: 275 GB free of 476 GB", display.DiskSpace!.Value);
         Assert.All(new[] { display.Processor, display.Memory, display.Storage, display.CpuTemperature, display.GpuTemperature },
             row => Assert.True(row.Available));
     }
@@ -95,6 +107,10 @@ public class PcHardwareReaderTests
         Assert.Equal("301 GB brukt av 1,37 TB", display.Storage.Value);
         Assert.Equal("47 °C (termisk sone)", display.CpuTemperature.Value);
         Assert.Equal("52 °C", display.GpuTemperature.Value);
+        Assert.Equal("Ikke tilgjengelig", display.FanRpm!.Value);
+        Assert.Equal("Ikke tilgjengelig", display.CpuUsage!.Value);
+        Assert.Equal("59 % · 9,5 GB brukt av 16 GB", display.MemoryUsage!.Value);
+        Assert.Equal("C: 275 GB ledig av 476 GB", display.DiskSpace!.Value);
     }
 
     [Fact]
@@ -103,9 +119,9 @@ public class PcHardwareReaderTests
         foreach (bool norwegian in new[] { false, true })
         {
             var display = PcHardwareReader.Describe(new Snapshot(), norwegian);
-            string expected = norwegian ? "utilgjengelig" : "unavailable";
+            string expected = norwegian ? "Ikke tilgjengelig" : "Not available";
 
-            foreach (var row in new[] { display.Processor, display.Memory, display.Storage, display.CpuTemperature, display.GpuTemperature })
+            foreach (var row in new[] { display.Processor, display.Memory, display.Storage, display.CpuTemperature, display.GpuTemperature, display.FanRpm!, display.CpuUsage!, display.MemoryUsage!, display.DiskUsage!, display.DiskSpace! })
             {
                 Assert.Equal(expected, row.Value);
                 Assert.False(row.Available);
@@ -151,8 +167,8 @@ public class PcHardwareReaderTests
 
         var display = PcHardwareReader.Describe(snapshot, norwegian: false);
 
-        Assert.Equal("unavailable", display.CpuTemperature.Value);
-        Assert.Equal("unavailable", display.GpuTemperature.Value);
+        Assert.Equal("Not available", display.CpuTemperature.Value);
+        Assert.Equal("Not available", display.GpuTemperature.Value);
     }
 
     [Fact]
@@ -165,7 +181,7 @@ public class PcHardwareReaderTests
 
         var gpu = PcHardwareReader.Describe(snapshot, norwegian: false).GpuTemperature;
 
-        Assert.Equal("unavailable", gpu.Value);
+        Assert.Equal("Not available", gpu.Value);
         Assert.False(gpu.Available);
         Assert.Contains("Microsoft Basic Display Adapter", gpu.Tooltip);
     }
@@ -259,7 +275,7 @@ public class PcHardwareReaderTests
 
         var display = PcHardwareReader.Describe(snapshot, norwegian: false);
         foreach (var row in new[] { display.CpuTemperature, display.GpuTemperature })
-            Assert.True(row.Value == "unavailable" || row.Value.Contains(" °C"), row.Value);
+            Assert.True(row.Value == "Not available" || row.Value.Contains(" °C"), row.Value);
     }
 
     [Fact]
@@ -329,12 +345,17 @@ public class PcHardwareReaderTests
                     "Processor", "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
                     "Memory", "9.5 GB used of 16 GB",
                     "Local storage", "301 GB used of 1.37 TB",
-                    "CPU temperature", "unavailable",
+                    "CPU temperature", "Not available",
                     "GPU temperature", "52 °C",
+                    "Fan RPM", "Not available",
+                    "CPU usage", "Not available",
+                    "Memory usage", "59 % · 9.5 GB used of 16 GB",
+                    "Disk usage", "C: 42 %",
+                    "Disk space", "C: 275 GB free of 476 GB",
                     "BIOS", "M65KT18A",
                     "Hard drive", "3B4Q"
                 },
-                texts.Skip(hardware + 1).Take(14));
+                texts.Skip(hardware + 1).Take(24));
             Assert.Equal(0, copyButtonsInHardware);
         });
     }

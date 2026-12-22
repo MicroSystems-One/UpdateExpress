@@ -44,7 +44,7 @@ public class HealthReport2Tests
     }
 
     [Fact]
-    public void Unavailable_cpu_temperature_lowers_coverage_and_blocks_optimal()
+    public void Missing_temperature_and_fan_do_not_lower_the_score()
     {
         var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
         {
@@ -54,20 +54,115 @@ public class HealthReport2Tests
             DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 400) },
             Battery = new HealthBatteryReading(false, null, null, null, null, null),
             Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, true, true, true,
-                "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported")
+                "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported"),
+            Hardware = new PcHardwareReader.Snapshot()
         });
-        var temp = report.Assessment!.Checks.Single(c => c.Id == "hw-cpu-temp");
-        Assert.Equal(HealthCheckStatus.NotAvailable, temp.Status);
-        Assert.True(temp.IsApplicable);
-        Assert.True(report.Assessment.Score.CoveragePercent < 100);
-        Assert.NotEqual(HealthOverallStatus.Optimal, report.Assessment.Score.OverallStatus);
-        Assert.Contains(report.Assessment.Checks, c => c.Id == "sec-tamper");
+        foreach (string id in new[] { "hw-cpu-temp", "hw-gpu-temp", "hw-fan" })
+        {
+            var check = report.Assessment!.Checks.Single(c => c.Id == id);
+            Assert.Equal(HealthCheckStatus.NotAvailable, check.Status);
+            Assert.False(check.IsApplicable);
+            Assert.Equal(0, check.ScoreWeight);
+        }
+        Assert.Contains(report.Assessment!.Checks, c => c.Id == "sec-tamper");
         var cloud = report.Assessment.Checks.Single(c => c.Id == "sec-cloud-protection");
         Assert.Equal(HealthCheckStatus.NotAvailable, cloud.Status);
         Assert.True(cloud.IsApplicable);
-        Assert.Equal(
-            report.Assessment.Checks.Count(c => c.Status == HealthCheckStatus.NotAvailable),
-            report.Assessment.Checks.Count(c => c.IsApplicable && !c.IsCompleted && c.Status == HealthCheckStatus.NotAvailable));
+    }
+
+    [Fact]
+    public void Virtual_machine_marks_physical_fan_and_temperatures_unavailable()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = VirtualMachineDetectionService.Classify("QEMU Standard PC"),
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                ThermalZones = new[] { new PcHardwareReader.ThermalZone("CPU", 96) },
+                GpuAdapters = new[] { new PcHardwareReader.GpuAdapter("GPU", 91, 0) },
+                Fans = new[] { new PcHardwareReader.FanReading("CPU", 0) }
+            }
+        });
+        foreach (string id in new[] { "hw-cpu-temp", "hw-gpu-temp", "hw-fan" })
+        {
+            var check = report.Assessment!.Checks.Single(c => c.Id == id);
+            Assert.Equal(HealthCheckStatus.NotAvailable, check.Status);
+            Assert.False(check.IsApplicable);
+            Assert.Contains("not a hardware fault", check.DescriptionKey, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Low_disk_space_with_pending_updates_mentions_a_possible_reason()
+    {
+        var pending = new[]
+        {
+            new UpdateEntry { Category = "Security Update", UpdateId = "1", Priority = "Critical", Title = "KB1" }
+        };
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { PendingUpdates = pending },
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 50) }
+        });
+        var disk = report.Assessment!.Checks.Single(c => c.Id == "hw-disk-space");
+        Assert.Equal(HealthCheckStatus.Critical, disk.Status);
+        Assert.Contains("Low disk space can be why updates are not installed", disk.RecommendationKey);
+
+        var uncheckedInventory = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { WindowsInventoryKnown = false, PendingUpdates = pending },
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 50) }
+        });
+        Assert.DoesNotContain("Low disk space can be why updates are not installed",
+            uncheckedInventory.Assessment!.Checks.Single(c => c.Id == "hw-disk-space").RecommendationKey);
+
+        var noPending = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 50) }
+        });
+        Assert.DoesNotContain("Low disk space can be why updates are not installed",
+            noPending.Assessment!.Checks.Single(c => c.Id == "hw-disk-space").RecommendationKey);
+    }
+
+    [Fact]
+    public void High_temperature_recommends_cooling_from_the_fan_reading()
+    {
+        var withFan = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO", "test"),
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                ThermalZones = new[] { new PcHardwareReader.ThermalZone("CPU", 96) },
+                Fans = new[] { new PcHardwareReader.FanReading("CPU", 0) }
+            }
+        });
+        var hot = withFan.Assessment!.Checks.Single(c => c.Id == "hw-cpu-temp");
+        Assert.Equal(HealthCheckStatus.Critical, hot.Status);
+        Assert.True(hot.IsApplicable);
+        Assert.Equal("Temperature is high and fan speed is low or zero. Check cooling.", hot.RecommendationKey);
+
+        var withoutFan = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO", "test"),
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                ThermalZones = new[] { new PcHardwareReader.ThermalZone("CPU", 90) }
+            }
+        });
+        var warm = withoutFan.Assessment!.Checks.Single(c => c.Id == "hw-cpu-temp");
+        Assert.Equal(HealthCheckStatus.Warning, warm.Status);
+        Assert.Equal("Temperature is high and cooling could not be confirmed.", warm.RecommendationKey);
+        Assert.Equal(HealthCheckStatus.NotAvailable, withoutFan.Assessment.Checks.Single(c => c.Id == "hw-fan").Status);
     }
 
     [Fact]

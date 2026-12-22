@@ -172,7 +172,12 @@ internal sealed record HealthHardwareSnapshot(
     string BiosVersion,
     string BiosDate,
     TimeSpan? Uptime,
-    DateTime? LastBoot);
+    DateTime? LastBoot,
+    double? GpuTemperatureC = null,
+    string FanRpm = "",
+    string MemoryUsage = "",
+    string DiskUsage = "",
+    string DiskSpace = "");
 
 internal sealed record HealthStorageDevice(
     string Name,
@@ -309,6 +314,12 @@ internal static class HealthScorePolicy
     public const double SystemDiskHealthyFreePercent = 20;
     public const double SystemDiskWarningFreePercent = 10;
     public const long SystemDiskWarningFreeBytes = 10L * 1024 * 1024 * 1024;
+
+    public const double TemperatureWarningC = 85;
+    public const double TemperatureCriticalC = 95;
+    public const int FanLowRpm = 500;
+    public const double UsageClearlyHighPercent = 95;
+    public const double UsageSustainedHighPercent = 90;
 
     public const int CoverageCompletePercent = 100;
 

@@ -550,34 +550,206 @@ internal static class HealthAssessmentService
 
         yield return AssessSystemDisk(input, now);
         yield return AssessBattery(input, now, isVirtual);
+        foreach (var reading in AssessLiveReadings(input, now, isVirtual))
+            yield return reading;
 
         if (isVirtual)
         {
-            yield return Check("hw-cpu-temp", HealthCheckCategory.Hardware, "CPU temperature", HealthCheckStatus.NotAvailable,
-                HealthCheckSeverity.None, "", "",
-                "Physical CPU temperature is not available on a virtual machine.",
-                null, "hypervisor", now, 0,
-                applicability: HealthCheckApplicability.VirtualMachineAdjusted);
             yield return Check("hw-ssd-life", HealthCheckCategory.Hardware, "SSD remaining life", HealthCheckStatus.NotAvailable,
                 HealthCheckSeverity.None, "", "",
                 "SSD remaining life is not available on a virtual machine.",
                 null, "hypervisor", now, 0,
                 applicability: HealthCheckApplicability.VirtualMachineAdjusted);
         }
-        else if (input.Hardware?.ThermalZones.FirstOrDefault() is { } zone)
+    }
+
+    private static IEnumerable<HealthCheckResult> AssessLiveReadings(HealthAssessmentInputs input, DateTime now, bool isVirtual)
+    {
+        var hardware = input.Hardware;
+        double? cpuTemp = isVirtual ? null : CpuCelsius(hardware);
+        double? gpuTemp = isVirtual ? null : GpuCelsius(hardware);
+        int? fanRpm = isVirtual ? null : LowestFanRpm(hardware);
+        string fanText = FanText(hardware);
+
+        yield return AssessTemperature("hw-cpu-temp", "CPU temperature", cpuTemp, fanRpm, isVirtual, now,
+            isVirtual
+                ? "Physical CPU temperature is not available on a virtual machine. This is not a hardware fault."
+                : "CPU temperature was not reported by Windows. A missing temperature reading does not lower the score.");
+        yield return AssessTemperature("hw-gpu-temp", "GPU temperature", gpuTemp, fanRpm, isVirtual, now,
+            isVirtual
+                ? "Physical GPU temperature is not available on a virtual machine. This is not a hardware fault."
+                : "GPU temperature was not reported by Windows. A missing temperature reading does not lower the score.");
+
+        if (fanRpm is int rpm)
         {
-            yield return Check("hw-cpu-temp", HealthCheckCategory.Hardware, "CPU temperature", HealthCheckStatus.Information,
-                HealthCheckSeverity.None, zone.Celsius.ToString("0.#") + " °C", "",
-                "CPU temperature is informational. A single reading is not classified as a hardware failure.",
-                null, "thermal zone", now, 0);
+            yield return Check("hw-fan", HealthCheckCategory.Hardware, "Fan RPM", HealthCheckStatus.Information,
+                HealthCheckSeverity.None, fanText, "",
+                "Fan speed is {0}.",
+                null, "Windows fan reading", now, 0) with { DescriptionArgs = new object[] { fanText } };
         }
-        else if (input.CollectedExtended)
+        else
         {
-            yield return Check("hw-cpu-temp", HealthCheckCategory.Hardware, "CPU temperature", HealthCheckStatus.NotAvailable,
+            yield return Check("hw-fan", HealthCheckCategory.Hardware, "Fan RPM", HealthCheckStatus.NotAvailable,
                 HealthCheckSeverity.None, "", "",
-                "CPU temperature was not reported by Windows.",
-                null, "thermal zone", now, 2);
+                isVirtual
+                    ? "Physical fan speed is not available on a virtual machine. This is not a hardware fault."
+                    : "Fan speed was not reported by Windows. A missing fan reading does not lower the score.",
+                null, isVirtual ? "hypervisor" : "Windows fan reading", now, 0,
+                applicability: isVirtual ? HealthCheckApplicability.VirtualMachineAdjusted : HealthCheckApplicability.Applicable);
         }
+
+        yield return AssessUsage("hw-cpu-usage", "CPU usage", hardware?.CpuUsagePercent, hardware?.CpuUsagePercentSecond, now,
+            "CPU usage was not reported by Windows.");
+        double? memoryPercent = null;
+        string memoryText = "";
+        long? memoryTotal = hardware?.MemoryInstalledBytes ?? hardware?.MemoryVisibleBytes;
+        if (hardware?.MemoryUsedBytes is long used && memoryTotal is long total && total > 0 && used >= 0)
+        {
+            memoryPercent = used * 100.0 / total;
+            memoryText = memoryPercent.Value.ToString("0") + " % · " + FormatBytes(used) + " / " + FormatBytes(total);
+        }
+        yield return AssessUsage("hw-memory-usage", "Memory usage", memoryPercent, null, now,
+            "Memory usage was not reported by Windows.", memoryText);
+
+        var system = SystemSpace(input);
+        double? diskPercent = system is { TotalBytes: > 0 } space
+            ? (space.TotalBytes - space.FreeBytes) * 100.0 / space.TotalBytes
+            : null;
+        yield return AssessUsage("hw-disk-usage", "Disk usage", diskPercent, null, now,
+            "Disk usage was not reported by Windows.",
+            diskPercent is double usedPct ? usedPct.ToString("0") + " %" : "");
+
+        if (system is { TotalBytes: > 0 } disk)
+        {
+            string spaceText = FormatBytes(disk.FreeBytes) + " / " + FormatBytes(disk.TotalBytes);
+            yield return Check("hw-disk-capacity", HealthCheckCategory.Hardware, "Disk space", HealthCheckStatus.Information,
+                HealthCheckSeverity.None, spaceText, "",
+                "Disk space available is {0}.",
+                null, "DriveInfo", now, 0) with { DescriptionArgs = new object[] { spaceText } };
+        }
+        else
+        {
+            yield return Check("hw-disk-capacity", HealthCheckCategory.Hardware, "Disk space", HealthCheckStatus.NotAvailable,
+                HealthCheckSeverity.None, "", "",
+                "Disk space was not reported by Windows.",
+                null, "DriveInfo", now, 0);
+        }
+    }
+
+    private static HealthCheckResult AssessTemperature(
+        string id, string name, double? celsius, int? fanRpm, bool isVirtual, DateTime now, string missing)
+    {
+        if (celsius is not double value || value <= 0 || value >= 130)
+        {
+            return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.NotAvailable,
+                HealthCheckSeverity.None, "", "", missing, null, isVirtual ? "hypervisor" : "thermal sensor", now, 0,
+                applicability: isVirtual ? HealthCheckApplicability.VirtualMachineAdjusted : HealthCheckApplicability.Applicable);
+        }
+
+        string measured = value.ToString("0.#") + " °C";
+        if (value >= HealthScorePolicy.TemperatureCriticalC || value >= HealthScorePolicy.TemperatureWarningC)
+        {
+            bool critical = value >= HealthScorePolicy.TemperatureCriticalC;
+            string recommendation = fanRpm is int rpm && rpm <= HealthScorePolicy.FanLowRpm
+                ? "Temperature is high and fan speed is low or zero. Check cooling."
+                : fanRpm is null
+                    ? "Temperature is high and cooling could not be confirmed."
+                    : "Check cooling and airflow. A confirmed high temperature reduces the score.";
+            return Check(id, HealthCheckCategory.Hardware, name,
+                critical ? HealthCheckStatus.Critical : HealthCheckStatus.Warning,
+                critical ? HealthCheckSeverity.High : HealthCheckSeverity.Medium,
+                measured, "< " + HealthScorePolicy.TemperatureWarningC.ToString("0") + " °C",
+                "Temperature is {0}.",
+                recommendation, "thermal sensor", now, critical ? 8 : 6,
+                confirmed: critical) with { DescriptionArgs = new object[] { measured } };
+        }
+
+        return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.Information,
+            HealthCheckSeverity.None, measured, "",
+            "Temperature is {0}. A normal reading is informational and is not classified as a hardware failure.",
+            null, "thermal sensor", now, 0) with { DescriptionArgs = new object[] { measured } };
+    }
+
+    private static HealthCheckResult AssessUsage(
+        string id, string name, double? percent, double? second, DateTime now, string missing, string? measuredOverride = null)
+    {
+        if (percent is not double value || value < 0 || value > 100)
+        {
+            return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.NotAvailable,
+                HealthCheckSeverity.None, "", "", missing, null, "Windows", now, 0);
+        }
+
+        string measured = string.IsNullOrWhiteSpace(measuredOverride) ? value.ToString("0") + " %" : measuredOverride;
+        bool sustained = second is double next && next >= HealthScorePolicy.UsageSustainedHighPercent
+            && value >= HealthScorePolicy.UsageSustainedHighPercent;
+        bool clearlyHigh = value >= HealthScorePolicy.UsageClearlyHighPercent;
+        if (sustained || clearlyHigh)
+        {
+            return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.Warning,
+                HealthCheckSeverity.Medium, measured, "",
+                "Usage is {0}. Sustained or clearly high usage is a warning, not a hardware failure.",
+                "Close unused programs if this usage continues.", "Windows", now, 2) with
+            { DescriptionArgs = new object[] { measured } };
+        }
+
+        return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.Information,
+            HealthCheckSeverity.None, measured, "",
+            "Usage is {0}. A single reading is not a hardware failure.",
+            null, "Windows", now, 0) with { DescriptionArgs = new object[] { measured } };
+    }
+
+    private static double? CpuCelsius(PcHardwareReader.Snapshot? hardware)
+    {
+        var zones = hardware?.ThermalZones.Where(z => PcHardwareReader.IsPlausibleTemperature(z.Celsius)).ToList();
+        return zones is { Count: > 0 } ? PcHardwareReader.PickCpuZone(zones)?.Celsius : null;
+    }
+
+    private static double? GpuCelsius(PcHardwareReader.Snapshot? hardware) =>
+        hardware?.GpuAdapters
+            .Where(a => a.Celsius is double c && PcHardwareReader.IsPlausibleTemperature(c))
+            .Select(a => a.Celsius)
+            .OrderByDescending(c => c)
+            .FirstOrDefault();
+
+    private static int? LowestFanRpm(PcHardwareReader.Snapshot? hardware)
+    {
+        var fans = hardware?.Fans.Where(f => f.Rpm >= 0).ToList();
+        return fans is { Count: > 0 } ? fans.Min(f => f.Rpm) : null;
+    }
+
+    private static string FanText(PcHardwareReader.Snapshot? hardware)
+    {
+        var fans = hardware?.Fans.Where(f => f.Rpm >= 0).ToList() ?? new List<PcHardwareReader.FanReading>();
+        return fans.Count == 0
+            ? ""
+            : string.Join(" · ", fans.Select(f => (string.IsNullOrWhiteSpace(f.Name) ? "Fan" : f.Name) + " " + f.Rpm + " RPM"));
+    }
+
+    private static HealthDiskSpaceReading? SystemSpace(HealthAssessmentInputs input)
+    {
+        var spaces = input.DiskSpace;
+        if (spaces is null || spaces.Count == 0) return null;
+        return spaces.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) ?? spaces[0];
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        double gb = bytes / (1024.0 * 1024 * 1024);
+        if (gb >= 1024) return (gb / 1024).ToString("0.##") + " TB";
+        if (gb >= 10) return gb.ToString("0") + " GB";
+        if (gb >= 1) return gb.ToString("0.#") + " GB";
+        return Math.Max(0, bytes / (1024 * 1024)) + " MB";
+    }
+
+    /// <summary>
+    /// Low disk space is mentioned as a possible reason only when Windows also reports updates
+    /// that are pending or not installed. An unchecked inventory is not treated as that fact.
+    /// </summary>
+    private static bool UpdatesMayBeBlockedByDisk(HealthAssessmentInputs input)
+    {
+        if (!input.Legacy.WindowsInventoryKnown) return false;
+        var windows = HealthStatusAssessor.AssessWindowsUpdates(input.Legacy.PendingUpdates, inventoryKnown: true);
+        return windows.Level is HealthStatusLevel.Warning or HealthStatusLevel.Critical;
     }
 
     private static HealthCheckResult AssessSystemDisk(HealthAssessmentInputs input, DateTime now)
@@ -597,12 +769,15 @@ internal static class HealthAssessmentService
         var system = spaces.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) ?? spaces[0];
         double freePercent = system.TotalBytes <= 0 ? 0 : system.FreeBytes * 100.0 / system.TotalBytes;
         string measured = freePercent.ToString("0.#") + " % free";
+        string recommendation = UpdatesMayBeBlockedByDisk(input)
+            ? "Low disk space can be why updates are not installed. Free space on the system disk, then install the pending updates."
+            : "";
         if (freePercent < HealthScorePolicy.SystemDiskWarningFreePercent)
         {
             return Check("hw-disk-space", HealthCheckCategory.Hardware, "System disk space", HealthCheckStatus.Critical,
                 HealthCheckSeverity.High, measured, "> 20% free",
                 "The system disk has less than 10% free space.",
-                "Free space on the system disk. Move or delete unused files.",
+                recommendation.Length > 0 ? recommendation : "Free space on the system disk. Move or delete unused files.",
                 "DriveInfo", now, 8);
         }
 
@@ -612,7 +787,7 @@ internal static class HealthAssessmentService
             return Check("hw-disk-space", HealthCheckCategory.Hardware, "System disk space", HealthCheckStatus.Warning,
                 HealthCheckSeverity.Medium, measured, "> 20% free",
                 "The system disk is getting full.",
-                "Free space on the system disk before updates or applications fail.",
+                recommendation.Length > 0 ? recommendation : "Free space on the system disk before updates or applications fail.",
                 "DriveInfo", now, 8);
         }
 
@@ -877,18 +1052,30 @@ internal static class HealthAssessmentService
         if (hw is null && storage.Count == 0 && battery is null && input.Uptime is null)
             return null;
 
-        long? totalMem = hw?.MemoryVisibleBytes ?? hw?.MemoryInstalledBytes;
+        long? totalMem = hw?.MemoryInstalledBytes ?? hw?.MemoryVisibleBytes;
         long? usedMem = hw?.MemoryUsedBytes;
         long? avail = totalMem is long t && usedMem is long u ? Math.Max(0, t - u) : null;
         string bios = hw?.Firmware.FirstOrDefault(f => f.Kind == "bios")?.Version ?? "";
         string biosDate = hw?.Firmware.FirstOrDefault(f => f.Kind == "bios")?.Detail ?? "";
 
+        string memoryUsage = "";
+        if (usedMem is long usedMemory && totalMem is long totalMemory && totalMemory > 0)
+            memoryUsage = (usedMemory * 100.0 / totalMemory).ToString("0") + " % · " + FormatBytes(usedMemory) + " / " + FormatBytes(totalMemory);
+        var system = SystemSpace(input);
+        string diskUsage = "";
+        string diskSpace = "";
+        if (system is { TotalBytes: > 0 } disk)
+        {
+            diskUsage = ((disk.TotalBytes - disk.FreeBytes) * 100.0 / disk.TotalBytes).ToString("0") + " %";
+            diskSpace = FormatBytes(disk.FreeBytes) + " / " + FormatBytes(disk.TotalBytes);
+        }
+
         return new(
             hw?.ProcessorName ?? "",
             null,
             hw is null ? null : Environment.ProcessorCount,
-            null,
-            isVirtual ? null : hw?.ThermalZones.FirstOrDefault()?.Celsius,
+            hw?.CpuUsagePercent,
+            isVirtual ? null : CpuCelsius(hw),
             totalMem,
             usedMem,
             avail,
@@ -897,7 +1084,12 @@ internal static class HealthAssessmentService
             bios,
             biosDate,
             input.Uptime,
-            input.LastBoot);
+            input.LastBoot,
+            isVirtual ? null : GpuCelsius(hw),
+            isVirtual ? "" : FanText(hw),
+            memoryUsage,
+            diskUsage,
+            diskSpace);
     }
 
     private static HealthSecuritySnapshot? BuildSecurity(HealthAssessmentInputs input)

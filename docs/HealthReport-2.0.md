@@ -35,7 +35,7 @@ Saving a PDF opens a dialog. The user chooses Standard or Extended, and whether 
 - Standard Health Report: one A4 page.
 - Extended Health Report: normally four pages — summary, control results, system and security details, internet test.
 
-Both reports use the same snapshot. A new internet speed test starts only when the user asks for a new health check and approves the internet test.
+Both reports use the same snapshot. A new internet speed test starts only when the user asks for a new health check and approves the internet test. The summary lists the current CPU temperature, GPU temperature, fan RPM, CPU usage, memory usage, disk usage, and disk space, with the same values and statuses as the in-app health check. A missing reading is shown as Ikke tilgjengelig / Not available.
 
 The PDF embeds Inter with Identity-H so Norwegian letters and symbols such as ≥, ≤ and ° are preserved. The footer names MicroSystems, the report time, the UpdateExpress version, the report ID, and the page number. The report is a diagnostic snapshot. It is not a security certification.
 

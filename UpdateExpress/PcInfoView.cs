@@ -94,6 +94,11 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         var storage = AddHardwareRow(body, AppLanguage.ForLanguage("Local storage", norwegian ? "no" : "en"), copy: true);
         var cpuTemperature = AddHardwareRow(body, AppLanguage.ForLanguage("CPU temperature", norwegian ? "no" : "en"), copy: false);
         var gpuTemperature = AddHardwareRow(body, AppLanguage.ForLanguage("GPU temperature", norwegian ? "no" : "en"), copy: false);
+        var fanRpm = AddHardwareRow(body, AppLanguage.ForLanguage("Fan RPM", norwegian ? "no" : "en"), copy: false);
+        var cpuUsage = AddHardwareRow(body, AppLanguage.ForLanguage("CPU usage", norwegian ? "no" : "en"), copy: false);
+        var memoryUsage = AddHardwareRow(body, AppLanguage.ForLanguage("Memory usage", norwegian ? "no" : "en"), copy: false);
+        var diskUsage = AddHardwareRow(body, AppLanguage.ForLanguage("Disk usage", norwegian ? "no" : "en"), copy: false);
+        var diskSpace = AddHardwareRow(body, AppLanguage.ForLanguage("Disk space", norwegian ? "no" : "en"), copy: false);
         var firmwareHost = new StackPanel();
         firmwareHost.Children.Add(Field(AppLanguage.ForLanguage("Firmware", norwegian ? "no" : "en"), "…", copy: false));
         body.Children.Add(firmwareHost);
@@ -114,6 +119,11 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
             storage.Show(display.Storage);
             cpuTemperature.Show(display.CpuTemperature);
             gpuTemperature.Show(display.GpuTemperature);
+            fanRpm.Show(display.FanRpm ?? Missing(norwegian));
+            cpuUsage.Show(display.CpuUsage ?? Missing(norwegian));
+            memoryUsage.Show(display.MemoryUsage ?? Missing(norwegian));
+            diskUsage.Show(display.DiskUsage ?? Missing(norwegian));
+            diskSpace.Show(display.DiskSpace ?? Missing(norwegian));
             firmwareHost.Children.Clear();
             foreach (var line in display.Firmware)
                 firmwareHost.Children.Add(Field(line.Label, line.Row.Value, copy: line.Row.Available, valueTooltip: line.Row.Tooltip));
@@ -157,6 +167,9 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
             return model.Trim();
         return "";
     }
+
+    private static PcHardwareReader.Row Missing(bool norwegian) =>
+        new(PcHardwareReader.Unavailable(norwegian), "", false);
 
     /// <summary>True once the hardware rows show what was read (or "unavailable").</summary>
     internal bool HardwareLoaded { get; private set; }

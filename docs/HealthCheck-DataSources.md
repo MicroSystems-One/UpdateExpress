@@ -32,7 +32,8 @@ Windows support status is not guessed. If the release is not in the built-in tab
 | Pending reboot | RebootRequired registry keys | Ikke tilgjengelig |
 | System disk free space | `DriveInfo` | Ikke tilgjengelig |
 | Battery | `Win32_Battery` and full-charge capacity | Ikke relevant when no battery is present. Health is full-charge capacity divided by design capacity. It is not estimated. |
-| CPU temperature | Thermal zone reported by Windows | Ikke tilgjengelig when Windows does not report it. That unavailable check lowers coverage. A single reading is informational and is not scored. On a virtual machine the check is outside the score. |
+| CPU temperature, GPU temperature, fan RPM | Thermal zone, graphics-driver performance data, and Win32_Fan when Windows reports a speed | Ikke tilgjengelig when Windows does not report the value. A missing fan or temperature reading does not lower the score. A confirmed high temperature does. On a virtual machine, physical fan speed and physical temperatures are normally unavailable, and that is not a hardware fault. |
+| CPU usage, memory usage, disk usage, disk space | Processor performance counter, GlobalMemoryStatusEx, and DriveInfo | Ikke tilgjengelig when Windows does not report the value. A single high usage reading is not a hardware failure. Sustained or clearly high usage may be a warning. Low system-disk space keeps the existing thresholds. |
 | Tamper Protection | `Get-MpComputerStatus` | Ikke tilgjengelig when Defender does not report it. |
 | Credential Guard | Device Guard registry | Ikke tilgjengelig when the value cannot be read. Off is a warning, not critical. |
 | Cloud-delivered protection | `Get-MpComputerStatus` MAPSReporting | Ikke tilgjengelig when Defender is active and does not report it. Off is a warning, not critical. |
@@ -46,7 +47,7 @@ These values are marked Ikke tilgjengelig rather than estimated:
 
 - Cloud-delivered protection and Defender scan times, unless `Get-MpComputerStatus` returns them.
 - Detailed NVMe SMART attribute tables and SSD remaining life. Windows reported disk health is used. Life is not estimated.
-- Physical CPU temperature and SSD remaining life on a virtual machine.
+- Physical CPU temperature, GPU temperature, fan speed, and SSD remaining life on a virtual machine.
 - Expected ISP speed. No new external speed, IP, or ISP service was added.
 - Third-party antivirus health beyond Windows Security Center. Registration alone is not treated as proof that signatures are current.
 - Defender in passive mode is not a warning when Security Center reports another active product with current signatures.

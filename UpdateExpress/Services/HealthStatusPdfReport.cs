@@ -231,6 +231,8 @@ internal static class HealthStatusPdfReport
             }
         }
 
+        DrawReadings(pages, snapshot, T, regular, bold, Ensure);
+
         page.Y -= 6;
         Ensure(16);
         page = pages[^1];
@@ -245,6 +247,42 @@ internal static class HealthStatusPdfReport
             if (i + 1 < visible.Count)
                 DrawCompactCheck(page, Margin + ContentWidth / 2 + 10, page.Y, ContentWidth / 2 - 10, visible[i + 1], T, regular, bold);
             page.Y -= 12;
+        }
+    }
+
+    private static void DrawReadings(
+        List<PageBuilder> pages,
+        HealthAssessmentSnapshot snapshot,
+        Func<string, string> T,
+        PdfUnicodeFont regular,
+        PdfUnicodeFont bold,
+        Action<float> Ensure)
+    {
+        string[] ids =
+        [
+            "hw-cpu-temp", "hw-gpu-temp", "hw-fan", "hw-cpu-usage",
+            "hw-memory-usage", "hw-disk-usage", "hw-disk-capacity"
+        ];
+        var readings = ids
+            .Select(id => snapshot.Checks.FirstOrDefault(c => c.Id == id))
+            .Where(c => c is not null)
+            .Select(c => c!)
+            .ToList();
+        if (readings.Count == 0) return;
+
+        Ensure(16);
+        var page = pages[^1];
+        TextAt(page, Margin, page.Y, bold, 11, Text, T("Current readings"));
+        page.Y -= 13;
+        foreach (var check in readings)
+        {
+            Ensure(12);
+            page = pages[^1];
+            string value = string.IsNullOrWhiteSpace(check.MeasuredValue) ? T("Not available") : check.MeasuredValue;
+            TextAt(page, Margin, page.Y, regular, 8, Neutral, T(check.DisplayNameKey));
+            TextAt(page, Margin + 150, page.Y, regular, 8, Text, value);
+            TextAt(page, Margin + 360, page.Y, bold, 8, ColorFor(check.Status), T(HealthStatusPresentation.StatusKey(check.Status)));
+            page.Y -= 11;
         }
     }
 
@@ -346,6 +384,14 @@ internal static class HealthStatusPdfReport
                     pages[^1].Y -= 16;
                 }
             }
+
+            Row("CPU temperature", hw.CpuTemperatureC is double cpuC ? cpuC.ToString("0.#", culture) + " °C" : T("Not available"));
+            Row("GPU temperature", hw.GpuTemperatureC is double gpuC ? gpuC.ToString("0.#", culture) + " °C" : T("Not available"));
+            Row("Fan RPM", string.IsNullOrWhiteSpace(hw.FanRpm) ? T("Not available") : hw.FanRpm);
+            Row("CPU usage", hw.CpuUsagePercent is double cpuUse ? cpuUse.ToString("0", culture) + " %" : T("Not available"));
+            Row("Memory usage", string.IsNullOrWhiteSpace(hw.MemoryUsage) ? T("Not available") : hw.MemoryUsage);
+            Row("Disk usage", string.IsNullOrWhiteSpace(hw.DiskUsage) ? T("Not available") : hw.DiskUsage);
+            Row("Disk space", string.IsNullOrWhiteSpace(hw.DiskSpace) ? T("Not available") : hw.DiskSpace);
 
             if (hw.Battery is { Present: true } battery)
             {
@@ -487,22 +533,22 @@ internal static class HealthStatusPdfReport
         foreach (var check in checks)
         {
             var detail = regular.Wrap(F(check, "detail"), 8, ContentWidth - 150);
-            float height = 13 + Math.Max(1, Math.Min(2, detail.Count)) * 9;
-            Ensure(height + 2);
+            float height = 11 + Math.Max(1, Math.Min(2, detail.Count)) * 8;
+            Ensure(height + 1);
             var page = pages[^1];
             float top = page.Y;
             FillRect(page, Margin, top - height, ContentWidth, height, Light);
             FillRect(page, Margin, top - height, 3, height, ColorFor(check.Status));
-            TextAt(page, Margin + 8, top - 10, bold, 8.5f, Text, Truncate(bold, T(check.DisplayNameKey), 8.5f, ContentWidth - 160));
+            TextAt(page, Margin + 8, top - 9, bold, 8.5f, Text, Truncate(bold, T(check.DisplayNameKey), 8.5f, ContentWidth - 160));
             string status = T(HealthStatusPresentation.StatusKey(check.Status));
-            TextAt(page, Margin + ContentWidth - 8 - bold.Measure(status, 8.5f), top - 10, bold, 8.5f, ColorFor(check.Status), status);
-            float y = top - 19;
+            TextAt(page, Margin + ContentWidth - 8 - bold.Measure(status, 8.5f), top - 9, bold, 8.5f, ColorFor(check.Status), status);
+            float y = top - 17;
             foreach (var line in detail.Take(2))
             {
                 TextAt(page, Margin + 8, y, regular, 8, Neutral, line);
-                y -= 9;
+                y -= 8;
             }
-            page.Y = top - height - 2;
+            page.Y = top - height - 1;
         }
     }
 
