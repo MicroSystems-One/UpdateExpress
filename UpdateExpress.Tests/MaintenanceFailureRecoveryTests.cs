@@ -12,6 +12,16 @@ public class MaintenanceFailureRecoveryTests
     private const string DefenderId = "cdbb87cd-61d4-47b5-bfe8-cfd2cf0105aa";
     private const string OtherDefenderTitle =
         "KB2267602 — Sikkerhetsinnsiktsoppdatering for Microsoft Defender Antivirus – KB2267602 (versjon 1.469.10.0) – Gjeldende kanal (bred)";
+    private const string EnglishDefenderTitle =
+        "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.467.28.0)";
+    private const string EnglishNewerDefenderTitle =
+        "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.467.118.0)";
+    private const string NorwegianIntelligenceTitle =
+        "Sikkerhetsintelligensoppdatering for Microsoft Defender Antivirus - KB2267602 (versjon 1.467.28.0)";
+    private const string NorwegianNewerIntelligenceTitle =
+        "Sikkerhetsintelligensoppdatering for Microsoft Defender Antivirus - KB2267602 (versjon 1.467.118.0)";
+    private const string ScepDefenderTitle =
+        "Definition Update for System Center Endpoint Protection - KB2267602 (Version 1.467.118.0)";
     private const string DotNetTitle =
         "2025-10 Kumulativ oppdatering for .NET Framework 3.5, 4.8 og 4.8.1 for Windows 10 Version 22H2 for x64 (KB5066747)";
     private const string DotNetId = "22222222-aaaa-4bbb-8ccc-000000000002";
@@ -73,10 +83,72 @@ public class MaintenanceFailureRecoveryTests
     }
 
     [Fact]
-    public void Later_defender_signature_is_a_different_update()
+    public void Later_newer_defender_signature_with_different_id_recovers()
     {
-        var failed = Failed(DefenderId, DefenderTitle, "2026-12-16 22:13:58");
+        var failed = Failed(DefenderId, DefenderTitle, "2026-12-16 18:40:32");
         var history = new[] { Success(OtherDefenderTitle, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "2026-12-18 09:00:00", "KB2267602") };
+        Assert.True(MaintenanceFailureRecovery.SameUpdate(failed, history[0]));
+        Assert.True(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
+    public void Later_newer_english_defender_signature_with_different_id_recovers()
+    {
+        var failed = Failed(DefenderId, EnglishDefenderTitle, "2026-12-16 18:40:32");
+        var history = new[] { Success(EnglishNewerDefenderTitle, "ed89c9a1-5bbb-420e-bbc4-3277ddd674d8", "2026-12-22 07:53:40", "KB2267602") };
+        Assert.True(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
+    public void Later_newer_norwegian_intelligence_signature_with_different_id_recovers()
+    {
+        var failed = Failed(DefenderId, NorwegianIntelligenceTitle, "2026-12-16 18:40:32");
+        var history = new[] { Success(NorwegianNewerIntelligenceTitle, "ed89c9a1-5bbb-420e-bbc4-3277ddd674d8", "2026-12-22 07:53:40", "KB2267602") };
+        Assert.True(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
+    public void Earlier_same_id_defender_success_does_not_recover()
+    {
+        var failed = Failed(DefenderId, DefenderTitle, "2026-12-16 18:40:32");
+        var history = new[] { Success(DefenderTitle, DefenderId, "2026-12-16 18:36:13", "KB2267602") };
+        Assert.True(MaintenanceFailureRecovery.SameUpdate(failed, history[0]));
+        Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
+    public void Earlier_newer_defender_signature_does_not_recover()
+    {
+        var failed = Failed(DefenderId, DefenderTitle, "2026-12-16 18:40:32");
+        var history = new[] { Success(OtherDefenderTitle, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "2026-12-16 18:36:13", "KB2267602") };
+        Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
+    public void Non_defender_failure_is_not_recovered_by_later_defender_success()
+    {
+        var failed = Failed(DotNetId, DotNetTitle, "2026-12-16 22:13:58");
+        var history = new[] { Success(OtherDefenderTitle, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "2026-12-18 09:00:00", "KB2267602") };
+        Assert.False(MaintenanceFailureRecovery.SameUpdate(failed, history[0]));
+        Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
+    }
+
+    [Fact]
+    public void Later_older_or_same_defender_signature_does_not_recover()
+    {
+        var failed = Failed(DefenderId, OtherDefenderTitle, "2026-12-16 22:13:58");
+        var older = new[] { Success(DefenderTitle, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "2026-12-18 09:00:00", "KB2267602") };
+        var same = new[] { Success(OtherDefenderTitle, "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff", "2026-12-18 09:00:00", "KB2267602") };
+        Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], older));
+        Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], same));
+    }
+
+    [Fact]
+    public void Later_defender_signature_of_a_different_product_does_not_recover()
+    {
+        var failed = Failed(DefenderId, DefenderTitle, "2026-12-16 18:40:32");
+        var history = new[] { Success(ScepDefenderTitle, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "2026-12-22 07:53:40", "KB2267602") };
+        Assert.False(MaintenanceFailureRecovery.SameUpdate(failed, history[0]));
         Assert.False(MaintenanceFailureRecovery.AllFailedUpdatesSucceeded([failed], history));
     }
 
@@ -120,6 +192,9 @@ public class MaintenanceFailureRecoveryTests
         };
         var recovered = new[] { Success(DefenderTitle, DefenderId, "2026-12-17 08:00:00", "KB2267602") };
         Assert.True(MaintenanceFailureRecovery.RecoveredByHistory(state, recovered));
+
+        var laterNewer = new[] { Success(OtherDefenderTitle, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "2026-12-22 07:53:40", "KB2267602") };
+        Assert.True(MaintenanceFailureRecovery.RecoveredByHistory(state, laterNewer));
 
         state.Phase = "stopped";
         Assert.False(MaintenanceFailureRecovery.RecoveredByHistory(state, recovered));
