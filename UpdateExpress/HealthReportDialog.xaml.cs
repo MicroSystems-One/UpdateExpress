@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -11,7 +12,8 @@ public partial class HealthReportDialog : Window
 {
     private readonly HealthStatusReport _report;
     private readonly string _language;
-    private readonly Func<HealthReportOptions, Task<HealthStatusReport?>>? _freshCheck;
+    private readonly Func<HealthReportOptions, CancellationToken, Task<HealthStatusReport?>>? _freshCheck;
+    private CancellationTokenSource? _freshCts;
     private string? _lastPath;
 
     internal HealthReportOptions Options { get; private set; } = new();
@@ -22,7 +24,7 @@ public partial class HealthReportDialog : Window
         HealthStatusReport report,
         string language,
         bool internetAlreadyIncluded,
-        Func<HealthReportOptions, Task<HealthStatusReport?>>? freshCheck = null)
+        Func<HealthReportOptions, CancellationToken, Task<HealthStatusReport?>>? freshCheck = null)
     {
         InitializeComponent();
         _report = report;
@@ -56,8 +58,19 @@ public partial class HealthReportDialog : Window
         if (Options.RunFreshHealthCheck && _freshCheck is not null)
         {
             ProgressText.Text = AppLanguage.ForLanguage("Running health check…", _language);
-            var fresh = await _freshCheck(Options);
-            if (fresh is null)
+            _freshCts?.Cancel();
+            _freshCts = new CancellationTokenSource();
+            var token = _freshCts.Token;
+            HealthStatusReport? fresh;
+            try
+            {
+                fresh = await _freshCheck(Options, token);
+            }
+            catch (OperationCanceledException)
+            {
+                fresh = null;
+            }
+            if (token.IsCancellationRequested || fresh is null)
             {
                 ProgressText.Text = AppLanguage.ForLanguage("The health check was cancelled.", _language);
                 return null;
@@ -158,7 +171,14 @@ public partial class HealthReportDialog : Window
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
     {
+        _freshCts?.Cancel();
         DialogResult = false;
         Close();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        _freshCts?.Cancel();
+        base.OnClosing(e);
     }
 }

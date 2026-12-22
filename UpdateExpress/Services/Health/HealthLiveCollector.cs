@@ -36,6 +36,7 @@ internal static class HealthLiveCollector
         catch (OperationCanceledException) { throw; }
         catch { battery = new(false, null, null, null, null, "Battery read failed."); }
 
+        cancellationToken.ThrowIfCancellationRequested();
         try { disks = HealthSecurityReaders.ReadDiskSpace(); }
         catch { disks = Array.Empty<HealthDiskSpaceReading>(); }
 
@@ -43,6 +44,7 @@ internal static class HealthLiveCollector
         catch (OperationCanceledException) { throw; }
         catch { hardware = null; }
 
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
             network = HealthSecurityReaders.ReadNetwork(legacy.LocalIp, legacy.WanIp, isp);
@@ -72,6 +74,7 @@ internal static class HealthLiveCollector
         }
         catch { }
 
+        cancellationToken.ThrowIfCancellationRequested();
         return new HealthAssessmentInputs
         {
             Legacy = legacy,

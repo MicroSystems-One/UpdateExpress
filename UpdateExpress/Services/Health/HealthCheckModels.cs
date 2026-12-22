@@ -42,6 +42,7 @@ internal enum HealthCheckApplicability
 internal enum HealthClassification
 {
     NotCalculated,
+    Preliminary,
     Optimal,
     Good,
     FollowUp,
@@ -347,6 +348,7 @@ internal static class HealthStatusPresentation
 
     public static string ClassificationKey(HealthClassification classification) => classification switch
     {
+        HealthClassification.Preliminary => "Preliminary result",
         HealthClassification.Optimal => "Optimal",
         HealthClassification.Good => "Good",
         HealthClassification.FollowUp => "Should be followed up",

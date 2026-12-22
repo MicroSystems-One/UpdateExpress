@@ -48,14 +48,18 @@ Coverage is the normalized weight of completed checks divided by the normalized 
 
 A result with coverage below 100 % is **Kontroll ikke fullført** / **Check not complete**, even if the completed checks score 100. The report also shows how many controls were completed, for example 5 of 7.
 
+If any relevant check is Not checked or Not available, the numeric score is a preliminary result. Classification is not Optimal or God while coverage is below 100 %.
+
+A category with no completed relevant check is **Ikke beregnet** / **Not calculated**. The same rule applies when a relevant check in that category is still Not checked. A healthy pending-reboot result does not score Windows updates 100/100 while the Windows update inventory is Not checked.
+
 ## Classification
 
 Applied to a calculated System Health Score:
 
 | Score | Classification |
 |---|---|
-| 95–100 | Optimal |
-| 80–94 | God / Good |
+| 95–100 | Optimal, only when coverage is 100 % |
+| 80–94 | God / Good, only when coverage is 100 % |
 | 60–79 | Bør følges opp / Should be followed up |
 | 40–59 | Krever tiltak / Requires action |
 | 0–39 | Kritisk / Critical |

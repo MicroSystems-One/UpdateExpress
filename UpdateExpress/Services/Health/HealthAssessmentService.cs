@@ -774,7 +774,7 @@ internal static class HealthAssessmentService
         if (value is null)
             return Check(id, HealthCheckCategory.Security, name, HealthCheckStatus.NotAvailable,
                 HealthCheckSeverity.None, "", expectedOn ? "On" : "Off",
-                name + " status could not be read.", recommendation, source, now, weight);
+                UnreadStatus(name), recommendation, source, now, weight);
 
         bool ok = expectedOn ? value == true : value == false;
         if (ok)
@@ -791,12 +791,12 @@ internal static class HealthAssessmentService
     {
         if (string.IsNullOrWhiteSpace(state) || state == "Not available")
             return Check(id, category, name, HealthCheckStatus.NotAvailable, HealthCheckSeverity.None, "", "Running",
-                name + " state could not be read.", null, "ServiceController", now, weight);
+                UnreadService(name), null, "ServiceController", now, weight);
         if (state.Equals("Running", StringComparison.OrdinalIgnoreCase))
             return Check(id, category, name, HealthCheckStatus.Healthy, HealthCheckSeverity.None, state, "Running",
-                name + " is running.", null, "ServiceController", now, weight);
+                RunningService(name), null, "ServiceController", now, weight);
         return Check(id, category, name, HealthCheckStatus.Warning, HealthCheckSeverity.Medium, state, "Running",
-            name + " is not running.", "Review the " + name + " in Windows.", "ServiceController", now, weight);
+            StoppedService(name), ReviewService(name), "ServiceController", now, weight);
     }
 
     private static HealthMachineIdentity BuildIdentity(HealthAssessmentInputs input, VirtualMachineInfo vm)
@@ -1002,9 +1002,59 @@ internal static class HealthAssessmentService
         };
     }
 
+    private static string UnreadStatus(string name) => name switch
+    {
+        "UAC" => "UAC status could not be read.",
+        "SmartScreen" => "SmartScreen status could not be read.",
+        "Memory Integrity" => "Memory Integrity status could not be read.",
+        "Virtualization-based security" => "Virtualization-based security status could not be read.",
+        "Credential Guard" => "Credential Guard status could not be read.",
+        _ => name + " status could not be read."
+    };
+
+    private static string UnreadService(string name) => name switch
+    {
+        "Windows Update Service" => "Windows Update Service state could not be read.",
+        "Windows Security Center Service" => "Windows Security Center Service state could not be read.",
+        _ => name + " state could not be read."
+    };
+
+    private static string RunningService(string name) => name switch
+    {
+        "Windows Update Service" => "Windows Update Service is running.",
+        "Windows Security Center Service" => "Windows Security Center Service is running.",
+        _ => name + " is running."
+    };
+
+    private static string StoppedService(string name) => name switch
+    {
+        "Windows Update Service" => "Windows Update Service is not running.",
+        "Windows Security Center Service" => "Windows Security Center Service is not running.",
+        _ => name + " is not running."
+    };
+
+    private static string ReviewService(string name) => name switch
+    {
+        "Windows Update Service" => "Review the Windows Update Service in Windows.",
+        "Windows Security Center Service" => "Review the Windows Security Center Service in Windows.",
+        _ => "Review the " + name + " in Windows."
+    };
+
+    private static string NotCollected(string name) => name switch
+    {
+        "Secure Boot" => "Secure Boot was not collected in this check.",
+        "TPM" => "TPM was not collected in this check.",
+        "BitLocker" => "BitLocker was not collected in this check.",
+        "UAC" => "UAC was not collected in this check.",
+        "Pending reboot" => "Pending reboot was not collected in this check.",
+        "System disk space" => "System disk space was not collected in this check.",
+        "Battery" => "Battery was not collected in this check.",
+        _ => name + " was not collected in this check."
+    };
+
     private static HealthCheckResult Pending(string id, HealthCheckCategory category, string name, double weight, DateTime now) =>
         Check(id, category, name, HealthCheckStatus.NotChecked, HealthCheckSeverity.None, "", "",
-            name + " was not collected in this check.",
+            NotCollected(name),
             "Run the health check again to collect this item.",
             "not collected", now, weight);
 

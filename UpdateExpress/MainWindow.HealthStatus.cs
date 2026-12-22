@@ -88,11 +88,11 @@ public partial class MainWindow
             _healthStatusReport,
             _schedule.Language,
             _includeInternetTest,
-            async options =>
+            async (options, token) =>
             {
                 _includeInternetTest = options.IncludeInternetTest;
-                await RefreshHealthStatusReportAsync(force: true, promptForInternet: false);
-                return _healthStatusReport;
+                await RefreshHealthStatusReportAsync(force: true, promptForInternet: false, cancellationToken: token);
+                return token.IsCancellationRequested ? null : _healthStatusReport;
             })
         { Owner = this };
         dialog.ShowDialog();
@@ -160,9 +160,10 @@ public partial class MainWindow
         return true;
     }
 
-    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false)
+    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false, CancellationToken cancellationToken = default)
     {
         if (_healthStatusBusy && !force) return;
+        if (cancellationToken.IsCancellationRequested) return;
 
         if (promptForInternet || _healthStatusReport is null)
         {
@@ -171,7 +172,7 @@ public partial class MainWindow
         }
 
         _healthStatusCts?.Cancel();
-        _healthStatusCts = new CancellationTokenSource();
+        _healthStatusCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _healthStatusCts.Token;
         _healthStatusBusy = true;
         SetHealthStatusBusy(true);
@@ -214,8 +215,8 @@ public partial class MainWindow
             string build = WindowsBuildNumber();
             string uptimeText = UptimeValue?.Text ?? "—";
 
-            var defenderTask = DefenderStatusReader.ReadAsync();
-            var firewallTask = FirewallStatusReader.ReadAsync();
+            var defenderTask = DefenderStatusReader.ReadAsync(token);
+            var firewallTask = FirewallStatusReader.ReadAsync(token);
             var drivesTask = DriveHealthReader.ReadAsync(token);
             var internetTask = HealthStatusAssessor.ProbeInternetAsync(token);
             var wanTask = WanIpLookup.LookupAsync(token);
@@ -310,7 +311,9 @@ public partial class MainWindow
                 assessmentInputs = new HealthAssessmentInputs { Legacy = input, Machine = identity };
             }
 
+            token.ThrowIfCancellationRequested();
             var report = HealthStatusAssessor.Build(assessmentInputs);
+            token.ThrowIfCancellationRequested();
             _healthStatusReport = report;
             _windows11Decision ??= win11Task.Result;
 
@@ -328,7 +331,9 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            // Superseded by a newer refresh.
+            // Cancelled or superseded. Keep the previous report and do not apply a late result.
+            if (_healthStatusReport is not null)
+                ApplyHealthStatusReport(_healthStatusReport);
         }
         catch (Exception ex)
         {
@@ -369,11 +374,16 @@ public partial class MainWindow
         var score = report.Assessment?.Score;
         if (HealthStatusScoreText is not null)
         {
+            bool preliminary = score?.SystemHealthScore is int && score.CoveragePercent < 100;
             HealthStatusScoreText.Text = score?.SystemHealthScore is int systemScore
-                ? UiFormat("System Health Score: {0} / 100", systemScore)
+                ? UiFormat(preliminary
+                    ? "System Health Score: {0} / 100 – preliminary result"
+                    : "System Health Score: {0} / 100", systemScore)
                 : Ui("System Health Score: Not calculated");
             HealthStatusScoreText.Foreground = new System.Windows.Media.SolidColorBrush(
-                ScoreColor(score?.SystemHealthScore ?? 0));
+                preliminary
+                    ? System.Windows.Media.Color.FromRgb(0x64, 0x74, 0x8B)
+                    : ScoreColor(score?.SystemHealthScore ?? 0));
         }
 
         if (HealthStatusCoverageText is not null)
@@ -616,8 +626,6 @@ public partial class MainWindow
 
     private void RefreshHealthStatusChrome()
     {
-        if (HealthStatusHeading is not null)
-            HealthStatusHeading.Text = Ui("Health Check status");
         if (HealthStatusPcInfoHeading is not null)
             HealthStatusPcInfoHeading.Text = Ui("PC information");
         if (HealthStatusIdentityHeading is not null)
@@ -710,7 +718,9 @@ public partial class MainWindow
 
         var printScore = report.Assessment?.Score;
         string scoreLine = printScore?.SystemHealthScore is int printed
-            ? UiFormat("System Health Score: {0} / 100", printed)
+            ? UiFormat(printScore.CoveragePercent < 100
+                ? "System Health Score: {0} / 100 – preliminary result"
+                : "System Health Score: {0} / 100", printed)
             : Ui("System Health Score: Not calculated");
         doc.Blocks.Add(new Paragraph(new Run(scoreLine))
         {

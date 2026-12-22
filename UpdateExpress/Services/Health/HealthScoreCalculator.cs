@@ -35,6 +35,9 @@ internal static class HealthScoreCalculator
         bool criticalOverride = overrideIds.Count > 0;
 
         var classification = Classify(score);
+        if (coverage < HealthScorePolicy.CoverageCompletePercent
+            && classification is HealthClassification.Optimal or HealthClassification.Good)
+            classification = HealthClassification.Preliminary;
         var overall = Overall(score, coverage, relevant.Count, completed.Count, classification, criticalOverride);
 
         return new HealthScoreResult(
@@ -130,7 +133,8 @@ internal static class HealthScoreCalculator
             var done = items.Where(c => c.IsCompleted).ToList();
             int? score = null;
             double weight = done.Sum(c => c.ScoreWeight);
-            if (done.Count > 0 && weight > 0)
+            bool inventoryUnchecked = items.Any(c => c.Status == HealthCheckStatus.NotChecked);
+            if (done.Count > 0 && weight > 0 && !inventoryUnchecked)
             {
                 double earned = done.Sum(c => c.ScoreWeight * (c.ScoreFraction ?? 0));
                 score = (int)Math.Round(earned * 100.0 / weight, MidpointRounding.AwayFromZero);

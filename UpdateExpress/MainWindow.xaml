@@ -1021,10 +1021,6 @@
   <Border x:Name="HealthStatusSection" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8" Visibility="Collapsed">
     <StackPanel>
       <DockPanel Margin="0,0,0,12" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE95E;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
-          <TextBlock x:Name="HealthStatusHeading" Text="Health Check status" FontSize="14" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center"/>
-        </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="HealthStatusRefreshButton" Content="Refresh status" Style="{StaticResource PilotRowButton}" Click="HealthStatusRefresh_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0"/>
           <Button x:Name="HealthStatusPdfButton" Content="Save as PDF" Style="{StaticResource PilotRowButton}" Click="HealthStatusPdf_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" IsEnabled="False"/>

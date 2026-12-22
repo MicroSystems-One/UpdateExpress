@@ -66,7 +66,7 @@ internal static class HealthStatusPdfReport
         var regular = PdfUnicodeFont.LoadInterRegular();
         var bold = PdfUnicodeFont.LoadInterBold();
         var pages = new List<PageBuilder>();
-        var culture = language == "no" ? CultureInfo.GetCultureInfo("nb-NO") : CultureInfo.GetCultureInfo("en-GB");
+        var culture = ReportCulture(language);
 
         string T(string key) => AppLanguage.ForLanguage(key, language);
         string Tf(string key, params object[] args) =>
@@ -162,8 +162,11 @@ internal static class HealthStatusPdfReport
         page.Y -= 22;
 
         float ringY = page.Y - 52;
-        DrawRing(page, Margin + 70, ringY, 40, snapshot.Score.SystemHealthScore, T("System Health Score"),
-            snapshot.Score.SystemHealthScore is int s ? s + "/100" : T("Not calculated"), regular, bold);
+        bool preliminary = snapshot.Score.SystemHealthScore is not null
+            && snapshot.Score.CoveragePercent < HealthScorePolicy.CoverageCompletePercent;
+        DrawRing(page, Margin + 70, ringY, 40, snapshot.Score.SystemHealthScore,
+            T(preliminary ? "Preliminary result" : "System Health Score"),
+            snapshot.Score.SystemHealthScore is int s ? s + "/100" : T("Not calculated"), regular, bold, preliminary);
         DrawRing(page, Margin + ContentWidth / 2, ringY, 40, (int)Math.Round(snapshot.Score.CoveragePercent),
             T("Health Check Coverage"),
             snapshot.Score.CoveragePercent.ToString("0", culture) + " %", regular, bold);
@@ -514,7 +517,9 @@ internal static class HealthStatusPdfReport
     {
         StrokeLine(page, Margin, FooterTop + 18, ContentWidth, Border);
         TextAt(page, Margin, FooterTop + 8, regular, 8, Neutral, "MicroSystems  |  www.microsystems.one");
-        string meta = snapshot.GeneratedAt.ToString(language == "no" ? "dd.MM.yyyy HH:mm:ss" : "dd MMM yyyy HH:mm:ss")
+        string meta = snapshot.GeneratedAt.ToString(
+            language == "no" ? "dd.MM.yyyy HH:mm:ss" : "dd MMM yyyy HH:mm:ss",
+            ReportCulture(language))
             + "  ·  UpdateExpress " + snapshot.AppVersion
             + "  ·  " + snapshot.ReportId
             + "  ·  " + T("Page") + " " + number + " " + T("of") + " " + total;
@@ -529,11 +534,11 @@ internal static class HealthStatusPdfReport
     }
 
     private static void DrawRing(PageBuilder page, float cx, float cy, float radius, int? value, string label, string valueText,
-        PdfUnicodeFont regular, PdfUnicodeFont bold)
+        PdfUnicodeFont regular, PdfUnicodeFont bold, bool muted = false)
     {
         Circle(page, cx, cy, radius, Border, 6);
         if (value is int v)
-            Arc(page, cx, cy, radius, v / 100f, ColorForScore(v), 6);
+            Arc(page, cx, cy, radius, v / 100f, muted ? Neutral : ColorForScore(v), 6);
         float tw = bold.Measure(valueText, 11);
         TextAt(page, cx - tw / 2, cy - 3, bold, 11, Text, valueText);
         float lw = regular.Measure(label, 8);
@@ -637,7 +642,9 @@ internal static class HealthStatusPdfReport
             int pageId = AddText("PAGE_PLACEHOLDER");
             kids.Add(pageId);
             objects[pageId - 1] = Encoding.ASCII.GetBytes(
-                $"<< /Type /Page /Parent PAGES_PLACEHOLDER /MediaBox [0 0 {PageWidth:0.##} {PageHeight:0.##}] /Resources << /Font << /F1 {font1} 0 R /F2 {font2} 0 R >> >> /Contents {streamId} 0 R >>");
+                string.Format(CultureInfo.InvariantCulture,
+                    "<< /Type /Page /Parent PAGES_PLACEHOLDER /MediaBox [0 0 {0:0.##} {1:0.##}] /Resources << /Font << /F1 {2} 0 R /F2 {3} 0 R >> >> /Contents {4} 0 R >>",
+                    PageWidth, PageHeight, font1, font2, streamId));
         }
 
         pagesId = AddText($"<< /Type /Pages /Kids [{string.Join(' ', kids.Select(id => $"{id} 0 R"))}] /Count {kids.Count} >>");
@@ -680,7 +687,9 @@ internal static class HealthStatusPdfReport
     }
 
     private static string Descriptor(PdfUnicodeFont font, int fileId) =>
-        $"<< /Type /FontDescriptor /FontName /{font.BaseName} /Flags 32 /FontBBox [{string.Join(' ', font.BBox)}] /ItalicAngle 0 /Ascent {font.Ascent} /Descent {font.Descent} /CapHeight {font.Ascent} /StemV 80 /FontFile2 {fileId} 0 R >>";
+        string.Format(CultureInfo.InvariantCulture,
+            "<< /Type /FontDescriptor /FontName /{0} /Flags 32 /FontBBox [{1}] /ItalicAngle 0 /Ascent {2} /Descent {3} /CapHeight {2} /StemV 80 /FontFile2 {4} 0 R >>",
+            font.BaseName, string.Join(' ', font.BBox.Select(n => n.ToString(CultureInfo.InvariantCulture))), font.Ascent, font.Descent, fileId);
 
     private static string Cid(PdfUnicodeFont font, int descId) =>
         $"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /{font.BaseName} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor {descId} 0 R /DW 500 /W {font.WidthsArray()} /CIDToGIDMap /Identity >>";
@@ -714,6 +723,9 @@ internal static class HealthStatusPdfReport
             return value;
         return language == "no" ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : date.ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("en-GB"));
     }
+
+    private static CultureInfo ReportCulture(string language) =>
+        CultureInfo.GetCultureInfo(language == "no" ? "nb-NO" : "en-GB");
 
     private static string FormatDate(DateTime value, CultureInfo culture) =>
         culture.Name.StartsWith("nb", StringComparison.OrdinalIgnoreCase)

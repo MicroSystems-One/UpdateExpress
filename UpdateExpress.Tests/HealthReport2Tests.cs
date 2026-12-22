@@ -352,10 +352,35 @@ public class HealthReport2Tests
         var report = HealthStatusAssessor.Build(HealthyInputs());
         Assert.True(report.Assessment!.Score.CoveragePercent < 100);
         Assert.Equal(HealthOverallStatus.CheckIncomplete, report.Assessment.Score.OverallStatus);
-        Assert.NotEqual(HealthClassification.Optimal, report.Assessment.Score.Classification == HealthClassification.Optimal
-            && report.Assessment.Score.CoveragePercent >= 100
-            ? HealthClassification.Good
-            : report.Assessment.Score.Classification);
+        Assert.NotEqual(HealthClassification.Optimal, report.Assessment.Score.Classification);
+        Assert.NotEqual(HealthClassification.Good, report.Assessment.Score.Classification);
+        Assert.Equal(HealthClassification.Preliminary, report.Assessment.Score.Classification);
+    }
+
+    [Fact]
+    public void Norwegian_health_details_are_translated()
+    {
+        Assert.Equal("Status for BitLocker eller enhetskryptering kunne ikke leses. Administratorrettigheter kreves ofte.",
+            AppLanguage.ForLanguage("BitLocker or device encryption status could not be read. Administrator rights are often required.", "no"));
+        Assert.Equal("Vurder å slå på minneintegritet hvis maskinvaren støtter det.",
+            AppLanguage.ForLanguage("Consider enabling Memory Integrity if the hardware supports it.", "no"));
+        Assert.Equal("Foreløpig resultat", AppLanguage.ForLanguage("Preliminary result", "no"));
+        Assert.Equal("Systemhelsescore: {0} / 100 – foreløpig resultat",
+            AppLanguage.ForLanguage("System Health Score: {0} / 100 – preliminary result", "no"));
+    }
+
+    [Fact]
+    public void Category_without_a_completed_update_check_is_not_scored_100()
+    {
+        var checks = new[]
+        {
+            Check("upd-windows", HealthCheckCategory.WindowsUpdates, HealthCheckStatus.NotChecked, 16),
+            Check("upd-reboot", HealthCheckCategory.WindowsUpdates, HealthCheckStatus.Healthy, 6),
+            Check("drv", HealthCheckCategory.DriversFirmware, HealthCheckStatus.NotChecked, 10)
+        };
+        var score = HealthScoreCalculator.Calculate(checks);
+        Assert.Null(score.Categories.Single(c => c.Category == HealthCheckCategory.WindowsUpdates).Score);
+        Assert.Null(score.Categories.Single(c => c.Category == HealthCheckCategory.DriversFirmware).Score);
     }
 
     [Fact]
