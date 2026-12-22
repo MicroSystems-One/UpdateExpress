@@ -431,6 +431,8 @@ internal static class UiStrings
         ["Tools"] = "Verktøy",
         ["Settings"] = "Innstillinger",
         ["Proxy settings"] = "Proxy-innstillinger",
+        ["Language, appearance, clock, date format, and install logs"] = "Språk, utseende, klokke, datoformat og installasjonslogg",
+        ["Connection-test proxy and saved PAC profile"] = "Proxy for tilkoblingstest og lagret PAC-profil",
         ["Security Overview"] = "Sikkerhetsoversikt",
         ["Open menu"] = "Åpne menyen",
         ["Collapse menu"] = "Lukk menyen",

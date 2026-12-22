@@ -73,7 +73,7 @@
       <Setter Property="Margin" Value="0,0,4,3"/>
     </Style>
   </UserControl.Resources>
-  <DockPanel Margin="8">
+  <DockPanel Margin="0">
     <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" LastChildFill="False">
       <Button x:Name="CloseButton" Visibility="Collapsed" DockPanel.Dock="Right" Content="Close" MinWidth="88"
               Click="Close_Click" Style="{StaticResource LightSecondaryButton}"/>

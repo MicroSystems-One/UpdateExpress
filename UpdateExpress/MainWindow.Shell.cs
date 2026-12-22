@@ -351,8 +351,8 @@ public partial class MainWindow
                 "internet" => "Internet test",
                 "drives" => "Hard disk status",
                 "fixit" => "Fix update issues",
-                "proxy" => "Proxy settings",
-                "settings" => "Settings",
+                "proxy" => "Connection-test proxy and saved PAC profile",
+                "settings" => "Language, appearance, clock, date format, and install logs",
                 "overview" => "About Update Express vs Windows Update",
                 _ => "Search, install, and review Windows, driver, and application updates"
             });
