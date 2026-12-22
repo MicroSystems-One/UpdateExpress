@@ -24,7 +24,7 @@ Defined in `HealthScorePolicy`:
 
 Inside a category, each relevant check keeps its relative weight. Those relative weights are normalized so the category contributes exactly its category weight. A category with many checks does not outweigh a category with one check.
 
-Checks with status Information or Not applicable, and checks with weight 0, are excluded. Internet connectivity is informational and is not part of the System Health Score.
+Checks with status Information or Not applicable, and checks with weight 0, are excluded. Internet connectivity is informational and is not part of the System Health Score. A physical CPU temperature that Windows does not report is a relevant unavailable check, so coverage stays below 100 % and the overall status is not Optimal. Cloud-delivered protection and scan times that the current reader cannot obtain are listed as Ikke tilgjengelig with weight 0, and they are not counted in the completed-count summary.
 
 ## Check contribution
 

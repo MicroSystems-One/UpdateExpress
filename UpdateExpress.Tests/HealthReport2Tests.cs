@@ -44,6 +44,27 @@ public class HealthReport2Tests
     }
 
     [Fact]
+    public void Unavailable_cpu_temperature_lowers_coverage_and_blocks_optimal()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO", "test"),
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 400) },
+            Battery = new HealthBatteryReading(false, null, null, null, null, null),
+            Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, true, true, true,
+                "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported")
+        });
+        var temp = report.Assessment!.Checks.Single(c => c.Id == "hw-cpu-temp");
+        Assert.Equal(HealthCheckStatus.NotAvailable, temp.Status);
+        Assert.True(temp.IsApplicable);
+        Assert.True(report.Assessment.Score.CoveragePercent < 100);
+        Assert.NotEqual(HealthOverallStatus.Optimal, report.Assessment.Score.OverallStatus);
+        Assert.Contains(report.Assessment.Checks, c => c.Id == "sec-tamper");
+    }
+
+    [Fact]
     public void Score_is_not_calculated_when_nothing_completed()
     {
         var score = HealthScoreCalculator.Calculate(new[]
@@ -102,6 +123,47 @@ public class HealthReport2Tests
         };
         var check = HealthAssessmentService.JudgeAntivirusReading(reading, DateTime.Now);
         Assert.NotEqual(HealthCheckStatus.Healthy, check.Status);
+    }
+
+    [Fact]
+    public void Later_active_antivirus_is_not_hidden_by_an_earlier_disabled_registration()
+    {
+        var reading = new AntivirusReading
+        {
+            Succeeded = true,
+            Defender = new DefenderStatus { AntivirusEnabled = false, RunningMode = "Passive Mode" },
+            Products = new[]
+            {
+                new AntivirusProduct("Old AV", 0x060000, false),
+                new AntivirusProduct("ESET", 0x061000, false)
+            }
+        };
+        var check = HealthAssessmentService.JudgeAntivirusReading(reading, DateTime.Now);
+        Assert.Equal(HealthCheckStatus.Healthy, check.Status);
+        Assert.False(check.ConfirmedCritical);
+    }
+
+    [Fact]
+    public void Unmatched_secondary_disk_does_not_inherit_system_volume_space()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with
+            {
+                Drives = new[]
+                {
+                    new DriveHealthInfo { DiskNumber = 0, Model = "System", DriveLetters = "C:", Level = DriveHealthLevel.Good, HealthStatus = "Healthy", SmartStatusAvailable = true, SizeBytes = 512 },
+                    new DriveHealthInfo { DiskNumber = 1, Model = "Spare", DriveLetters = "", Level = DriveHealthLevel.Good, HealthStatus = "Healthy", SmartStatusAvailable = true, SizeBytes = 1024 }
+                }
+            },
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 400) }
+        });
+        var spare = report.Assessment!.Hardware!.Storage.Single(d => d.Model == "Spare");
+        Assert.Null(spare.FreeBytes);
+        Assert.Null(spare.FreePercent);
+        var system = report.Assessment.Hardware.Storage.Single(d => d.Model == "System");
+        Assert.Equal(400, system.FreeBytes);
     }
 
     [Fact]

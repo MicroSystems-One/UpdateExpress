@@ -81,18 +81,18 @@ public partial class HealthReportDialog : Window
 
     private async void Preview_Click(object sender, RoutedEventArgs e)
     {
-        var report = await EnsureReportAsync();
-        if (report is null) return;
-        string path = Path.Combine(Path.GetTempPath(), "UpdateExpress-Helsesjekk-preview.pdf");
-        HealthStatusPdfReport.Write(path, report, _language, Options);
-        _lastPath = path;
         try
         {
+            var report = await EnsureReportAsync();
+            if (report is null) return;
+            string path = Path.Combine(Path.GetTempPath(), "UpdateExpress-Helsesjekk-preview.pdf");
+            HealthStatusPdfReport.Write(path, report, _language, Options);
+            _lastPath = path;
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            ProgressText.Text = ex.Message;
+            ShowExportError(ex);
         }
     }
 
@@ -102,36 +102,58 @@ public partial class HealthReportDialog : Window
 
     private async Task SaveInternalAsync(bool choosePath)
     {
-        var report = await EnsureReportAsync();
-        if (report?.Assessment is null && report is null) return;
-        var snapshot = report!.Assessment ?? HealthAssessmentService.AssessLegacy(
-            new HealthStatusInputs(report.Identity.DeviceName, report.Identity.LocalIp, report.Identity.WanIp,
-                null, new Dictionary<string, bool?>(), Array.Empty<UpdateExpress.Models.UpdateEntry>(),
-                0, Array.Empty<DriveHealthInfo>(), null, null,
-                new WindowsSupportReader.Result("", "", "unknown", ""), null, false, false));
-        string suggested = HealthReportPrivacy.FileName(snapshot, Options, _language);
-        string path;
-        if (choosePath)
+        try
         {
-            var dialog = new SaveFileDialog
+            var report = await EnsureReportAsync();
+            if (report is null) return;
+            var snapshot = report.Assessment ?? HealthAssessmentService.AssessLegacy(
+                new HealthStatusInputs(report.Identity.DeviceName, report.Identity.LocalIp, report.Identity.WanIp,
+                    null, new Dictionary<string, bool?>(), Array.Empty<UpdateExpress.Models.UpdateEntry>(),
+                    0, Array.Empty<DriveHealthInfo>(), null, null,
+                    new WindowsSupportReader.Result("", "", "unknown", ""), null, false, false));
+            string suggested = HealthReportPrivacy.FileName(snapshot, Options, _language);
+            string path;
+            if (choosePath)
             {
-                Filter = "PDF document (*.pdf)|*.pdf",
-                FileName = suggested
-            };
-            if (dialog.ShowDialog(this) != true) return;
-            path = dialog.FileName;
-        }
-        else
-        {
-            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), suggested);
-        }
+                var dialog = new SaveFileDialog
+                {
+                    Filter = "PDF document (*.pdf)|*.pdf",
+                    FileName = suggested
+                };
+                if (dialog.ShowDialog(this) != true) return;
+                path = dialog.FileName;
+            }
+            else
+            {
+                string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (string.IsNullOrWhiteSpace(documents) || !Directory.Exists(documents))
+                {
+                    ProgressText.Text = AppLanguage.ForLanguage(
+                        "The Documents folder is not available. Choose Save PDF and pick another folder.",
+                        _language);
+                    return;
+                }
+                path = Path.Combine(documents, suggested);
+            }
 
-        HealthStatusPdfReport.Write(path, report, _language, Options);
-        _lastPath = path;
-        Saved = true;
-        ProgressText.Text = AppLanguage.ForLanguage("Health status report saved as PDF.", _language) + " " + path;
-        if (!choosePath)
-            DialogResult = true;
+            HealthStatusPdfReport.Write(path, report, _language, Options);
+            _lastPath = path;
+            Saved = true;
+            ProgressText.Text = AppLanguage.ForLanguage("Health status report saved as PDF.", _language) + " " + path;
+            if (!choosePath)
+                DialogResult = true;
+        }
+        catch (Exception ex)
+        {
+            ShowExportError(ex);
+        }
+    }
+
+    private void ShowExportError(Exception ex)
+    {
+        ProgressText.Text = AppLanguage.ForLanguage(
+            "The health report could not be saved. Close any program using the PDF, then choose Save PDF and pick a folder you can write to.",
+            _language) + " " + ex.Message;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

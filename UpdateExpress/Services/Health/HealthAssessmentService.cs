@@ -114,7 +114,44 @@ internal static class HealthAssessmentService
             features?.WindowsUpdateService, 4, now);
         yield return ServiceCheck("sec-wsc-service", HealthCheckCategory.Security, "Windows Security Center Service",
             features?.SecurityCenterService, 2, now);
+        yield return AssessTamper(input, now);
+        yield return Flag("sec-credential-guard", "Credential Guard", features?.CredentialGuard, expectedOn: true, optional: true, weight: 1, now,
+            "DeviceGuard Credential Guard",
+            "Credential Guard is enabled.",
+            "Credential Guard is disabled. This optional protection is not classified as critical.",
+            "Review Credential Guard if the organisation requires it.");
+        yield return UnavailableSecurity("sec-cloud-protection", "Cloud-delivered protection",
+            "Cloud-delivered protection is not reported by the current Defender reader.", now);
+        yield return UnavailableSecurity("sec-quick-scan", "Last quick scan",
+            "The last quick scan time is not reported by the current Defender reader.", now);
+        yield return UnavailableSecurity("sec-full-scan", "Last full scan",
+            "The last full scan time is not reported by the current Defender reader.", now);
     }
+
+    private static HealthCheckResult AssessTamper(HealthAssessmentInputs input, DateTime now)
+    {
+        bool? tamper = input.Antivirus?.Defender?.TamperProtected;
+        if (tamper is null)
+        {
+            return Check("sec-tamper", HealthCheckCategory.Security, "Tamper Protection", HealthCheckStatus.NotAvailable,
+                HealthCheckSeverity.None, "", "On",
+                "Tamper Protection status could not be read.",
+                "Open Windows Security and review Tamper Protection.",
+                "Get-MpComputerStatus", now, 2);
+        }
+
+        return tamper == true
+            ? Check("sec-tamper", HealthCheckCategory.Security, "Tamper Protection", HealthCheckStatus.Healthy,
+                HealthCheckSeverity.None, "On", "On", "Tamper Protection is enabled.", null, "Get-MpComputerStatus", now, 2)
+            : Check("sec-tamper", HealthCheckCategory.Security, "Tamper Protection", HealthCheckStatus.Warning,
+                HealthCheckSeverity.Medium, "Off", "On",
+                "Tamper Protection is disabled. This optional protection is not classified as critical.",
+                "Turn on Tamper Protection in Windows Security.", "Get-MpComputerStatus", now, 2);
+    }
+
+    private static HealthCheckResult UnavailableSecurity(string id, string name, string description, DateTime now) =>
+        Check(id, HealthCheckCategory.Security, name, HealthCheckStatus.NotAvailable,
+            HealthCheckSeverity.None, "", "", description, null, "not reported", now, 0);
 
     private static HealthCheckResult AssessAntivirus(HealthAssessmentInputs input, DateTime now)
     {
@@ -123,6 +160,15 @@ internal static class HealthAssessmentService
 
         var item = HealthStatusAssessor.AssessDefender(input.Legacy.Defender);
         var check = FromLegacy(item, HealthCheckCategory.Security, 20, now, "DefenderStatusReader");
+        if (IsPlaceholder(check.DescriptionKey))
+        {
+            check = check with
+            {
+                DescriptionKey = item.Level == HealthStatusLevel.Good
+                    ? "Microsoft Defender is active and signatures are current."
+                    : check.DescriptionKey
+            };
+        }
         if (item.Level == HealthStatusLevel.Critical &&
             (item.StatusKey is "Protection disabled" or "Antivirus not updated"))
             return check with { ConfirmedCritical = item.StatusKey == "Protection disabled", Severity = HealthCheckSeverity.Critical };
@@ -179,33 +225,45 @@ internal static class HealthAssessmentService
 
         if (others.Count > 0)
         {
-            var product = others[0];
-            var decoded = HealthSecurityReaders.DecodeProductState(product.State);
+            var decoded = others
+                .Select(product => (product.Name, State: HealthSecurityReaders.DecodeProductState(product.State)))
+                .ToList();
             string names = string.Join(", ", others.Select(p => p.Name));
-            if (decoded.Enabled == false)
+            var current = decoded.Where(p => p.State.Enabled == true && p.State.SignaturesCurrent == true).ToList();
+            if (current.Count > 0)
+            {
+                return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Healthy,
+                    HealthCheckSeverity.None, string.Join(", ", current.Select(p => p.Name)), "Active and current",
+                    "Windows Security Center reports an active third-party antivirus with current signatures. Defender passive mode is expected.",
+                    null, "Windows Security Center", now, 20);
+            }
+
+            var outdated = decoded.Where(p => p.State.Enabled == true && p.State.SignaturesCurrent == false).ToList();
+            if (outdated.Count > 0)
+            {
+                return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Warning,
+                    HealthCheckSeverity.High, string.Join(", ", outdated.Select(p => p.Name)), "Current signatures",
+                    "A third-party antivirus is registered as on, but Security Center reports outdated signatures.",
+                    "Update the third-party antivirus signatures.",
+                    "Windows Security Center", now, 20);
+            }
+
+            if (decoded.Any(p => p.State.Enabled == true))
+            {
+                return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Warning,
+                    HealthCheckSeverity.Medium, names, "Verified protection",
+                    "A third-party antivirus is registered. Windows cannot independently verify that it is up to date.",
+                    "Open the antivirus product and confirm that protection and signatures are current.",
+                    "Windows Security Center", now, 20);
+            }
+
+            if (decoded.All(p => p.State.Enabled == false))
             {
                 return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Critical,
                     HealthCheckSeverity.Critical, names, "Active protection",
                     "A registered antivirus product reports that it is off.",
                     "Turn on the installed antivirus product.",
                     "Windows Security Center", now, 20, confirmed: true);
-            }
-
-            if (decoded.Enabled == true && decoded.SignaturesCurrent == true)
-            {
-                return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Healthy,
-                    HealthCheckSeverity.None, names, "Active and current",
-                    "Windows Security Center reports an active third-party antivirus with current signatures. Defender passive mode is expected.",
-                    null, "Windows Security Center", now, 20);
-            }
-
-            if (decoded.Enabled == true && decoded.SignaturesCurrent == false)
-            {
-                return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Warning,
-                    HealthCheckSeverity.High, names, "Current signatures",
-                    "A third-party antivirus is registered as on, but Security Center reports outdated signatures.",
-                    "Update the third-party antivirus signatures.",
-                    "Windows Security Center", now, 20);
             }
 
             return Check("sec-antivirus", HealthCheckCategory.Security, "Antivirus", HealthCheckStatus.Warning,
@@ -454,7 +512,7 @@ internal static class HealthAssessmentService
             yield return Check("hw-cpu-temp", HealthCheckCategory.Hardware, "CPU temperature", HealthCheckStatus.NotAvailable,
                 HealthCheckSeverity.None, "", "",
                 "CPU temperature was not reported by Windows.",
-                null, "thermal zone", now, 0);
+                null, "thermal zone", now, 2);
         }
     }
 
@@ -559,6 +617,8 @@ internal static class HealthAssessmentService
     private static HealthCheckResult AssessConnectivity(HealthAssessmentInputs input, DateTime now)
     {
         var item = HealthStatusAssessor.AssessInternet(input.Legacy.InternetOk, input.Legacy.InternetDetail);
+        if (IsPlaceholder(item.DetailKey) && input.Legacy.InternetOk == true)
+            item = item with { DetailKey = "The PC reached the internet over TCP 443." };
         return FromLegacy(item, HealthCheckCategory.Internet, 0, now, "TCP 443 probe") with
         {
             Status = item.Level == HealthStatusLevel.Unknown ? HealthCheckStatus.NotChecked
@@ -703,8 +763,7 @@ internal static class HealthAssessmentService
         var storage = new List<HealthStorageDevice>();
         foreach (var drive in input.Legacy.Drives)
         {
-            var space = spaces.FirstOrDefault(s =>
-                drive.DriveLetters.Contains(s.Name, StringComparison.OrdinalIgnoreCase));
+            var space = spaces.FirstOrDefault(s => VolumeBelongsToDisk(drive.DriveLetters, s.Name));
             long total = drive.SizeBytes > 0 ? drive.SizeBytes : space?.TotalBytes ?? 0;
             long? free = space?.FreeBytes;
             long? used = free is long f && total > 0 ? total - f : null;
@@ -741,23 +800,8 @@ internal static class HealthAssessmentService
                     space.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)));
             }
         }
-        else
-        {
-            for (int i = 0; i < storage.Count; i++)
-            {
-                var current = storage[i];
-                var space = spaces.FirstOrDefault(s => current.IsSystemDisk && s.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase))
-                    ?? spaces.FirstOrDefault();
-                if (space is null || current.FreeBytes is not null) continue;
-                storage[i] = current with
-                {
-                    TotalBytes = current.TotalBytes > 0 ? current.TotalBytes : space.TotalBytes,
-                    UsedBytes = space.TotalBytes - space.FreeBytes,
-                    FreeBytes = space.FreeBytes,
-                    FreePercent = space.TotalBytes > 0 ? space.FreeBytes * 100.0 / space.TotalBytes : null
-                };
-            }
-        }
+        // Capacity stays unavailable unless a fixed volume on that disk was read.
+        // A secondary disk must not inherit the system volume's free space.
 
         HealthBatteryInfo? battery = null;
         if (input.Battery is { } b)
@@ -934,6 +978,24 @@ internal static class HealthAssessmentService
             ConfirmedCritical = confirmed,
             ErrorInformation = error
         };
+
+    internal static bool VolumeBelongsToDisk(string driveLetters, string volumeName)
+    {
+        if (string.IsNullOrWhiteSpace(driveLetters) || string.IsNullOrWhiteSpace(volumeName))
+            return false;
+        string volume = volumeName.Trim().TrimEnd('\\', ':');
+        if (volume.Length == 0) return false;
+        foreach (var part in driveLetters.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string letter = part.Trim().TrimEnd('\\', ':');
+            if (letter.Equals(volume, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool IsPlaceholder(string? value) =>
+        string.IsNullOrWhiteSpace(value) || value.Equals("ok", StringComparison.OrdinalIgnoreCase);
 
     private static string Blank(string? value) =>
         string.IsNullOrWhiteSpace(value) || value == "—" ? "—" : value.Trim();

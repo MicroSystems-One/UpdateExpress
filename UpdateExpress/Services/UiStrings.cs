@@ -1656,5 +1656,22 @@ internal static class UiStrings
         ["LTSC has a separate lifecycle. Support has not been verified."] =
             "LTSC har en egen livssyklus. Støtte er ikke bekreftet.",
         ["Windows support status could not be verified."] = "Windows-støttestatus kunne ikke bekreftes.",
+        ["The PC reached the internet over TCP 443."] = "PC-en nådde internett over TCP 443.",
+        ["The Documents folder is not available. Choose Save PDF and pick another folder."] =
+            "Dokumenter-mappen er ikke tilgjengelig. Velg Lagre PDF og velg en annen mappe.",
+        ["The health report could not be saved. Close any program using the PDF, then choose Save PDF and pick a folder you can write to."] =
+            "Helserapporten kunne ikke lagres. Lukk programmet som bruker PDF-filen, velg deretter Lagre PDF og en mappe du kan skrive til.",
+        ["Tamper Protection is enabled."] = "Manipuleringsbeskyttelse er aktivert.",
+        ["Tamper Protection status could not be read."] = "Status for manipuleringsbeskyttelse kunne ikke leses.",
+        ["Tamper Protection is disabled. This optional protection is not classified as critical."] = "Manipuleringsbeskyttelse er deaktivert. Denne valgfrie beskyttelsen klassifiseres ikke som kritisk.",
+        ["Credential Guard"] = "Credential Guard",
+        ["Credential Guard is enabled."] = "Credential Guard er aktivert.",
+        ["Credential Guard is disabled. This optional protection is not classified as critical."] = "Credential Guard er deaktivert. Denne valgfrie beskyttelsen klassifiseres ikke som kritisk.",
+        ["Cloud-delivered protection"] = "Skybasert beskyttelse",
+        ["Last quick scan"] = "Siste hurtigskanning",
+        ["Last full scan"] = "Siste fullstendige skanning",
+        ["Cloud-delivered protection is not reported by the current Defender reader."] = "Skybasert beskyttelse rapporteres ikke av gjeldende Defender-leser.",
+        ["The last quick scan time is not reported by the current Defender reader."] = "Tidspunkt for siste hurtigskanning rapporteres ikke av gjeldende Defender-leser.",
+        ["The last full scan time is not reported by the current Defender reader."] = "Tidspunkt for siste fullstendige skanning rapporteres ikke av gjeldende Defender-leser.",
     };
 }

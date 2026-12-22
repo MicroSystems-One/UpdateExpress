@@ -32,7 +32,10 @@ Windows support status is not guessed. If the release is not in the built-in tab
 | Pending reboot | RebootRequired registry keys | Ikke tilgjengelig |
 | System disk free space | `DriveInfo` | Ikke tilgjengelig |
 | Battery | `Win32_Battery` and full-charge capacity | Ikke relevant when no battery is present. Health is full-charge capacity divided by design capacity. It is not estimated. |
-| CPU temperature | Thermal zone reported by Windows | Ikke tilgjengelig when Windows does not report it. A single reading is informational and is not scored. |
+| CPU temperature | Thermal zone reported by Windows | Ikke tilgjengelig when Windows does not report it. That unavailable check lowers coverage. A single reading is informational and is not scored. On a virtual machine the check is outside the score. |
+| Tamper Protection | `Get-MpComputerStatus` | Ikke tilgjengelig when Defender does not report it. |
+| Credential Guard | Device Guard registry | Ikke tilgjengelig when the value cannot be read. Off is a warning, not critical. |
+| Cloud-delivered protection, last quick scan, last full scan | Not reported by the current Defender reader | Listed as Ikke tilgjengelig and left outside the score. |
 | Virtual machine | BIOS and model strings for Hyper-V, VMware, VirtualBox, QEMU/KVM | Enhetstype ukjent when the strings are inconclusive |
 | Network details | Existing local network reader: adapter, link speed, gateway, DNS, addresses, Wi-Fi | Ikke tilgjengelig |
 

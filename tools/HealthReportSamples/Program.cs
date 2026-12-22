@@ -1,6 +1,7 @@
 using UpdateExpress.Models;
 using UpdateExpress.Services;
 using UpdateExpress.Services.Health;
+using UpdateExpress.Services.Security.Providers;
 
 string output = args.Length > 0
     ? args[0]
@@ -20,7 +21,7 @@ var input = new HealthStatusInputs(
     DeviceName: "KONTOR-PC-ØST",
     LocalIp: "192.168.10.24",
     WanIp: "203.0.113.40",
-    Defender: new DefenderState("green", "Updated", "ok", DateTime.Now, DateTime.Now.AddHours(-8), "1.421.12.0"),
+    Defender: new DefenderState("green", "Updated", "Microsoft Defender is active and signatures are current.", DateTime.Now, DateTime.Now.AddHours(-8), "1.421.12.0"),
     FirewallProfiles: new Dictionary<string, bool?> { ["Domain"] = true, ["Private"] = true, ["Public"] = true },
     PendingUpdates: Array.Empty<UpdateEntry>(),
     ApplicationUpdateCount: 2,
@@ -39,7 +40,7 @@ var input = new HealthStatusInputs(
         }
     },
     InternetOk: true,
-    InternetDetail: "ok",
+    InternetDetail: "The PC reached the internet over TCP 443.",
     OsSupport: new WindowsSupportReader.Result("Windows 11 Pro 24H2", "24H2", "supported", "Standard Microsoft servicing is scheduled through 13 October 2026. This does not confirm that security updates are installed or that the device is fully protected."),
     Windows11: null,
     WindowsInventoryKnown: true,
@@ -52,10 +53,25 @@ var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
 {
     Legacy = input,
     CollectedExtended = true,
+    Antivirus = new AntivirusReading
+    {
+        Succeeded = true,
+        Defender = new DefenderStatus
+        {
+            AntivirusEnabled = true,
+            RealTimeProtectionEnabled = true,
+            ServiceEnabled = true,
+            TamperProtected = true,
+            RunningMode = "Normal",
+            SignatureVersion = "1.421.12.0",
+            SignaturesUpdated = DateTime.Now.AddHours(-8)
+        },
+        Products = new[] { new AntivirusProduct("Microsoft Defender Antivirus", null, true) }
+    },
     VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO 21A0", "sample"),
     DiskSpace = new[] { new HealthDiskSpaceReading("C:", 512L * 1024 * 1024 * 1024, 180L * 1024 * 1024 * 1024) },
     Battery = new HealthBatteryReading(true, 50000, 42000, 76, 210, null),
-    Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, true, true, false,
+    Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, true, true, true,
         "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported"),
     Hardware = new PcHardwareReader.Snapshot
     {

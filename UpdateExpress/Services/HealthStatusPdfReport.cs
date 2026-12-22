@@ -176,11 +176,11 @@ internal static class HealthStatusPdfReport
             T("Controls completed") + ": " + snapshot.Score.CompletedCount + " / " + snapshot.Score.RelevantCount);
         page.Y -= 13;
         TextAt(page, Margin, page.Y, regular, 9, Text,
-            T("Healthy") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.Healthy)
-            + "    " + T("Should be followed up") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.Warning)
-            + "    " + T("Requires action") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.Critical)
-            + "    " + T("Not checked") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.NotChecked)
-            + "    " + T("Not available") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.NotAvailable));
+            T("Healthy") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Healthy)
+            + "    " + T("Should be followed up") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Warning)
+            + "    " + T("Requires action") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Critical)
+            + "    " + T("Not checked") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.NotChecked)
+            + "    " + T("Not available") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.NotAvailable));
         page.Y -= 18;
 
         if (options.Kind == HealthReportKind.Standard)
@@ -481,22 +481,22 @@ internal static class HealthStatusPdfReport
         foreach (var check in checks)
         {
             var detail = regular.Wrap(F(check, "detail"), 8, ContentWidth - 150);
-            float height = 16 + Math.Max(1, detail.Count) * 10;
-            Ensure(height + 3);
+            float height = 13 + Math.Max(1, Math.Min(2, detail.Count)) * 9;
+            Ensure(height + 2);
             var page = pages[^1];
             float top = page.Y;
             FillRect(page, Margin, top - height, ContentWidth, height, Light);
             FillRect(page, Margin, top - height, 3, height, ColorFor(check.Status));
-            TextAt(page, Margin + 8, top - 11, bold, 8.5f, Text, Truncate(bold, T(check.DisplayNameKey), 8.5f, ContentWidth - 160));
+            TextAt(page, Margin + 8, top - 10, bold, 8.5f, Text, Truncate(bold, T(check.DisplayNameKey), 8.5f, ContentWidth - 160));
             string status = T(HealthStatusPresentation.StatusKey(check.Status));
-            TextAt(page, Margin + ContentWidth - 8 - bold.Measure(status, 8.5f), top - 11, bold, 8.5f, ColorFor(check.Status), status);
-            float y = top - 22;
+            TextAt(page, Margin + ContentWidth - 8 - bold.Measure(status, 8.5f), top - 10, bold, 8.5f, ColorFor(check.Status), status);
+            float y = top - 19;
             foreach (var line in detail.Take(2))
             {
                 TextAt(page, Margin + 8, y, regular, 8, Neutral, line);
-                y -= 10;
+                y -= 9;
             }
-            page.Y = top - height - 3;
+            page.Y = top - height - 2;
         }
     }
 
