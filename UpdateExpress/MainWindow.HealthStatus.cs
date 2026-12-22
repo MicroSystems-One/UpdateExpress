@@ -43,7 +43,7 @@ public partial class MainWindow
     }
 
     private async void HealthStatusRefresh_Click(object sender, RoutedEventArgs e) =>
-        await RefreshHealthStatusReportAsync(force: true, promptForInternet: true);
+        await RefreshHealthStatusReportAsync(force: true);
 
     private void HealthStatusPdf_Click(object sender, RoutedEventArgs e)
     {
@@ -61,7 +61,10 @@ public partial class MainWindow
             async (options, token) =>
             {
                 _includeInternetTest = options.IncludeInternetTest;
-                await RefreshHealthStatusReportAsync(force: true, promptForInternet: false, cancellationToken: token);
+                await RefreshHealthStatusReportAsync(
+                    force: true,
+                    internetChoiceAlreadyMade: true,
+                    cancellationToken: token);
                 return token.IsCancellationRequested ? null : _healthStatusReport;
             })
         { Owner = this };
@@ -130,16 +133,27 @@ public partial class MainWindow
         return true;
     }
 
-    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false, CancellationToken cancellationToken = default)
+    private async Task RefreshHealthStatusReportAsync(
+        bool force,
+        bool internetChoiceAlreadyMade = false,
+        CancellationToken cancellationToken = default)
     {
         if (_healthStatusBusy && !force) return;
         if (cancellationToken.IsCancellationRequested) return;
 
-        if (promptForInternet || _healthStatusReport is null)
+        // Every health check asks first, including a return visit after a previous test.
+        // The PDF dialog already recorded the choice, so that path does not ask again.
+        bool askedThisCheck = internetChoiceAlreadyMade;
+        if (!internetChoiceAlreadyMade)
         {
             if (!PromptHealthReportOptions())
                 return;
+            askedThisCheck = true;
         }
+
+        bool runInternetTest = HealthInternetTestPolicy.ShouldRunInternetTest(
+            askedThisCheck,
+            _includeInternetTest);
 
         _healthStatusCts?.Cancel();
         _healthStatusCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -189,7 +203,7 @@ public partial class MainWindow
             var pcInfo = PcInfoSnapshot.Build(identity, os.Name, build, uptimeText, local, hardwareDisplay);
 
             NetworkInternetResult? internetResult = null;
-            if (_includeInternetTest)
+            if (runInternetTest)
             {
                 ShowHealthStatusBusy(Ui("Running Internet test…"), Ui("Measuring download, upload, and latency…"));
 
@@ -241,7 +255,7 @@ public partial class MainWindow
                 PcInfo: pcInfo,
                 InternetTestResult: internetResult,
                 InternetEmployeeCount: _internetEmployeeCount,
-                IncludeInternetTest: _includeInternetTest);
+                IncludeInternetTest: runInternetTest);
 
             HealthAssessmentInputs assessmentInputs;
             try
