@@ -51,6 +51,10 @@ public class HealthScreenPresentationTests
         Assert.Equal("Kontrollresultater", UiStrings.Norwegian["Control results"]);
         Assert.Equal("System, maskinvare, sikkerhet og oppdateringer",
             UiStrings.Norwegian["System, hardware, security and updates"]);
+
+        string ring = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "HealthScoreRing.cs"));
+        Assert.Contains("if (fraction >= 1)", ring);
+        Assert.Contains("EllipseGeometry", ring);
     }
 
     [Fact]

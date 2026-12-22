@@ -67,6 +67,11 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
         const double cx = 44;
         const double cy = 44;
         const double radius = 38;
+        // A single ArcSegment whose end matches the start is degenerate in WPF, so a
+        // complete ring has to be a closed circle rather than a 360-degree arc.
+        if (fraction >= 1)
+            return new EllipseGeometry(new System.Windows.Point(cx, cy), radius, radius);
+
         double start = -Math.PI / 2;
         double sweep = 2 * Math.PI * fraction;
         var figure = new PathFigure
