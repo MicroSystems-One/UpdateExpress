@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-22T06:44:00Z",
-    "sha256":  "c561aa6acab2eac889eead48ef79982a9960d90cd3dbdf27bdea1d6c83a16dcf",
-    "releaseNotes":  "Center the shared-user count and limit it to four digits. PR #215. Open every left-menu Tools page in the main window. PR #216. Tip ffe38e5bc5e565179f61e3c42ce7fa04042ee994. Keep 0.7.2.93 for rollback.",
-    "version":  "0.7.2.94",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.94/UpdateExpress_v0.7.2.94.exe"
+    "publishedAt":  "2026-12-22T08:15:53Z",
+    "sha256":  "a530cf0eba773ecf69bd9075b822a6fcf01686c884496949dd0ea71ad979036d",
+    "releaseNotes":  "Show plain retry wording when the update search fails. PR #217. Clear failed maintenance after a later newer Defender signature install. PR #218. Move Defender, firewall, and connectivity status into the left menu. PR #219. Move driver filters and history reset into the gear menu. PR #220. Match Settings and Proxy pages to the shell, and widen tool frames. PR #221. Remove the thin frames around the five Vedlikehold sections. PR #222. Remove repeated titles from Tools pages. PR #223. Remove Settings and Proxy from the tray menu and localize remaining items. PR #224. Use Windows Update Express in notice messages. PR #225. Tip 4b04bcd9b007054150f505dae953861b2a97f254. Keep 0.7.2.94 for rollback.",
+    "version":  "0.7.2.95",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.95/UpdateExpress_v0.7.2.95.exe"
 }
