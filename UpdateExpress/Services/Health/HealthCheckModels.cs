@@ -156,7 +156,8 @@ internal sealed record HealthMachineIdentity(
     string DeviceTypeKey,
     string LocalIp,
     string? WanIp,
-    string? Isp);
+    string? Isp,
+    string MachineTag);
 
 internal sealed record HealthHardwareSnapshot(
     string ProcessorName,

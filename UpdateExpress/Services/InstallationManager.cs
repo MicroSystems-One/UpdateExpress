@@ -64,6 +64,7 @@ internal static class InstallationManager
             AgentLog.WriteInstall(
                 $"Install options saved: profile={dialog.SetupProfile}; hours={dialog.ActiveHoursStart}-{dialog.ActiveHoursEnd}; " +
                 $"days={dialog.InstallDaysMask}; time={dialog.InstallTime}; reboot={dialog.RebootChoice}; service={dialog.InstallWindowsService}; SetupCompleted=true");
+            MachineTag.Save(dialog.MachineTagValue);
         }
         catch (Exception ex)
         {

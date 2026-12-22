@@ -162,6 +162,11 @@ internal static class HealthStatusPdfReport
             page.Y -= 12;
         }
         page.Y -= 2;
+        if (options.Kind == HealthReportKind.Standard && options.IncludeSystemInformation)
+        {
+            DrawIdentityPair(pages, snapshot, T, regular, Ensure);
+            page = pages[^1];
+        }
         TextAt(page, Margin, page.Y, bold, 11, ColorForOverall(snapshot.Score.OverallStatus),
             T("Overall status") + ": " + T(HealthStatusPresentation.OverallKey(snapshot.Score.OverallStatus)));
         page.Y -= 22;
@@ -253,6 +258,32 @@ internal static class HealthStatusPdfReport
                 DrawCompactCheck(page, Margin + ContentWidth / 2 + 10, page.Y, ContentWidth / 2 - 10, visible[i + 1], T, regular, bold);
             page.Y -= 12;
         }
+    }
+
+    /// <summary>
+    /// Standard PDF has no system-information table. Show Tags directly above Device name
+    /// so both labels appear on the one-page report.
+    /// </summary>
+    private static void DrawIdentityPair(
+        List<PageBuilder> pages,
+        HealthAssessmentSnapshot snapshot,
+        Func<string, string> T,
+        PdfUnicodeFont regular,
+        Action<float> Ensure)
+    {
+        void Line(string label, string value)
+        {
+            Ensure(13);
+            var page = pages[^1];
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, T(label));
+            var shown = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - 200);
+            TextAt(page, Margin + 190, page.Y, regular, 9, Text, shown.FirstOrDefault() ?? "—");
+            page.Y -= 12;
+        }
+
+        Line("Tags", snapshot.Identity.MachineTag);
+        Line("Device name", snapshot.Identity.DeviceName);
+        pages[^1].Y -= 4;
     }
 
     internal static string ReadingText(HealthCheckResult check, HealthAssessmentSnapshot snapshot, string language) =>
@@ -358,6 +389,7 @@ internal static class HealthStatusPdfReport
 
         if (options.IncludeSystemInformation)
         {
+            Row("Tags", snapshot.Identity.MachineTag);
             Row("Device name", snapshot.Identity.DeviceName);
             Row("Device type", T(snapshot.Identity.DeviceTypeKey));
             if (snapshot.Identity.IsVirtual)
@@ -829,5 +861,6 @@ internal static class HealthStatusPdfReport
         new("—", "—", null, null, new Dictionary<string, bool?>(), Array.Empty<UpdateExpress.Models.UpdateEntry>(),
             0, Array.Empty<DriveHealthInfo>(), null, null,
             new WindowsSupportReader.Result(report.PcInfo?.WindowsVersion ?? "", "", "unknown", ""),
-            null, false, false, report.PcInfo, null, null, report.IncludesInternetTest);
+            null, false, false, report.PcInfo, null, null, report.IncludesInternetTest,
+            report.Identity.MachineTag);
 }

@@ -10,6 +10,7 @@ using ComboBoxItem = System.Windows.Controls.ComboBoxItem;
 using RadioButton = System.Windows.Controls.RadioButton;
 using StackPanel = System.Windows.Controls.StackPanel;
 using TextBlock = System.Windows.Controls.TextBlock;
+using TextBox = System.Windows.Controls.TextBox;
 
 namespace UpdateExpress;
 
@@ -28,6 +29,9 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
     private readonly ComboBox _dateFormat = new() { Width = 280 };
     private readonly TextBlock _preview = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly TextBlock _languageCaption = new();
+    private readonly TextBlock _tagsCaption = new();
+    private readonly TextBlock _tagsHint = new();
+    private readonly TextBox _machineTag = new() { MaxLength = MachineTag.MaxLength, Width = 280 };
     private readonly TextBlock _appearanceCaption = new();
     private readonly TextBlock _clockCaption = new();
     private readonly TextBlock _dateCaption = new();
@@ -55,6 +59,9 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         SettingsFormChrome.StyleChoice(_clock12, new Thickness(0, 0, 6, 0));
         SettingsFormChrome.StyleChoice(_clock24, new Thickness(0, 0, 6, 0));
         SettingsFormChrome.StyleCaption(_languageCaption, new Thickness(0, 0, 0, 8));
+        SettingsFormChrome.StyleCaption(_tagsCaption, new Thickness(0, 16, 0, 8));
+        SettingsFormChrome.StyleSecondary(_tagsHint);
+        SettingsFormChrome.StyleInput(_machineTag);
         SettingsFormChrome.StyleCaption(_appearanceCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleCaption(_clockCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleCaption(_dateCaption, new Thickness(0, 16, 0, 8));
@@ -85,6 +92,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _appearanceSystem.IsChecked = appearance == "system";
         _appearanceLight.IsChecked = appearance is not ("dark" or "system");
         _verboseInstall.IsChecked = _schedule.VerboseInstallLogging;
+        _machineTag.Text = MachineTag.Normalize(_schedule.MachineTag);
         _dateFormat.Items.Add(new ComboBoxItem { Content = "", Tag = "text" });
         _dateFormat.Items.Add(new ComboBoxItem { Content = "", Tag = "dmy" });
         _dateFormat.Items.Add(new ComboBoxItem { Content = "", Tag = "iso" });
@@ -104,6 +112,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _dateFormat.SelectionChanged += (_, _) => Apply(save: true);
         _verboseInstall.Checked += (_, _) => Apply(save: true);
         _verboseInstall.Unchecked += (_, _) => Apply(save: true);
+        _machineTag.LostFocus += (_, _) => Apply(save: true);
         _openLogs.Click += (_, _) =>
         {
             try { AgentLog.OpenLogsFolder(); }
@@ -123,6 +132,9 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
             {
                 _languageCaption,
                 new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _english, _norwegian } },
+                _tagsCaption,
+                _machineTag,
+                _tagsHint,
                 _appearanceCaption,
                 new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } },
                 _clockCaption,
@@ -189,11 +201,15 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _schedule.Use24HourClock = _clock24.IsChecked == true;
         _schedule.DateFormat = (_dateFormat.SelectedItem as ComboBoxItem)?.Tag as string ?? "text";
         _schedule.VerboseInstallLogging = _verboseInstall.IsChecked == true;
+        _schedule.MachineTag = MachineTag.Normalize(_machineTag.Text);
         _english.Content = AppLanguage.ForLanguage("English", norwegian ? "no" : "en");
         _norwegian.Content = AppLanguage.ForLanguage("Norsk", norwegian ? "no" : "en");
         _clock12.Content = AppLanguage.ForLanguage("12h", norwegian ? "no" : "en");
         _clock24.Content = AppLanguage.ForLanguage("24h", norwegian ? "no" : "en");
         _languageCaption.Text = AppLanguage.ForLanguage("Language", norwegian ? "no" : "en");
+        _tagsCaption.Text = AppLanguage.ForLanguage("Tags", norwegian ? "no" : "en");
+        _tagsHint.Text = AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", norwegian ? "no" : "en");
+        _tagsHint.Margin = new Thickness(0, 6, 0, 0);
         _appearanceCaption.Text = AppLanguage.ForLanguage("Appearance", norwegian ? "no" : "en");
         _appearanceLight.Content = AppLanguage.ForLanguage("Light", norwegian ? "no" : "en");
         _appearanceDark.Content = AppLanguage.ForLanguage("Dark", norwegian ? "no" : "en");

@@ -992,7 +992,8 @@ internal static class HealthAssessmentService
             virt == true ? "Virtual machine" : virt == false ? "Physical computer" : "Device type unknown",
             Blank(input.Legacy.LocalIp),
             input.Legacy.WanIp,
-            input.Network?.Isp);
+            input.Network?.Isp,
+            MachineTag.Display(input.Legacy.MachineTag));
     }
 
     private static HealthHardwareSnapshot? BuildHardware(HealthAssessmentInputs input, bool isVirtual)
