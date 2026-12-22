@@ -134,15 +134,30 @@ internal static class InternetTestAssessor
             _ => "Insufficient for shared use"
         };
 
+        int office = NetworkSpeedTest.ActivityRating("browsing", perDown, perUp, ping);
+        int cloud = perDown >= 15 && ping <= 80 ? 5 : perDown >= 8 && ping <= 120 ? 4 : perDown >= 4 ? 3 : perDown >= 2 ? 2 : 1;
+        int voip = ping <= 40 && perUp >= 0.5 ? 5 : ping <= 80 && perUp >= 0.3 ? 4 : ping <= 120 ? 3 : ping <= 180 ? 2 : 1;
+        int remote = ping <= 50 && perDown >= 5 && perUp >= 2 ? 5 : ping <= 80 && perDown >= 3 ? 4 : ping <= 120 ? 3 : 2;
+        int files = perDown >= 50 && perUp >= 20 ? 5 : perDown >= 25 && perUp >= 10 ? 4 : perDown >= 10 ? 3 : perDown >= 5 ? 2 : 1;
+        int multi = users <= 1 ? browsing : perDown >= BrowsingDownPerUser && perUp >= BrowsingUpPerUser ? 4 : perDown >= 5 ? 3 : 2;
+
         var activities = new List<InternetActivityGuidance>
         {
-            Activity("Browsing", browsing, users, BrowsingDownPerUser, BrowsingUpPerUser, 80),
-            Activity("Gaming", gaming, users, GamingDownPerUser, GamingUpPerUser, 40),
+            Activity("Browsing and email", browsing, users, BrowsingDownPerUser, BrowsingUpPerUser, 80),
+            Activity("Office work", office, users, BrowsingDownPerUser, BrowsingUpPerUser, 100),
+            Activity("Cloud services", cloud, users, 15, 5, 80),
+            Activity("Teams and video", video, users, VideoDownPerUser, VideoUpPerUser, 80),
+            Activity("VoIP", voip, users, 1, 0.5, 80),
+            Activity("Remote control", remote, users, 5, 2, 80),
             Activity("Streaming", streaming, users, StreamingDownPerUser, 3, null),
-            Activity("Video calls", video, users, VideoDownPerUser, VideoUpPerUser, 80)
+            Activity("Gaming", gaming, users, GamingDownPerUser, GamingUpPerUser, 40),
+            Activity("File transfer", files, users, 25, 10, null),
+            Activity("Several users", multi, users, BrowsingDownPerUser, BrowsingUpPerUser, 80)
         };
 
-        var recommendations = BuildRecommendations(users, down, up, perDown, perUp, ping, downLoad, upLoad, score, activities);
+        var recommendations = BuildRecommendations(
+            users, down, up, perDown, perUp, ping, downLoad, upLoad, score, activities,
+            metrics?.JitterMs, metrics?.LossPercent, metrics?.DisconnectCount ?? 0);
 
         return new(
             users,
@@ -248,9 +263,12 @@ internal static class InternetTestAssessor
         double? downLoad,
         double? upLoad,
         int score,
-        IReadOnlyList<InternetActivityGuidance> activities)
+        IReadOnlyList<InternetActivityGuidance> activities,
+        double? jitterMs,
+        double? lossPercent,
+        int disconnects)
     {
-        if (score >= 100)
+        if (score >= 100 && (jitterMs is null or <= 30) && (lossPercent is null or <= 0) && disconnects == 0)
             return Array.Empty<HealthRecommendation>();
 
         var list = new List<HealthRecommendation>();
@@ -273,6 +291,27 @@ internal static class InternetTestAssessor
             list.Add(new(
                 "Idle ping is {0:0.#} ms. Prefer a lower-latency link (fiber/business) for gaming and video calls.",
                 new object[] { p }));
+        }
+
+        if (jitterMs is double jitter && jitter > 30)
+        {
+            list.Add(new(
+                "Jitter is {0:0.#} ms. Voice and video calls need a steadier delay between packets.",
+                new object[] { jitter }));
+        }
+
+        if (lossPercent is double loss && loss > 0)
+        {
+            list.Add(new(
+                "Packet loss is {0:0.#} %. Lost packets interrupt calls, remote control, and downloads.",
+                new object[] { loss }));
+        }
+
+        if (disconnects > 0)
+        {
+            list.Add(new(
+                "The stability sample recorded {0} disconnect(s). A short test does not prove long-term stability.",
+                new object[] { disconnects }));
         }
 
         double idle = ping ?? 0;
@@ -304,10 +343,10 @@ internal static class InternetTestAssessor
             list.Add(new(activity.GuidanceKey, activity.GuidanceArgs));
         }
 
-        if (list.Count == 0)
+        if (list.Count == 0 && score < 80)
         {
             list.Add(new(
-                "Improve remaining gaps until the internet performance score reaches 100/100."));
+                "Review latency, jitter, packet loss, and shared bandwidth against the needs of the people using this connection."));
         }
 
         return list;

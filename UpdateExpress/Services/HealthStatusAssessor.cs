@@ -1,6 +1,7 @@
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using UpdateExpress.Models;
+using UpdateExpress.Services.Health;
 
 namespace UpdateExpress.Services;
 
@@ -50,12 +51,15 @@ internal sealed record HealthStatusReport(
     IReadOnlyList<HealthStatusItem> CriticalItems,
     PcInfoSnapshot? PcInfo = null,
     InternetSpeedAssessment? InternetTest = null,
-    IReadOnlyList<HealthRecommendation>? Improvements = null)
+    IReadOnlyList<HealthRecommendation>? Improvements = null,
+    HealthAssessmentSnapshot? Assessment = null)
 {
     internal bool IncludesInternetTest => InternetTest is not null;
 
     internal IReadOnlyList<HealthReportPage> Pages =>
         HealthReportPages.Order(IncludesInternetTest);
+
+    internal int? SystemHealthScore => Assessment?.Score.SystemHealthScore ?? (OverallScore > 0 || Assessment is null ? OverallScore : null);
 
     internal static HealthStatusReport Empty(HealthStatusIdentity identity) =>
         new(identity, Array.Empty<HealthStatusItem>(), 0, DateTime.Now, Array.Empty<HealthStatusItem>());
@@ -103,41 +107,44 @@ internal static class HealthStatusAssessor
     internal const string IdWindows11 = "windows11";
 
     /// <summary>
-    /// Overall score is the average of scored checks (Good=100, Warning=50, Critical=0).
-    /// Unknown checks are omitted from the average. When nothing scored, the result is 0.
-    /// Windows 11 readiness is included when it yields a Critical or Warning row.
+    /// System Health Score 2.0 from the shared assessment engine.
+    /// Unknown checks are not treated as approved. Internet performance is excluded.
+    /// When nothing relevant has been completed, the score is 0 and Assessment.Score is null.
     /// </summary>
     internal static int Score(IEnumerable<HealthStatusItem> items)
     {
-        var points = items.Select(i => i.ScorePoints).Where(p => p.HasValue).Select(p => p!.Value).ToList();
-        if (points.Count == 0) return 0;
-        return (int)Math.Round(points.Average(), MidpointRounding.AwayFromZero);
+        var checks = items.Select(item => new HealthCheckResult
+        {
+            Id = item.Id,
+            Category = CategoryFor(item.Id),
+            DisplayNameKey = item.TitleKey,
+            Status = item.Level switch
+            {
+                HealthStatusLevel.Good => HealthCheckStatus.Healthy,
+                HealthStatusLevel.Warning => HealthCheckStatus.Warning,
+                HealthStatusLevel.Critical => HealthCheckStatus.Critical,
+                _ => HealthCheckStatus.NotAvailable
+            },
+            ScoreWeight = item.Id is IdInternet || item.Id == InternetTestAssessor.IdInternetPerformance ? 0 : 10
+        });
+        return HealthScoreCalculator.Calculate(checks).SystemHealthScore ?? 0;
     }
 
-    internal static HealthStatusReport Build(HealthStatusInputs input)
+    internal static HealthStatusReport Build(HealthStatusInputs input) =>
+        Build(new HealthAssessmentInputs { Legacy = input });
+
+    internal static HealthStatusReport Build(HealthAssessmentInputs assessmentInputs)
     {
-        var items = new List<HealthStatusItem>
-        {
-            AssessDefender(input.Defender),
-            AssessFirewall(input.FirewallProfiles),
-            AssessWindowsUpdates(input.PendingUpdates, input.WindowsInventoryKnown),
-            AssessSoftwareUpdates(input.ApplicationUpdateCount, input.ApplicationInventoryKnown),
-            AssessDriverUpdates(input.PendingUpdates, input.WindowsInventoryKnown),
-            AssessDisks(input.Drives),
-            AssessInternet(input.InternetOk, input.InternetDetail)
-        };
+        var input = assessmentInputs.Legacy;
+        var snapshot = HealthAssessmentService.Assess(assessmentInputs);
+        var items = snapshot.Checks
+            .Where(c => c.Category != HealthCheckCategory.Internet || c.Id == IdInternet)
+            .Select(ToItem)
+            .ToList();
 
-        var win11 = AssessWindows11(input.OsSupport, input.Windows11);
-        if (win11 is not null)
-            items.Add(win11);
-
-        InternetSpeedAssessment? internetTest = null;
-        if (input.IncludeInternetTest)
+        InternetSpeedAssessment? internetTest = snapshot.Internet?.Assessment;
+        if (internetTest is not null)
         {
-            internetTest = InternetTestAssessor.Assess(
-                input.InternetTestResult,
-                input.InternetEmployeeCount ?? 1);
-            // Replace bare connectivity with shared-bandwidth performance when a test was run.
             int connectivityIndex = items.FindIndex(i => i.Id == IdInternet);
             var performance = InternetTestAssessor.ToHealthItem(internetTest);
             if (connectivityIndex >= 0)
@@ -147,18 +154,42 @@ internal static class HealthStatusAssessor
         }
 
         var critical = items.Where(i => i.IsCritical).ToList();
-        int overall = Score(items);
-        var improvements = BuildImprovements(items, internetTest, overall);
+        int overall = snapshot.Score.SystemHealthScore ?? 0;
+        var improvements = snapshot.Recommendations
+            .Select(r => new HealthRecommendation(r.Key, r.Args))
+            .ToList();
         return new HealthStatusReport(
             new HealthStatusIdentity(Show(input.DeviceName), Show(input.LocalIp), BlankToNull(input.WanIp)),
             items,
             overall,
-            DateTime.Now,
+            snapshot.GeneratedAt,
             critical,
             input.PcInfo,
             internetTest,
-            improvements);
+            improvements,
+            snapshot);
     }
+
+    internal static HealthStatusItem ToItem(HealthCheckResult check) =>
+        new(
+            check.Id,
+            check.DisplayNameKey,
+            HealthStatusPresentation.ToLegacyLevel(check.Status),
+            HealthStatusPresentation.StatusKey(check.Status),
+            check.DescriptionKey,
+            check.RecommendationKey,
+            check.DescriptionArgs,
+            check.RecommendationArgs);
+
+    private static HealthCheckCategory CategoryFor(string id) => id switch
+    {
+        IdDefender or "sec-antivirus" or IdFirewall or "sec-lifecycle" => HealthCheckCategory.Security,
+        IdWindowsUpdates or "upd-reboot" or IdWindows11 => HealthCheckCategory.WindowsUpdates,
+        IdSoftwareUpdates => HealthCheckCategory.ApplicationUpdates,
+        IdDriverUpdates => HealthCheckCategory.DriversFirmware,
+        IdDisk or "hw-disk-space" or "hw-battery" => HealthCheckCategory.Hardware,
+        _ => HealthCheckCategory.Security
+    };
 
     /// <summary>
     /// Footer recommendations for any scored check under 100, plus internet guidance

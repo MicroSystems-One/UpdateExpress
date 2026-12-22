@@ -13,6 +13,12 @@ internal sealed record DefenderStatus
     public bool? RealTimeProtectionEnabled { get; init; }
     public bool? ServiceEnabled { get; init; }
     public bool? TamperProtected { get; init; }
+    /// <summary>True when MAPS reporting is basic or advanced. False when Defender reports it disabled.</summary>
+    public bool? CloudProtection { get; init; }
+    /// <summary>Local time of the last quick scan, when Defender reports one.</summary>
+    public DateTime? LastQuickScan { get; init; }
+    /// <summary>Local time of the last full scan, when Defender reports one.</summary>
+    public DateTime? LastFullScan { get; init; }
     /// <summary>Defender's own word: "Normal", "Passive Mode", "EDR Block Mode", "SxS Passive Mode", "Not running".</summary>
     public string RunningMode { get; init; } = "";
     public string SignatureVersion { get; init; } = "";
@@ -95,6 +101,9 @@ internal static class AntivirusReader
         "try { $raw=Get-MpComputerStatus; $mp=[pscustomobject]@{ " +
         "AntivirusEnabled=$raw.AntivirusEnabled; RealTimeProtectionEnabled=$raw.RealTimeProtectionEnabled; " +
         "ServiceEnabled=$raw.AMServiceEnabled; TamperProtected=$raw.IsTamperProtected; " +
+        "MapsReporting=$raw.MAPSReporting; " +
+        "QuickScanEndTime= if ($raw.QuickScanEndTime) { ([datetime]$raw.QuickScanEndTime).ToString('o') } else { $null }; " +
+        "FullScanEndTime= if ($raw.FullScanEndTime) { ([datetime]$raw.FullScanEndTime).ToString('o') } else { $null }; " +
         "RunningMode=[string]$raw.AMRunningMode; SignatureVersion=[string]$raw.AntivirusSignatureVersion; " +
         "SignaturesUpdated= if ($raw.AntivirusSignatureLastUpdated) { ([datetime]$raw.AntivirusSignatureLastUpdated).ToString('o') } else { $null }; " +
         "SignatureAge=$raw.AntivirusSignatureAge } } catch { $mpError=[string]$_.Exception.Message }; " +
@@ -146,6 +155,9 @@ internal static class AntivirusReader
                     RealTimeProtectionEnabled = Flag(status, "RealTimeProtectionEnabled"),
                     ServiceEnabled = Flag(status, "ServiceEnabled"),
                     TamperProtected = Flag(status, "TamperProtected"),
+                    CloudProtection = CloudProtectionOf(status),
+                    LastQuickScan = ScanTime(status, "QuickScanEndTime"),
+                    LastFullScan = ScanTime(status, "FullScanEndTime"),
                     RunningMode = Text(status, "RunningMode"),
                     SignatureVersion = Text(status, "SignatureVersion"),
                     SignaturesUpdated = DefenderStatusReader.TryParseSignatureTime(Text(status, "SignaturesUpdated")),
@@ -247,6 +259,26 @@ internal static class AntivirusReader
             JsonValueKind.String when bool.TryParse(value.GetString(), out bool parsed) => parsed,
             _ => null
         };
+    }
+
+    /// <summary>MAPS reporting: 0 disabled, 1 basic, 2 advanced. Anything else stays unknown.</summary>
+    private static bool? CloudProtectionOf(JsonElement item)
+    {
+        if (!item.TryGetProperty("MapsReporting", out var value) || value.ValueKind != JsonValueKind.Number ||
+            !value.TryGetInt32(out int reporting))
+            return null;
+        return reporting switch
+        {
+            0 => false,
+            1 or 2 => true,
+            _ => null
+        };
+    }
+
+    private static DateTime? ScanTime(JsonElement item, string name)
+    {
+        var parsed = DefenderStatusReader.TryParseSignatureTime(Text(item, name));
+        return parsed is DateTime time && time.Year >= 2000 ? time : null;
     }
 
     /// <summary>Defender gives 4294967295 for "no definitions"; that and anything else out of range is no age.</summary>

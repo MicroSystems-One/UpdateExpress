@@ -61,7 +61,12 @@ internal sealed record PcInfoSnapshot(
             new("Memory", hardware.Memory.Value),
             new("Local storage", hardware.Storage.Value),
             new("CPU temperature", hardware.CpuTemperature.Value),
-            new("GPU temperature", hardware.GpuTemperature.Value)
+            new("GPU temperature", hardware.GpuTemperature.Value),
+            new("Fan RPM", hardware.FanRpm?.Value ?? "Not available"),
+            new("CPU usage", hardware.CpuUsage?.Value ?? "Not available"),
+            new("Memory usage", hardware.MemoryUsage?.Value ?? "Not available"),
+            new("Disk usage", hardware.DiskUsage?.Value ?? "Not available"),
+            new("Disk space", hardware.DiskSpace?.Value ?? "Not available")
         };
         foreach (var line in hardware.Firmware)
             fields.Add(new(NormalizeFirmwareLabel(line.Label), line.Row.Value));

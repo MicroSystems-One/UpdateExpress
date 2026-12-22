@@ -26,6 +26,9 @@
     <Resource Include="Assets\UpdateExpress-U.ico" />
     <Resource Include="Assets\UpdateExpressWindow.ico" />
     <EmbeddedResource Include="Assets\UpdateExpress-U.ico" LogicalName="UpdateExpress.Assets.UpdateExpress.ico" />
+    <EmbeddedResource Include="Assets\Fonts\Inter-Regular.ttf" LogicalName="UpdateExpress.Assets.Fonts.Inter-Regular.ttf" />
+    <EmbeddedResource Include="Assets\Fonts\Inter-Bold.ttf" LogicalName="UpdateExpress.Assets.Fonts.Inter-Bold.ttf" />
+    <None Include="Assets\Fonts\OFL.txt" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="9.0.11" />

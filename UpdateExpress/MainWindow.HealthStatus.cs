@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using Microsoft.Win32;
 using UpdateExpress.Services;
+using UpdateExpress.Services.Health;
 
 namespace UpdateExpress;
 
@@ -83,23 +84,20 @@ public partial class MainWindow
             return;
         }
 
-        var dialog = new SaveFileDialog
-        {
-            Filter = "PDF document (*.pdf)|*.pdf",
-            FileName = $"UpdateExpress-Helsesjekk-{_healthStatusReport.Identity.DeviceName}-{DateTime.Now:yyyyMMdd-HHmmss}.pdf"
-        };
-        if (dialog.ShowDialog(this) != true) return;
-
-        try
-        {
-            HealthStatusPdfReport.Write(dialog.FileName, _healthStatusReport, _schedule.Language);
-            if (StatusText is not null)
-                StatusText.Text = Ui("Health status report saved as PDF.");
-        }
-        catch (Exception ex)
-        {
-            UiPrompt.Show(this, ex.Message, Ui("PDF export failed"), MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        var dialog = new HealthReportDialog(
+            _healthStatusReport,
+            _schedule.Language,
+            _includeInternetTest,
+            async (options, token) =>
+            {
+                _includeInternetTest = options.IncludeInternetTest;
+                await RefreshHealthStatusReportAsync(force: true, promptForInternet: false, cancellationToken: token);
+                return token.IsCancellationRequested ? null : _healthStatusReport;
+            })
+        { Owner = this };
+        dialog.ShowDialog();
+        if (dialog.Saved && StatusText is not null)
+            StatusText.Text = Ui("Health status report saved as PDF.");
     }
 
     private void HealthStatusPrint_Click(object sender, RoutedEventArgs e)
@@ -162,9 +160,10 @@ public partial class MainWindow
         return true;
     }
 
-    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false)
+    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false, CancellationToken cancellationToken = default)
     {
         if (_healthStatusBusy && !force) return;
+        if (cancellationToken.IsCancellationRequested) return;
 
         if (promptForInternet || _healthStatusReport is null)
         {
@@ -173,7 +172,7 @@ public partial class MainWindow
         }
 
         _healthStatusCts?.Cancel();
-        _healthStatusCts = new CancellationTokenSource();
+        _healthStatusCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = _healthStatusCts.Token;
         _healthStatusBusy = true;
         SetHealthStatusBusy(true);
@@ -216,17 +215,18 @@ public partial class MainWindow
             string build = WindowsBuildNumber();
             string uptimeText = UptimeValue?.Text ?? "—";
 
-            var defenderTask = DefenderStatusReader.ReadAsync();
-            var firewallTask = FirewallStatusReader.ReadAsync();
+            var defenderTask = DefenderStatusReader.ReadAsync(token);
+            var firewallTask = FirewallStatusReader.ReadAsync(token);
             var drivesTask = DriveHealthReader.ReadAsync(token);
             var internetTask = HealthStatusAssessor.ProbeInternetAsync(token);
             var wanTask = WanIpLookup.LookupAsync(token);
             var win11Task = Task.Run(Windows11Eligibility.Evaluate, token);
-            var hardwareTask = Task.Run(() => PcHardwareReader.Read(), token);
+            var hardwareTask = PcHardwareSession.RefreshAsync(token);
 
             await Task.WhenAll(defenderTask, firewallTask, drivesTask, internetTask, wanTask, win11Task, hardwareTask)
                 .ConfigureAwait(true);
             token.ThrowIfCancellationRequested();
+            _thisPcView?.ShowHardware(hardwareTask.Result);
 
             var wan = wanTask.Result;
             if (HealthStatusWanIp is not null)
@@ -297,7 +297,31 @@ public partial class MainWindow
                 InternetEmployeeCount: _internetEmployeeCount,
                 IncludeInternetTest: _includeInternetTest);
 
-            var report = HealthStatusAssessor.Build(input);
+            HealthAssessmentInputs assessmentInputs;
+            try
+            {
+                assessmentInputs = await HealthLiveCollector.CollectAsync(
+                        input, identity, wan.Provider, token, hardwareTask.Result, norwegian ? "no" : "en")
+                    .ConfigureAwait(true);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                assessmentInputs = new HealthAssessmentInputs
+                {
+                    Legacy = input,
+                    Machine = identity,
+                    Hardware = hardwareTask.Result,
+                    Language = norwegian ? "no" : "en"
+                };
+            }
+
+            token.ThrowIfCancellationRequested();
+            var report = HealthStatusAssessor.Build(assessmentInputs);
+            token.ThrowIfCancellationRequested();
             _healthStatusReport = report;
             _windows11Decision ??= win11Task.Result;
 
@@ -315,7 +339,9 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            // Superseded by a newer refresh.
+            // Cancelled or superseded. Keep the previous report and do not apply a late result.
+            if (_healthStatusReport is not null)
+                ApplyHealthStatusReport(_healthStatusReport);
         }
         catch (Exception ex)
         {
@@ -353,22 +379,54 @@ public partial class MainWindow
                 : report.Identity.WanIp!;
         }
 
+        var score = report.Assessment?.Score;
         if (HealthStatusScoreText is not null)
         {
-            HealthStatusScoreText.Text = UiFormat("Overall score: {0} / 100", report.OverallScore);
-            HealthStatusScoreText.Foreground = new System.Windows.Media.SolidColorBrush(ScoreColor(report.OverallScore));
+            bool preliminary = score?.SystemHealthScore is int && score.CoveragePercent < 100;
+            HealthStatusScoreText.Text = score?.SystemHealthScore is int systemScore
+                ? UiFormat(preliminary
+                    ? "System Health Score: {0} / 100 – preliminary result"
+                    : "System Health Score: {0} / 100", systemScore)
+                : Ui("System Health Score: Not calculated");
+            HealthStatusScoreText.Foreground = new System.Windows.Media.SolidColorBrush(
+                preliminary
+                    ? System.Windows.Media.Color.FromRgb(0x64, 0x74, 0x8B)
+                    : ScoreColor(score?.SystemHealthScore ?? 0));
+        }
+
+        if (HealthStatusCoverageText is not null)
+            HealthStatusCoverageText.Text = UiFormat("Health Check Coverage: {0} %",
+                (score?.CoveragePercent ?? 0).ToString("0", CultureInfo.CurrentCulture));
+        if (HealthStatusInternetScoreSummaryText is not null)
+        {
+            HealthStatusInternetScoreSummaryText.Text = report.InternetTest is { } netScore
+                ? UiFormat("Internet Performance Score: {0} / 100", netScore.Score)
+                : Ui("Internet Performance Score: Not checked");
+        }
+        if (HealthStatusOverallText is not null)
+            HealthStatusOverallText.Text = Ui("Overall status") + ": " +
+                Ui(HealthStatusPresentation.OverallKey(score?.OverallStatus ?? HealthOverallStatus.NotCalculated));
+        if (HealthStatusCompletedText is not null && score is not null)
+            HealthStatusCompletedText.Text = UiFormat("Controls completed: {0} of {1}", score.CompletedCount, score.RelevantCount);
+        if (HealthStatusCategoryText is not null)
+        {
+            HealthStatusCategoryText.Text = score is null
+                ? ""
+                : string.Join("   ", score.Categories.Select(category =>
+                    Ui(CategoryLabel(category.Category)) + " " +
+                    (category.Score is int value ? value + "/100" : Ui("Not calculated"))));
         }
 
         if (HealthStatusGeneratedText is not null)
-            HealthStatusGeneratedText.Text = Ui("Generated") + ": " + report.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss");
+            HealthStatusGeneratedText.Text = Ui("Generated") + ": " + report.GeneratedAt.ToString("dd.MM.yyyy HH:mm:ss");
 
         ApplyPcInfoSection(report.PcInfo);
         HealthStatusRows.Clear();
         foreach (var item in report.Items)
-            HealthStatusRows.Add(ToRowVm(item));
+            HealthStatusRows.Add(ToRowVm(item, report.Assessment));
 
         ApplyInternetSection(report.InternetTest);
-        ApplyImprovements(report.Improvements);
+        ApplyImprovements(report);
 
         if (HealthStatusPdfButton is not null)
             HealthStatusPdfButton.IsEnabled = true;
@@ -494,8 +552,9 @@ public partial class MainWindow
                 HealthInternetHistoryRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void ApplyImprovements(IReadOnlyList<HealthRecommendation>? improvements)
+    private void ApplyImprovements(HealthStatusReport report)
     {
+        var improvements = report.Improvements;
         HealthImprovementRows.Clear();
         if (improvements is null || improvements.Count == 0)
         {
@@ -506,15 +565,35 @@ public partial class MainWindow
 
         foreach (var rec in improvements)
         {
-            HealthImprovementRows.Add(rec.Args is { Length: > 0 }
+            string prefix = "";
+            if (report.Assessment?.Recommendations.FirstOrDefault(r => r.Key == rec.Key) is { } typed)
+            {
+                prefix = typed.Kind switch
+                {
+                    HealthRecommendationKind.CriticalAction => Ui("Critical actions") + ": ",
+                    HealthRecommendationKind.RecommendedAction => Ui("Recommended actions") + ": ",
+                    HealthRecommendationKind.Preventive => Ui("Preventive maintenance") + ": ",
+                    _ => Ui("Information") + ": "
+                };
+            }
+            HealthImprovementRows.Add(prefix + (rec.Args is { Length: > 0 }
                 ? UiFormat(rec.Key, rec.Args)
-                : Ui(rec.Key));
+                : Ui(rec.Key)));
         }
 
         if (HealthStatusImprovementsPanel is not null)
             HealthStatusImprovementsPanel.Visibility = Visibility.Visible;
         if (HealthStatusImprovementsHeading is not null)
-            HealthStatusImprovementsHeading.Text = Ui("Recommendations to reach 100/100");
+            HealthStatusImprovementsHeading.Text = Ui("Recommendations");
+    }
+
+    private static string FormatLifecycleDate(string value)
+    {
+        if (!DateTime.TryParseExact(value, "dd MMMM yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            return value;
+        return AppLanguage.IsNorwegian
+            ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)
+            : date.ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("en-GB"));
     }
 
     private string FormatMsUi(double? ms) =>
@@ -522,10 +601,15 @@ public partial class MainWindow
             ? value.ToString("0.#", CultureInfo.CurrentCulture) + " ms"
             : "—";
 
-    private HealthStatusRowVm ToRowVm(HealthStatusItem item)
+    private HealthStatusRowVm ToRowVm(HealthStatusItem item, HealthAssessmentSnapshot? snapshot = null)
     {
-        string detail = item.DetailArgs is { Length: > 0 }
-            ? UiFormat(item.DetailKey, item.DetailArgs)
+        object[]? detailArgs = HealthHardwareReadings.DetailArgs(item, snapshot, _schedule.Language == "no") ?? item.DetailArgs;
+        if (detailArgs is { Length: > 0 })
+        {
+            detailArgs = detailArgs.Select(arg => arg is string text ? FormatLifecycleDate(text) : arg).ToArray();
+        }
+        string detail = detailArgs is { Length: > 0 }
+            ? UiFormat(item.DetailKey, detailArgs)
             : Ui(item.DetailKey);
         string recommendation = "";
         if (!string.IsNullOrWhiteSpace(item.RecommendationKey))
@@ -535,7 +619,7 @@ public partial class MainWindow
                 : Ui(item.RecommendationKey);
         }
 
-        var brush = new System.Windows.Media.SolidColorBrush(LevelColor(item.Level));
+        var brush = new System.Windows.Media.SolidColorBrush(StatusColor(item.StatusKey));
         return new HealthStatusRowVm
         {
             Title = Ui(item.TitleKey),
@@ -550,8 +634,6 @@ public partial class MainWindow
 
     private void RefreshHealthStatusChrome()
     {
-        if (HealthStatusHeading is not null)
-            HealthStatusHeading.Text = Ui("Health Check status");
         if (HealthStatusPcInfoHeading is not null)
             HealthStatusPcInfoHeading.Text = Ui("PC information");
         if (HealthStatusIdentityHeading is not null)
@@ -573,7 +655,7 @@ public partial class MainWindow
         if (HealthStatusInternetHistoryHeading is not null)
             HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
         if (HealthStatusImprovementsHeading is not null)
-            HealthStatusImprovementsHeading.Text = Ui("Recommendations to reach 100/100");
+            HealthStatusImprovementsHeading.Text = Ui("Recommendations");
         if (_healthStatusReport is not null)
             ApplyHealthStatusReport(_healthStatusReport);
     }
@@ -624,7 +706,7 @@ public partial class MainWindow
         }
 
         // Page 2: status (forced page break so Print matches the PDF page order)
-        Heading(Ui("Update Express") + " — " + Ui("Health Check status"), breakPageBefore: true);
+        Heading(Ui("Health Report"), breakPageBefore: true);
         doc.Blocks.Add(new Paragraph(new Run(Ui("Generated") + ": " + report.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss zzz")))
         {
             Foreground = new System.Windows.Media.SolidColorBrush(
@@ -642,17 +724,33 @@ public partial class MainWindow
         identity.Margin = new Thickness(0, 0, 0, 12);
         doc.Blocks.Add(identity);
 
-        doc.Blocks.Add(new Paragraph(new Run(UiFormat("Overall score: {0} / 100", report.OverallScore)))
+        var printScore = report.Assessment?.Score;
+        string scoreLine = printScore?.SystemHealthScore is int printed
+            ? UiFormat(printScore.CoveragePercent < 100
+                ? "System Health Score: {0} / 100 – preliminary result"
+                : "System Health Score: {0} / 100", printed)
+            : Ui("System Health Score: Not calculated");
+        doc.Blocks.Add(new Paragraph(new Run(scoreLine))
         {
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new System.Windows.Media.SolidColorBrush(ScoreColor(report.OverallScore)),
-            Margin = new Thickness(0, 0, 0, 12)
+            Foreground = new System.Windows.Media.SolidColorBrush(ScoreColor(printScore?.SystemHealthScore ?? 0)),
+            Margin = new Thickness(0, 0, 0, 4)
         });
+        if (printScore is not null)
+        {
+            doc.Blocks.Add(new Paragraph(new Run(
+                UiFormat("Health Check Coverage: {0} %", printScore.CoveragePercent.ToString("0", CultureInfo.CurrentCulture))
+                + "  ·  " + Ui("Overall status") + ": " + Ui(HealthStatusPresentation.OverallKey(printScore.OverallStatus))
+                + "  ·  " + UiFormat("Controls completed: {0} of {1}", printScore.CompletedCount, printScore.RelevantCount)))
+            {
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+        }
 
         foreach (var item in report.Items)
         {
-            var row = ToRowVm(item);
+            var row = ToRowVm(item, report.Assessment);
             var title = new Paragraph();
             title.Inlines.Add(new Bold(new Run(row.Title + " — ")));
             title.Inlines.Add(new Run(row.Status) { Foreground = row.StatusBrush, FontWeight = FontWeights.SemiBold });
@@ -701,7 +799,7 @@ public partial class MainWindow
 
         if (report.Improvements is { Count: > 0 })
         {
-            Heading(Ui("Recommendations to reach 100/100"), size: 14);
+            Heading(Ui("Recommendations"), size: 14);
             foreach (var rec in report.Improvements)
             {
                 string text = rec.Args is { Length: > 0 } ? UiFormat(rec.Key, rec.Args) : Ui(rec.Key);
@@ -712,16 +810,35 @@ public partial class MainWindow
         return doc;
     }
 
+    private static string CategoryLabel(HealthCheckCategory category) => category switch
+    {
+        HealthCheckCategory.Security => "Security and protection",
+        HealthCheckCategory.WindowsUpdates => "Windows updates",
+        HealthCheckCategory.Hardware => "Hardware health",
+        HealthCheckCategory.ApplicationUpdates => "Application updates",
+        HealthCheckCategory.DriversFirmware => "Drivers and firmware",
+        _ => category.ToString()
+    };
+
+    private static System.Windows.Media.Color StatusColor(string statusKey) => statusKey switch
+    {
+        "Healthy" => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#059669")!,
+        "Should be followed up" => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#D97706")!,
+        "Requires action" => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#DC2626")!,
+        "Information" => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0866B5")!,
+        _ => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#64748B")!
+    };
+
     private static System.Windows.Media.Color LevelColor(HealthStatusLevel level) => level switch
     {
-        HealthStatusLevel.Good => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#008B68")!,
-        HealthStatusLevel.Warning => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#B7791F")!,
-        HealthStatusLevel.Critical => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#C62828")!,
-        _ => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#9099A6")!
+        HealthStatusLevel.Good => StatusColor("Healthy"),
+        HealthStatusLevel.Warning => StatusColor("Should be followed up"),
+        HealthStatusLevel.Critical => StatusColor("Requires action"),
+        _ => StatusColor("")
     };
 
     private static System.Windows.Media.Color ScoreColor(int score) =>
         score >= 80 ? LevelColor(HealthStatusLevel.Good)
-        : score >= 50 ? LevelColor(HealthStatusLevel.Warning)
+        : score >= 60 ? LevelColor(HealthStatusLevel.Warning)
         : LevelColor(HealthStatusLevel.Critical);
 }

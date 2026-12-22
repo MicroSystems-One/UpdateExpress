@@ -233,7 +233,7 @@ public class NetworkStabilityTestTests
             Assert.True(UiStrings.Norwegian.ContainsKey(key), key);
             Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]));
         }
-        Assert.Equal("Internett test", UiStrings.Norwegian["Internet test"]);
+        Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internett-stabilitetstest", UiStrings.Norwegian["Internet stability test"]);
         Assert.Equal("WAN-IP", UiStrings.Norwegian["WAN IP"]);
         Assert.Equal("Internettleverandør", UiStrings.Norwegian["Internet provider"]);

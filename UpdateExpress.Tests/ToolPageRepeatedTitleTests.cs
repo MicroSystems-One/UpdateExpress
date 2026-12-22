@@ -20,7 +20,8 @@ public class ToolPageRepeatedTitleTests
 
         Assert.Contains("bool repeatsTitle = string.Equals(subtitle, title, StringComparison.Ordinal);", shell);
         Assert.Contains("ShellPageSubtitle.Visibility = repeatsTitle ? Visibility.Collapsed : Visibility.Visible;", shell);
-        Assert.Contains("AppSubtitle.Visibility = IsToolPage(_shellPage) ? Visibility.Collapsed : Visibility.Visible;", shell);
+        Assert.Contains("AppSubtitle.Visibility = IsToolPage(_shellPage) || _shellPage == \"health\" ? Visibility.Collapsed : Visibility.Visible;", shell);
+        Assert.DoesNotContain("x:Name=\"HealthStatusHeading\"", xaml);
 
         Assert.Contains("\"thispc\" => \"PC information\"", shell);
         Assert.Contains("\"overview\" => \"About Update Express vs Windows Update\"", shell);
@@ -34,7 +35,7 @@ public class ToolPageRepeatedTitleTests
         Assert.Equal("Denne PCen", UiStrings.Norwegian["This PC"]);
         Assert.Equal("PC-informasjon", UiStrings.Norwegian["PC information"]);
         Assert.Equal("Sikkerhetsoversikt", UiStrings.Norwegian["Security Overview"]);
-        Assert.Equal("Internett test", UiStrings.Norwegian["Internet test"]);
+        Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Harddisk status", UiStrings.Norwegian["Hard disk status"]);
         Assert.Equal("Fiks oppdateringsproblemer", UiStrings.Norwegian["Fix update issues"]);
         Assert.Equal("Proxy-innstillinger", UiStrings.Norwegian["Proxy settings"]);

@@ -23,7 +23,8 @@ public static class DefenderStatusReader
         @"^/Date\((-?\d+)(?:[+-]\d+)?\)/$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    public static Task<DefenderState> ReadAsync() => Task.Run(Read);
+    public static Task<DefenderState> ReadAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(Read, cancellationToken);
 
     private static DefenderState Read()
     {

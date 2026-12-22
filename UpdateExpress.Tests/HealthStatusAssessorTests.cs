@@ -1,5 +1,6 @@
 using UpdateExpress.Models;
 using UpdateExpress.Services;
+using UpdateExpress.Services.Health;
 using Xunit;
 
 namespace UpdateExpress.Tests;
@@ -115,7 +116,10 @@ public class HealthStatusAssessorTests
 
         Assert.Equal("Not checked", report.Items.Single(i => i.Id == HealthStatusAssessor.IdWindowsUpdates).StatusKey);
         Assert.Equal("Not checked", report.Items.Single(i => i.Id == HealthStatusAssessor.IdDriverUpdates).StatusKey);
-        Assert.Equal("Updates available", report.Items.Single(i => i.Id == HealthStatusAssessor.IdSoftwareUpdates).StatusKey);
+        Assert.Equal("Should be followed up", report.Items.Single(i => i.Id == HealthStatusAssessor.IdSoftwareUpdates).StatusKey);
+        Assert.NotNull(report.Assessment);
+        Assert.Equal(HealthCheckStatus.NotChecked, report.Assessment!.Checks.Single(c => c.Id == HealthStatusAssessor.IdWindowsUpdates).Status);
+        Assert.Equal(HealthCheckStatus.Warning, report.Assessment.Checks.Single(c => c.Id == HealthStatusAssessor.IdSoftwareUpdates).Status);
     }
 
     [Fact]

@@ -23,7 +23,10 @@ internal static class PcHardwareReader
 
     internal sealed record ThermalZone(string Name, double Celsius);
 
-    internal sealed record GpuAdapter(string Name, double? Celsius);
+    internal sealed record GpuAdapter(string Name, double? Celsius, int? FanRpm = null);
+
+    /// <summary>A fan speed Windows actually reported. Zero is kept only when a fan instance reported it.</summary>
+    internal sealed record FanReading(string Name, int Rpm);
 
     /// <summary>Installed firmware Windows reports. Kind is bios, disk, or tpm.</summary>
     internal sealed record FirmwareItem(string Kind, string Name, string Version, string Detail);
@@ -41,6 +44,11 @@ internal static class PcHardwareReader
         public IReadOnlyList<ThermalZone> ThermalZones { get; init; } = Array.Empty<ThermalZone>();
         public IReadOnlyList<GpuAdapter> GpuAdapters { get; init; } = Array.Empty<GpuAdapter>();
         public IReadOnlyList<FirmwareItem> Firmware { get; init; } = Array.Empty<FirmwareItem>();
+        /// <summary>Processor time from two Windows samples. Null when Windows did not report it.</summary>
+        public double? CpuUsagePercent { get; init; }
+        /// <summary>Second processor-time sample, used only to see whether high usage was sustained.</summary>
+        public double? CpuUsagePercentSecond { get; init; }
+        public IReadOnlyList<FanReading> Fans { get; init; } = Array.Empty<FanReading>();
     }
 
     /// <summary>One row of the window: the text, its tooltip, and whether it is a real reading.</summary>
@@ -51,11 +59,13 @@ internal static class PcHardwareReader
 
     internal sealed record Display(
         Row Processor, Row Memory, Row Storage, Row CpuTemperature, Row GpuTemperature,
-        IReadOnlyList<FirmwareLine> Firmware);
+        IReadOnlyList<FirmwareLine> Firmware,
+        Row? FanRpm = null, Row? CpuUsage = null, Row? MemoryUsage = null, Row? DiskUsage = null, Row? DiskSpace = null);
 
     internal static Snapshot Read()
     {
         var memory = Try(ReadMemoryStatus);
+        var cpuUsage = Try(ReadCpuUsage);
         return new Snapshot
         {
             ProcessorName = Try(ReadProcessorName) ?? "",
@@ -66,11 +76,14 @@ internal static class PcHardwareReader
             Drives = Try(ReadDrives) ?? Array.Empty<DriveUse>(),
             ThermalZones = Try(ReadThermalZones) ?? Array.Empty<ThermalZone>(),
             GpuAdapters = Try(ReadGpuAdapters) ?? Array.Empty<GpuAdapter>(),
-            Firmware = Try(ReadFirmware) ?? Array.Empty<FirmwareItem>()
+            Firmware = Try(ReadFirmware) ?? Array.Empty<FirmwareItem>(),
+            CpuUsagePercent = cpuUsage?.First,
+            CpuUsagePercentSecond = cpuUsage?.Second,
+            Fans = Try(ReadFans) ?? Array.Empty<FanReading>()
         };
     }
 
-    internal static string Unavailable(bool norwegian) => norwegian ? "utilgjengelig" : "unavailable";
+    internal static string Unavailable(bool norwegian) => norwegian ? "Ikke tilgjengelig" : "Not available";
 
     internal static Display Describe(Snapshot s, bool norwegian)
     {
@@ -84,7 +97,12 @@ internal static class PcHardwareReader
 
         return new Display(processorRow, DescribeMemory(s, norwegian, culture), DescribeStorage(s, norwegian, culture),
             DescribeCpuTemperature(s, norwegian, culture), DescribeGpuTemperature(s, norwegian, culture),
-            DescribeFirmware(s, norwegian));
+            DescribeFirmware(s, norwegian),
+            DescribeFan(s, norwegian),
+            DescribeCpuUsage(s, norwegian, culture),
+            DescribeMemoryUsage(s, norwegian, culture),
+            DescribeDiskUsage(s, norwegian, culture),
+            DescribeDiskSpace(s, norwegian, culture));
     }
 
     private static IReadOnlyList<FirmwareLine> DescribeFirmware(Snapshot s, bool norwegian)
@@ -178,6 +196,59 @@ internal static class PcHardwareReader
         return new Row(FormatUsedOf(used, total, norwegian, culture), tip, true);
     }
 
+    private static Row DescribeFan(Snapshot s, bool norwegian)
+    {
+        var fans = s.Fans.Where(f => f.Rpm >= 0).ToList();
+        if (fans.Count == 0)
+        {
+            return new Row(Unavailable(norwegian), norwegian
+                ? "Windows oppgir ingen viftehastighet på denne PC-en. Manglende vifteverdi er ikke en maskinvarefeil."
+                : "Windows reports no fan speed on this PC. A missing fan reading is not a hardware fault.", false);
+        }
+
+        string value = string.Join(" · ", fans.Select(f => (string.IsNullOrWhiteSpace(f.Name) ? "Fan" : f.Name) + " " + f.Rpm + " RPM"));
+        string tip = norwegian
+            ? "Viftehastighet slik Windows oppgir den. Verdien er ikke beregnet."
+            : "Fan speed as Windows reports it. The value is not estimated.";
+        return new Row(value, tip, true);
+    }
+
+    private static Row DescribeCpuUsage(Snapshot s, bool norwegian, CultureInfo culture)
+    {
+        string? value = FormatCpuUsage(s, norwegian);
+        if (value is null)
+            return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke prosessorbruken." : "Windows does not report processor use.", false);
+        return new Row(value, norwegian ? "Prosessorbruk fra to målinger i Windows." : "Processor use from two Windows samples.", true);
+    }
+
+    private static Row DescribeMemoryUsage(Snapshot s, bool norwegian, CultureInfo culture)
+    {
+        string? value = FormatMemoryUsage(s, norwegian);
+        if (value is null)
+            return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke minnebruken." : "Windows does not report memory use.", false);
+        return new Row(value, norwegian ? "Minnebruk, brukt og totalt, slik Windows oppgir det." : "Memory use, used and total, as Windows reports it.", true);
+    }
+
+    private static DriveUse? SystemDrive(Snapshot s) =>
+        s.Drives.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase))
+        ?? s.Drives.FirstOrDefault();
+
+    private static Row DescribeDiskUsage(Snapshot s, bool norwegian, CultureInfo culture)
+    {
+        string? value = FormatDiskUsage(s, norwegian);
+        if (value is null)
+            return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke diskbruken." : "Windows does not report disk use.", false);
+        return new Row(value, norwegian ? "Brukt andel av systemdisken." : "Used share of the system disk.", true);
+    }
+
+    private static Row DescribeDiskSpace(Snapshot s, bool norwegian, CultureInfo culture)
+    {
+        string? value = FormatDiskSpace(s, norwegian);
+        if (value is null)
+            return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke ledig diskplass." : "Windows does not report free disk space.", false);
+        return new Row(value, norwegian ? "Ledig og total plass på systemdisken." : "Available and total space on the system disk.", true);
+    }
+
     private static Row DescribeCpuTemperature(Snapshot s, bool norwegian, CultureInfo culture)
     {
         var plausible = s.ThermalZones.Where(z => IsPlausibleTemperature(z.Celsius)).ToList();
@@ -265,6 +336,44 @@ internal static class PcHardwareReader
     internal static string FormatUsedOf(long used, long total, bool norwegian, CultureInfo culture) =>
         FormatSize(used, culture) + (norwegian ? " brukt av " : " used of ") + FormatSize(total, culture);
 
+    internal static CultureInfo DisplayCulture(bool norwegian) =>
+        norwegian ? CultureInfo.GetCultureInfo("nb-NO") : CultureInfo.InvariantCulture;
+
+    /// <summary>Same memory-usage text shown on This PC, the health view, and the PDF.</summary>
+    internal static string? FormatMemoryUsage(Snapshot s, bool norwegian)
+    {
+        long? total = s.MemoryInstalledBytes ?? s.MemoryVisibleBytes;
+        if (s.MemoryUsedBytes is not long used || total is not long of || of <= 0 || used < 0)
+            return null;
+        var culture = DisplayCulture(norwegian);
+        double percent = used * 100.0 / of;
+        return percent.ToString("0", culture) + " % · " + FormatUsedOf(used, of, norwegian, culture);
+    }
+
+    /// <summary>Same free-and-total disk text shown on This PC, the health view, and the PDF.</summary>
+    internal static string? FormatDiskSpace(Snapshot s, bool norwegian)
+    {
+        var drive = SystemDrive(s);
+        if (drive is null || drive.TotalBytes <= 0) return null;
+        var culture = DisplayCulture(norwegian);
+        long free = Math.Max(0, drive.TotalBytes - drive.UsedBytes);
+        return drive.Name + " " + FormatSize(free, culture) + (norwegian ? " ledig av " : " free of ") + FormatSize(drive.TotalBytes, culture);
+    }
+
+    internal static string? FormatDiskUsage(Snapshot s, bool norwegian)
+    {
+        var drive = SystemDrive(s);
+        if (drive is null || drive.TotalBytes <= 0) return null;
+        double percent = drive.UsedBytes * 100.0 / drive.TotalBytes;
+        return drive.Name + " " + percent.ToString("0", DisplayCulture(norwegian)) + " %";
+    }
+
+    internal static string? FormatCpuUsage(Snapshot s, bool norwegian)
+    {
+        if (s.CpuUsagePercent is not double usage || usage < 0 || usage > 100) return null;
+        return usage.ToString("0", DisplayCulture(norwegian)) + " %";
+    }
+
     private static T? Try<T>(Func<T?> read)
     {
         try { return read(); }
@@ -291,6 +400,95 @@ internal static class PcHardwareReader
         var status = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
         if (!GlobalMemoryStatusEx(ref status) || status.ullTotalPhys == 0) return null;
         return ((long)status.ullTotalPhys, (long)(status.ullTotalPhys - status.ullAvailPhys));
+    }
+
+    private static (double First, double Second)? ReadCpuUsage()
+    {
+        try
+        {
+            using var counter = new PerformanceCounter("Processor", "% Processor Time", "_Total", readOnly: true);
+            counter.NextValue();
+            Thread.Sleep(400);
+            float first = counter.NextValue();
+            Thread.Sleep(400);
+            float second = counter.NextValue();
+            if (float.IsNaN(first) || float.IsNaN(second)) return null;
+            return (Math.Clamp(first, 0, 100), Math.Clamp(second, 0, 100));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static IReadOnlyList<FanReading> ReadFans()
+    {
+        var fans = new List<FanReading>();
+        foreach (var adapter in Try(ReadGpuAdapters) ?? Array.Empty<GpuAdapter>())
+        {
+            if (adapter.FanRpm is int rpm && rpm > 0)
+                fans.Add(new FanReading(string.IsNullOrWhiteSpace(adapter.Name) ? "GPU" : adapter.Name, rpm));
+        }
+
+        try
+        {
+            string? json = RunFanQuery();
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                var elements = root.ValueKind == JsonValueKind.Array
+                    ? root.EnumerateArray().ToArray()
+                    : root.ValueKind == JsonValueKind.Object ? new[] { root } : Array.Empty<JsonElement>();
+                foreach (var fan in elements)
+                {
+                    if (fan.ValueKind != JsonValueKind.Object) continue;
+                    if (!fan.TryGetProperty("Rpm", out var rpmValue)) continue;
+                    int? rpm = rpmValue.ValueKind == JsonValueKind.Number && rpmValue.TryGetInt32(out int number) ? number : null;
+                    if (rpm is not int speed || speed < 0) continue;
+                    string name = JsonText(fan, "Name");
+                    fans.Add(new FanReading(string.IsNullOrWhiteSpace(name) ? "Fan" : name.Trim(), speed));
+                }
+            }
+        }
+        catch { }
+
+        return fans;
+    }
+
+    private static string? RunFanQuery()
+    {
+        const string script = """
+            $ErrorActionPreference='SilentlyContinue'
+            @(Get-CimInstance -ClassName Win32_Fan | ForEach-Object {
+              $rpm = $_.DesiredSpeed
+              if ($null -eq $rpm) { return }
+              [pscustomobject]@{ Name = [string]$_.Name; Rpm = [int]$rpm }
+            }) | ConvertTo-Json -Compress
+            """;
+        var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = "-NoProfile -NonInteractive -EncodedCommand " + encoded,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = false,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
+            }
+        };
+        process.Start();
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        if (!process.WaitForExit(8000))
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return null;
+        }
+        string output = outputTask.GetAwaiter().GetResult();
+        return process.ExitCode == 0 ? output : null;
     }
 
     private static IReadOnlyList<DriveUse> ReadDrives()
@@ -512,9 +710,12 @@ internal static class PcHardwareReader
                     int end = name.IndexOf('\0');
                     if (end >= 0) name = name[..end];
 
-                    uint? deciCelsius = Query(info.hAdapter, KMTQAITYPE_ADAPTERPERFDATA, Marshal.SizeOf<D3DKMT_ADAPTER_PERFDATA>(),
-                        p => (uint?)Marshal.PtrToStructure<D3DKMT_ADAPTER_PERFDATA>(p).Temperature);
-                    adapters.Add(new GpuAdapter(name.Trim(), deciCelsius is uint value && value > 0 ? value / 10.0 : null));
+                    var perf = Query(info.hAdapter, KMTQAITYPE_ADAPTERPERFDATA, Marshal.SizeOf<D3DKMT_ADAPTER_PERFDATA>(),
+                        p => (D3DKMT_ADAPTER_PERFDATA?)Marshal.PtrToStructure<D3DKMT_ADAPTER_PERFDATA>(p));
+                    uint? deciCelsius = perf?.Temperature;
+                    // WDDM uses 0 when the driver does not report fan speed. Do not invent a stopped fan from that zero.
+                    int? fan = perf is { FanRPM: > 0 } reported ? (int)reported.FanRPM : null;
+                    adapters.Add(new GpuAdapter(name.Trim(), deciCelsius is uint value && value > 0 ? value / 10.0 : null, fan));
                 }
                 finally
                 {

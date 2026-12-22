@@ -403,7 +403,7 @@ public partial class MainWindow
         if (AppSubtitle is not null)
         {
             // The shared Windows Update line is the same on every page; keep it off Tools.
-            AppSubtitle.Visibility = IsToolPage(_shellPage) ? Visibility.Collapsed : Visibility.Visible;
+            AppSubtitle.Visibility = IsToolPage(_shellPage) || _shellPage == "health" ? Visibility.Collapsed : Visibility.Visible;
         }
         if (NavUpdatesLabel is not null)
             NavUpdatesLabel.Text = Ui("Updates");

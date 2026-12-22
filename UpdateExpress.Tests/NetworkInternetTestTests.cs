@@ -202,9 +202,9 @@ public class NetworkInternetTestTests
     [Fact]
     public void Norwegian_strings_exist_for_the_combined_internet_test()
     {
-        Assert.Equal("Internett test", UiStrings.Norwegian["Internet test"]);
+        Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internet test", AppLanguage.ForLanguage("Internet test", "en"));
-        Assert.Equal("Internett test", AppLanguage.ForLanguage("Internet test", "no"));
+        Assert.Equal("Internett-test", AppLanguage.ForLanguage("Internet test", "no"));
         string[] keys =
         [
             "Internet test",

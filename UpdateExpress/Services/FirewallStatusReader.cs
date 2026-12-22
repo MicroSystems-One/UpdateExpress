@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace UpdateExpress.Services;
 public static class FirewallStatusReader
 {
-    public static async Task<Dictionary<string, bool?>> ReadAsync()
+    public static async Task<Dictionary<string, bool?>> ReadAsync(CancellationToken cancellationToken = default)
     {
         var result = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
         try
@@ -14,9 +14,15 @@ public static class FirewallStatusReader
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -EncodedCommand " + encoded) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             using var process = Process.Start(psi) ?? throw new InvalidOperationException();
             var output = process.StandardOutput.ReadToEndAsync(); var errors = process.StandardError.ReadToEndAsync();
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(12));
             try { await process.WaitForExitAsync(timeout.Token); }
-            catch (OperationCanceledException) { try { process.Kill(entireProcessTree: true); } catch { } return result; }
+            catch (OperationCanceledException)
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+                cancellationToken.ThrowIfCancellationRequested();
+                return result;
+            }
             var json = await output; _ = await errors;
             if (process.ExitCode != 0) return result;
             using var document = JsonDocument.Parse(json);
