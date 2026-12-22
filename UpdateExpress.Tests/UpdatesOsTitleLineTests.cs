@@ -40,8 +40,20 @@ public class UpdatesOsTitleLineTests
         Assert.Contains("x:Name=\"ProductOverviewInfo\"", titleRow);
         Assert.Contains("Your operating system: ", titleRow);
         Assert.DoesNotContain("x:Name=\"OsSupportIcon\"", titleRow);
-        Assert.DoesNotContain("x:Name=\"OsSupportInfo\"", titleRow);
         Assert.Equal(1, CountOccurrences(titleRow, "Assets/InfoIcon.png"));
+
+        int support = titleRow.IndexOf("x:Name=\"OsSupportInfo\"", StringComparison.Ordinal);
+        Assert.True(support > titleRow.IndexOf("x:Name=\"ProductOverviewInfo\"", StringComparison.Ordinal));
+        string supportButton = titleRow.Substring(support);
+        Assert.Contains("Click=\"OsSupportInfo_Click\"", supportButton);
+        Assert.Contains("Focusable=\"True\"", supportButton);
+        Assert.Contains("IsTabStop=\"True\"", supportButton);
+        Assert.Contains("AutomationProperties.Name=\"Windows support details\"", supportButton);
+        Assert.DoesNotContain("Assets/InfoIcon.png", supportButton);
+        Assert.DoesNotContain("Visibility=\"Collapsed\"", supportButton);
+        Assert.DoesNotContain("MouseLeftButtonUp=\"OsVersionLabel_Click\"", xaml);
+        Assert.Contains("private void OsSupportInfo_Click(object sender, RoutedEventArgs e)", code);
+        Assert.DoesNotContain("OsVersionLabel_Click", code);
 
         Assert.Contains("OsVersionLabel.Text = info.Name;", code);
         Assert.DoesNotContain("Windows 11 Pro 26H2", xaml);

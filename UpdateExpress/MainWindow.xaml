@@ -792,8 +792,28 @@
                RenderOptions.BitmapScalingMode="HighQuality"/>
       </Button>
       <StackPanel x:Name="OperatingSystemTitleLine" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-       <TextBlock x:Name="OperatingSystemCaption" Text="Your operating system: " FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="OsVersionLabel_Click"/>
-       <TextBlock x:Name="OsVersionLabel" Text="Checking Windows…" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="OsVersionLabel_Click"/>
+       <Button x:Name="OsSupportInfo" Click="OsSupportInfo_Click"
+               ToolTip="Windows lifecycle and security support"
+               Padding="0" Margin="0" VerticalAlignment="Center" Cursor="Hand"
+               Background="Transparent" BorderThickness="0" Focusable="True" IsTabStop="True"
+               AutomationProperties.Name="Windows support details">
+        <Button.Template>
+         <ControlTemplate TargetType="Button">
+          <Border x:Name="OsSupportFocus" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="1,0">
+           <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsKeyboardFocused" Value="True">
+            <Setter TargetName="OsSupportFocus" Property="BorderBrush" Value="#005FB8"/>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </Button.Template>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+         <TextBlock x:Name="OperatingSystemCaption" Text="Your operating system: " FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center"/>
+         <TextBlock x:Name="OsVersionLabel" Text="Checking Windows…" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center"/>
+        </StackPanel>
+       </Button>
       </StackPanel>
      </WrapPanel>
      <TextBlock x:Name="ShellPageSubtitle" Text="Search, install, and review Windows, driver, and application updates" Foreground="#616161" FontSize="14" Margin="0,4,12,0" TextWrapping="Wrap"/>
@@ -863,9 +883,6 @@
      <StackPanel>
       <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
        <TextBlock x:Name="OsSupportIcon" Text="?" FontSize="14" FontWeight="Bold" Foreground="#B7791F" VerticalAlignment="Center" Margin="0,0,5,0" Visibility="Collapsed"/>
-       <Button x:Name="OsSupportInfo" Click="OsSupportInfo_Click" Visibility="Collapsed" ToolTip="Windows lifecycle and security support" Padding="0" Margin="3,0,0,0" Height="18" MinHeight="18" MaxHeight="18" MinWidth="18" VerticalAlignment="Center" Cursor="Hand" Background="Transparent" BorderThickness="0" Focusable="True" AutomationProperties.Name="Windows support details">
-        <Image Source="Assets/InfoIcon.png" Height="18" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-       </Button>
       </WrapPanel>
       <StackPanel Margin="0,2,0,0">
    <Border x:Name="MachineIdentityPanel" Visibility="Collapsed" Background="#F9F9F9" CornerRadius="8" BorderBrush="#E5E5E5" BorderThickness="1" Padding="8,5" Margin="0,6,0,0">

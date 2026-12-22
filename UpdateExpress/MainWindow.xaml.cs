@@ -3041,11 +3041,6 @@ public partial class MainWindow : Window
         var dlg = new OsSupportInfoDialog(_osSupportDetails, _schedule.Language == "no", _osSupportReferenceUrl) { Owner = this };
         dlg.ShowDialog();
     }
-    private void OsVersionLabel_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        OsSupportInfo_Click(sender, e);
-    }
 
     private const string Windows11AssistantLabel = "Windows 11 Assistant";
     private Windows11Eligibility.Decision? _windows11Decision;
