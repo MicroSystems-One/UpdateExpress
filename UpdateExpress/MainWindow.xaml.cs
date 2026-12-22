@@ -2178,6 +2178,10 @@ public partial class MainWindow : Window
         System.Windows.Controls.ToolTipService.SetToolTip(DefenderShield, status.Details);
         System.Windows.Controls.ToolTipService.SetToolTip(DefenderLabel, status.Details);
         System.Windows.Controls.ToolTipService.SetToolTip(DefenderChecked, status.Details);
+        if (NavStatusDefenderName is not null)
+            System.Windows.Controls.ToolTipService.SetToolTip(NavStatusDefenderName, status.Details);
+        if (NavStatusDefenderIcon is not null)
+            System.Windows.Controls.ToolTipService.SetToolTip(NavStatusDefenderIcon, status.Details);
     }
 
     private static string LocalizeDefenderLabel(string label, bool norwegian)
@@ -2196,6 +2200,35 @@ public partial class MainWindow : Window
             border.ToolTip = UiFormat("{0} firewall: {1}. This is the configured profile status, not necessarily the currently active network.", Ui(name), text.Text);
         }
         Lamp(PrivateLamp, PrivateLampText, "Private"); Lamp(PublicLamp, PublicLampText, "Public"); Lamp(DomainLamp, DomainLampText, "Domain");
+        _lastFirewallProfiles = profiles;
+        PaintFirewallNavStatus(profiles);
+    }
+
+    private Dictionary<string, bool?>? _lastFirewallProfiles;
+
+    /// <summary>One left-menu firewall glyph: red if any profile is off, green if all three are on.</summary>
+    private void PaintFirewallNavStatus(IReadOnlyDictionary<string, bool?> profiles)
+    {
+        if (FirewallStatusIcon is null) return;
+        string hex = FirewallNavStatus.ColorHex(profiles);
+        FirewallStatusIcon.Fill = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+        string tip = FirewallNavTooltip(profiles);
+        if (NavStatusFirewallRow is not null)
+            NavStatusFirewallRow.ToolTip = tip;
+        if (FirewallStatusIconHost is not null)
+            FirewallStatusIconHost.ToolTip = tip;
+    }
+
+    private string FirewallNavTooltip(IReadOnlyDictionary<string, bool?> profiles)
+    {
+        string Line(string name)
+        {
+            bool? state = FirewallNavStatus.Read(profiles, name);
+            string text = state switch { true => Ui("ON"), false => Ui("OFF"), _ => "?" };
+            return UiFormat("{0} firewall: {1}. This is the configured profile status, not necessarily the currently active network.", Ui(name), text);
+        }
+        return Line("Private") + "\n" + Line("Public") + "\n" + Line("Domain");
     }
     private readonly DispatcherTimer _reminderTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     /// <summary>True while a ReminderDialog Present callback is queued or modal — prevents stacking.</summary>
@@ -3326,6 +3359,8 @@ public partial class MainWindow : Window
         if (_lastDefender is not null) ApplyDefenderUi(_lastDefender);
         else if (DefenderChecked is not null && (DefenderChecked.Text == "Not checked" || DefenderChecked.Text == "Ikke sjekket"))
             DefenderChecked.Text = Ui("Not checked");
+        if (_lastFirewallProfiles is not null)
+            PaintFirewallNavStatus(_lastFirewallProfiles);
         RefreshHealthSummary();
         // Translate() restores ScanButton from Tag; keep the busy label while a scan is running.
         if (_scanButtonSearching)
