@@ -665,6 +665,86 @@
      </StackPanel>
      <ScrollViewer x:Name="NavMenuScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
+      <!-- Status only: Defender, firewall, connectivity, proxy. Sits above Updates. -->
+      <!-- Open menu: left 26 matches nav button margin 8 + padding 18. Bottom 12 is the line break before Updates. -->
+      <StackPanel x:Name="NavStatusPanel" Margin="26,0,8,12">
+       <DockPanel x:Name="NavStatusDefenderRow" LastChildFill="True" Margin="0,0,0,4">
+        <Button x:Name="DefenderRefreshButton" DockPanel.Dock="Right" Click="DefenderRefresh_Click" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="4,0,0,0"
+                Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand" Focusable="True"
+                ToolTip="Refresh Defender and firewall status" AutomationProperties.Name="Refresh Defender">
+         <Button.Template>
+          <ControlTemplate TargetType="Button">
+           <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Width="27" Height="27">
+            <Viewbox Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+             <Canvas Width="24" Height="24">
+              <Path Stroke="#005FB8" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
+                    Data="M20.5,12 A8.5,8.5 0 1 1 18.2,5.4"/>
+              <Path Fill="#005FB8" Data="M18.2,2.6 L21.6,6.2 L16.4,7.1 Z"/>
+             </Canvas>
+            </Viewbox>
+           </Border>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </Button.Template>
+        </Button>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+         <Viewbox x:Name="NavStatusDefenderIcon" Width="20" Height="20" Margin="0,0,12,0" ToolTip="Antivirus protection status">
+          <Canvas Width="96" Height="96">
+           <Path x:Name="DefenderShield" Fill="#9099A6" Data="M48,5 L83,18 L83,43 C83,67 68,82 48,91 C28,82 13,67 13,43 L13,18 Z"/>
+           <Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M31,48 L43,60 L66,35"/>
+          </Canvas>
+         </Viewbox>
+         <TextBlock x:Name="NavStatusDefenderName" Text="Microsoft Defender" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+         <TextBlock x:Name="DefenderLabel" Text="Checking…" Visibility="Collapsed"/>
+         <TextBlock x:Name="DefenderChecked" Text="Not checked" Visibility="Collapsed"/>
+        </StackPanel>
+       </DockPanel>
+       <StackPanel x:Name="NavStatusFirewallRow" Orientation="Horizontal" Margin="0,0,0,4" ToolTip="Windows Defender Firewall profiles">
+        <Viewbox x:Name="FirewallStatusIconHost" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Center">
+         <Canvas Width="96" Height="96">
+          <!-- Filled brick wall, same 22px slot and status colors as the Defender shield. -->
+          <Path x:Name="FirewallStatusIcon" Fill="#9099A6" Data="M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z M8,44 H28 V68 H8 Z M36,44 H60 V68 H36 Z M68,44 H88 V68 H68 Z M8,76 H44 V90 H8 Z M52,76 H88 V90 H52 Z"/>
+         </Canvas>
+        </Viewbox>
+        <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+        <StackPanel Visibility="Collapsed">
+         <Border x:Name="PrivateLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PrivateLampText" Text="?"/></Border>
+         <Border x:Name="PublicLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PublicLampText" Text="?"/></Border>
+         <Border x:Name="DomainLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="DomainLampText" Text="?"/></Border>
+        </StackPanel>
+       </StackPanel>
+       <StackPanel x:Name="NavStatusConnectivityRow" Orientation="Vertical" Margin="0">
+        <StackPanel Orientation="Horizontal" Margin="0" VerticalAlignment="Center">
+         <Grid Width="20" Height="16" Margin="0,0,12,0">
+          <Ellipse x:Name="InternetLamp" Width="9" Height="9" Fill="#9099A6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         </Grid>
+         <TextBlock x:Name="InternetStatusText" Text="Internet: checking …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0" VerticalAlignment="Center">
+         <Grid Width="20" Height="16" Margin="0,0,12,0">
+          <Ellipse x:Name="UpdateServerLamp" Width="9" Height="9" Fill="#9099A6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         </Grid>
+         <TextBlock x:Name="UpdateServerStatusText" Text="TCP: checking …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0" VerticalAlignment="Center">
+         <Grid Width="20" Height="16" Margin="0,0,12,0">
+          <Ellipse x:Name="WuaLamp" Width="9" Height="9" Fill="#9099A6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         </Grid>
+         <TextBlock x:Name="WuaStatusText" Text="WUA: Not confirmed" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D"/>
+        </StackPanel>
+       </StackPanel>
+       <!-- 32 = 20px icon column + 12px gap, same label column as the menu items. -->
+       <StackPanel x:Name="NavStatusProxyRow" Orientation="Vertical" Margin="32,0,0,0">
+        <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0"
+                   TextWrapping="WrapWithOverflow" MaxWidth="{Binding ActualWidth, ElementName=NavStatusProxyRow}"/>
+        <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0"/>
+        <TextBlock x:Name="UhpStatusText" Text="UHP: …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0"/>
+       </StackPanel>
+      </StackPanel>
       <Button x:Name="NavUpdatesButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavUpdates_Click" Tag="Selected" AutomationProperties.Name="Updates">
        <StackPanel Orientation="Horizontal">
         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Width="20" VerticalAlignment="Center"/>
@@ -689,78 +769,6 @@
         <TextBlock x:Name="NavMaintenanceLabel" Text="Maintenance" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <!-- Status only: Defender, firewall, connectivity, proxy. Lives in the gap above Tools. -->
-      <StackPanel x:Name="NavStatusPanel" Margin="12,4,8,0">
-       <DockPanel x:Name="NavStatusDefenderRow" LastChildFill="True" Margin="0,0,0,2">
-        <Button x:Name="DefenderRefreshButton" DockPanel.Dock="Right" Click="DefenderRefresh_Click" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="4,0,0,0"
-                Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand" Focusable="True"
-                ToolTip="Refresh Defender and firewall status" AutomationProperties.Name="Refresh Defender">
-         <Button.Template>
-          <ControlTemplate TargetType="Button">
-           <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Width="27" Height="27">
-            <Viewbox Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-             <Canvas Width="24" Height="24">
-              <Path Stroke="#005FB8" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
-                    Data="M20.5,12 A8.5,8.5 0 1 1 18.2,5.4"/>
-              <Path Fill="#005FB8" Data="M18.2,2.6 L21.6,6.2 L16.4,7.1 Z"/>
-             </Canvas>
-            </Viewbox>
-           </Border>
-           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
-           </ControlTemplate.Triggers>
-          </ControlTemplate>
-         </Button.Template>
-        </Button>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-         <Viewbox x:Name="NavStatusDefenderIcon" Width="22" Height="22" Margin="0,0,8,0" ToolTip="Antivirus protection status">
-          <Canvas Width="96" Height="96">
-           <Path x:Name="DefenderShield" Fill="#9099A6" Data="M48,5 L83,18 L83,43 C83,67 68,82 48,91 C28,82 13,67 13,43 L13,18 Z"/>
-           <Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M31,48 L43,60 L66,35"/>
-          </Canvas>
-         </Viewbox>
-         <TextBlock x:Name="NavStatusDefenderName" Text="Microsoft Defender" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
-         <TextBlock x:Name="DefenderLabel" Text="Checking…" Visibility="Collapsed"/>
-         <TextBlock x:Name="DefenderChecked" Text="Not checked" Visibility="Collapsed"/>
-        </StackPanel>
-       </DockPanel>
-       <StackPanel x:Name="NavStatusFirewallRow" Orientation="Horizontal" Margin="0,0,0,2" ToolTip="Windows Defender Firewall profiles">
-        <Viewbox x:Name="FirewallStatusIconHost" Width="22" Height="22" Margin="0,0,8,0" VerticalAlignment="Center">
-         <Canvas Width="96" Height="96">
-          <!-- Filled brick wall, same 22px slot and status colors as the Defender shield. -->
-          <Path x:Name="FirewallStatusIcon" Fill="#9099A6" Data="M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z M8,44 H28 V68 H8 Z M36,44 H60 V68 H36 Z M68,44 H88 V68 H68 Z M8,76 H44 V90 H8 Z M52,76 H88 V90 H52 Z"/>
-         </Canvas>
-        </Viewbox>
-        <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
-        <StackPanel Visibility="Collapsed">
-         <Border x:Name="PrivateLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PrivateLampText" Text="?"/></Border>
-         <Border x:Name="PublicLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PublicLampText" Text="?"/></Border>
-         <Border x:Name="DomainLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="DomainLampText" Text="?"/></Border>
-        </StackPanel>
-       </StackPanel>
-       <StackPanel x:Name="NavStatusConnectivityRow" Orientation="Vertical" Margin="0">
-        <StackPanel Orientation="Horizontal" Margin="0" VerticalAlignment="Center">
-         <Ellipse x:Name="InternetLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
-         <TextBlock x:Name="InternetStatusText" Text="Internet: checking …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D"/>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0" VerticalAlignment="Center">
-         <Ellipse x:Name="UpdateServerLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
-         <TextBlock x:Name="UpdateServerStatusText" Text="TCP: checking …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D"/>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0" VerticalAlignment="Center">
-         <Ellipse x:Name="WuaLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
-         <TextBlock x:Name="WuaStatusText" Text="WUA: Not confirmed" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D"/>
-        </StackPanel>
-       </StackPanel>
-       <StackPanel x:Name="NavStatusProxyRow" Orientation="Vertical">
-        <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0"
-                   TextWrapping="WrapWithOverflow" MaxWidth="{Binding ActualWidth, ElementName=NavStatusProxyRow}"/>
-        <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0"/>
-        <TextBlock x:Name="UhpStatusText" Text="UHP: …" FontSize="13" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0"/>
-       </StackPanel>
-      </StackPanel>
      </StackPanel>
      </ScrollViewer>
     </DockPanel>
