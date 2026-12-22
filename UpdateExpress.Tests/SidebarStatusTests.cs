@@ -141,6 +141,43 @@ public class SidebarStatusTests
     }
 
     [Fact]
+    public void Left_menu_internet_connected_says_ok_and_proxy_hcp_uhp_each_have_their_own_line()
+    {
+        Assert.Equal("Internet: OK", SidebarInternetStatus.Line("Connected", "en"));
+        Assert.Equal("Internett: OK", SidebarInternetStatus.Line("Connected", "no"));
+        Assert.Equal("Internet: TCP failed", SidebarInternetStatus.Line("TCP failed", "en"));
+        Assert.Equal("Internett: TCP feilet", SidebarInternetStatus.Line("TCP failed", "no"));
+        Assert.Equal("Internet: DNS error", SidebarInternetStatus.Line("DNS error", "en"));
+        Assert.Equal("Internet: Error", SidebarInternetStatus.Line("Error", "en"));
+        Assert.NotEqual("Internet: Connected", SidebarInternetStatus.Line("Connected", "en"));
+        Assert.NotEqual("Internett: Tilkoblet", SidebarInternetStatus.Line("Connected", "no"));
+        Assert.Equal("Tilkoblet", UiStrings.Norwegian["Connected"]);
+
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+        int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
+        int health = xaml.IndexOf("x:Name=\"HealthSection\"", StringComparison.Ordinal);
+        Assert.True(status >= 0 && health > status);
+        string menu = xaml.Substring(status, health - status);
+
+        Assert.Contains("<StackPanel x:Name=\"NavStatusProxyRow\" Orientation=\"Vertical\"", menu);
+        Assert.DoesNotContain("<WrapPanel x:Name=\"NavStatusProxyRow\">", menu);
+        Assert.Contains("x:Name=\"ProxyStatusText\"", menu);
+        Assert.Contains("x:Name=\"HcpStatusText\"", menu);
+        Assert.Contains("x:Name=\"UhpStatusText\"", menu);
+        int proxy = menu.IndexOf("x:Name=\"ProxyStatusText\"", StringComparison.Ordinal);
+        int hcp = menu.IndexOf("x:Name=\"HcpStatusText\"", StringComparison.Ordinal);
+        int uhp = menu.IndexOf("x:Name=\"UhpStatusText\"", StringComparison.Ordinal);
+        int info = menu.IndexOf("x:Name=\"HcpUhpInfoButton\"", StringComparison.Ordinal);
+        Assert.True(proxy >= 0 && info > proxy && hcp > info && uhp > hcp);
+        Assert.Contains("DockPanel.Dock=\"Right\"", menu);
+        Assert.Contains("VerticalAlignment=\"Center\"", menu.Substring(info));
+        Assert.Contains("SidebarInternetStatus.Line(internet.Message, _schedule.Language)", code);
+        Assert.DoesNotContain("Ui(\"Internet: \")", code);
+    }
+
+    [Fact]
     public void Left_menu_hcp_and_uhp_info_explains_both_in_plain_language()
     {
         Assert.Equal("HCP and UHP", HcpUhpHelp.Title(norwegian: false));

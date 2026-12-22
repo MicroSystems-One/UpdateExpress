@@ -2630,8 +2630,7 @@ public partial class MainWindow : Window
         InternetLamp.Fill = internet.Ok ? ShellChrome.Success : ShellChrome.Error;
         UpdateServerLamp.Fill = update.Ok ? ShellChrome.Success : ShellChrome.Error;
         bool no = _schedule.Language == "no";
-        InternetStatusText.Text = (Ui("Internet: "))
-            + UpdateExpress.Services.AppLanguage.ForLanguage(internet.Message, _schedule.Language);
+        InternetStatusText.Text = UpdateExpress.Services.SidebarInternetStatus.Line(internet.Message, _schedule.Language);
         UpdateServerStatusText.Text = (Ui("TCP: "))
             + (update.Message == "TCP OK" ? "OK" : UpdateExpress.Services.AppLanguage.ForLanguage(update.Message, _schedule.Language));
         var wua = MonitorStatus.Read();
