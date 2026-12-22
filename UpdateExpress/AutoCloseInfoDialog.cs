@@ -17,7 +17,7 @@ internal sealed class AutoCloseInfoDialog : Window
 
     public AutoCloseInfoDialog(string message, string title, int autoCloseSeconds = 10)
     {
-        Title = title;
+        Title = UiPrompt.NoticeCaption(title);
         AppIcon.Apply(this);
         Width = 460;
         SizeToContent = SizeToContent.Height;

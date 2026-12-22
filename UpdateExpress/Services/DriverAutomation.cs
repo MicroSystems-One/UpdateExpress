@@ -189,7 +189,7 @@ internal static class DriverAutomation
                 return;
             }
 
-            try { _balloon?.Invoke("Update Express – Driver updates", balloonText); }
+            try { _balloon?.Invoke("Windows Update Express – Driver updates", balloonText); }
             catch { }
 
             AgentLog.Write($"Drivers automation: presenting confirmation dialog ({prompt.Updates.Count}).");
@@ -335,7 +335,7 @@ internal static class DriverAutomation
         {
             UiPrompt.Show(
                 "No driver updates were queued for installation.",
-                "Update Express",
+                "Windows Update Express",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Information);
             return;
@@ -345,7 +345,7 @@ internal static class DriverAutomation
         {
             UiPrompt.Show(
                 "Administrator privileges are required to install driver updates.",
-                "Update Express",
+                "Windows Update Express",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);
             return;
@@ -371,7 +371,7 @@ internal static class DriverAutomation
         {
             UiPrompt.Show(
                 "Queued drivers are missing verified hardware IDs. No installation was attempted.",
-                "Update Express",
+                "Windows Update Express",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);
             return;
@@ -470,7 +470,7 @@ internal static class DriverAutomation
                 UiPrompt.Show(
                     manager,
                     "Driver installation finished.\n\nA restart may be required. Restart Windows when convenient.\n\nOptional auto-reboot applies only to Critical/General updates.",
-                    "Update Express",
+                    "Windows Update Express",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
             }

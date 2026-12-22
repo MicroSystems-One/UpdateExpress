@@ -136,7 +136,7 @@ public partial class InstallStatusHelpWindow : Window
     private static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { UiPrompt.Show(ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { UiPrompt.Show(ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

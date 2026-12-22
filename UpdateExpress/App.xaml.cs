@@ -131,7 +131,7 @@ public partial class App : System.Windows.Application
             catch (Exception ex)
             {
                 UiPrompt.Show("Could not request administrator privileges: " + ex.Message,
-                    "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             Shutdown();
             return;

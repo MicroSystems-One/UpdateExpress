@@ -107,12 +107,12 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _openLogs.Click += (_, _) =>
         {
             try { AgentLog.OpenLogsFolder(); }
-            catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
         };
         _openLastLog.Click += (_, _) =>
         {
             try { AgentLog.OpenLastInstallLog(); }
-            catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
         };
         _exportLog.Click += (_, _) => ExportLastLog();
         _close.Click += (_, _) => Window.GetWindow(this)?.Close();
@@ -164,16 +164,16 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
             {
                 UiPrompt.Show(ShellHost.OwnerOf(this),
                     AppLanguage.ForLanguage("No install log yet. Run Install / Update once first.", Lang),
-                    "Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
+                    "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             UiPrompt.Show(ShellHost.OwnerOf(this),
                 AppLanguage.ForLanguage("Log exported to:\n", Lang) + path,
-                "Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
+                "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

@@ -84,8 +84,8 @@ internal static class InstallationManager
     internal static void Uninstall(bool silent = false)
     {
         if (!silent &&
-            UiPrompt.Show(AppLanguage.T("Uninstall Update Express?\n\nUpdate history and settings are kept."),
-                "Update Express", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            UiPrompt.Show(AppLanguage.T("Uninstall Windows Update Express?\n\nUpdate history and settings are kept."),
+                "Windows Update Express", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         if (silent)
             Environment.SetEnvironmentVariable("UE_SILENT", "1");
@@ -252,10 +252,10 @@ internal static class InstallationManager
         if (IsAppControlBlock(ex) || MessageLooksLikeAppControl(ex.Message))
         {
             return
-                "Microsoft App Control (programkontroll) blocked starting the Update Express maintenance helper.\n\n" +
+                "Microsoft App Control (programkontroll) blocked starting the Windows Update Express maintenance helper.\n\n" +
                 $"Blocked file:\n{helperPath}\n\n" +
                 "Self-update prefers launching the helper from the install folder (Program Files or LocalAppData), " +
-                "not from %TEMP%. If this still appears, ask your administrator to allow Update Express under App Control " +
+                "not from %TEMP%. If this still appears, ask your administrator to allow Windows Update Express under App Control " +
                 "(path rule for the install folder, or a publisher rule once the EXE is Authenticode-signed).\n\n" +
                 "Admin guide: docs/app-control-updateexpress.md in the UpdateExpress repository.\n\n" +
                 "Details: " + ex.Message;
@@ -264,7 +264,7 @@ internal static class InstallationManager
         if (fromTemp)
         {
             return
-                "Could not start the Update Express maintenance helper from a temporary folder.\n\n" +
+                "Could not start the Windows Update Express maintenance helper from a temporary folder.\n\n" +
                 $"Helper:\n{helperPath}\n\n" +
                 "On PCs with Microsoft App Control / WDAC, unsigned helpers under %TEMP% are often blocked " +
                 "(Norwegian Windows: «En programkontrollpolicy har blokkert denne filen.»). " +
@@ -397,7 +397,7 @@ internal static class InstallationManager
                 AgentLog.WriteInstall("Uninstall completed.");
                 AgentLog.EndInstallSession(operation, ok: true, summary: "Uninstall finished; history/settings retained.");
                 if (!silent)
-                    UiPrompt.Show(AppLanguage.T("Update Express has been uninstalled. History and settings were kept."), "Update Express");
+                    UiPrompt.Show(AppLanguage.T("Windows Update Express has been uninstalled. History and settings were kept."), "Windows Update Express");
             }
             else
             {
@@ -531,7 +531,7 @@ internal static class InstallationManager
                 if (!silent)
                 {
                     AutoCloseInfoDialog.Show(
-                        $"Update Express was {completedAction} successfully for {scopeText}.\n\n"
+                        $"Windows Update Express was {completedAction} successfully for {scopeText}.\n\n"
                         + $"Version: {displayVersion}\n"
                         + (windowsService
                             ? $"Windows service “{WindowsServiceHost.DisplayName}” is installed (LocalSystem; internal name {WindowsServiceHost.ServiceName}). Tray agent handles prompts in the user session.\n"
@@ -539,8 +539,8 @@ internal static class InstallationManager
                         + (agent || windowsService
                             ? "Background monitoring is enabled for this user."
                             : "Background monitoring is disabled.")
-                        + (operation == "upgrade" ? "\n\nUpdate Express will open now." : "\n\nYou can pin Update Express to the taskbar from the Start menu."),
-                        "Update Express",
+                        + (operation == "upgrade" ? "\n\nWindows Update Express will open now." : "\n\nYou can pin Windows Update Express to the taskbar from the Start menu."),
+                        "Windows Update Express",
                         autoCloseSeconds: 10);
                 }
                 TryDeleteTree(Path.GetDirectoryName(source));
@@ -560,7 +560,7 @@ internal static class InstallationManager
                     : FormatMaintenanceError(ex);
                 UiPrompt.Show(AppLanguage.T("Maintenance failed:\n\n") + detail
                     + AppLanguage.T("\n\nSee Logs\\install-update.log (and agent.log) for details."),
-                    "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             else
             {
@@ -671,7 +671,7 @@ internal static class InstallationManager
                                 restoreEx);
                         }
                     }
-                    throw new IOException("Could not replace UpdateExpress.exe (file locked). Close Update Express and retry.", ex);
+                    throw new IOException("Could not replace UpdateExpress.exe (file locked). Close Windows Update Express and retry.", ex);
                 }
             }
         }
@@ -710,7 +710,7 @@ internal static class InstallationManager
             + @"   %LOCALAPPDATA%\MicroSystems\Update Express\" + "\n"
             + @"   C:\Program Files\MicroSystems\Update Express\" + " (ved alle-brukere-installasjon)\n"
             + "3) Bruk full sti / mappe / prosess-unntak — ikke bare filnavnet UpdateExpress.exe.\n"
-            + "4) Lukk Update Express og prøv Vedlikehold / oppdatering på nytt.\n\n"
+            + "4) Lukk Windows Update Express og prøv Vedlikehold / oppdatering på nytt.\n\n"
             + "Teknisk: " + ex.Message;
     }
 
@@ -782,13 +782,13 @@ internal static class InstallationManager
 
                     proc.Kill(entireProcessTree: true);
                     if (!proc.WaitForExit(10000))
-                        throw new IOException("Update Express could not be stopped for upgrade.");
+                        throw new IOException("Windows Update Express could not be stopped for upgrade.");
                     AgentLog.WriteInstall("Stopped Update Express process PID " + proc.Id + " for upgrade.");
                 }
                 catch (System.ComponentModel.Win32Exception ex)
                 {
                     throw new IOException(
-                        "Could not stop Update Express for upgrade (access denied). Close the Update Express window and try again.",
+                        "Could not stop Windows Update Express for upgrade (access denied). Close the Windows Update Express window and try again.",
                         ex);
                 }
             }
@@ -812,14 +812,14 @@ internal static class InstallationManager
                     // Only stop --agent processes. If the user has the main UI open, show a clear error.
                     bool isAgent = File.Exists(AgentPidFile) && int.TryParse(File.ReadAllText(AgentPidFile), out int agentPid) && agentPid == proc.Id;
                     if (!isAgent)
-                        throw new IOException("Lukk det installerte Update Express-vinduet før oppgradering eller avinstallasjon.");
+                        throw new IOException("Lukk det installerte Windows Update Express-vinduet før oppgradering eller avinstallasjon.");
                     proc.Kill(entireProcessTree: true);
                     if (!proc.WaitForExit(10000)) throw new IOException("Bakgrunnsagenten kunne ikke avsluttes.");
                     AgentLog.WriteInstall("Stopped installed agent PID " + proc.Id);
                 }
                 catch (System.ComponentModel.Win32Exception ex)
                 {
-                    throw new IOException("Kunne ikke kontrollere/stoppe Update Express-prosessen: " + ex.Message, ex);
+                    throw new IOException("Kunne ikke kontrollere/stoppe Windows Update Express-prosessen: " + ex.Message, ex);
                 }
             }
         }
@@ -936,7 +936,7 @@ internal static class InstallationManager
         return new IOException(
             subject + " er fortsatt låst eller sperret (ofte antivirus/karantene, f.eks. Bitdefender ATC). "
             + "Gjenopprett filen fra karantene hvis den er der, legg inn mappe-/prosessunntak for "
-            + @"%LOCALAPPDATA%\MicroSystems\Update Express\, lukk Update Express, og prøv igjen.",
+            + @"%LOCALAPPDATA%\MicroSystems\Update Express\, lukk Windows Update Express, og prøv igjen.",
             inner);
     }
 

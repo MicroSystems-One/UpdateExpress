@@ -9,7 +9,7 @@ namespace UpdateExpress;
 internal static class UiPrompt
 {
     public static MessageBoxResult Show(string message) =>
-        AppDialog.Show(message, "Update Express");
+        AppDialog.Show(message, "Windows Update Express");
 
     public static MessageBoxResult Show(string message, string caption) =>
         AppDialog.Show(message, caption);
@@ -21,7 +21,7 @@ internal static class UiPrompt
         AppDialog.Show(message, caption, button, icon);
 
     public static MessageBoxResult Show(Window? owner, string message) =>
-        AppDialog.Show(owner, message, string.IsNullOrWhiteSpace(owner?.Title) ? "Update Express" : owner.Title);
+        AppDialog.Show(owner, message, string.IsNullOrWhiteSpace(owner?.Title) ? "Windows Update Express" : owner.Title);
 
     public static MessageBoxResult Show(Window? owner, string message, string caption) =>
         AppDialog.Show(owner, message, caption);
@@ -53,5 +53,14 @@ internal static class UiPrompt
             primaryLabel: Services.AppLanguage.T("Retry"),
             secondaryLabel: Services.AppLanguage.Cancel);
         return result == MessageBoxResult.OK;
+    }
+
+    internal static string NoticeCaption(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return "Windows Update Express";
+        if (title.Contains("Windows Update Express", StringComparison.Ordinal))
+            return title;
+        return title.Replace("Update Express", "Windows Update Express", StringComparison.Ordinal);
     }
 }

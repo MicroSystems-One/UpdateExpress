@@ -75,7 +75,7 @@ public partial class WindowsUpdateFixDialog : Window
         {
             var choice = AppDialog.Show(this,
                 AppLanguage.T("Windows Update fix requires administrator privileges.") + "\n\n" +
-                AppLanguage.T("Restart Update Express as administrator?") + "\n\n" +
+                AppLanguage.T("Restart Windows Update Express as administrator?") + "\n\n" +
                 AppLanguage.T("After restart, open Windows Update fix again and run the selected level."),
                 AppLanguage.T("Administrator privileges required"),
                 MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -87,20 +87,20 @@ public partial class WindowsUpdateFixDialog : Window
             }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
-                AppDialog.Show(this, AppLanguage.T("Administrator approval cancelled."), "Update Express",
+                AppDialog.Show(this, AppLanguage.T("Administrator approval cancelled."), "Windows Update Express",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 AppDialog.Show(this, AppLanguage.T("Unable to restart as administrator: ") + ex.Message,
-                    "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             return;
         }
 
         var level = SelectedLevel;
         string historyNote = AppLanguage.T(
-            "Windows Update history is saved in Update Express first. SoftwareDistribution is renamed, not restored, so Windows' own history list is empty afterwards. Update Express still shows the saved events.");
+            "Windows Update history is saved in Windows Update Express first. SoftwareDistribution is renamed, not restored, so Windows' own history list is empty afterwards. Windows Update Express still shows the saved events.");
         string warn = level switch
         {
             WindowsUpdateFixLevel.Deep =>
@@ -146,8 +146,8 @@ public partial class WindowsUpdateFixDialog : Window
             RefreshErrorReportEnabled();
             UiPrompt.Show(this,
                 _lastReport.HasFailures
-                    ? AppLanguage.T("Windows Update fix finished with errors.\n\nSaved history stays in Update Express. Use Error report if a step failed.")
-                    : AppLanguage.T("Windows Update fix finished.\n\nWindows' own history starts empty. Update Express keeps the saved events. A row is marked Fixed only when a later success exists, or when the update you fixed is no longer offered."),
+                    ? AppLanguage.T("Windows Update fix finished with errors.\n\nSaved history stays in Windows Update Express. Use Error report if a step failed.")
+                    : AppLanguage.T("Windows Update fix finished.\n\nWindows' own history starts empty. Windows Update Express keeps the saved events. A row is marked Fixed only when a later success exists, or when the update you fixed is no longer offered."),
                 AppLanguage.T("Windows Update fix"),
                 MessageBoxButton.OK,
                 _lastReport.HasFailures ? MessageBoxImage.Warning : MessageBoxImage.Information);

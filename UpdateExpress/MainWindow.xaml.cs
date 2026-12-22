@@ -585,8 +585,8 @@ public partial class MainWindow : Window
                 $"{(Ui("Status"))}: {entry.DriverStatus}\n\n" +
                 $"{entry.DriverReason}\n\n" +
                 (norwegian
-                    ? $"JA: last ned {kindNo} i Update Express (uten nettleser).\nNEI: lukk."
-                    : $"YES: download {kindEn} in Update Express (no browser).\nNO: close.");
+                    ? $"JA: last ned {kindNo} i Windows Update Express (uten nettleser).\nNEI: lukk."
+                    : $"YES: download {kindEn} in Windows Update Express (no browser).\nNO: close.");
             var answer = UiPrompt.Show(this, details,
                 norwegian ? $"OEM-driver ({brand})" : $"OEM driver ({brand})",
                 MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.Yes);
@@ -1117,7 +1117,7 @@ public partial class MainWindow : Window
             return;
         }
         var names = string.Join("\n", selected.Select(a => $"• {a.Name} ({a.Id}): {a.Installed} → {a.Available}"));
-        if (AppDialog.Show(this, $"Install {selected.Count} selected application updates?\n\n{names}\n\nSave your work and close affected applications. Remote support software may disconnect. No automatic restart will be initiated by Update Express.", "Confirm WinGet Installation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (AppDialog.Show(this, $"Install {selected.Count} selected application updates?\n\n{names}\n\nSave your work and close affected applications. Remote support software may disconnect. No automatic restart will be initiated by Windows Update Express.", "Confirm WinGet Installation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _busy = true; AppsScanButton.IsEnabled = false; UpdateAppSelection();
         var logs = new List<string>();
         var activityRunId = Guid.NewGuid().ToString("N");
@@ -1197,52 +1197,52 @@ public partial class MainWindow : Window
         _policySaveSucceeded = false;
         if (!int.TryParse(DefenderIntervalMinutes.Text.Trim(), out int defenderMinutes) || defenderMinutes < 15)
         {
-            UiPrompt.Show(this, "Defender interval must be at least 15 minutes.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Defender interval must be at least 15 minutes.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!int.TryParse(CriticalIntervalMinutes.Text.Trim(), out int criticalMinutes) || criticalMinutes < 60)
         {
-            UiPrompt.Show(this, "Critical interval must be at least 60 minutes.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Critical interval must be at least 60 minutes.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!int.TryParse(GeneralIntervalMinutes.Text.Trim(), out int generalMinutes) || generalMinutes < 1440)
         {
-            UiPrompt.Show(this, "General interval must be at least 1440 minutes (1 day).", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "General interval must be at least 1440 minutes (1 day).", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         EnsureTimeClocks();
         string sharedTime = ReadSharedInstallClock();
         if (!MaintenancePresentation.TryParseClock(sharedTime, out _, out _))
         {
-            UiPrompt.Show(this, "Install time must be HH:mm, for example 18:00.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Install time must be HH:mm, for example 18:00.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         WriteSharedInstallClock(sharedTime);
         if (_activeStartClock is null || _activeEndClock is null)
         {
-            UiPrompt.Show(this, "Active hours must be HH:mm, for example 08:00.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Active hours must be HH:mm, for example 08:00.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         int activeStart = _activeStartClock.GetActiveStored();
         int activeEnd = _activeEndClock.GetActiveStored();
         if (!int.TryParse(RebootCountdownSeconds.Text.Trim(), out int countdown) || countdown < 60 || countdown > 3600)
         {
-            UiPrompt.Show(this, "Reboot countdown must be between 60 and 3600 seconds.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Reboot countdown must be between 60 and 3600 seconds.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!int.TryParse(ApplicationsCheckHours.Text.Trim(), out int appsHours) || appsHours < 1)
         {
-            UiPrompt.Show(this, "Applications check interval must be at least 1 hour.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Applications check interval must be at least 1 hour.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!int.TryParse(DriversCheckHours.Text.Trim(), out int driversHours) || driversHours < 24)
         {
-            UiPrompt.Show(this, "Drivers check interval must be at least 24 hours.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Drivers check interval must be at least 24 hours.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!int.TryParse(WindowsMonitorHours.Text.Trim(), out int monitorHours) || monitorHours < 1)
         {
-            UiPrompt.Show(this, "Windows updates interval must be at least 1 hour.", "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "Windows updates interval must be at least 1 hour.", "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1304,7 +1304,7 @@ public partial class MainWindow : Window
                         ? "outside active hours"
                         : "ask for confirmation")
                     : "off") + ".",
-                "Update Express");
+                "Windows Update Express");
         }
         _policySaveSucceeded = true;
     }
@@ -1928,7 +1928,7 @@ public partial class MainWindow : Window
     {
         // Opens Settings only (ms-settings:windowsupdate). No scan/download/install.
         try { FeatureUpdateOfferReader.OpenWindowsUpdate(); }
-        catch (Exception ex) { UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { UiPrompt.Show(this, ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     /// <summary>
@@ -2332,8 +2332,8 @@ public partial class MainWindow : Window
             titles += norwegian ? $"\n… (+{needsConfirm.Count - 8} til)" : $"\n… (+{needsConfirm.Count - 8} more)";
         var answer = UiPrompt.Show(this,
             norwegian
-                ? $"Disse OEM-pakkene er lastet ned, men installasjon er ikke bekreftet via Update Express:\n\n{titles}\n\nJA: merk som Vellykket / skjult (du har installert dem).\nNEI: behold dem tilgjengelige i Drivers."
-                : $"These OEM packages were downloaded, but install was not confirmed through Update Express:\n\n{titles}\n\nYES: mark as Successful / hidden (you installed them).\nNO: keep them available in Drivers.",
+                ? $"Disse OEM-pakkene er lastet ned, men installasjon er ikke bekreftet via Windows Update Express:\n\n{titles}\n\nJA: merk som Vellykket / skjult (du har installert dem).\nNEI: behold dem tilgjengelige i Drivers."
+                : $"These OEM packages were downloaded, but install was not confirmed through Windows Update Express:\n\n{titles}\n\nYES: mark as Successful / hidden (you installed them).\nNO: keep them available in Drivers.",
             Ui("OEM downloads"),
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
@@ -2427,7 +2427,7 @@ public partial class MainWindow : Window
         {
             var answer = AppDialog.Show(this,
                 "Restart this PC?",
-                "Update Express – Restart",
+                "Windows Update Express – Restart",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (answer != MessageBoxResult.Yes) return;
@@ -2435,7 +2435,7 @@ public partial class MainWindow : Window
             if (wait.ShowDialog() != true) return;
             RebootCoordinator.RestartNow(
                 "status panel",
-                AppLanguage.T("Update Express: restart now."),
+                AppLanguage.T("Windows Update Express: restart now."),
                 userChoice: true);
         }
         finally
@@ -3006,9 +3006,9 @@ public partial class MainWindow : Window
                 try { progressUi.Close(); } catch { }
                 StatusText.Text = Ui("Update Express update failed.");
                 UiPrompt.Show(this,
-                    "Could not install the Update Express update.\n\n" + ex.Message +
+                    "Could not install the Windows Update Express update.\n\n" + ex.Message +
                     "\n\nThe installed version was not changed.",
-                    "Update Express",
+                    "Windows Update Express",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
@@ -3093,8 +3093,8 @@ public partial class MainWindow : Window
 
         string title = test ? Windows11AssistantLabel + " (TEST)" : Windows11AssistantLabel;
         string question = test
-            ? (Ui("TEST MODE\n\nThe button is shown because of the test switch, not because this PC was found ready for Windows 11.\n\nUpdate Express downloads Microsoft's Windows 11 Installation Assistant from Microsoft and checks that the file is signed by Microsoft. The Assistant is NOT started, and the file is deleted afterwards.\n\nContinue?"))
-            : (Ui("Update Express downloads Microsoft's Windows 11 Installation Assistant from Microsoft, checks that the file is signed by Microsoft, and starts it.\n\nThe Assistant is Microsoft's own program. It checks this PC again and asks before it upgrades. The upgrade itself takes a long time and restarts the PC, so save your work and take a backup first.\n\nDownload and start the Assistant now?"));
+            ? (Ui("TEST MODE\n\nThe button is shown because of the test switch, not because this PC was found ready for Windows 11.\n\nWindows Update Express downloads Microsoft's Windows 11 Installation Assistant from Microsoft and checks that the file is signed by Microsoft. The Assistant is NOT started, and the file is deleted afterwards.\n\nContinue?"))
+            : (Ui("Windows Update Express downloads Microsoft's Windows 11 Installation Assistant from Microsoft, checks that the file is signed by Microsoft, and starts it.\n\nThe Assistant is Microsoft's own program. It checks this PC again and asks before it upgrades. The upgrade itself takes a long time and restarts the PC, so save your work and take a backup first.\n\nDownload and start the Assistant now?"));
         if (AppDialog.Show(this, question, title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         _windows11AssistantBusy = true;
@@ -3420,7 +3420,7 @@ public partial class MainWindow : Window
         int mask = ReadInstallDaysMaskFromUi();
         if (mask == 0)
         {
-            UiPrompt.Show(this, Ui("Select at least one day."), "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, Ui("Select at least one day."), "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         _policy = UpdatePolicy.Load();
@@ -3793,7 +3793,7 @@ public partial class MainWindow : Window
         var when = occurrence <= DateTime.Now ? DateTime.Now : occurrence;
         var delay = when - DateTime.Now;
         string reason = Ui("Confirmed maintenance reminder.");
-        string comment = Ui("Update Express: restart after confirmed maintenance reminder. Save your work.");
+        string comment = Ui("Windows Update Express: restart after confirmed maintenance reminder. Save your work.");
 
         // Persist for tray agent / Windows service (survives closing MainWindow).
         RebootCoordinator.SchedulePending("reminder", when, reason);
@@ -4129,7 +4129,7 @@ public partial class MainWindow : Window
         {
             var elevate = AppDialog.Show(
                 this,
-                Ui("Administrator privileges are required. Restart Update Express as administrator?"),
+                Ui("Administrator privileges are required. Restart Windows Update Express as administrator?"),
                 Ui("Problem PC pipeline"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -4239,7 +4239,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = Ui("Reload after Windows Update fix failed.");
-            UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -4305,7 +4305,7 @@ public partial class MainWindow : Window
         if (_activeTab != "history") return;
         bool norwegian = _schedule.Language == "no";
         var answer = UiPrompt.Show(this,
-            Ui("Clear history so only successful updates stay visible?\n\nFailures, cancelled installs, and fixed rows up to now are hidden in Update Express. Successful installs stay. Windows' own history is not deleted. A new failure after this reset will show again."),
+            Ui("Clear history so only successful updates stay visible?\n\nFailures, cancelled installs, and fixed rows up to now are hidden in Windows Update Express. Successful installs stay. Windows' own history is not deleted. A new failure after this reset will show again."),
             Ui("Clear / reset history"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
@@ -4371,7 +4371,7 @@ public partial class MainWindow : Window
             bool norwegian = _schedule.Language == "no";
             UiPrompt.Show(this,
                 Ui("Windows is not offering this update now, so it cannot be installed again from here."),
-                "Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
+                "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         foreach (var item in _pendingSnapshot) item.IsSelected = false;
@@ -4401,7 +4401,7 @@ public partial class MainWindow : Window
         string assessment = _activeTab == "history"
             ? Ui(HistoryUninstall.DetailsHint)
             : _activeTab == "drivers"
-                ? "Pending driver/firmware update. Removal is not supported in Update Express."
+                ? "Pending driver/firmware update. Removal is not supported in Windows Update Express."
                 : "Pending Windows update. Removal is not applicable until installation is verified.";
         if (entry.Category == "Driver / firmware")
         {
@@ -4433,7 +4433,7 @@ public partial class MainWindow : Window
         {
             if (!File.Exists(ActivityLog.FilePath))
             {
-                UiPrompt.Show(this, "No Update Express activity has been logged yet.\n\n" + ActivityLog.FilePath, "Activity Log");
+                UiPrompt.Show(this, AppLanguage.T("No Windows Update Express activity has been logged yet.\n\n") + ActivityLog.FilePath, "Activity Log");
                 return;
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe")
@@ -4512,7 +4512,7 @@ public partial class MainWindow : Window
         {
             var choice = AppDialog.Show(this,
                 "Installation requires administrator privileges.\n\n" +
-                "Restart Update Express as administrator?\n\n" +
+                "Restart Windows Update Express as administrator?\n\n" +
                 "No updates will be installed automatically. Scan again and select updates after restart.",
                 "Administrator privileges required", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (choice != MessageBoxResult.Yes) return;
@@ -4524,12 +4524,12 @@ public partial class MainWindow : Window
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 AppDialog.Show(this, "Administrator approval cancelled. No installation was started.",
-                    "Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
+                    "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 AppDialog.Show(this, "Unable to restart as administrator: " + ex.Message,
-                    "Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             return;
         }
@@ -4559,7 +4559,7 @@ public partial class MainWindow : Window
             : $"\n\n{blockedReasons.Count} selected updates were rejected by compatibility validation and will not be installed.";
         string restartLine = oem.Count == 0
             ? (Ui("No automatic restart will be performed."))
-            : (Ui("Update Express does not restart automatically, but an OEM installer may require or perform a restart itself."));
+            : (Ui("Windows Update Express does not restart automatically, but an OEM installer may require or perform a restart itself."));
         if (AppDialog.Show(this,
                 norwegian
                     ? $"Installere {queue.Count + oem.Count} valgte oppdateringer fra alle faner?\n\nWindows-oppdateringer: {software.Count}\nDrivere: {drivers.Count}\nWinGet: {apps.Count}{oemLines}\n\n{restartLine}{blockedLine}"
@@ -5179,7 +5179,7 @@ public partial class MainWindow : Window
         if (!ElevationHelper.IsElevated)
         {
             UiPrompt.Show(this,
-                Ui("Administrator privileges are required. Restart Update Express as administrator."),
+                Ui("Administrator privileges are required. Restart Windows Update Express as administrator."),
                 Ui("Update until current"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -5402,7 +5402,7 @@ public partial class MainWindow : Window
         RebootCoordinator.StartCountdownReboot(
             "Update until current",
             UpdateUntilCurrent.RebootCountdownSeconds,
-            Ui("Update Express continues the update cycle after restart."),
+            Ui("Windows Update Express continues the update cycle after restart."),
             showUi: true,
             owner: this);
     }

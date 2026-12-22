@@ -154,7 +154,7 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
             string route = manual
                 ? (server.Length == 0 ? AppLanguage.T("Direct (manual)") : AppLanguage.Tf("Manual proxy {0}", server))
                 : AppLanguage.T("Windows current user proxy (system resolver)");
-            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.Tf("Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThis tests Update Express HTTP connectivity only, not WUA or WinGet.", route, (int)response.StatusCode, response.ReasonPhrase ?? "", "https://www.microsoft.com/"), AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, response.IsSuccessStatusCode ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.Tf("Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThis tests Windows Update Express HTTP connectivity only, not WUA or WinGet.", route, (int)response.StatusCode, response.ReasonPhrase ?? "", "https://www.microsoft.com/"), AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, response.IsSuccessStatusCode ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Connection test failed: ") + ex.Message, AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { button.Content = previous; button.IsEnabled = true; }

@@ -67,7 +67,7 @@ internal static class HistoryUninstall
     internal const string OnlySuccessful =
         "Only a successful History update can be uninstalled.";
     internal const string ProgramsUnsupported =
-        "Update Express cannot uninstall programs from History.";
+        "Windows Update Express cannot uninstall programs from History.";
     internal const string OemUnsupported =
         "This OEM driver was not installed through Windows Update, so Windows cannot uninstall it from History.";
     internal const string WindowsUnavailable =
@@ -79,7 +79,7 @@ internal static class HistoryUninstall
     internal const string WindowsCannot =
         "Windows reports that this update cannot be uninstalled.";
     internal const string ConfirmPrompt =
-        "Uninstall this update?\n\n{0}\n{1}\n\nWindows reports that this update can be uninstalled. Removing it can require a restart. Update Express will not restart the PC.\n\nUninstall now?";
+        "Uninstall this update?\n\n{0}\n{1}\n\nWindows reports that this update can be uninstalled. Removing it can require a restart. Windows Update Express will not restart the PC.\n\nUninstall now?";
     internal const string ConfirmCaption = "Uninstall update";
     internal const string Checking =
         "Checking whether Windows can uninstall this update…";
@@ -90,13 +90,13 @@ internal static class HistoryUninstall
     internal const string Succeeded =
         "Windows uninstalled the selected update.";
     internal const string SucceededRestart =
-        "Windows uninstalled the selected update. A restart is required. Update Express will not restart the PC.";
+        "Windows uninstalled the selected update. A restart is required. Windows Update Express will not restart the PC.";
     internal const string Failed =
         "Windows did not uninstall the selected update.";
     internal const string Partial =
         "Windows reported a partial uninstall. The selected update may still be installed.";
     internal const string DetailsHint =
-        "Use Uninstall update on the History tab. Update Express offers removal only when Windows reports that this update can be uninstalled.";
+        "Use Uninstall update on the History tab. Windows Update Express offers removal only when Windows reports that this update can be uninstalled.";
 
     internal static HistoryUninstallDecision Evaluate(UpdateEntry? entry, InstalledWuaRead catalog)
     {

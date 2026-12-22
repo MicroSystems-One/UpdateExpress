@@ -117,11 +117,11 @@ public class DeferredRestartNoticeTests
     {
         var reboot = new AutoRebootPolicy { ActiveHoursStart = 7, ActiveHoursEnd = 18, CountdownSeconds = 300 };
         var notice = RebootCoordinator.DeferredRestartNotice(When, reboot, norwegian: false);
-        Assert.Equal("Update Express – restart scheduled", notice.Title);
+        Assert.Equal("Windows Update Express – restart scheduled", notice.Title);
         Assert.Equal("A restart is required.", notice.Lead);
         Assert.Equal(
             "Auto-reboot is set to outside active hours (07:00–18:00).\n" +
-            "Update Express will offer/restart around Mon 30 Nov at 17:00 (countdown 300s).",
+            "Windows Update Express will offer/restart around Mon 30 Nov at 17:00 (countdown 300s).",
             notice.Detail);
     }
 
@@ -130,7 +130,7 @@ public class DeferredRestartNoticeTests
     {
         var reboot = new AutoRebootPolicy { ActiveHoursStart = 7, ActiveHoursEnd = 18, CountdownSeconds = 300 };
         var notice = RebootCoordinator.DeferredRestartNotice(When, reboot, norwegian: true);
-        Assert.Equal("Update Express – omstart planlagt", notice.Title);
+        Assert.Equal("Windows Update Express – omstart planlagt", notice.Title);
         Assert.Contains("man.", notice.Detail, StringComparison.Ordinal);
         Assert.Contains("kl. 17:00", notice.Detail, StringComparison.Ordinal);
     }
@@ -155,10 +155,10 @@ public class ScheduledInstallNoticeWindowTests
         "Tips: Lagre åpne dokumenter og lukk viktige programmer før du går fra PC-en, så du ikke mister ulagret arbeid.");
 
     private static readonly InformationNotice RestartScheduled = new(
-        "Update Express – restart scheduled",
+        "Windows Update Express – restart scheduled",
         "A restart is required.",
         "Auto-reboot is set to outside active hours (07:00–18:00).\n" +
-        "Update Express will offer/restart around Mon 30 Nov at 17:00 (countdown 300s).");
+        "Windows Update Express will offer/restart around Mon 30 Nov at 17:00 (countdown 300s).");
 
     [Fact]
     public void Shows_every_part_of_the_text_once_under_the_same_title()

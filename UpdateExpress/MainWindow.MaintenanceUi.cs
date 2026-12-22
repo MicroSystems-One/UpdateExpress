@@ -260,7 +260,7 @@ public partial class MainWindow
         {
             UiPrompt.Show(this,
                 Ui("Check the working hours and the installation time."),
-                "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         int startStored = _activeStartClock.GetActiveStored();
@@ -272,7 +272,7 @@ public partial class MainWindow
         {
             UiPrompt.Show(this,
                 Ui("The installation time is inside working hours. Turn on the permission, or move the time."),
-                "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         _quietMaintenanceSave = true;
@@ -290,7 +290,7 @@ public partial class MainWindow
         bool no = _schedule.Language == "no";
         UiPrompt.Show(this,
             Ui("Changes are saved. The restart permission is kept as shown in the form."),
-            "Update Express");
+            "Windows Update Express");
     }
 
     private void CancelMaintenance_Click(object sender, RoutedEventArgs e)
@@ -307,7 +307,7 @@ public partial class MainWindow
         bool no = _schedule.Language == "no";
         if (UiPrompt.Show(this,
                 Ui("Show the default settings in the form? Nothing is saved until you press Save changes."),
-                "Update Express", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                "Windows Update Express", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         ApplyPolicyDraft(new UpdatePolicy());
     }

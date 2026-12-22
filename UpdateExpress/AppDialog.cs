@@ -149,7 +149,7 @@ internal sealed class AppDialog : Window
     {
         var dialog = new AppDialog(
             AppLanguage.T(message),
-            AppLanguage.T(title),
+            UiPrompt.NoticeCaption(AppLanguage.T(title)),
             buttons,
             image,
             owner,

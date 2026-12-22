@@ -118,10 +118,10 @@ internal static class UpgradeShutdown
             while (HasPeerUiProcess())
             {
                 if (!UiPrompt.Retry(
-                    AppLanguage.T("Update Express is still open.") + "\n\n" +
-                    AppLanguage.T("Close the Update Express window, then click Retry to continue the upgrade.") + "\n\n" +
+                    AppLanguage.T("Windows Update Express is still open.") + "\n\n" +
+                    AppLanguage.T("Close the Windows Update Express window, then click Retry to continue the upgrade.") + "\n\n" +
                     AppLanguage.T("The update window runs elevated, so it must close before files can be replaced."),
-                    "Update Express"))
+                    "Windows Update Express"))
                 {
                     ClearPendingRequest();
                     return false;
