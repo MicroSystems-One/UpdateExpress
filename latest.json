@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-22T20:21:27Z",
-    "sha256":  "5d94cea259c093a73972706a0ef758917fe17561d1e8f7f410fc455a75ae0ba1",
-    "releaseNotes":  "Updates title-row OS name and left-menu status block. PR #238, PR #239. Tip af78b90174d0830944202b0e762cb6fa675c15d3. Keep 0.7.2.99 for rollback.",
-    "version":  "0.7.3.0",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.0/UpdateExpress_v0.7.3.0.exe"
+    "publishedAt":  "2026-12-22T22:07:05Z",
+    "sha256":  "8d9f7b5a12d21fca5219c9fbed7d0e4b9b1a1ff24b28de5e2d429be075320298",
+    "releaseNotes":  "Left-menu status font and right-aligned health result columns. PR #240, PR #241. Tip 1b69c4dd2471db2458fed1cf35befed8da57d999. Keep 0.7.3.0 for rollback.",
+    "version":  "0.7.3.1",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.1/UpdateExpress_v0.7.3.1.exe"
 }
