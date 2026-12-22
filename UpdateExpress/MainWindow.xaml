@@ -740,12 +740,12 @@
          <Border x:Name="DomainLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="DomainLampText" Text="?"/></Border>
         </StackPanel>
        </StackPanel>
-       <WrapPanel x:Name="NavStatusConnectivityRow" Margin="0,0,0,6">
-        <StackPanel Orientation="Horizontal" Margin="0,0,12,4" VerticalAlignment="Center">
+       <StackPanel x:Name="NavStatusConnectivityRow" Orientation="Vertical" Margin="0,0,0,6">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
          <Ellipse x:Name="InternetLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
          <TextBlock x:Name="InternetStatusText" Text="Internet: checking …" FontSize="13" Foreground="#5D5D5D"/>
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,0,12,4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
          <Ellipse x:Name="UpdateServerLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
          <TextBlock x:Name="UpdateServerStatusText" Text="TCP: checking …" FontSize="13" Foreground="#5D5D5D"/>
         </StackPanel>
@@ -753,13 +753,13 @@
          <Ellipse x:Name="WuaLamp" Width="9" Height="9" Fill="#9099A6" Margin="0,0,6,0"/>
          <TextBlock x:Name="WuaStatusText" Text="WUA: Not confirmed" FontSize="13" Foreground="#5D5D5D"/>
         </StackPanel>
-       </WrapPanel>
-       <WrapPanel x:Name="NavStatusProxyRow">
-        <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,12,4"
+       </StackPanel>
+       <StackPanel x:Name="NavStatusProxyRow" Orientation="Vertical">
+        <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,0,4"
                    TextWrapping="WrapWithOverflow" MaxWidth="{Binding ActualWidth, ElementName=NavStatusProxyRow}"/>
-        <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,12,4"/>
+        <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,0,4"/>
         <TextBlock x:Name="UhpStatusText" Text="UHP: …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,0,4"/>
-       </WrapPanel>
+       </StackPanel>
       </StackPanel>
      </StackPanel>
      </ScrollViewer>

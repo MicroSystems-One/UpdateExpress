@@ -103,6 +103,18 @@ internal static class UpdateHealthProtectionService
         ? "Microsofts problemliste er ikke tilgjengelig. Dette betyr ikke at det ikke finnes kjente problemer."
         : "Microsoft's issue list is unavailable. This does not mean there are no known issues.";
 
+    /// <summary>Left-menu UHP text. The report keeps HeaderStatus; only this sidebar label says Unknown.</summary>
+    internal static string SidebarHeaderStatus(string headerStatus, bool norwegian)
+    {
+        if (headerStatus is "Ikke tilgjengelig" or "Unavailable")
+            return norwegian ? "Ukjent" : "Unknown";
+        if (!norwegian && headerStatus == "Tiltak nødvendig")
+            return "Action needed";
+        if (!norwegian && headerStatus.EndsWith(" varsel", StringComparison.Ordinal))
+            return headerStatus.Replace(" varsel", " notice(s)");
+        return headerStatus;
+    }
+
     private static void ApplyOne(UpdateEntry entry, UpdateHealthReport report, bool norwegian)
     {
         bool windows = !string.Equals(entry.Category, "Application", StringComparison.OrdinalIgnoreCase)
