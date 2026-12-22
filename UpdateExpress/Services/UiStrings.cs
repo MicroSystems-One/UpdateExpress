@@ -1399,6 +1399,7 @@ internal static class UiStrings
         ["Activity log exported to:\n"] = "Aktivitetslogg eksportert til:\n",
         ["Windows Update history error"] = "Feil i Windows Update-historikk",
         ["Update scan error"] = "Feil ved oppdateringssøk",
+        ["The update search could not be completed. You can try again."] = "Oppdateringssøket kunne ikke fullføres. Du kan prøve igjen.",
         ["Diagnostics error"] = "Diagnosefeil",
         ["Open website"] = "Åpne nettsted",
         ["PDF export failed"] = "PDF-eksport feilet",
