@@ -698,7 +698,7 @@
            <Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M31,48 L43,60 L66,35"/>
           </Canvas>
          </Viewbox>
-         <TextBlock x:Name="NavStatusDefenderName" Text="Microsoft Defender" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+         <TextBlock x:Name="NavStatusDefenderName" Text="Microsoft Defender" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="Normal" Foreground="#1C1C1C" VerticalAlignment="Center"/>
          <TextBlock x:Name="DefenderLabel" Text="Checking…" Visibility="Collapsed"/>
          <TextBlock x:Name="DefenderChecked" Text="Not checked" Visibility="Collapsed"/>
         </StackPanel>
@@ -710,7 +710,7 @@
           <Path x:Name="FirewallStatusIcon" Fill="#9099A6" Data="M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z M8,44 H28 V68 H8 Z M36,44 H60 V68 H36 Z M68,44 H88 V68 H68 Z M8,76 H44 V90 H8 Z M52,76 H88 V90 H52 Z"/>
          </Canvas>
         </Viewbox>
-        <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
+        <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="Normal" Foreground="#1C1C1C" VerticalAlignment="Center"/>
         <StackPanel Visibility="Collapsed">
          <Border x:Name="PrivateLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PrivateLampText" Text="?"/></Border>
          <Border x:Name="PublicLamp" Width="32" Height="16" Background="#9099A6"><TextBlock x:Name="PublicLampText" Text="?"/></Border>
