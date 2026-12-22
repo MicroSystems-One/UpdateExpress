@@ -57,6 +57,10 @@ public class AppNumberPromptTests
             Assert.Equal(AppNumberPrompt.MaxDigits, field.MaxLength);
             Assert.Equal(TextAlignment.Center, field.TextAlignment);
             Assert.Equal(HorizontalAlignment.Center, field.HorizontalContentAlignment);
+            Assert.Equal(HorizontalAlignment.Left, field.HorizontalAlignment);
+            Assert.Equal(AppNumberPrompt.FieldWidth(), field.Width);
+            Assert.True(field.ActualWidth < prompt.ActualWidth / 2);
+            Assert.InRange(field.ActualWidth, AppNumberPrompt.FieldWidth() - 1, AppNumberPrompt.FieldWidth() + 1);
 
             prompt.Close();
         });

@@ -15,6 +15,7 @@ namespace UpdateExpress;
 internal sealed class AppNumberPrompt : Window
 {
     internal const int MaxDigits = 4;
+    internal const int FrameDigits = 6;
 
     private readonly WpfTextBox _input;
     private int? _value;
@@ -37,6 +38,7 @@ internal sealed class AppNumberPrompt : Window
         ShellChrome.FitToWorkArea(this);
         AppIcon.Apply(this);
 
+        double fieldWidth = FieldWidth();
         _input = new WpfTextBox
         {
             Text = defaultValue.ToString(CultureInfo.InvariantCulture),
@@ -47,6 +49,10 @@ internal sealed class AppNumberPrompt : Window
             MaxLength = MaxDigits,
             TextAlignment = TextAlignment.Center,
             HorizontalContentAlignment = WpfHorizontalAlignment.Center,
+            HorizontalAlignment = WpfHorizontalAlignment.Left,
+            Width = fieldWidth,
+            MinWidth = fieldWidth,
+            MaxWidth = fieldWidth,
             AllowDrop = false
         };
         _input.PreviewTextInput += (_, e) =>
@@ -131,6 +137,25 @@ internal sealed class AppNumberPrompt : Window
     internal int? Value => _value;
 
     internal WpfTextBox CountField => _input;
+
+    /// <summary>Frame width for about six digits, plus the field padding and border.</summary>
+    internal static double FieldWidth()
+    {
+        var typeface = new System.Windows.Media.Typeface(
+            ShellChrome.BodyFont,
+            FontStyles.Normal,
+            FontWeights.Normal,
+            FontStretches.Normal);
+        var sample = new System.Windows.Media.FormattedText(
+            new string('0', FrameDigits),
+            CultureInfo.InvariantCulture,
+            System.Windows.FlowDirection.LeftToRight,
+            typeface,
+            14,
+            System.Windows.Media.Brushes.Black,
+            1.0);
+        return Math.Ceiling(sample.WidthIncludingTrailingWhitespace) + 16 + 4;
+    }
 
     /// <summary>
     /// True when inserting <paramref name="incoming"/> keeps the field at most
