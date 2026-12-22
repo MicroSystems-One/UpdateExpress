@@ -36,9 +36,13 @@ public class HealthScreenPresentationTests
         int system = page.IndexOf("x:Name=\"HealthStatusSystemHeading\"", StringComparison.Ordinal);
         int internet = page.IndexOf("x:Name=\"HealthStatusInternetHeading\"", StringComparison.Ordinal);
         int history = page.IndexOf("x:Name=\"HealthStatusInternetHistoryPanel\"", StringComparison.Ordinal);
+        int disclaimer = page.IndexOf("x:Name=\"HealthStatusDisclaimerText\"", StringComparison.Ordinal);
+        int brief = page.IndexOf("x:Name=\"HealthStatusBriefHeading\"", StringComparison.Ordinal);
         Assert.True(report < rings && rings < recommendations && recommendations < readings);
         Assert.True(readings < compact && compact < detail && detail < system);
         Assert.True(system < internet && internet < history);
+        Assert.True(history < disclaimer && disclaimer < brief);
+        Assert.Contains("x:Name=\"HealthStatusBriefText\"", page);
 
         string shell = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.Shell.cs"));
         Assert.Contains("\"health\" => \"Health Check status\"", shell);
@@ -51,6 +55,7 @@ public class HealthScreenPresentationTests
         Assert.Equal("Kontrollresultater", UiStrings.Norwegian["Control results"]);
         Assert.Equal("System, maskinvare, sikkerhet og oppdateringer",
             UiStrings.Norwegian["System, hardware, security and updates"]);
+        Assert.Equal("Kortfattet", UiStrings.Norwegian["Brief"]);
 
         string ring = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "HealthScoreRing.cs"));
         Assert.Contains("if (fraction >= 1)", ring);
@@ -96,6 +101,11 @@ public class HealthScreenPresentationTests
         Assert.Contains(norwegian.Internet.Activities, a => a.Contains("/5", StringComparison.Ordinal));
         Assert.Equal("Internet test", english.Internet!.Heading);
         Assert.Contains(english.Internet.Activities, a => a.Contains("Very good", StringComparison.Ordinal) || a.Contains("/5", StringComparison.Ordinal));
+        Assert.Equal("Kortfattet", norwegian.BriefHeading);
+        Assert.Equal("Brief", english.BriefHeading);
+        Assert.Contains("Samlet status er", norwegian.BriefText, StringComparison.Ordinal);
+        Assert.Contains("Overall status is", english.BriefText, StringComparison.Ordinal);
+        Assert.Equal(snapshot.Score.SystemHealthScore, report.SystemHealthScore);
     }
 
     [Fact]

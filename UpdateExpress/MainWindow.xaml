@@ -1234,6 +1234,8 @@
         </StackPanel>
 
         <TextBlock x:Name="HealthStatusDisclaimerText" Text="" FontSize="12" Foreground="#64748B" TextWrapping="Wrap" Margin="0,12,0,0"/>
+        <TextBlock x:Name="HealthStatusBriefHeading" Text="Brief" FontSize="16" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,14,0,4"/>
+        <TextBlock x:Name="HealthStatusBriefText" Text="" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,0"/>
       </StackPanel>
     </StackPanel>
   </Border>
