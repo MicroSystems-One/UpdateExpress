@@ -63,10 +63,6 @@ public partial class MainWindow : Window
     private bool _historyActionsEnabled = true;
     private bool _healthCheckRunning;
     private bool _diagnosticsRunning;
-    private FixItWindow? _fixItWindow;
-    private NetworkInternetWindow? _networkInternetWindow;
-    private DriveHealthWindow? _driveHealthWindow;
-    private SettingsWindow? _settingsWindow;
     private static bool IsManuallyInstallableDriver(UpdateEntry e) =>
         e.Category == "Driver / firmware" &&
         !string.IsNullOrWhiteSpace(e.UpdateId) &&
@@ -2637,32 +2633,9 @@ public partial class MainWindow : Window
         }
     }
 
-    public void ShowProxySettings()
-    {
-        var dialog = new ProxySettingsWindow { Owner = this };
-        dialog.ShowDialog();
-    }
+    public void ShowProxySettings() => ShowShellPage("proxy");
 
-    private void ShowSettings()
-    {
-        if (_settingsWindow is { IsVisible: true })
-        {
-            if (_settingsWindow.WindowState == WindowState.Minimized)
-                _settingsWindow.WindowState = WindowState.Normal;
-            _settingsWindow.Activate();
-            return;
-        }
-
-        _settingsWindow = new SettingsWindow { Owner = this };
-        _settingsWindow.Closed += (_, _) =>
-        {
-            _settingsWindow = null;
-            _schedule = ReminderSchedule.Load();
-            ApplyLanguage();
-        };
-        _settingsWindow.Show();
-        _settingsWindow.Activate();
-    }
+    private void ShowSettings() => ShowShellPage("settings");
 
     private readonly ConnectivityMonitor _connectivity = new();
     private void UpdateConnectivity(ConnectivityMonitor.Probe internet, ConnectivityMonitor.Probe update, string proxy)
@@ -2825,10 +2798,8 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             MaintenanceReminderPromptGate.UnregisterMainUiSession();
-            if (_fixItWindow is null) return;
-            _fixItWindow.SuppressDetach();
-            try { _fixItWindow.Close(); } catch { /* ignore */ }
-            _fixItWindow = null;
+            _internetView?.CancelRunningTest();
+            _securityView?.Shutdown();
         };
         ShowMachineIdentity(MachineIdentityReader.ReadFast());
         RefreshOsSupportStatus();
@@ -3144,14 +3115,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ProductOverviewInfo_Click(object sender, RoutedEventArgs e) => ShowProductOverview();
+    private void ProductOverviewInfo_Click(object sender, RoutedEventArgs e) => ShowShellPage("overview");
 
-    private void ShowProductOverview()
-    {
-        bool norwegian = _schedule.Language == "no";
-        var dlg = new ProductOverviewWindow(norwegian) { Owner = this };
-        dlg.ShowDialog();
-    }
+    private void ShowProductOverview() => ShowShellPage("overview");
 
     /// <summary>The last finished security assessment this window knows of; null until one is stored or run.</summary>
     private UpdateExpress.Services.Security.SecurityAssessmentSnapshot? _securitySnapshot;
@@ -3187,18 +3153,7 @@ public partial class MainWindow : Window
             UpdateExpress.Services.Security.SecurityOverviewPresentation.ShieldAccessibleName(overall, norwegian));
     }
 
-    private void SecurityOverviewShield_Click(object sender, RoutedEventArgs e)
-    {
-        bool norwegian = _schedule.Language == "no";
-        var dlg = new SecurityOverviewWindow(norwegian, _securitySnapshot, FormatTime) { Owner = this };
-        dlg.AssessmentCompleted += snapshot =>
-        {
-            _securitySnapshot = snapshot;
-            RefreshSecurityShield();
-        };
-        dlg.ShowDialog();
-        RefreshSecurityShield();
-    }
+    private void SecurityOverviewShield_Click(object sender, RoutedEventArgs e) => ShowShellPage("security");
     private string FormatTime(DateTime time) => _schedule.Format(time);
 
     /// <summary>Keep appearance chosen in Settings when the main window writes the rest of the schedule.</summary>
@@ -3375,9 +3330,9 @@ public partial class MainWindow : Window
         else
             ResetScanButtonLabel();
         ResetInstallButtonLabel();
-        _fixItWindow?.ApplyLanguage(norwegian);
-        _networkInternetWindow?.ApplyLanguage(norwegian);
-        _driveHealthWindow?.ApplyLanguage(norwegian);
+        _fixItView?.ApplyLanguage(norwegian);
+        _internetView?.ApplyLanguage(norwegian);
+        _driveHealthView?.ApplyLanguage(norwegian);
         RefreshUpdateStatusPanel();
         StabilizeFilterTabSizes();
         UpdatesGrid.Items.Refresh();
@@ -4044,77 +3999,13 @@ public partial class MainWindow : Window
     }
     private async void WindowsUpdateFix_Click(object sender, RoutedEventArgs e) => await RunWindowsUpdateFixAsync();
 
-    private void FixItOpen_Click(object sender, RoutedEventArgs e)
-    {
-        if (_fixItWindow is { IsLoaded: true })
-        {
-            if (_fixItWindow.WindowState == WindowState.Minimized)
-                _fixItWindow.WindowState = WindowState.Normal;
-            _fixItWindow.Activate();
-            return;
-        }
-
-        _fixItWindow = new FixItWindow(this);
-        _fixItWindow.ApplyLanguage(_schedule.Language == "no");
-        SetHistoryActionsEnabled(_historyActionsEnabled);
-        SetFixItHealthEnabled(!_healthCheckRunning);
-        SetFixItDiagnosticsBusy(_diagnosticsRunning);
-        _fixItWindow.Show();
-    }
-
-    private void NetworkInternetOpen_Click(object sender, RoutedEventArgs e)
-    {
-        if (_networkInternetWindow is { IsLoaded: true })
-        {
-            if (_networkInternetWindow.WindowState == WindowState.Minimized)
-                _networkInternetWindow.WindowState = WindowState.Normal;
-            _networkInternetWindow.Activate();
-            return;
-        }
-
-        _networkInternetWindow = new NetworkInternetWindow(this);
-        _networkInternetWindow.Show();
-    }
-
-    private void DriveHealthOpen_Click(object sender, RoutedEventArgs e)
-    {
-        if (_driveHealthWindow is { IsLoaded: true })
-        {
-            if (_driveHealthWindow.WindowState == WindowState.Minimized)
-                _driveHealthWindow.WindowState = WindowState.Normal;
-            _driveHealthWindow.Activate();
-            return;
-        }
-
-        _driveHealthWindow = new DriveHealthWindow(this);
-        _driveHealthWindow.Show();
-    }
-
     internal bool ScheduleLanguageIsNorwegian() =>
         string.Equals(_schedule.Language, "no", StringComparison.OrdinalIgnoreCase);
-
-    internal void DetachFixItWindow(FixItWindow window)
-    {
-        if (ReferenceEquals(_fixItWindow, window))
-            _fixItWindow = null;
-    }
-
-    internal void DetachNetworkInternetWindow(NetworkInternetWindow window)
-    {
-        if (ReferenceEquals(_networkInternetWindow, window))
-            _networkInternetWindow = null;
-    }
-
-    internal void DetachDriveHealthWindow(DriveHealthWindow window)
-    {
-        if (ReferenceEquals(_driveHealthWindow, window))
-            _driveHealthWindow = null;
-    }
 
     private void SetHistoryActionsEnabled(bool enabled)
     {
         _historyActionsEnabled = enabled;
-        if (_fixItWindow?.HistoryButton is { } history)
+        if (_fixItView?.HistoryButton is { } history)
             history.IsEnabled = enabled;
     }
 
@@ -4127,13 +4018,13 @@ public partial class MainWindow : Window
 
     private void SetFixItHealthEnabled(bool enabled)
     {
-        if (_fixItWindow?.HealthButton is { } health)
+        if (_fixItView?.HealthButton is { } health)
             health.IsEnabled = enabled;
     }
 
     private void SetFixItDiagnosticsBusy(bool busy)
     {
-        if (_fixItWindow?.DiagnosticsButton is not { } diagnostics) return;
+        if (_fixItView?.DiagnosticsButton is not { } diagnostics) return;
         diagnostics.IsEnabled = !busy;
         if (busy)
             diagnostics.Content = "Please wait…";
@@ -4145,7 +4036,7 @@ public partial class MainWindow : Window
     internal void FixItProblemPcPipeline() => _ = RunProblemPcPipelineAsync();
     internal void FixItWuaDeepCheck() => RunWuaDeepCheck();
     internal void FixItHistory() => _ = LoadAsync(WindowsUpdateReader.HistoryForDisplay);
-    internal void FixItExportCsv() => Export_Click(_fixItWindow ?? (object)this, new RoutedEventArgs());
+    internal void FixItExportCsv() => Export_Click(_fixItView ?? (object)this, new RoutedEventArgs());
     internal void FixItErrorReport() => RunErrorReport();
     internal void FixItWuaStatusReport() => RunWuaStatusReport();
     internal void FixItDiagnostics() => _ = RunDiagnosticsAsync();
@@ -4154,7 +4045,7 @@ public partial class MainWindow : Window
     private async Task RunWindowsUpdateFixAsync()
     {
         if (_busy) return;
-        var dlg = new WindowsUpdateFixDialog(null, null, IncludeOptionalUpdates.IsChecked == true, ShowAllDrivers.IsChecked == true) { Owner = _fixItWindow as Window ?? this };
+        var dlg = new WindowsUpdateFixDialog(null, null, IncludeOptionalUpdates.IsChecked == true, ShowAllDrivers.IsChecked == true) { Owner = this };
         dlg.ShowDialog();
         if (dlg.FixCompleted)
             await ReloadAfterWindowsUpdateFixAsync(dlg.ReplacedUpdateCache, dlg.ScanCompleted);
@@ -4165,7 +4056,7 @@ public partial class MainWindow : Window
         if (_busy) return;
         bool norwegian = _schedule.Language == "no";
         var confirm = AppDialog.Show(
-            _fixItWindow as Window ?? this,
+            this,
             Ui("The Problem PC pipeline runs a deep check, then Medium/Deep Windows Update fix when needed, and finally retries the search.\n\nThis can take a long time and requires administrator. Continue?"),
             Ui("Problem PC pipeline"),
             MessageBoxButton.YesNo,
@@ -4175,7 +4066,7 @@ public partial class MainWindow : Window
         if (!ElevationHelper.IsElevated)
         {
             var elevate = AppDialog.Show(
-                _fixItWindow as Window ?? this,
+                this,
                 Ui("Administrator privileges are required. Restart Update Express as administrator?"),
                 Ui("Problem PC pipeline"),
                 MessageBoxButton.YesNo,
@@ -4188,7 +4079,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                UiPrompt.Show(_fixItWindow as Window ?? this, ex.Message,
+                UiPrompt.Show(this, ex.Message,
                     Ui("Problem PC pipeline"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
             }
@@ -4220,7 +4111,7 @@ public partial class MainWindow : Window
             catch { /* ignore */ }
 
             UiPrompt.Show(
-                _fixItWindow as Window ?? this,
+                this,
                 norwegian
                     ? $"Ferdig.\n\nDybdesjekk: FAIL={report.DeepCheckFail}, WARN={report.DeepCheckWarn}\nFiks: {report.FixLevel ?? "hoppet over"}\nVentende etter søk: {report.PendingAfter}\n\nRapport: {ProblemPcRepair.LastTextPath}"
                     : $"Finished.\n\nDeep check: FAIL={report.DeepCheckFail}, WARN={report.DeepCheckWarn}\nFix: {report.FixLevel ?? "skipped"}\nPending after search: {report.PendingAfter}\n\nReport: {ProblemPcRepair.LastTextPath}",
@@ -4232,7 +4123,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            UiPrompt.Show(_fixItWindow as Window ?? this, ex.Message,
+            UiPrompt.Show(this, ex.Message,
                 Ui("Problem PC pipeline"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             StatusText.Text = Ui("Problem PC pipeline failed.");
@@ -4303,7 +4194,7 @@ public partial class MainWindow : Window
     private void RunWuaDeepCheck()
     {
         if (_busy) return;
-        var dlg = new WuaDeepCheckDialog { Owner = _fixItWindow as Window ?? this };
+        var dlg = new WuaDeepCheckDialog { Owner = this };
         dlg.ShowDialog();
     }
 
@@ -4311,7 +4202,7 @@ public partial class MainWindow : Window
 
     private void RunWuaStatusReport()
     {
-        var dlg = new WuaStatusReportDialog { Owner = _fixItWindow as Window ?? this };
+        var dlg = new WuaStatusReportDialog { Owner = this };
         dlg.ShowDialog();
     }
 
@@ -4319,7 +4210,7 @@ public partial class MainWindow : Window
 
     private void RunErrorReport()
     {
-        var dlg = new ErrorReportDialog { Owner = _fixItWindow as Window ?? this };
+        var dlg = new ErrorReportDialog { Owner = this };
         dlg.ShowDialog();
     }
 
@@ -5128,6 +5019,10 @@ public partial class MainWindow : Window
         ResultsRow.Height = resultsVisible
             ? new GridLength(1, GridUnitType.Star)
             : GridLength.Auto;
+        if (ShellBodyRow is not null)
+            ShellBodyRow.Height = IsToolPage(_shellPage)
+                ? new GridLength(1, GridUnitType.Star)
+                : GridLength.Auto;
     }
 
     private void ResultsExpander_Expanded(object sender, RoutedEventArgs e)
@@ -5482,30 +5377,7 @@ public partial class MainWindow : Window
         btn.ContextMenu.IsOpen = true;
     }
 
-    private void ThisPc_Click(object sender, RoutedEventArgs e)
-    {
-        // Keep the inline strip collapsed; open the detailed PC window instead.
-        if (MachineIdentityPanel is not null)
-            MachineIdentityPanel.Visibility = Visibility.Collapsed;
-
-        bool norwegian = _schedule.Language == "no";
-        RefreshUptime();
-        var os = WindowsSupportReader.Read();
-        string build = WindowsBuildNumber();
-        var network = LocalNetworkReader.Read();
-        var dlg = new PcInfoWindow(
-            norwegian,
-            _machineIdentity,
-            os.Name,
-            build,
-            UptimeValue?.Text ?? "—",
-            UptimeValue?.ToolTip as string ?? UptimeCopyText(),
-            network)
-        {
-            Owner = this
-        };
-        dlg.ShowDialog();
-    }
+    private void ThisPc_Click(object sender, RoutedEventArgs e) => ShowShellPage("thispc");
 
     private static string WindowsBuildNumber()
     {

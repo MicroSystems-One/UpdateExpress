@@ -1,13 +1,10 @@
-<Window x:Class="UpdateExpress.FixItWindow"
+<UserControl x:Class="UpdateExpress.FixItView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Fix update issues – Windows Update repair"
-        Width="1040" Height="520" MinWidth="960" MinHeight="480"
-        WindowStartupLocation="CenterOwner"
+        MinHeight="480"
         Background="#F7F7F7" FontFamily="Segoe UI Variable Text, Segoe UI"
-        ShowInTaskbar="False"
-        Closed="Window_Closed" Icon="Assets/UpdateExpress-U.ico">
-  <Window.Resources>
+        Unloaded="View_Unloaded">
+  <UserControl.Resources>
     <Style x:Key="FixItActionButton" TargetType="Button">
       <Setter Property="Height" Value="27"/>
       <Setter Property="MinHeight" Value="27"/>
@@ -44,7 +41,7 @@
         </Setter.Value>
       </Setter>
     </Style>
-  </Window.Resources>
+  </UserControl.Resources>
   <Border Margin="16" Background="White" BorderBrush="#F0F0F0" BorderThickness="1" CornerRadius="8" Padding="18">
     <Grid>
       <Grid.RowDefinitions>
@@ -103,9 +100,9 @@
                 Style="{StaticResource FixItActionButton}" Margin="0" Click="Health_Click"
                 ToolTip="Refresh history and pending updates (health check)"/>
       </Grid>
-      <Button x:Name="CloseButton" Grid.Row="3" Content="Close" Width="100" HorizontalAlignment="Right"
+      <Button x:Name="CloseButton" Visibility="Collapsed" Grid.Row="3" Content="Close" Width="100" HorizontalAlignment="Right"
               Margin="0,16,0,0" Style="{StaticResource FixItActionButton}"
               Foreground="#242424" FontWeight="SemiBold" Click="Close_Click"/>
     </Grid>
   </Border>
-</Window>
+</UserControl>
