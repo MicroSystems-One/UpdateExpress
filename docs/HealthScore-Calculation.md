@@ -24,7 +24,7 @@ Defined in `HealthScorePolicy`:
 
 Inside a category, each relevant check keeps its relative weight. Those relative weights are normalized so the category contributes exactly its category weight. A category with many checks does not outweigh a category with one check.
 
-Checks with status Information or Not applicable, and checks with weight 0, are excluded. Internet connectivity is informational and is not part of the System Health Score. A missing fan or temperature reading is shown as Ikke tilgjengelig and does not lower the score. A confirmed high temperature does. Cloud-delivered protection is a relevant security check. A Defender scan time that Windows reports is informational. A missing cloud-protection or scan reading is Ikke tilgjengelig and is included in coverage, the completed count, and the unavailable count shown on the report.
+Checks with status Information or Not applicable, and checks with weight 0, are excluded. Internet connectivity is informational and is not part of the System Health Score. A missing fan or temperature reading is shown as Ikke tilgjengelig and does not lower the score. A confirmed high temperature does. One high CPU, memory, or disk-usage reading is Informasjon and does not lower the score. Warning applies only when high usage is sustained across more than one sample. Cloud-delivered protection is a relevant security check. A Defender scan time that Windows reports is informational. A missing cloud-protection or scan reading is Ikke tilgjengelig and is included in coverage, the completed count, and the unavailable count shown on the report.
 
 ## Check contribution
 

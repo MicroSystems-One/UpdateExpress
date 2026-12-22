@@ -166,6 +166,44 @@ public class HealthReport2Tests
     }
 
     [Fact]
+    public void One_high_cpu_sample_stays_information_and_does_not_lower_the_score()
+    {
+        HealthStatusReport Build(double cpu, double? second) => HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO", "test"),
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 400) },
+            Battery = new HealthBatteryReading(false, null, null, null, null, null),
+            Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, true, true, true,
+                "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported"),
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                CpuUsagePercent = cpu,
+                CpuUsagePercentSecond = second,
+                MemoryVisibleBytes = 16L * 1024 * 1024 * 1024,
+                MemoryUsedBytes = 8L * 1024 * 1024 * 1024,
+                Drives = new[] { new PcHardwareReader.DriveUse("C:", 1000, 400) }
+            }
+        });
+
+        var ordinary = Build(16, 18);
+        var oneHigh = Build(100, 24);
+        var cpu = oneHigh.Assessment!.Checks.Single(c => c.Id == "hw-cpu-usage");
+        Assert.Equal(HealthCheckStatus.Information, cpu.Status);
+        Assert.Equal(0, cpu.ScoreWeight);
+        Assert.False(cpu.IsApplicable);
+        Assert.Equal("Informasjon", UiStrings.Norwegian["Information"]);
+        Assert.Equal(ordinary.Assessment!.Score.SystemHealthScore, oneHigh.Assessment.Score.SystemHealthScore);
+        Assert.Equal(
+            ordinary.Assessment.Score.Categories.Single(c => c.Category == HealthCheckCategory.Hardware).Score,
+            oneHigh.Assessment.Score.Categories.Single(c => c.Category == HealthCheckCategory.Hardware).Score);
+
+        var sustained = Build(100, 96).Assessment!.Checks.Single(c => c.Id == "hw-cpu-usage");
+        Assert.Equal(HealthCheckStatus.Warning, sustained.Status);
+    }
+
+    [Fact]
     public void One_refresh_uses_one_cpu_and_memory_snapshot()
     {
         PcHardwareSession.ResetForTests();

@@ -1802,7 +1802,7 @@ internal static class UiStrings
         ["Disk space was not reported by Windows."] = "Diskplass ble ikke rapportert av Windows.",
         ["Disk space available is {0}."] = "Tilgjengelig diskplass er {0}.",
         ["Usage is {0}. A single reading is not a hardware failure."] = "Bruken er {0}. Én måling er ikke en maskinvarefeil.",
-        ["Usage is {0}. Sustained or clearly high usage is a warning, not a hardware failure."] = "Bruken er {0}. Vedvarende eller tydelig høy bruk er en advarsel, ikke en maskinvarefeil.",
+        ["Usage is {0}. Sustained high usage is a warning, not a hardware failure."] = "Bruken er {0}. Vedvarende høy bruk er en advarsel, ikke en maskinvarefeil.",
         ["Close unused programs if this usage continues."] = "Lukk ubrukte programmer hvis denne bruken fortsetter.",
         ["Low disk space can be why updates are not installed. Free space on the system disk, then install the pending updates."] = "Lite diskplass kan være grunnen til at oppdateringer ikke er installert. Frigjør plass på systemdisken, og installer deretter de ventende oppdateringene.",
     };

@@ -679,14 +679,14 @@ internal static class HealthAssessmentService
         }
 
         string measured = string.IsNullOrWhiteSpace(measuredOverride) ? value.ToString("0") + " %" : measuredOverride;
+        // One high sample is information. Warning only when a later sample is also high.
         bool sustained = second is double next && next >= HealthScorePolicy.UsageSustainedHighPercent
             && value >= HealthScorePolicy.UsageSustainedHighPercent;
-        bool clearlyHigh = value >= HealthScorePolicy.UsageClearlyHighPercent;
-        if (sustained || clearlyHigh)
+        if (sustained)
         {
             return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.Warning,
                 HealthCheckSeverity.Medium, measured, "",
-                "Usage is {0}. Sustained or clearly high usage is a warning, not a hardware failure.",
+                "Usage is {0}. Sustained high usage is a warning, not a hardware failure.",
                 "Close unused programs if this usage continues.", "Windows", now, 2) with
             { DescriptionArgs = new object[] { measured } };
         }

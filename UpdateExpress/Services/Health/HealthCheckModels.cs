@@ -320,7 +320,6 @@ internal static class HealthScorePolicy
     public const double TemperatureWarningC = 85;
     public const double TemperatureCriticalC = 95;
     public const int FanLowRpm = 500;
-    public const double UsageClearlyHighPercent = 95;
     public const double UsageSustainedHighPercent = 90;
 
     public const int CoverageCompletePercent = 100;
