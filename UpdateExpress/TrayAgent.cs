@@ -15,11 +15,12 @@ namespace UpdateExpress;
 internal sealed class TrayAgent : IDisposable
 {
     private readonly NotifyIcon _tray;
+    private readonly ToolStripMenuItem _open;
     private readonly ToolStripMenuItem _status;
     private readonly ToolStripMenuItem _scanNow;
     private readonly ToolStripMenuItem _checkAppUpdate;
-    private readonly ToolStripMenuItem _settingsItem;
-    private SettingsWindow? _settings;
+    private readonly ToolStripMenuItem _maintenance;
+    private readonly ToolStripMenuItem _exit;
     private readonly System.Threading.Timer _timer;
     private readonly System.Threading.Timer _defenderTimer;
     private readonly System.Threading.Timer _reminderTimer;
@@ -33,24 +34,29 @@ internal sealed class TrayAgent : IDisposable
     private string? _lastSharedNoticeKey;
     private bool _disposed;
     private int _scanRunning;
+    private MonitorMenuState _monitorMenuState = MonitorMenuState.Waiting;
+    private DateTime? _monitorCompleted;
+    private int _monitorAvailable;
 
     public TrayAgent()
     {
         _dispatcher = System.Windows.Application.Current.Dispatcher;
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Åpne Update Express", null, (_, _) => Open());
-        _scanNow = new ToolStripMenuItem("Sjekk Windows-oppdateringer", null, (_, _) => StartScan());
+        _open = new ToolStripMenuItem(null, null, (_, _) => Open());
+        menu.Items.Add(_open);
+        _scanNow = new ToolStripMenuItem(null, null, (_, _) => StartScan());
         menu.Items.Add(_scanNow);
-        _checkAppUpdate = new ToolStripMenuItem("Sjekk Update Express-oppdatering", null, (_, _) => StartAppUpdateCheck(automatic: false));
+        _checkAppUpdate = new ToolStripMenuItem(null, null, (_, _) => StartAppUpdateCheck(automatic: false));
         menu.Items.Add(_checkAppUpdate);
-        _status = new ToolStripMenuItem("Overvåking: venter på første kontroll") { Enabled = false };
+        _status = new ToolStripMenuItem { Enabled = false };
         menu.Items.Add(_status);
         menu.Items.Add(new ToolStripSeparator());
-        _settingsItem = new ToolStripMenuItem(ReminderSchedule.Load().Language == "no" ? "Innstillinger" : "Settings", null, (_, _) => ShowSettings());
-        menu.Items.Add(_settingsItem);
-        menu.Items.Add("Proxy Settings...", null, (_, _) => Open("--proxy-settings"));
-        menu.Items.Add("Vedlikehold", null, (_, _) => Open("--maintenance"));
-        menu.Items.Add("Avslutt bakgrunnsagent", null, (_, _) => _dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown())));
+        _maintenance = new ToolStripMenuItem(null, null, (_, _) => Open("--maintenance"));
+        menu.Items.Add(_maintenance);
+        _exit = new ToolStripMenuItem(null, null, (_, _) => _dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown())));
+        menu.Items.Add(_exit);
+        menu.Opening += (_, _) => ApplyTrayMenuLanguage();
+        ApplyTrayMenuLanguage();
         _tray = new NotifyIcon
         {
             Text = "Update Express – MicroSystems",
@@ -194,7 +200,7 @@ internal sealed class TrayAgent : IDisposable
     private void StartScan()
     {
         if (_disposed || Interlocked.CompareExchange(ref _scanRunning, 1, 0) != 0) return;
-        SetStatus("Overvåking: søker …", false);
+        SetStatus(MonitorMenuState.Scanning, false);
         WriteMonitorStatus("scanning", 0, 0, null, null);
         _ = Task.Run(async () =>
         {
@@ -210,7 +216,7 @@ internal sealed class TrayAgent : IDisposable
                 SaveState(ids);
                 try { File.WriteAllText(_baselinePath, "initialized"); } catch (Exception ex) { AgentLog.Write("Cannot persist monitoring baseline: " + ex.Message); }
                 var completed = DateTime.Now;
-                SetStatus($"Sist sjekket: {completed:HH:mm} · {pending.Count} tilgjengelige", true);
+                SetStatus(MonitorMenuState.Completed, true, completed, pending.Count);
                 WriteMonitorStatus("completed", pending.Count, hasBaseline ? fresh : 0, completed, null,
                     pending.Select(x => $"{x.KB} {x.Title}".Trim()).Take(20).ToArray());
                 AgentLog.Write($"Background scan completed: {pending.Count} pending, {fresh} new compared with previous scan.");
@@ -221,7 +227,7 @@ internal sealed class TrayAgent : IDisposable
             catch (Exception ex)
             {
                 AgentLog.Write("Background WUA scan failed: " + ex);
-                SetStatus("Overvåking: søk feilet (se agent.log)", true);
+                SetStatus(MonitorMenuState.Failed, true);
                 WriteMonitorStatus("failed", 0, 0, null, ex.Message);
             }
             finally { Interlocked.Exchange(ref _scanRunning, 0); }
@@ -428,16 +434,38 @@ internal sealed class TrayAgent : IDisposable
         }
         catch (Exception ex) { AgentLog.Write("Cannot save monitor state: " + ex.Message); }
     }
-    private void SetStatus(string message, bool allowScan)
+    private void SetStatus(MonitorMenuState state, bool allowScan, DateTime? completed = null, int available = 0)
     {
         try { _dispatcher.BeginInvoke(new Action(() =>
         {
             if (_disposed) return;
-            _status.Text = message;
+            _monitorMenuState = state;
+            _monitorCompleted = completed;
+            _monitorAvailable = available;
+            ApplyTrayMenuLanguage();
             _scanNow.Enabled = allowScan;
         })); }
         catch (Exception ex) { AgentLog.Write("Cannot update tray status: " + ex.Message); }
     }
+
+    private void ApplyTrayMenuLanguage()
+    {
+        _open.Text = AppLanguage.T("Open Update Express");
+        _scanNow.Text = AppLanguage.T("Check Windows updates");
+        _checkAppUpdate.Text = AppLanguage.T("Check Update Express update");
+        _status.Text = MonitorStatusText();
+        _maintenance.Text = AppLanguage.T("Maintenance");
+        _exit.Text = AppLanguage.T("Exit background agent");
+    }
+
+    private string MonitorStatusText() => _monitorMenuState switch
+    {
+        MonitorMenuState.Scanning => AppLanguage.T("Monitoring: searching …"),
+        MonitorMenuState.Completed when _monitorCompleted is DateTime completed =>
+            AppLanguage.Tf("Last checked: {0} · {1} available", completed.ToString("HH:mm"), _monitorAvailable),
+        MonitorMenuState.Failed => AppLanguage.T("Monitoring: search failed (see agent.log)"),
+        _ => AppLanguage.T("Monitoring: waiting for first check")
+    };
     private void ShowNotification(int fresh, int total)
     {
         try { _dispatcher.BeginInvoke(new Action(() =>
@@ -449,27 +477,6 @@ internal sealed class TrayAgent : IDisposable
             _tray.ShowBalloonTip(8000);
         })); }
         catch (Exception ex) { AgentLog.Write("Cannot show update notification: " + ex.Message); }
-    }
-    private void ShowSettings()
-    {
-        _dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (_disposed) return;
-            if (_settings is { IsVisible: true })
-            {
-                _settings.Activate();
-                return;
-            }
-            _settings = new SettingsWindow();
-            _settings.Closed += (_, _) =>
-            {
-                _settings = null;
-                if (_disposed) return;
-                _settingsItem.Text = ReminderSchedule.Load().Language == "no" ? "Innstillinger" : "Settings";
-            };
-            _settings.Show();
-            _settings.Activate();
-        }));
     }
     private void Open(string args = "--installed")
     {
@@ -497,6 +504,8 @@ internal sealed class TrayAgent : IDisposable
     private static extern bool SetForegroundWindow(IntPtr hWnd);
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    private enum MonitorMenuState { Waiting, Scanning, Completed, Failed }
+
     public void Dispose()
     {
         _disposed = true;
