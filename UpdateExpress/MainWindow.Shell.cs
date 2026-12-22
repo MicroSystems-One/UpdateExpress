@@ -206,9 +206,9 @@ public partial class MainWindow
         bool maintenance = _shellPage == "maintenance";
         bool tool = IsToolPage(_shellPage);
 
-        // Windows Update health card stays on Updates; the shell Health page is the status report.
+        // The Updates health-check strip is gone. OS status is on the Updates title row.
         if (HealthSection is not null)
-            HealthSection.Visibility = updates ? Visibility.Visible : Visibility.Collapsed;
+            HealthSection.Visibility = Visibility.Collapsed;
         if (HealthStatusSection is not null)
             HealthStatusSection.Visibility = health ? Visibility.Visible : Visibility.Collapsed;
         if (ResultsSection is not null)
@@ -403,10 +403,19 @@ public partial class MainWindow
             ShellPageSubtitle.Text = repeatsTitle ? "" : subtitle;
             ShellPageSubtitle.Visibility = repeatsTitle ? Visibility.Collapsed : Visibility.Visible;
         }
+        bool updatesPage = _shellPage == "updates";
+        if (OperatingSystemTitleLine is not null)
+            OperatingSystemTitleLine.Visibility = updatesPage ? Visibility.Visible : Visibility.Collapsed;
+        if (UpdatesNoticePanel is not null)
+            UpdatesNoticePanel.Visibility = updatesPage ? Visibility.Visible : Visibility.Collapsed;
+        if (OperatingSystemCaption is not null)
+            OperatingSystemCaption.Text = Ui(UpdatesOsTitleLine.CaptionKey);
         if (AppSubtitle is not null)
         {
-            // The shared Windows Update line is the same on every page; keep it off Tools.
-            AppSubtitle.Visibility = IsToolPage(_shellPage) || _shellPage == "health" ? Visibility.Collapsed : Visibility.Visible;
+            // The shared Windows Update line stays off Updates, Tools, and Health Check status.
+            AppSubtitle.Visibility = updatesPage || IsToolPage(_shellPage) || _shellPage == "health"
+                ? Visibility.Collapsed
+                : Visibility.Visible;
         }
         if (NavUpdatesLabel is not null)
             NavUpdatesLabel.Text = Ui("Updates");
@@ -462,6 +471,7 @@ public partial class MainWindow
         // Check for updates belongs only on Oppdateringer — not Helsesjekk status / Complete / Maintenance / Tools.
         if (ScanButton is not null)
             ScanButton.Visibility = _shellPage == "updates" ? Visibility.Visible : Visibility.Collapsed;
+        RefreshWindows11AssistantButton();
         RefreshUpdateStatusPanel();
         RefreshSecurityShield();
         RefreshNavToggleChrome();

@@ -86,8 +86,10 @@ public class SidebarStatusTests
         int stripEnd = strip.IndexOf("x:Name=\"ResultsSection\"", StringComparison.Ordinal);
         Assert.True(stripEnd > 0);
         strip = strip.Substring(0, stripEnd);
-        Assert.Contains("Windows Update Status – Health Check", strip);
-        Assert.Contains("x:Name=\"OsVersionLabel\"", strip);
+        Assert.DoesNotContain("Windows Update Status – Health Check", strip);
+        Assert.DoesNotContain("Windows Update Status – Health Check", xaml);
+        Assert.Contains("Visibility=\"Collapsed\"", strip);
+        Assert.DoesNotContain("x:Name=\"OsVersionLabel\"", strip);
         Assert.DoesNotContain("x:Name=\"DefenderShield\"", strip);
         Assert.DoesNotContain("x:Name=\"InternetStatusText\"", strip);
         Assert.DoesNotContain("x:Name=\"PrivateLamp\"", strip);

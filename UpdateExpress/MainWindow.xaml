@@ -781,19 +781,39 @@
    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
     <Border x:Name="BrandLogo" Width="0" Height="0" Visibility="Collapsed"/>
     <StackPanel VerticalAlignment="Center">
-     <StackPanel x:Name="BrandTitleRow" Orientation="Horizontal" VerticalAlignment="Center">
+     <WrapPanel x:Name="BrandTitleRow" Orientation="Horizontal" VerticalAlignment="Center">
       <TextBlock x:Name="ShellPageTitle" Text="Updates" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center"/>
       <Button x:Name="ProductOverviewInfo" Click="ProductOverviewInfo_Click"
               ToolTip="About Update Express vs Windows Update"
-              Padding="0" Margin="12,1,0,0" Height="18" MinHeight="18" MaxHeight="18" MinWidth="18"
+              Padding="0" Margin="8,1,0,0" Height="18" MinHeight="18" MaxHeight="18" MinWidth="18"
               VerticalAlignment="Center" Cursor="Hand" Background="Transparent" BorderThickness="0"
               Focusable="True" AutomationProperties.Name="About Update Express">
         <Image Source="Assets/InfoIcon.png" Height="18" Stretch="Uniform"
                RenderOptions.BitmapScalingMode="HighQuality"/>
       </Button>
-     </StackPanel>
+      <StackPanel x:Name="OperatingSystemTitleLine" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+       <TextBlock x:Name="OperatingSystemCaption" Text="Your operating system: " FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="OsVersionLabel_Click"/>
+       <TextBlock x:Name="OsVersionLabel" Text="Checking Windows…" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="OsVersionLabel_Click"/>
+      </StackPanel>
+     </WrapPanel>
      <TextBlock x:Name="ShellPageSubtitle" Text="Search, install, and review Windows, driver, and application updates" Foreground="#616161" FontSize="14" Margin="0,4,12,0" TextWrapping="Wrap"/>
      <TextBlock x:Name="AppSubtitle" Text="Windows Update Management · Background Monitoring" Foreground="#616161" FontSize="14" Margin="0,2,0,0"/>
+     <StackPanel x:Name="UpdatesNoticePanel" Margin="0,4,0,0">
+      <TextBlock x:Name="PatchConflictBanner" Text="" Visibility="Collapsed"
+                 Foreground="#9B5A00" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                 Margin="0,0,0,6" Cursor="Hand" ToolTip="Click for PME control"
+                 MouseLeftButtonUp="PatchConflictBanner_Click"/>
+      <TextBlock x:Name="RebootNeededBanner" Text="⚠  Reboot needed" Visibility="Collapsed"
+                 FontSize="14" FontWeight="Bold" Foreground="#C62828"
+                 HorizontalAlignment="Left" Margin="0,0,0,4" Cursor="Hand" Background="Transparent"
+                 MouseLeftButtonUp="RebootNeededBanner_Click"
+                 ToolTip="Windows reports a pending restart. Click to restart this PC."/>
+      <TextBlock x:Name="LongUptimeHint" Text="" Visibility="Collapsed"
+                 FontSize="14" FontWeight="SemiBold" Foreground="#B7791F"
+                 HorizontalAlignment="Left" TextWrapping="Wrap" TextAlignment="Left" Margin="0,0,0,4"
+                 Cursor="Hand" Background="Transparent"
+                 MouseLeftButtonUp="LongUptimeHint_Click"/>
+     </StackPanel>
     </StackPanel>
    </StackPanel>
    <StackPanel x:Name="UpdateStatusPanel" Grid.Column="1" Visibility="Collapsed" Orientation="Horizontal"
@@ -812,6 +832,8 @@
     </StackPanel>
    </StackPanel>
    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+    <Button x:Name="Windows11AssistantButton" Click="Windows11Assistant_Click" Visibility="Collapsed" Content="Windows 11 Assistant" Margin="0,0,6,0" Height="27" MinHeight="27" MaxHeight="27" Padding="10,0" FontSize="14" VerticalAlignment="Center" Cursor="Hand" Focusable="True" AutomationProperties.Name="Windows 11 Assistant"/>
+    <TextBlock x:Name="Windows11AssistantTestMark" Visibility="Collapsed" Text="TEST" FontSize="14" FontWeight="Bold" Foreground="#C62828" VerticalAlignment="Center" Margin="0,0,6,0"/>
     <!-- OEM support (Lenovo/Dell/HP/…); hidden when manufacturer is unknown/generic. -->
     <Button x:Name="ManufacturerSupportButton" Click="ManufacturerSupport_Click"
             Visibility="Collapsed" Margin="0,0,4,0" Height="27" MinHeight="27" MaxHeight="27"
@@ -834,20 +856,16 @@
    </StackPanel>
   </Grid>
   </Border>
-  <!-- Health check sits above the Updates (Oppdateringer) header. Defender, firewall, and connectivity status live in the left menu. -->
-  <Border x:Name="HealthSection" Grid.Row="0" Style="{StaticResource Card}" Padding="12,8" Margin="0,8,0,8" VerticalAlignment="Top">
+  <!-- Hidden host for leftover named controls. The Updates health-check strip is gone; OS status lives on the Updates title row. -->
+  <Border x:Name="HealthSection" Grid.Row="0" Visibility="Collapsed" Style="{StaticResource Card}" Padding="12,8" Margin="0,8,0,8" VerticalAlignment="Top">
    <Expander x:Name="WindowsUpdateControlExpander" Style="{StaticResource SectionExpanderNoChevron}" IsExpanded="False">
     <Expander.Header>
      <StackPanel>
       <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-       <TextBlock Text="Windows Update Status – Health Check" FontSize="14" FontWeight="Medium" Foreground="#1C1C1C" VerticalAlignment="Center" Margin="0,0,16,0"/>
-       <TextBlock x:Name="OsSupportIcon" Text="?" FontSize="14" FontWeight="Bold" Foreground="#B7791F" VerticalAlignment="Center" Margin="0,0,5,0"/>
-       <TextBlock x:Name="OsVersionLabel" Text="Checking Windows…" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" VerticalAlignment="Center"/>
-       <Button x:Name="OsSupportInfo" Click="OsSupportInfo_Click" ToolTip="Windows lifecycle and security support" Padding="0" Margin="3,0,0,0" Height="18" MinHeight="18" MaxHeight="18" MinWidth="18" VerticalAlignment="Center" Cursor="Hand" Background="Transparent" BorderThickness="0" Focusable="True" AutomationProperties.Name="Windows support details">
+       <TextBlock x:Name="OsSupportIcon" Text="?" FontSize="14" FontWeight="Bold" Foreground="#B7791F" VerticalAlignment="Center" Margin="0,0,5,0" Visibility="Collapsed"/>
+       <Button x:Name="OsSupportInfo" Click="OsSupportInfo_Click" Visibility="Collapsed" ToolTip="Windows lifecycle and security support" Padding="0" Margin="3,0,0,0" Height="18" MinHeight="18" MaxHeight="18" MinWidth="18" VerticalAlignment="Center" Cursor="Hand" Background="Transparent" BorderThickness="0" Focusable="True" AutomationProperties.Name="Windows support details">
         <Image Source="Assets/InfoIcon.png" Height="18" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
        </Button>
-       <Button x:Name="Windows11AssistantButton" Click="Windows11Assistant_Click" Visibility="Collapsed" Content="Windows 11 Assistant" Margin="6,0,0,0" Height="27" MinHeight="27" MaxHeight="27" Padding="10,0" FontSize="14" VerticalAlignment="Center" Cursor="Hand" Focusable="True" AutomationProperties.Name="Windows 11 Assistant"/>
-       <TextBlock x:Name="Windows11AssistantTestMark" Visibility="Collapsed" Text="TEST" FontSize="14" FontWeight="Bold" Foreground="#C62828" VerticalAlignment="Center" Margin="6,0,0,0"/>
       </WrapPanel>
       <StackPanel Margin="0,2,0,0">
    <Border x:Name="MachineIdentityPanel" Visibility="Collapsed" Background="#F9F9F9" CornerRadius="8" BorderBrush="#E5E5E5" BorderThickness="1" Padding="8,5" Margin="0,6,0,0">
@@ -884,20 +902,6 @@
    </Border>
     </StackPanel>
   </StackPanel></Expander.Header><StackPanel Margin="0,8,0,0">
-   <TextBlock x:Name="PatchConflictBanner" Text="" Visibility="Collapsed"
-              Foreground="#9B5A00" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-              Margin="0,0,0,6" Cursor="Hand" ToolTip="Click for PME control"
-              MouseLeftButtonUp="PatchConflictBanner_Click"/>
-   <TextBlock x:Name="RebootNeededBanner" Text="⚠  Reboot needed" Visibility="Collapsed"
-              FontSize="14" FontWeight="Bold" Foreground="#C62828"
-              HorizontalAlignment="Center" Margin="0,0,0,8" Cursor="Hand" Background="Transparent"
-              MouseLeftButtonUp="RebootNeededBanner_Click"
-              ToolTip="Windows reports a pending restart. Click to restart this PC."/>
-   <TextBlock x:Name="LongUptimeHint" Text="" Visibility="Collapsed"
-              FontSize="14" FontWeight="SemiBold" Foreground="#B7791F"
-              HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,8"
-              Cursor="Hand" Background="Transparent"
-              MouseLeftButtonUp="LongUptimeHint_Click"/>
    <TextBlock x:Name="StatusText" Visibility="Collapsed" Text="Ready"/>
   </StackPanel></Expander></Border>
   <Border x:Name="ResultsSection" Grid.Row="2" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8" VerticalAlignment="Top">

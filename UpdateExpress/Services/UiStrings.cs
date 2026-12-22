@@ -445,6 +445,7 @@ internal static class UiStrings
         ["Run Windows updates until this PC is current"] = "Kjør Windows-oppdateringer til PC-en er ajour",
         ["Schedule automatic maintenance and notifications"] = "Planlegg automatisk vedlikehold og varsler",
         ["Search, install, and review Windows, driver, and application updates"] = "Søk, installer og se gjennom Windows-, driver- og programoppdateringer",
+        ["Your operating system: "] = "Ditt operativsystem: ",
         ["Windows Update Management · Background Monitoring"] = "Windows Update-administrasjon · Bakgrunnsovervåking",
         ["↓  Install Selected Updates"] = "↓  Installer valgte oppdateringer",
         ["0 selected"] = "0 valgt",
