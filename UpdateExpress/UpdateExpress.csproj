@@ -7,10 +7,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>UpdateExpress</AssemblyName>
-    <Version>0.7.2.96</Version>
-    <InformationalVersion>0.7.2.96</InformationalVersion>
-    <FileVersion>0.7.2.96</FileVersion>
-    <AssemblyVersion>0.7.2.96</AssemblyVersion>
+    <Version>0.7.2.97</Version>
+    <InformationalVersion>0.7.2.97</InformationalVersion>
+    <FileVersion>0.7.2.97</FileVersion>
+    <AssemblyVersion>0.7.2.97</AssemblyVersion>
     <Product>Update Express</Product>
     <ApplicationIcon>Assets\UpdateExpress-U.ico</ApplicationIcon>
     <StartupObject>UpdateExpress.Program</StartupObject>
