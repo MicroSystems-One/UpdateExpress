@@ -20,7 +20,7 @@ public class ToolPageRepeatedTitleTests
 
         Assert.Contains("bool repeatsTitle = string.Equals(subtitle, title, StringComparison.Ordinal);", shell);
         Assert.Contains("ShellPageSubtitle.Visibility = repeatsTitle ? Visibility.Collapsed : Visibility.Visible;", shell);
-        Assert.Contains("AppSubtitle.Visibility = IsToolPage(_shellPage) || _shellPage == \"health\" ? Visibility.Collapsed : Visibility.Visible;", shell);
+        Assert.Contains("AppSubtitle.Visibility = updatesPage || IsToolPage(_shellPage) || _shellPage == \"health\"", shell);
         Assert.DoesNotContain("x:Name=\"HealthStatusHeading\"", xaml);
 
         Assert.Contains("\"thispc\" => \"PC information\"", shell);

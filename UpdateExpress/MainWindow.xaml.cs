@@ -3021,14 +3021,20 @@ public partial class MainWindow : Window
         var info = WindowsSupportReader.Read();
         _osSupportReferenceUrl = info.ReferenceUrl;
         OsVersionLabel.Text = info.Name;
-        OsSupportIcon.Text = info.Status switch { "supported" => "✔", "expired" => "✖", _ => "⚠" };
-        OsSupportIcon.Foreground = new System.Windows.Media.SolidColorBrush(
-            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(
-                info.Status switch { "supported" => "#008B68", "expired" => "#C62828", _ => "#B7791F" })!);
+        if (OsSupportIcon is not null)
+        {
+            OsSupportIcon.Text = info.Status switch { "supported" => "✔", "expired" => "✖", _ => "⚠" };
+            OsSupportIcon.Foreground = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(
+                    info.Status switch { "supported" => "#008B68", "expired" => "#C62828", _ => "#B7791F" })!);
+            OsSupportIcon.ToolTip = info.Details;
+        }
         _osSupportDetails = info.Details;
         OsVersionLabel.ToolTip = info.Details;
-        OsSupportIcon.ToolTip = info.Details;
-        OsSupportInfo.ToolTip = "Show Windows support details";
+        if (OperatingSystemCaption is not null)
+            OperatingSystemCaption.ToolTip = info.Details;
+        if (OsSupportInfo is not null)
+            OsSupportInfo.ToolTip = "Show Windows support details";
     }
     private void OsSupportInfo_Click(object sender, RoutedEventArgs e)
     {
@@ -3066,7 +3072,7 @@ public partial class MainWindow : Window
         if (Windows11AssistantButton is null || Windows11AssistantTestMark is null) return;
         bool norwegian = _schedule.Language == "no";
         bool test = Windows11Assistant.TestSwitchOn;
-        bool show = test || _windows11Decision?.Eligible == true;
+        bool show = _shellPage == "updates" && (test || _windows11Decision?.Eligible == true);
         Windows11AssistantButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         Windows11AssistantTestMark.Visibility = show && test ? Visibility.Visible : Visibility.Collapsed;
         if (!show) return;
@@ -3279,7 +3285,7 @@ public partial class MainWindow : Window
                     or "StatusPanelNextInstallLabel" or "StatusPanelNextInstallPrimary" or "StatusPanelNextInstallSecondary"
                     or "StatusPanelLastRestartLabel" or "StatusPanelLastRestartPrimary" or "StatusPanelLastRestartSecondary"
                     or "StatusPanelPlannedRestartLabel" or "StatusPanelPlannedRestartPrimary" or "StatusPanelPlannedRestartSecondary"
-                    or "ShellPageTitle" or "ShellPageSubtitle" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
+                    or "ShellPageTitle" or "ShellPageSubtitle" or "OperatingSystemCaption" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
                     or "NavProxyLabel" or "NavSettingsLabel" or "NavOverviewLabel"
                     or "MonitorDetailsText"
