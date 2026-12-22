@@ -1086,10 +1086,17 @@
         </StackPanel>
       </Border>
 
-      <DockPanel Margin="0,0,0,12">
-        <TextBlock x:Name="HealthStatusScoreText" DockPanel.Dock="Left" Text="Overall score: —" FontSize="16" FontWeight="SemiBold" Foreground="#005FB8" VerticalAlignment="Center"/>
-        <TextBlock x:Name="HealthStatusGeneratedText" DockPanel.Dock="Right" Text="" FontSize="14" Foreground="#5D5D5D" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <DockPanel Margin="0,0,0,8">
+        <TextBlock x:Name="HealthStatusScoreText" DockPanel.Dock="Left" Text="System Health Score: —" FontSize="16" FontWeight="SemiBold" Foreground="#0866B5" VerticalAlignment="Center"/>
+        <TextBlock x:Name="HealthStatusGeneratedText" DockPanel.Dock="Right" Text="" FontSize="14" Foreground="#64748B" HorizontalAlignment="Right" VerticalAlignment="Center"/>
       </DockPanel>
+      <WrapPanel Margin="0,0,0,12">
+        <TextBlock x:Name="HealthStatusCoverageText" Text="Health Check Coverage: —" FontSize="14" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,18,4"/>
+        <TextBlock x:Name="HealthStatusInternetScoreSummaryText" Text="Internet Performance Score: —" FontSize="14" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,18,4"/>
+        <TextBlock x:Name="HealthStatusOverallText" Text="" FontSize="14" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,18,4"/>
+        <TextBlock x:Name="HealthStatusCompletedText" Text="" FontSize="14" Foreground="#64748B" Margin="0,0,0,4"/>
+      </WrapPanel>
+      <TextBlock x:Name="HealthStatusCategoryText" Text="" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
       <ItemsControl x:Name="HealthStatusItems" ItemsSource="{Binding HealthStatusRows}">
         <ItemsControl.ItemTemplate>
@@ -1172,7 +1179,7 @@
 
       <Border x:Name="HealthStatusImprovementsPanel" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,0" Visibility="Collapsed">
         <StackPanel>
-          <TextBlock x:Name="HealthStatusImprovementsHeading" Text="Recommendations to reach 100/100" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,8"/>
+          <TextBlock x:Name="HealthStatusImprovementsHeading" Text="Recommendations" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,8"/>
           <ItemsControl ItemsSource="{Binding HealthImprovementRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>

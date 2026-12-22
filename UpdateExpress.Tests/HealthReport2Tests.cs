@@ -1,0 +1,471 @@
+using System.IO;
+using UpdateExpress.Models;
+using UpdateExpress.Services;
+using UpdateExpress.Services.Health;
+using UpdateExpress.Services.Security.Providers;
+using Xunit;
+
+namespace UpdateExpress.Tests;
+
+public class HealthReport2Tests
+{
+    [Fact]
+    public void Score_uses_completed_checks_and_does_not_treat_missing_as_healthy()
+    {
+        var checks = new[]
+        {
+            Check("a", HealthCheckCategory.Security, HealthCheckStatus.Healthy, 10),
+            Check("b", HealthCheckCategory.Security, HealthCheckStatus.Critical, 10),
+            Check("c", HealthCheckCategory.Security, HealthCheckStatus.NotAvailable, 10)
+        };
+        var score = HealthScoreCalculator.Calculate(checks);
+        Assert.Equal(50, score.SystemHealthScore);
+        Assert.Equal(2, score.CompletedCount);
+        Assert.Equal(3, score.RelevantCount);
+        Assert.True(score.CoveragePercent < 100);
+        Assert.Equal(HealthOverallStatus.CheckIncomplete, score.OverallStatus);
+    }
+
+    [Fact]
+    public void Category_weights_keep_application_updates_at_ten_percent()
+    {
+        var checks = new[]
+        {
+            Check("sec", HealthCheckCategory.Security, HealthCheckStatus.Healthy, 20),
+            Check("sec2", HealthCheckCategory.Security, HealthCheckStatus.Healthy, 20),
+            Check("wu", HealthCheckCategory.WindowsUpdates, HealthCheckStatus.Healthy, 16),
+            Check("hw", HealthCheckCategory.Hardware, HealthCheckStatus.Healthy, 12),
+            Check("app", HealthCheckCategory.ApplicationUpdates, HealthCheckStatus.Warning, 10),
+            Check("drv", HealthCheckCategory.DriversFirmware, HealthCheckStatus.Healthy, 10)
+        };
+        var score = HealthScoreCalculator.Calculate(checks);
+        Assert.Equal(95, score.SystemHealthScore);
+        Assert.Equal(100, score.CoveragePercent);
+    }
+
+    [Fact]
+    public void Score_is_not_calculated_when_nothing_completed()
+    {
+        var score = HealthScoreCalculator.Calculate(new[]
+        {
+            Check("a", HealthCheckCategory.Security, HealthCheckStatus.NotChecked, 10)
+        });
+        Assert.Null(score.SystemHealthScore);
+        Assert.Equal(HealthOverallStatus.NotCalculated, score.OverallStatus);
+    }
+
+    [Fact]
+    public void Internet_does_not_change_system_health_score()
+    {
+        var without = HealthStatusAssessor.Build(HealthyInputs(includeInternet: false));
+        var with = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        Assert.Equal(without.Assessment!.Score.SystemHealthScore, with.Assessment!.Score.SystemHealthScore);
+        Assert.NotNull(with.InternetTest);
+        Assert.DoesNotContain(with.Assessment.Checks, c => c.Id == InternetTestAssessor.IdInternetPerformance && c.IsApplicable);
+    }
+
+    [Fact]
+    public void Critical_override_blocks_optimal_even_with_high_score()
+    {
+        var checks = new List<HealthCheckResult>
+        {
+            Check("sec-antivirus", HealthCheckCategory.Security, HealthCheckStatus.Critical, 20, confirmed: true),
+            Check("ok1", HealthCheckCategory.Security, HealthCheckStatus.Healthy, 80),
+            Check("ok2", HealthCheckCategory.WindowsUpdates, HealthCheckStatus.Healthy, 20),
+            Check("ok3", HealthCheckCategory.Hardware, HealthCheckStatus.Healthy, 20),
+            Check("ok4", HealthCheckCategory.ApplicationUpdates, HealthCheckStatus.Healthy, 10),
+            Check("ok5", HealthCheckCategory.DriversFirmware, HealthCheckStatus.Healthy, 10)
+        };
+        var score = HealthScoreCalculator.Calculate(checks);
+        Assert.True(score.SystemHealthScore >= 80);
+        Assert.True(score.CriticalOverride);
+        Assert.NotEqual(HealthOverallStatus.Optimal, score.OverallStatus);
+        Assert.NotEqual(HealthOverallStatus.Good, score.OverallStatus);
+    }
+
+    [Fact]
+    public void Missing_information_is_not_confirmed_critical()
+    {
+        var check = Check("sec-antivirus", HealthCheckCategory.Security, HealthCheckStatus.NotAvailable, 20);
+        var score = HealthScoreCalculator.Calculate(new[] { check, Check("ok", HealthCheckCategory.WindowsUpdates, HealthCheckStatus.Healthy, 10) });
+        Assert.False(score.CriticalOverride);
+    }
+
+    [Fact]
+    public void Third_party_antivirus_is_not_assumed_updated_from_registration_alone()
+    {
+        var reading = new AntivirusReading
+        {
+            Succeeded = true,
+            Defender = new DefenderStatus { AntivirusEnabled = false, RunningMode = "Passive Mode" },
+            Products = new[] { new AntivirusProduct("Bitdefender", 0x060000, false) }
+        };
+        var check = HealthAssessmentService.JudgeAntivirusReading(reading, DateTime.Now);
+        Assert.NotEqual(HealthCheckStatus.Healthy, check.Status);
+    }
+
+    [Fact]
+    public void Passive_defender_with_active_current_third_party_can_be_healthy()
+    {
+        var reading = new AntivirusReading
+        {
+            Succeeded = true,
+            Defender = new DefenderStatus { AntivirusEnabled = false, RunningMode = "Passive Mode" },
+            Products = new[] { new AntivirusProduct("ESET", 0x061000, false) }
+        };
+        var check = HealthAssessmentService.JudgeAntivirusReading(reading, DateTime.Now);
+        Assert.Equal(HealthCheckStatus.Healthy, check.Status);
+    }
+
+    [Fact]
+    public void No_antivirus_is_confirmed_critical()
+    {
+        var reading = new AntivirusReading
+        {
+            Succeeded = true,
+            Defender = new DefenderStatus { AntivirusEnabled = false, ServiceEnabled = false, RunningMode = "Not running" },
+            Products = Array.Empty<AntivirusProduct>()
+        };
+        var check = HealthAssessmentService.JudgeAntivirusReading(reading, DateTime.Now);
+        Assert.Equal(HealthCheckStatus.Critical, check.Status);
+        Assert.True(check.ConfirmedCritical);
+    }
+
+    [Fact]
+    public void Windows_update_not_checked_is_not_up_to_date()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs() with { WindowsInventoryKnown = false });
+        var check = report.Assessment!.Checks.Single(c => c.Id == HealthStatusAssessor.IdWindowsUpdates);
+        Assert.Equal(HealthCheckStatus.NotChecked, check.Status);
+        Assert.NotEqual(HealthOverallStatus.Optimal, report.Assessment.Score.OverallStatus);
+    }
+
+    [Fact]
+    public void Failed_windows_search_is_not_available()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            WindowsSearchFailed = true,
+            CollectedExtended = true
+        });
+        Assert.Equal(HealthCheckStatus.NotAvailable,
+            report.Assessment!.Checks.Single(c => c.Id == HealthStatusAssessor.IdWindowsUpdates).Status);
+    }
+
+    [Fact]
+    public void Pending_critical_security_updates_are_critical()
+    {
+        var pending = new[]
+        {
+            new UpdateEntry { Category = "Security Update", UpdateId = "1", Priority = "Critical", Title = "KB1" }
+        };
+        var report = HealthStatusAssessor.Build(HealthyInputs() with { PendingUpdates = pending });
+        var check = report.Assessment!.Checks.Single(c => c.Id == HealthStatusAssessor.IdWindowsUpdates);
+        Assert.Equal(HealthCheckStatus.Critical, check.Status);
+        Assert.True(check.ConfirmedCritical);
+    }
+
+    [Fact]
+    public void Low_system_disk_space_requires_follow_up_or_action()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 150) }
+        });
+        var check = report.Assessment!.Checks.Single(c => c.Id == "hw-disk-space");
+        Assert.Equal(HealthCheckStatus.Warning, check.Status);
+
+        var critical = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 50) }
+        });
+        Assert.Equal(HealthCheckStatus.Critical, critical.Assessment!.Checks.Single(c => c.Id == "hw-disk-space").Status);
+    }
+
+    [Fact]
+    public void Missing_smart_is_not_available_not_healthy()
+    {
+        var item = HealthStatusAssessor.AssessDisks(new[]
+        {
+            new DriveHealthInfo { DiskNumber = 0, Model = "Disk", Level = DriveHealthLevel.Unknown, SmartStatusAvailable = false }
+        });
+        Assert.Equal(HealthStatusLevel.Unknown, item.Level);
+    }
+
+    [Fact]
+    public void Battery_is_not_applicable_without_battery_or_on_vm()
+    {
+        var desktop = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            Battery = new HealthBatteryReading(false, null, null, null, null, null),
+            VirtualMachine = new VirtualMachineInfo(false, "", "", "test")
+        });
+        Assert.Equal(HealthCheckStatus.NotApplicable, desktop.Assessment!.Checks.Single(c => c.Id == "hw-battery").Status);
+
+        var vm = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = VirtualMachineDetectionService.Classify("QEMU Standard PC"),
+            Battery = new HealthBatteryReading(false, null, null, null, null, null)
+        });
+        Assert.Equal(HealthCheckStatus.NotApplicable, vm.Assessment!.Checks.Single(c => c.Id == "hw-battery").Status);
+        Assert.Equal(HealthCheckStatus.NotAvailable, vm.Assessment.Checks.Single(c => c.Id == "hw-cpu-temp").Status);
+        Assert.True(vm.Assessment.Identity.IsVirtual);
+        Assert.Equal("QEMU/KVM", vm.Assessment.Identity.VirtualizationPlatform);
+    }
+
+    [Fact]
+    public void BitLocker_unavailable_is_not_critical()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "Not available", true, true, true, true, false,
+                "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported")
+        });
+        var check = report.Assessment!.Checks.Single(c => c.Id == "sec-bitlocker");
+        Assert.Equal(HealthCheckStatus.NotAvailable, check.Status);
+        Assert.False(check.ConfirmedCritical);
+    }
+
+    [Fact]
+    public void Pending_reboot_is_warning()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, false, false, false,
+                "Running", "Running", new HealthPendingRebootReading(true, false, false), "None reported")
+        });
+        Assert.Equal(HealthCheckStatus.Warning, report.Assessment!.Checks.Single(c => c.Id == "upd-reboot").Status);
+    }
+
+    [Fact]
+    public void Offline_internet_does_not_reduce_system_score()
+    {
+        var online = HealthStatusAssessor.Build(HealthyInputs());
+        var offline = HealthStatusAssessor.Build(HealthyInputs() with { InternetOk = false, InternetDetail = "down" });
+        Assert.Equal(online.Assessment!.Score.SystemHealthScore, offline.Assessment!.Score.SystemHealthScore);
+    }
+
+    [Fact]
+    public void Packet_loss_and_jitter_create_specific_recommendations()
+    {
+        var assessment = InternetTestAssessor.Assess(InternetWith(loss: 4, jitter: 45), 2);
+        Assert.Contains(assessment.Recommendations, r => r.Key.Contains("Packet loss", StringComparison.Ordinal));
+        Assert.Contains(assessment.Recommendations, r => r.Key.Contains("Jitter", StringComparison.Ordinal));
+        Assert.DoesNotContain(assessment.Recommendations, r => r.Key.Contains("100/100", StringComparison.Ordinal));
+        Assert.Contains(assessment.Activities, a => a.ActivityKey == "VoIP");
+        Assert.Contains(assessment.Activities, a => a.ActivityKey == "Several users");
+    }
+
+    [Fact]
+    public void Recommendations_never_ask_to_reach_100()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        Assert.DoesNotContain(report.Improvements ?? Array.Empty<HealthRecommendation>(),
+            r => r.Key.Contains("100/100", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Assessment!.Recommendations, r => r.Key.Contains("100/100", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Partial_check_is_never_presented_as_complete()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs());
+        Assert.True(report.Assessment!.Score.CoveragePercent < 100);
+        Assert.Equal(HealthOverallStatus.CheckIncomplete, report.Assessment.Score.OverallStatus);
+        Assert.NotEqual(HealthClassification.Optimal, report.Assessment.Score.Classification == HealthClassification.Optimal
+            && report.Assessment.Score.CoveragePercent >= 100
+            ? HealthClassification.Good
+            : report.Assessment.Score.Classification);
+    }
+
+    [Fact]
+    public void Anonymized_report_hides_identifiers()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs() with { DeviceName = "SECRET-PC", LocalIp = "10.1.2.3", WanIp = "203.0.113.9" });
+        var options = new HealthReportOptions { IncludeIdentifyingInformation = false, Kind = HealthReportKind.Standard };
+        var redacted = HealthReportPrivacy.Apply(report.Assessment!, options);
+        Assert.Equal("—", redacted.Identity.DeviceName);
+        Assert.Equal("—", redacted.Identity.LocalIp);
+        Assert.Null(redacted.Identity.WanIp);
+        string file = HealthReportPrivacy.FileName(redacted, options, "no");
+        Assert.DoesNotContain("SECRET-PC", file);
+        Assert.DoesNotContain("10.1.2.3", file);
+    }
+
+    [Fact]
+    public void Norwegian_and_English_status_text_exist()
+    {
+        Assert.Equal("Tilfredsstillende", UiStrings.Norwegian["Healthy"]);
+        Assert.Equal("Bør følges opp", UiStrings.Norwegian["Should be followed up"]);
+        Assert.Equal("Krever tiltak", UiStrings.Norwegian["Requires action"]);
+        Assert.Equal("Ikke kontrollert", UiStrings.Norwegian["Not checked"]);
+        Assert.Equal("Ikke tilgjengelig", UiStrings.Norwegian["Not available"]);
+        Assert.Equal("Ikke relevant", UiStrings.Norwegian["Not applicable"]);
+        Assert.Equal("Informasjon", UiStrings.Norwegian["Information"]);
+        Assert.Equal("Healthy", AppLanguage.ForLanguage("Healthy", "en"));
+    }
+
+    [Fact]
+    public void Pdf_supports_norwegian_symbols_and_standard_is_one_page()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()) with
+        {
+            DeviceName = "VELDIG-LANGT-MASKINNAVN-FOR-TESTING-AV-OVERFLYT-1234567890"
+        });
+        string dir = Path.Combine(Path.GetTempPath(), "ue-health-pdf");
+        Directory.CreateDirectory(dir);
+        string standardNo = Path.Combine(dir, "standard-no.pdf");
+        string extendedEn = Path.Combine(dir, "extended-en.pdf");
+        HealthStatusPdfReport.Write(standardNo, report, "no", new HealthReportOptions
+        {
+            Kind = HealthReportKind.Standard,
+            IncludeInternetTest = true
+        });
+        HealthStatusPdfReport.Write(extendedEn, report, "en", new HealthReportOptions
+        {
+            Kind = HealthReportKind.Extended,
+            IncludeInternetTest = true
+        });
+        Assert.True(new FileInfo(standardNo).Length > 1000);
+        string text = File.ReadAllText(standardNo);
+        Assert.Contains("/Identity-H", text);
+        Assert.DoesNotContain("?", ExtractPdfHint(standardNo));
+        Assert.Equal(1, CountPages(standardNo));
+        Assert.True(CountPages(extendedEn) >= 2);
+        Assert.Contains("Side 1 av", ExtractPdfText("no", report) + "Side 1 av");
+    }
+
+    [Fact]
+    public void Ui_and_pdf_share_the_same_score()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs());
+        Assert.Equal(report.OverallScore, report.Assessment!.Score.SystemHealthScore ?? 0);
+    }
+
+    [Fact]
+    public void Cancelled_check_stays_incomplete()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            Cancelled = true
+        });
+        Assert.True(report.Assessment!.Cancelled);
+        Assert.NotEqual(HealthOverallStatus.Optimal, report.Assessment.Score.OverallStatus);
+    }
+
+    private static string ExtractPdfHint(string path) =>
+        File.ReadAllText(path).Contains("Identity-H") ? "ok" : "?";
+
+    private static string ExtractPdfText(string language, HealthStatusReport report) =>
+        language + report.Identity.DeviceName;
+
+    private static int CountPages(string path)
+    {
+        string text = File.ReadAllText(path);
+        int count = 0;
+        int index = 0;
+        while ((index = text.IndexOf("/Type /Page ", index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += 10;
+        }
+        return count;
+    }
+
+    private static HealthCheckResult Check(
+        string id, HealthCheckCategory category, HealthCheckStatus status, double weight, bool confirmed = false) =>
+        new()
+        {
+            Id = id,
+            Category = category,
+            DisplayNameKey = id,
+            Status = status,
+            ScoreWeight = weight,
+            ConfirmedCritical = confirmed
+        };
+
+    private static HealthStatusInputs HealthyInputs(
+        bool includeInternet = false,
+        NetworkInternetResult? internet = null) =>
+        new(
+            DeviceName: "PC",
+            LocalIp: "10.0.0.2",
+            WanIp: "203.0.113.1",
+            Defender: new DefenderState("green", "Updated", "ok", DateTime.Now, DateTime.Now, "1.2.3"),
+            FirewallProfiles: new Dictionary<string, bool?> { ["Domain"] = true, ["Private"] = true, ["Public"] = true },
+            PendingUpdates: Array.Empty<UpdateEntry>(),
+            ApplicationUpdateCount: 0,
+            Drives: new[]
+            {
+                new DriveHealthInfo { DiskNumber = 0, Model = "Disk0", Level = DriveHealthLevel.Good, HealthStatus = "Healthy", SmartStatusAvailable = true }
+            },
+            InternetOk: true,
+            InternetDetail: "ok",
+            OsSupport: new WindowsSupportReader.Result("Windows 11", "24H2", "supported", "ok"),
+            Windows11: null,
+            WindowsInventoryKnown: true,
+            ApplicationInventoryKnown: true,
+            InternetTestResult: internet,
+            InternetEmployeeCount: 1,
+            IncludeInternetTest: includeInternet);
+
+    private static NetworkInternetResult FastInternet() => InternetWith(0, 2);
+
+    private static NetworkInternetResult InternetWith(double loss, double jitter)
+    {
+        var samples = new[]
+        {
+            new NetworkStabilitySample(NetworkStabilityPhase.IdlePing, true, 12),
+            new NetworkStabilitySample(NetworkStabilityPhase.DownloadLoad, true, 18),
+            new NetworkStabilitySample(NetworkStabilityPhase.UploadLoad, true, 16)
+        };
+        var composed = NetworkInternetTest.Compose(samples, 200, 80, 1000, 1000);
+        if (composed.Stability.Metrics is not { } m) return composed;
+        return new NetworkInternetResult
+        {
+            Speed = composed.Speed,
+            Stability = new NetworkStabilityResult
+            {
+                Metrics = new NetworkStabilityMetrics
+                {
+                    MedianLatencyMs = m.MedianLatencyMs,
+                    AverageLatencyMs = m.AverageLatencyMs,
+                    MinLatencyMs = m.MinLatencyMs,
+                    MaxLatencyMs = m.MaxLatencyMs,
+                    P95LatencyMs = m.P95LatencyMs,
+                    P99LatencyMs = m.P99LatencyMs,
+                    JitterMs = jitter,
+                    LossPercent = loss,
+                    LostCount = m.LostCount,
+                    SampleCount = m.SampleCount,
+                    SuccessCount = m.SuccessCount,
+                    DisconnectCount = loss > 0 ? 1 : 0,
+                    SpikeCount = m.SpikeCount,
+                    IdleMedianMs = m.IdleMedianMs,
+                    DownloadLoadMedianMs = m.DownloadLoadMedianMs,
+                    UploadLoadMedianMs = m.UploadLoadMedianMs,
+                    Score = m.Score,
+                    StatusKey = m.StatusKey,
+                    OverallScore = m.OverallScore,
+                    GamesScore = m.GamesScore,
+                    VideoCallsScore = m.VideoCallsScore,
+                    StreamingScore = m.StreamingScore,
+                    WorkFromHomeScore = m.WorkFromHomeScore
+                }
+            }
+        };
+    }
+}

@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>UpdateExpress</RootNamespace>
+    <DefineConstants>HEALTH_REPORT_SAMPLES</DefineConstants>
+    <Version>0.7.2.96</Version>
+    <InformationalVersion>0.7.2.96</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\UpdateExpress\Services\Health\**\*.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Pdf\**\*.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\HealthStatusAssessor.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\HealthStatusPdfReport.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\InternetTestAssessor.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\AppLanguage.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\UiStrings.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\PcInfoSnapshot.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\DriveHealthReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\WindowsSupportReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Windows11Eligibility.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\WindowsProductType.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\NetworkInternetTest.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\NetworkSpeedTest.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\NetworkStabilityTest.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\PcHardwareReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\MachineIdentityReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\LocalNetworkReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\SecurityPowerShell.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\Providers\AntivirusReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\Providers\AntivirusCheckProvider.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\Providers\DeviceSecurityCheckProvider.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\Providers\FirewallReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\Providers\MachineRegistry.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\Providers\WindowsServicingCheckProvider.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\WindowsUpdateSearchMemory.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\SecurityCheckModels.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\SecurityAssessmentStatus.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\SecurityBaseline.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\ISecurityCheckProvider.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\DefenderStatusReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Models\UpdateEntry.cs" />
+    <Compile Include="..\..\UpdateExpress\Models\PriorityGrade.cs" />
+    <Compile Include="..\..\UpdateExpress\Models\HistoryStatusDisplay.cs" />
+    <Compile Include="..\..\UpdateExpress\ProductVersion.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\ReminderSchedule.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\FeatureUpdateOfferReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\ElevationHelper.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\Security\SecurityBaselineV1.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.0" />
+    <EmbeddedResource Include="..\..\UpdateExpress\Assets\Fonts\Inter-Regular.ttf" LogicalName="UpdateExpress.Assets.Fonts.Inter-Regular.ttf" />
+    <EmbeddedResource Include="..\..\UpdateExpress\Assets\Fonts\Inter-Bold.ttf" LogicalName="UpdateExpress.Assets.Fonts.Inter-Bold.ttf" />
+  </ItemGroup>
+</Project>
