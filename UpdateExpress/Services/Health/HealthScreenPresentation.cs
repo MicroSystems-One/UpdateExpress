@@ -121,7 +121,7 @@ public static class HealthScreenPresentation
                 string value = HealthHardwareReadings.Value(snapshot, c!.Id, norwegian);
                 return new ReadingRow
                 {
-                    Name = T(c.DisplayNameKey),
+                    Name = T(DisplayName(c)),
                     Value = value.Length == 0 ? T("Not available") : value,
                     Status = T(HealthStatusPresentation.StatusKey(c.Status)),
                     StatusColorHex = HealthStatusPresentation.ColorHex(c.Status)
@@ -131,7 +131,7 @@ public static class HealthScreenPresentation
 
         CheckRow Row(HealthCheckResult check) => new()
         {
-            Title = T(check.DisplayNameKey),
+            Title = T(DisplayName(check)),
             Status = T(HealthStatusPresentation.StatusKey(check.Status)),
             Detail = Detail(check, snapshot, language, T, Tf),
             StatusColorHex = HealthStatusPresentation.ColorHex(check.Status)
@@ -382,6 +382,10 @@ public static class HealthScreenPresentation
         string value = HealthHardwareReadings.Value(snapshot, id, language == "no");
         return value.Length == 0 ? T("Not available") : value;
     }
+
+    /// <summary>The Extended PDF labels the antivirus check Antivirus. The legacy Defender title is the same check.</summary>
+    private static string DisplayName(HealthCheckResult check) =>
+        check.DisplayNameKey == "Windows Defender" ? "Antivirus" : check.DisplayNameKey;
 
     private static string LocalValue(string? value, Func<string, string> T) =>
         string.IsNullOrWhiteSpace(value) ? T("Not available") : T(value);

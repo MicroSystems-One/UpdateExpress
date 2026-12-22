@@ -82,7 +82,11 @@ public class HealthScreenPresentationTests
         Assert.All(norwegian.Recommendations, rec => Assert.StartsWith("• ", rec));
         Assert.Equal(HealthHardwareReadings.Ids.Length, norwegian.Readings.Count);
         Assert.DoesNotContain(norwegian.CompactChecks, c => c.Status == "Ikke relevant");
+        Assert.Contains(snapshot.Checks, c => c.Id is "defender" or "sec-antivirus");
         Assert.Contains(norwegian.DetailChecks, c => c.Title == "Antivirus");
+        Assert.Contains(english.DetailChecks, c => c.Title == "Antivirus");
+        Assert.DoesNotContain(norwegian.DetailChecks, c => c.Title == "Windows Defender");
+        Assert.DoesNotContain(english.DetailChecks, c => c.Title == "Windows Defender");
         Assert.Contains(norwegian.DetailChecks, c => !string.IsNullOrWhiteSpace(c.Detail));
         Assert.Equal("System, maskinvare, sikkerhet og oppdateringer", norwegian.SystemHeading);
         Assert.Contains(norwegian.SystemSections.SelectMany(s => s.Fields), f => f.Label == "Enhetsnavn");

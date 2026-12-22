@@ -1018,9 +1018,9 @@
   <StackPanel Grid.Row="3">
   <ContentControl x:Name="ToolPageHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Margin="0,0,0,8"/>
   <!-- Helsesjekk: same section order as the Extended PDF report. -->
-  <Border x:Name="HealthStatusSection" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8" Visibility="Collapsed">
+  <Border x:Name="HealthStatusSection" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8" Visibility="Collapsed">
     <StackPanel>
-      <DockPanel Margin="0,0,0,12" LastChildFill="False">
+      <DockPanel Margin="0,0,0,8" LastChildFill="False">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="HealthStatusRefreshButton" Content="Refresh status" Style="{StaticResource PilotRowButton}" Click="HealthStatusRefresh_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0"/>
           <Button x:Name="HealthStatusPdfButton" Content="Save as PDF" Style="{StaticResource PilotRowButton}" Click="HealthStatusPdf_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" IsEnabled="False"/>
@@ -1032,62 +1032,62 @@
       <TextBlock x:Name="HealthStatusGeneratedText" Text="" FontSize="14" Foreground="#64748B" Margin="0,0,0,8" Visibility="Collapsed"/>
 
       <StackPanel x:Name="HealthStatusReportBody" Visibility="Collapsed">
-        <TextBlock x:Name="HealthStatusReportHeading" Text="Health Report" FontSize="22" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,6"/>
-        <TextBlock x:Name="HealthStatusIdentityLine" Text="" FontSize="13" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,6"/>
-        <TextBlock x:Name="HealthStatusOverallText" Text="" FontSize="14" FontWeight="SemiBold" Foreground="#D97706" Margin="0,0,0,12"/>
+        <TextBlock x:Name="HealthStatusReportHeading" Text="Health Report" FontSize="18" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,1"/>
+        <TextBlock x:Name="HealthStatusIdentityLine" Text="" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,1"/>
+        <TextBlock x:Name="HealthStatusOverallText" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#D97706" Margin="0,0,0,4"/>
 
-        <UniformGrid Columns="3" Margin="0,0,0,12">
+        <UniformGrid Columns="3" Margin="0,0,0,6">
           <local:HealthScoreRing x:Name="HealthStatusScoreRing"/>
           <local:HealthScoreRing x:Name="HealthStatusCoverageRing"/>
           <local:HealthScoreRing x:Name="HealthStatusInternetRing"/>
         </UniformGrid>
 
-        <TextBlock x:Name="HealthStatusCompletedText" Text="" FontSize="13" Foreground="#1E293B" Margin="0,0,0,4"/>
-        <TextBlock x:Name="HealthStatusCountsText" Text="" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,10"/>
-        <ItemsControl ItemsSource="{Binding HealthCategoryRows}" Margin="0,0,0,12">
+        <TextBlock x:Name="HealthStatusCompletedText" Text="" FontSize="12" Foreground="#1E293B" Margin="0,0,0,1"/>
+        <TextBlock x:Name="HealthStatusCountsText" Text="" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <ItemsControl ItemsSource="{Binding HealthCategoryRows}" Margin="0,0,0,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Grid Margin="0,0,0,3">
+              <Grid Margin="0,0,0,1">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="240"/>
+                  <ColumnDefinition Width="220"/>
                   <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" Foreground="#64748B"/>
-                <TextBlock Grid.Column="1" Text="{Binding Score}" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B"/>
+                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" Foreground="#64748B"/>
+                <TextBlock Grid.Column="1" Text="{Binding Score}" FontSize="12" FontWeight="SemiBold" Foreground="#1E293B"/>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock x:Name="HealthStatusRecommendationsHeading" Text="Most important recommendations" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,6"/>
-        <ItemsControl ItemsSource="{Binding HealthRecommendationRows}" Margin="0,0,0,12">
+        <TextBlock x:Name="HealthStatusRecommendationsHeading" Text="Most important recommendations" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
+        <ItemsControl ItemsSource="{Binding HealthRecommendationRows}" Margin="0,0,0,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding}" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,4"/>
+              <TextBlock Text="{Binding}" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,1"/>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock x:Name="HealthStatusReadingsHeading" Text="Current readings" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,6"/>
-        <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,0,12">
+        <TextBlock x:Name="HealthStatusReadingsHeading" Text="Current readings" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
+        <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,0,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Grid Margin="0,0,0,3">
+              <Grid Margin="0,0,0,1">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="180"/>
-                  <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="160"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="140"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" Foreground="#64748B"/>
-                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap"/>
-                <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" Foreground="#64748B"/>
+                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap"/>
+                <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}" HorizontalAlignment="Right"/>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock x:Name="HealthStatusCompactHeading" Text="Control results" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,6"/>
-        <ItemsControl ItemsSource="{Binding HealthCompactCheckRows}" Margin="0,0,0,16">
+        <TextBlock x:Name="HealthStatusCompactHeading" Text="Control results" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
+        <ItemsControl ItemsSource="{Binding HealthCompactCheckRows}" Margin="0,0,0,8">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <UniformGrid Columns="2"/>
@@ -1095,31 +1095,31 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <DockPanel Margin="0,0,16,4" LastChildFill="True">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}" Margin="8,0,0,0"/>
-                <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#1E293B" TextTrimming="CharacterEllipsis"/>
+              <DockPanel Margin="0,0,12,1" LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}" Margin="8,0,0,0"/>
+                <TextBlock Text="{Binding Title}" FontSize="11" Foreground="#1E293B" TextTrimming="CharacterEllipsis"/>
               </DockPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock x:Name="HealthStatusDetailHeading" Text="Control results" FontSize="18" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,8,0,8"/>
+        <TextBlock x:Name="HealthStatusDetailHeading" Text="Control results" FontSize="16" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,6,0,4"/>
         <ItemsControl x:Name="HealthStatusItems" ItemsSource="{Binding HealthStatusRows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Background="#F1F5F9" Margin="0,0,0,2" Padding="0" ClipToBounds="True">
+              <Border Background="#F1F5F9" Margin="0,0,0,1" Padding="0" ClipToBounds="True">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
                   <Border Grid.Column="0" Background="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}"/>
-                  <StackPanel Grid.Column="1" Margin="10,6,10,6">
+                  <StackPanel Grid.Column="1" Margin="8,2,8,2">
                     <DockPanel LastChildFill="False">
-                      <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" TextWrapping="Wrap"/>
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}" Margin="12,0,0,0"/>
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B" TextWrapping="Wrap" LineHeight="14" LineStackingStrategy="BlockLineHeight"/>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}" Margin="8,0,0,0" LineHeight="14" LineStackingStrategy="BlockLineHeight"/>
                     </DockPanel>
-                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#64748B" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="{Binding Detail}" FontSize="10" Foreground="#64748B" TextWrapping="Wrap" Margin="0" LineHeight="13" LineStackingStrategy="BlockLineHeight"/>
                   </StackPanel>
                 </Grid>
               </Border>
@@ -1127,12 +1127,12 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock x:Name="HealthStatusSystemHeading" Text="System, hardware, security and updates" FontSize="18" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,16,0,8"/>
+        <TextBlock x:Name="HealthStatusSystemHeading" Text="System, hardware, security and updates" FontSize="16" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,10,0,4"/>
         <ItemsControl ItemsSource="{Binding HealthSystemSections}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <StackPanel Margin="0,0,0,10">
-                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,4,0,6">
+              <StackPanel Margin="0,0,0,6">
+                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,2,0,2">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
                       <Setter Property="Visibility" Value="Visible"/>
@@ -1147,16 +1147,16 @@
                 <ItemsControl ItemsSource="{Binding Fields}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <StackPanel Margin="0,0,0,4">
+                      <StackPanel Margin="0,0,0,1">
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="200"/>
                             <ColumnDefinition Width="*"/>
                           </Grid.ColumnDefinitions>
-                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" Foreground="#64748B" TextWrapping="Wrap"/>
-                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap"/>
+                          <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="#64748B" TextWrapping="Wrap"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap"/>
                         </Grid>
-                        <ProgressBar Height="7" Maximum="100" Value="{Binding BarPercent}" Foreground="{Binding BarColorHex, Converter={StaticResource HexToBrush}}" Background="#F1F5F9" BorderThickness="0" Margin="0,4,0,4">
+                        <ProgressBar Height="6" Maximum="100" Value="{Binding BarPercent}" Foreground="{Binding BarColorHex, Converter={StaticResource HexToBrush}}" Background="#F1F5F9" BorderThickness="0" Margin="0,2,0,2">
                           <ProgressBar.Style>
                             <Style TargetType="ProgressBar">
                               <Setter Property="Visibility" Value="Collapsed"/>

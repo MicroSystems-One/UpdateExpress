@@ -16,7 +16,7 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
     };
     private readonly TextBlock _value = new()
     {
-        FontSize = 14,
+        FontSize = 13,
         FontWeight = FontWeights.SemiBold,
         Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)),
         HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
@@ -25,17 +25,17 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
     };
     private readonly TextBlock _label = new()
     {
-        FontSize = 12,
+        FontSize = 11,
         Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)),
         HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
         TextAlignment = TextAlignment.Center,
         TextWrapping = TextWrapping.Wrap,
-        Margin = new Thickness(4, 8, 4, 0)
+        Margin = new Thickness(4, 4, 4, 0)
     };
 
     public HealthScoreRing()
     {
-        var ring = new Grid { Width = 88, Height = 88, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        var ring = new Grid { Width = 80, Height = 80, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
         ring.Children.Add(new Ellipse
         {
             Stroke = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)),
@@ -64,9 +64,9 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
         fraction = Math.Clamp(fraction, 0, 1);
         if (fraction <= 0) return null;
 
-        const double cx = 44;
-        const double cy = 44;
-        const double radius = 38;
+        const double cx = 40;
+        const double cy = 40;
+        const double radius = 34;
         // A single ArcSegment whose end matches the start is degenerate in WPF, so a
         // complete ring has to be a closed circle rather than a 360-degree arc.
         if (fraction >= 1)
