@@ -20,6 +20,7 @@ internal static class HealthAssessmentService
         checks.AddRange(AssessSecurity(input, now, isVirtual));
         checks.AddRange(AssessUpdates(input, now));
         checks.AddRange(AssessHardware(input, now, isVirtual, input.Language == "no"));
+        RememberUsageRefresh(input, now);
         checks.Add(AssessConnectivity(input, now));
         int? osBuild = input.Legacy.OsSupport.Name.Contains("Windows 11", StringComparison.OrdinalIgnoreCase)
             ? Windows11Eligibility.FirstWindows11Build
@@ -600,14 +601,14 @@ internal static class HealthAssessmentService
         }
 
         string? cpuText = hardware is null ? null : PcHardwareReader.FormatCpuUsage(hardware, norwegian);
-        yield return AssessUsage("hw-cpu-usage", "CPU usage", hardware?.CpuUsagePercent, hardware?.CpuUsagePercentSecond, now,
+        yield return AssessUsage("hw-cpu-usage", "CPU usage", hardware?.CpuUsagePercent, now,
             "CPU usage was not reported by Windows.", cpuText);
         double? memoryPercent = null;
         string? memoryText = hardware is null ? null : PcHardwareReader.FormatMemoryUsage(hardware, norwegian);
         long? memoryTotal = hardware?.MemoryInstalledBytes ?? hardware?.MemoryVisibleBytes;
         if (hardware?.MemoryUsedBytes is long used && memoryTotal is long total && total > 0 && used >= 0)
             memoryPercent = used * 100.0 / total;
-        yield return AssessUsage("hw-memory-usage", "Memory usage", memoryPercent, null, now,
+        yield return AssessUsage("hw-memory-usage", "Memory usage", memoryPercent, now,
             "Memory usage was not reported by Windows.", memoryText);
 
         var drive = hardware is null ? null : SystemDrive(hardware);
@@ -615,7 +616,7 @@ internal static class HealthAssessmentService
             ? drive.UsedBytes * 100.0 / drive.TotalBytes
             : null;
         string? diskUsageText = hardware is null ? null : PcHardwareReader.FormatDiskUsage(hardware, norwegian);
-        yield return AssessUsage("hw-disk-usage", "Disk usage", diskPercent, null, now,
+        yield return AssessUsage("hw-disk-usage", "Disk usage", diskPercent, now,
             "Disk usage was not reported by Windows.", diskUsageText);
 
         string? spaceText = hardware is null ? null : PcHardwareReader.FormatDiskSpace(hardware, norwegian);
@@ -670,7 +671,7 @@ internal static class HealthAssessmentService
     }
 
     private static HealthCheckResult AssessUsage(
-        string id, string name, double? percent, double? second, DateTime now, string missing, string? measuredOverride = null)
+        string id, string name, double? percent, DateTime now, string missing, string? measuredOverride = null)
     {
         if (percent is not double value || value < 0 || value > 100)
         {
@@ -679,9 +680,8 @@ internal static class HealthAssessmentService
         }
 
         string measured = string.IsNullOrWhiteSpace(measuredOverride) ? value.ToString("0") + " %" : measuredOverride;
-        // One high sample is information. Warning only when a later sample is also high.
-        bool sustained = second is double next && next >= HealthScorePolicy.UsageSustainedHighPercent
-            && value >= HealthScorePolicy.UsageSustainedHighPercent;
+        // Samples inside one refresh are not sustained. Warning only if a later refresh is still high.
+        bool sustained = UsageRefreshHistory.IsHigh(value) && UsageRefreshHistory.WasHighOnEarlierRefresh(id, now);
         if (sustained)
         {
             return Check(id, HealthCheckCategory.Hardware, name, HealthCheckStatus.Warning,
@@ -695,6 +695,19 @@ internal static class HealthAssessmentService
             HealthCheckSeverity.None, measured, "",
             "Usage is {0}. A single reading is not a hardware failure.",
             null, "Windows", now, 0) with { DescriptionArgs = new object[] { measured } };
+    }
+
+    private static void RememberUsageRefresh(HealthAssessmentInputs input, DateTime now)
+    {
+        var hardware = input.Hardware;
+        if (hardware is null) return;
+        double? memory = null;
+        long? total = hardware?.MemoryInstalledBytes ?? hardware?.MemoryVisibleBytes;
+        if (hardware?.MemoryUsedBytes is long used && total is long of && of > 0 && used >= 0)
+            memory = used * 100.0 / of;
+        var drive = hardware is null ? null : SystemDrive(hardware);
+        double? disk = drive is { TotalBytes: > 0 } ? drive.UsedBytes * 100.0 / drive.TotalBytes : null;
+        UsageRefreshHistory.Remember(now, hardware?.CpuUsagePercent, memory, disk);
     }
 
     private static double? CpuCelsius(PcHardwareReader.Snapshot? hardware)

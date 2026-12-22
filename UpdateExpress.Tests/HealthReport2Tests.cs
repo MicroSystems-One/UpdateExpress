@@ -168,6 +168,7 @@ public class HealthReport2Tests
     [Fact]
     public void One_high_cpu_sample_stays_information_and_does_not_lower_the_score()
     {
+        UsageRefreshHistory.ResetForTests();
         HealthStatusReport Build(double cpu, double? second) => HealthStatusAssessor.Build(new HealthAssessmentInputs
         {
             Legacy = HealthyInputs(),
@@ -198,9 +199,48 @@ public class HealthReport2Tests
         Assert.Equal(
             ordinary.Assessment.Score.Categories.Single(c => c.Category == HealthCheckCategory.Hardware).Score,
             oneHigh.Assessment.Score.Categories.Single(c => c.Category == HealthCheckCategory.Hardware).Score);
+        UsageRefreshHistory.ResetForTests();
+    }
 
-        var sustained = Build(100, 96).Assessment!.Checks.Single(c => c.Id == "hw-cpu-usage");
-        Assert.Equal(HealthCheckStatus.Warning, sustained.Status);
+    [Fact]
+    public void Two_high_cpu_samples_in_one_refresh_stay_information()
+    {
+        UsageRefreshHistory.ResetForTests();
+        HealthStatusReport Build(double cpu, double second) => HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO", "test"),
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 400) },
+            Battery = new HealthBatteryReading(false, null, null, null, null, null),
+            Features = new HealthSecurityFeatureReading(true, true, 2, "Present", "On", true, true, true, true, true,
+                "Running", "Running", new HealthPendingRebootReading(false, false, false), "None reported"),
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                CpuUsagePercent = cpu,
+                CpuUsagePercentSecond = second,
+                MemoryVisibleBytes = 16L * 1024 * 1024 * 1024,
+                MemoryUsedBytes = 8L * 1024 * 1024 * 1024,
+                Drives = new[] { new PcHardwareReader.DriveUse("C:", 1000, 400) }
+            }
+        });
+
+        var ordinary = Build(16, 18);
+        UsageRefreshHistory.ResetForTests();
+        var bothHigh = Build(100, 100);
+        var cpu = bothHigh.Assessment!.Checks.Single(c => c.Id == "hw-cpu-usage");
+        Assert.Equal(HealthCheckStatus.Information, cpu.Status);
+        Assert.Equal(0, cpu.ScoreWeight);
+        Assert.False(cpu.IsApplicable);
+        Assert.Equal(ordinary.Assessment!.Score.SystemHealthScore, bothHigh.Assessment.Score.SystemHealthScore);
+        Assert.Equal(
+            ordinary.Assessment.Score.Categories.Single(c => c.Category == HealthCheckCategory.Hardware).Score,
+            bothHigh.Assessment.Score.Categories.Single(c => c.Category == HealthCheckCategory.Hardware).Score);
+
+        UsageRefreshHistory.RememberForTests(DateTime.Now.AddSeconds(-10), cpuHigh: true, memoryHigh: false, diskHigh: false);
+        var later = Build(100, 100).Assessment!.Checks.Single(c => c.Id == "hw-cpu-usage");
+        Assert.Equal(HealthCheckStatus.Warning, later.Status);
+        UsageRefreshHistory.ResetForTests();
     }
 
     [Fact]

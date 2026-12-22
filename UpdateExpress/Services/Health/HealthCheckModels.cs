@@ -321,6 +321,8 @@ internal static class HealthScorePolicy
     public const double TemperatureCriticalC = 95;
     public const int FanLowRpm = 500;
     public const double UsageSustainedHighPercent = 90;
+    /// <summary>A later refresh must be separated from the previous refresh by at least this long.</summary>
+    public static readonly TimeSpan UsageRefreshSeparation = TimeSpan.FromSeconds(5);
 
     public const int CoverageCompletePercent = 100;
 
