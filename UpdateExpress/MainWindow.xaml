@@ -1198,10 +1198,23 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock x:Name="HealthStatusInternetActivityHeading" Text="Activity assessment" FontSize="15" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,4,0,6"/>
-            <ItemsControl ItemsSource="{Binding HealthInternetActivities}">
+            <ItemsControl ItemsSource="{Binding HealthInternetActivities}" Grid.IsSharedSizeScope="True">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding}" FontSize="13" Foreground="#1E293B" Margin="0,0,0,3"/>
+                  <Grid Margin="0,0,0,3">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="HealthActivityScore"/>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="HealthActivityGrade"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Score}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                               HorizontalAlignment="Right" Margin="12,0,0,0"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Grade}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                               HorizontalAlignment="Right" MinWidth="124" Margin="16,0,0,0"/>
+                  </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -89,8 +89,16 @@ public static class HealthScreenPresentation
         public string ScoreNote { get; init; } = "";
         public IReadOnlyList<FieldRow> Metrics { get; init; } = Array.Empty<FieldRow>();
         public string ActivityHeading { get; init; } = "";
-        public IReadOnlyList<string> Activities { get; init; } = Array.Empty<string>();
+        public IReadOnlyList<ActivityRow> Activities { get; init; } = Array.Empty<ActivityRow>();
         public string StabilityNote { get; init; } = "";
+    }
+
+    public sealed class ActivityRow
+    {
+        public string Name { get; init; } = "";
+        public string Score { get; init; } = "";
+        public string Grade { get; init; } = "";
+        public string ColorHex { get; init; } = "#64748B";
     }
 
     internal static Screen Build(HealthAssessmentSnapshot snapshot, string language)
@@ -349,8 +357,13 @@ public static class HealthScreenPresentation
             ScoreNote = T("A score below 100 is not automatically a poor connection. Judge the result against actual use."),
             Metrics = metrics,
             ActivityHeading = T("Activity assessment"),
-            Activities = net.Activities.Select(activity =>
-                T(activity.ActivityKey) + "  " + activity.Rating + "/5  " + T(ActivityWord(activity.Rating))).ToList(),
+            Activities = net.Activities.Select(activity => new ActivityRow
+            {
+                Name = T(activity.ActivityKey),
+                Score = activity.Rating + "/5",
+                Grade = T(HealthStatusPresentation.ActivityWord(activity.Rating)),
+                ColorHex = HealthStatusPresentation.ActivityColorHex(activity.Rating)
+            }).ToList(),
             StabilityNote = T("A short test is not documentation of long-term stability. Latency spike: loaded latency more than 40 ms above idle. Disconnect: a failed stability sample after a successful one.")
         };
 
@@ -434,15 +447,6 @@ public static class HealthScreenPresentation
 
     private static string Flag(bool? value, Func<string, string> T) =>
         value is null ? T("Not available") : value.Value ? T("On") : T("Off");
-
-    private static string ActivityWord(int rating) => rating switch
-    {
-        5 => "Very good",
-        4 => "Good",
-        3 => "Satisfactory",
-        2 => "Limited",
-        _ => "Poor"
-    };
 
     private static string ScoreColor(int? score) =>
         score is not int value ? "#64748B" : value >= 80 ? "#059669" : value >= 60 ? "#D97706" : "#DC2626";
