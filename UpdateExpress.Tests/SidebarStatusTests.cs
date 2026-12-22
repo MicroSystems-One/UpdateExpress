@@ -44,8 +44,12 @@ public class SidebarStatusTests
         Assert.Contains("x:Name=\"UpdateServerStatusText\"", menu);
         Assert.Contains("x:Name=\"WuaStatusText\"", menu);
         Assert.Contains("x:Name=\"ProxyStatusText\"", menu);
+        Assert.Contains("TextWrapping=\"WrapWithOverflow\"", menu);
+        Assert.Contains("MaxWidth=\"{Binding ActualWidth, ElementName=NavStatusProxyRow}\"", menu);
         Assert.Contains("x:Name=\"HcpStatusText\"", menu);
         Assert.Contains("x:Name=\"UhpStatusText\"", menu);
+        Assert.Contains("PaintProxyStatusTooltip", code);
+        Assert.Contains("endpoint + \"\\n\" + note", code);
         Assert.DoesNotContain("Click=\"Nav", menu);
 
         int defender = menu.IndexOf("x:Name=\"NavStatusDefenderRow\"", StringComparison.Ordinal);

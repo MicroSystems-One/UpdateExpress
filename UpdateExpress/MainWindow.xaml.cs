@@ -2695,8 +2695,17 @@ public partial class MainWindow : Window
         ProxyStatusText.Text = UpdateExpress.Services.AppLanguage.ForLanguage(proxy, _schedule.Language);
         InternetStatusText.ToolTip = internet.Detail;
         UpdateServerStatusText.ToolTip = update.Detail;
-        ProxyStatusText.ToolTip = Ui("Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.");
+        PaintProxyStatusTooltip();
         PaintUhpHeader(UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.Latest, no);
+    }
+
+    /// <summary>Keep the full proxy endpoint readable when the sidebar wraps or clips the line.</summary>
+    private void PaintProxyStatusTooltip()
+    {
+        if (ProxyStatusText is null) return;
+        string endpoint = ProxyStatusText.Text ?? "";
+        string note = Ui("Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.");
+        ProxyStatusText.ToolTip = string.IsNullOrWhiteSpace(endpoint) ? note : endpoint + "\n" + note;
     }
     private MachineIdentityReader.Identity _machineIdentity = new("—", "—", "—", "—", "—");
     private void RefreshUptime()
@@ -3361,6 +3370,7 @@ public partial class MainWindow : Window
             DefenderChecked.Text = Ui("Not checked");
         if (_lastFirewallProfiles is not null)
             PaintFirewallNavStatus(_lastFirewallProfiles);
+        PaintProxyStatusTooltip();
         RefreshHealthSummary();
         // Translate() restores ScanButton from Tag; keep the busy label while a scan is running.
         if (_scanButtonSearching)

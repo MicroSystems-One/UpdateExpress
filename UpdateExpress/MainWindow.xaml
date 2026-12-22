@@ -753,7 +753,8 @@
         </StackPanel>
        </WrapPanel>
        <WrapPanel x:Name="NavStatusProxyRow">
-        <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,12,4"/>
+        <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,12,4"
+                   TextWrapping="WrapWithOverflow" MaxWidth="{Binding ActualWidth, ElementName=NavStatusProxyRow}"/>
         <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,12,4"/>
         <TextBlock x:Name="UhpStatusText" Text="UHP: …" FontSize="13" Foreground="#5D5D5D" VerticalAlignment="Center" Margin="0,0,0,4"/>
        </WrapPanel>
