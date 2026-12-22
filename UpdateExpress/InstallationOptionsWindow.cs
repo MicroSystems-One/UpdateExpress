@@ -59,6 +59,13 @@ public sealed class InstallationOptionsWindow : Window
         Margin = new Thickness(0, 0, 0, 4)
     };
 
+    private readonly System.Windows.Controls.TextBox _machineTag = new()
+    {
+        MaxLength = MachineTag.MaxLength,
+        Width = 280,
+        Height = 28,
+        Margin = new Thickness(0, 0, 0, 4)
+    };
     private readonly StackPanel _pageHost = new();
     private readonly Button _back = new();
     private readonly Button _next = new();
@@ -83,6 +90,7 @@ public sealed class InstallationOptionsWindow : Window
     public int InstallDaysMask => _daysMask;
     public string InstallTime { get; private set; } = "17:00";
     public string RebootChoice => _rebootChoice;
+    public string MachineTagValue => MachineTag.Normalize(_machineTag.Text);
 
     public InstallationOptionsWindow(bool repair)
         : this(repair, MaintenanceSetup.SetupTreatsThisMachineAsServer, MaintenanceSetup.ServerTestSwitchOn)
@@ -111,6 +119,7 @@ public sealed class InstallationOptionsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShellChrome.ApplyWindow(this);
 
+        _machineTag.Text = MachineTag.Load();
         ApplyLocalizedLabels();
         BuildChrome();
         BuildDayBoxes();
@@ -319,6 +328,10 @@ public sealed class InstallationOptionsWindow : Window
                         Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40)),
                         Margin = new Thickness(0, 4, 0, 8)
                     });
+                _pageHost.Children.Add(Section("Tags"));
+                _pageHost.Children.Add(Hint(
+                    AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", _norwegian ? "no" : "en")));
+                _pageHost.Children.Add(_machineTag);
                 break;
             case 1:
                 _pageHost.Children.Add(Section("Active hours"));

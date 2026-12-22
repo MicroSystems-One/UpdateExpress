@@ -40,7 +40,8 @@ internal sealed record HealthStatusItem(
 internal sealed record HealthStatusIdentity(
     string DeviceName,
     string LocalIp,
-    string? WanIp);
+    string? WanIp,
+    string MachineTag = "");
 
 /// <summary>Full Helsesjekk status snapshot used by the UI and PDF.</summary>
 internal sealed record HealthStatusReport(
@@ -89,7 +90,8 @@ internal sealed record HealthStatusInputs(
     PcInfoSnapshot? PcInfo = null,
     NetworkInternetResult? InternetTestResult = null,
     int? InternetEmployeeCount = null,
-    bool IncludeInternetTest = false);
+    bool IncludeInternetTest = false,
+    string MachineTag = "");
 
 /// <summary>
 /// Builds the Helsesjekk status report from existing Defender, firewall, disk, network,
@@ -159,7 +161,7 @@ internal static class HealthStatusAssessor
             .Select(r => new HealthRecommendation(r.Key, r.Args))
             .ToList();
         return new HealthStatusReport(
-            new HealthStatusIdentity(Show(input.DeviceName), Show(input.LocalIp), BlankToNull(input.WanIp)),
+            new HealthStatusIdentity(Show(input.DeviceName), Show(input.LocalIp), BlankToNull(input.WanIp), MachineTag.Display(input.MachineTag)),
             items,
             overall,
             snapshot.GeneratedAt,

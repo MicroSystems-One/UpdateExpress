@@ -3203,6 +3203,7 @@ public partial class MainWindow : Window
     {
         var fresh = ReminderSchedule.Load();
         _schedule.Appearance = string.IsNullOrWhiteSpace(fresh.Appearance) ? "light" : fresh.Appearance;
+        _schedule.MachineTag = MachineTag.Normalize(fresh.MachineTag);
         _schedule.Save();
     }
 
@@ -3220,6 +3221,7 @@ public partial class MainWindow : Window
         _schedule.Use24HourClock = fresh.Use24HourClock;
         _schedule.DateFormat = dateFormat;
         _schedule.Appearance = string.IsNullOrWhiteSpace(fresh.Appearance) ? "light" : fresh.Appearance;
+        _schedule.MachineTag = MachineTag.Normalize(fresh.MachineTag);
         if (appearanceChanged) AppTheme.ApplyAll();
         ApplyLanguage();
         RefreshScheduleStatus();

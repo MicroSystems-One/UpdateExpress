@@ -199,6 +199,7 @@ public static class HealthScreenPresentation
         var sections = new List<Section>();
         var identity = new List<FieldRow>
         {
+            Field("Tags", snapshot.Identity.MachineTag),
             Field("Device name", snapshot.Identity.DeviceName),
             Field("Device type", T(snapshot.Identity.DeviceTypeKey))
         };

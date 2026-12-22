@@ -123,7 +123,8 @@ public partial class HealthReportDialog : Window
                 new HealthStatusInputs(report.Identity.DeviceName, report.Identity.LocalIp, report.Identity.WanIp,
                     null, new Dictionary<string, bool?>(), Array.Empty<UpdateExpress.Models.UpdateEntry>(),
                     0, Array.Empty<DriveHealthInfo>(), null, null,
-                    new WindowsSupportReader.Result("", "", "unknown", ""), null, false, false));
+                    new WindowsSupportReader.Result("", "", "unknown", ""), null, false, false,
+                    MachineTag: report.Identity.MachineTag));
             string suggested = HealthReportPrivacy.FileName(snapshot, Options, _language);
             string path;
             if (choosePath)

@@ -241,7 +241,8 @@ public partial class MainWindow
                 PcInfo: pcInfo,
                 InternetTestResult: internetResult,
                 InternetEmployeeCount: _internetEmployeeCount,
-                IncludeInternetTest: _includeInternetTest);
+                IncludeInternetTest: _includeInternetTest,
+                MachineTag: MachineTag.Load());
 
             HealthAssessmentInputs assessmentInputs;
             try
@@ -575,7 +576,8 @@ public partial class MainWindow
             new Dictionary<string, bool?>(), Array.Empty<UpdateExpress.Models.UpdateEntry>(),
             0, Array.Empty<DriveHealthInfo>(), null, null,
             new WindowsSupportReader.Result("", "", "unknown", ""),
-            null, false, false, report.PcInfo, null, null, report.IncludesInternetTest);
+            null, false, false, report.PcInfo, null, null, report.IncludesInternetTest,
+            report.Identity.MachineTag);
 
     private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> source)
     {

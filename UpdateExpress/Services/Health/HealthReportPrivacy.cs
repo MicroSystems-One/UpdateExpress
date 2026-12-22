@@ -12,6 +12,7 @@ internal static class HealthReportPrivacy
         var identity = snapshot.Identity with
         {
             DeviceName = Redacted,
+            MachineTag = Redacted,
             SerialNumber = Redacted,
             ProductNumber = Redacted,
             LocalIp = Redacted,

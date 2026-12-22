@@ -21,6 +21,8 @@ public sealed class SetupWizardWindow : Window
     private string _rebootChoice = "confirm"; // off | confirm | outsideActiveHours
     private bool _drivers;
     private bool _apps;
+    private string _machineTag = MachineTag.Load();
+    private System.Windows.Controls.TextBox? _machineTagBox;
 
     private readonly TextBlock _title;
     private readonly TextBlock _body;
@@ -222,6 +224,7 @@ public sealed class SetupWizardWindow : Window
         policy.SetupProfile = _profile;
         policy.Save();
         MaintenanceSetup.SyncReminderFromPolicy(policy);
+        MachineTag.Save(_machineTag);
         Completed = true;
         DialogResult = true;
         Close();
@@ -244,6 +247,7 @@ public sealed class SetupWizardWindow : Window
                 else if (string.Equals(seeded.WindowsAutomation.AutoReboot.Mode, "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
                     _rebootChoice = "outsideActiveHours";
                 else _rebootChoice = "confirm";
+                CaptureMachineTag();
                 break;
             case 2:
                 if (_activeStartClock is null || _activeEndClock is null)
@@ -281,9 +285,11 @@ public sealed class SetupWizardWindow : Window
 
     private void Render()
     {
+        CaptureMachineTag();
         _installTimeClock = null;
         _activeStartClock = null;
         _activeEndClock = null;
+        _machineTagBox = null;
         _content.Children.Clear();
         _back.IsEnabled = _step > 0;
         _next.Content = _step >= 6
@@ -320,6 +326,30 @@ public sealed class SetupWizardWindow : Window
                         TextWrapping = TextWrapping.Wrap,
                         Margin = new Thickness(0, 4, 0, 0)
                     });
+                _content.Children.Add(new TextBlock
+                {
+                    Text = W("Tags"),
+                    FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(0, 12, 0, 4)
+                });
+                _content.Children.Add(new TextBlock
+                {
+                    Text = W("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters."),
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 0, 6)
+                });
+                _machineTagBox = new System.Windows.Controls.TextBox
+                {
+                    Text = _machineTag,
+                    MaxLength = MachineTag.MaxLength,
+                    Width = 280,
+                    Height = 28,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Left
+                };
+                _machineTagBox.LostFocus += (_, _) => CaptureMachineTag();
+                _content.Children.Add(_machineTagBox);
                 break;
 
             case 2:
@@ -465,6 +495,12 @@ public sealed class SetupWizardWindow : Window
     {
         if (_installTimeClock is null) return;
         _installTime = _installTimeClock.GetClock();
+    }
+
+    private void CaptureMachineTag()
+    {
+        if (_machineTagBox is null) return;
+        _machineTag = MachineTag.Normalize(_machineTagBox.Text);
     }
 
     private UIElement InfoLine(string text) => new TextBlock

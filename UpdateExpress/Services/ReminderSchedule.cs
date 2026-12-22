@@ -17,6 +17,8 @@ public sealed class ReminderSchedule
     /// Install/upgrade/Defender steps always write to Logs\install-update.log regardless.
     /// </summary>
     public bool VerboseInstallLogging { get; set; }
+    /// <summary>Optional local machine tag. Empty when the user left it blank. Max 20 characters.</summary>
+    public string MachineTag { get; set; } = "";
     public bool Enabled { get; set; }
     /// <summary>Missing values stay on, so older schedule files keep every notice.</summary>
     public bool NotifyAvailableUpdates { get; set; } = true;
