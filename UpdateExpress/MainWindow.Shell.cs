@@ -100,7 +100,7 @@ public partial class MainWindow
         bool open = !_navCollapsed;
         if (NavStatusPanel is not null)
         {
-            NavStatusPanel.Margin = open ? new Thickness(12, 10, 8, 4) : new Thickness(0, 12, 0, 8);
+            NavStatusPanel.Margin = open ? new Thickness(12, 4, 8, 0) : new Thickness(0, 12, 0, 8);
             NavStatusPanel.HorizontalAlignment = open
                 ? System.Windows.HorizontalAlignment.Stretch
                 : System.Windows.HorizontalAlignment.Center;
