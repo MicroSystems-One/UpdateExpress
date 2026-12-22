@@ -38,6 +38,8 @@ public class SettingsProxyAppearanceTests
         Assert.Contains("#005FB8", chrome);
         Assert.Contains("CornerRadius=\"4\"", chrome);
         Assert.Contains("Height = 27", chrome);
+        Assert.Contains("TargetName=\"Label\" Property=\"TextElement.Foreground\" Value=\"#FFFFFF\"", chrome);
+        Assert.DoesNotContain("radio.Foreground = ShellChrome.TextPrimary", chrome);
 
         Assert.Contains("Language, appearance, clock, date format, and install logs", shell);
         Assert.Contains("Connection-test proxy and saved PAC profile", shell);

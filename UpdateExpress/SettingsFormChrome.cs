@@ -23,7 +23,7 @@ internal static class SettingsFormChrome
                          TargetType="RadioButton">
           <Border x:Name="Outer" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1"
                   CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+            <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center"
                               RecognizesAccessKey="True"
                               TextElement.Foreground="{TemplateBinding Foreground}"/>
           </Border>
@@ -34,6 +34,7 @@ internal static class SettingsFormChrome
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Outer" Property="Background" Value="#005FB8"/>
               <Setter TargetName="Outer" Property="BorderBrush" Value="#005FB8"/>
+              <Setter TargetName="Label" Property="TextElement.Foreground" Value="#FFFFFF"/>
               <Setter Property="Foreground" Value="#FFFFFF"/>
               <Setter Property="FontWeight" Value="SemiBold"/>
             </Trigger>
@@ -181,7 +182,6 @@ internal static class SettingsFormChrome
         radio.Margin = margin;
         radio.FontFamily = ShellChrome.BodyFont;
         radio.FontSize = ShellChrome.BodySize;
-        radio.Foreground = ShellChrome.TextPrimary;
         radio.Background = ShellChrome.Card;
         radio.Cursor = System.Windows.Input.Cursors.Hand;
         radio.VerticalAlignment = VerticalAlignment.Center;
