@@ -27,14 +27,15 @@ public class SidebarStatusTests
         string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
         string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
 
-        int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
+        int updates = xaml.IndexOf("x:Name=\"NavUpdatesButton\"", StringComparison.Ordinal);
+        int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         int health = xaml.IndexOf("x:Name=\"HealthSection\"", StringComparison.Ordinal);
-        Assert.True(maintenance >= 0 && status > maintenance);
+        Assert.True(status >= 0 && updates > status && maintenance > updates);
         Assert.Contains("x:Name=\"NavToolsHeading\"", xaml);
-        Assert.True(health > status);
+        Assert.True(health > maintenance);
 
-        string menu = xaml.Substring(status, health - status);
+        string menu = xaml.Substring(status, updates - status);
         Assert.Contains("x:Name=\"DefenderShield\"", menu);
         Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", menu);
         Assert.Contains("x:Name=\"DefenderRefreshButton\"", menu);
@@ -59,11 +60,12 @@ public class SidebarStatusTests
         Assert.Contains("StackPanel x:Name=\"NavStatusProxyRow\" Orientation=\"Vertical\"", menu);
         Assert.DoesNotContain("WrapPanel x:Name=\"NavStatusConnectivityRow\"", menu);
         Assert.DoesNotContain("WrapPanel x:Name=\"NavStatusProxyRow\"", menu);
-        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,12,8,0\"", xaml);
+        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,0,8,12\"", xaml);
         Assert.Contains("x:Name=\"NavStatusDefenderRow\" LastChildFill=\"True\" Margin=\"0,0,0,4\"", menu);
         Assert.Contains("x:Name=\"NavStatusFirewallRow\" Orientation=\"Horizontal\" Margin=\"0,0,0,4\"", menu);
         Assert.Contains("LineHeight=\"16\"", menu);
-        Assert.Contains("new Thickness(26, 12, 8, 0)", shell);
+        Assert.Contains("new Thickness(26, 0, 8, 12)", shell);
+        Assert.DoesNotContain("new Thickness(26, 12, 8, 0)", shell);
         Assert.DoesNotContain("new Thickness(12, 10, 8, 4)", shell);
         Assert.DoesNotContain("new Thickness(12, 4, 8, 0)", shell);
         Assert.Contains("PaintProxyStatusTooltip", code);

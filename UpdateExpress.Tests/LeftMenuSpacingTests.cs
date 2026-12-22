@@ -15,29 +15,48 @@ public class LeftMenuSpacingTests
     private const double FirewallRowHeight = 22;
 
     [Fact]
-    public void Left_menu_adds_a_line_break_above_defender_and_smaller_status_gaps()
+    public void Status_block_sits_above_updates_with_a_line_break_and_smaller_inner_gaps()
     {
         string root = RepoRoot();
         string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
         string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
         string menu = StatusMenu(xaml);
 
-        Assert.Contains("x:Name=\"NavMaintenanceButton\"", xaml);
-        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,12,8,0\"", xaml);
-        Assert.Contains("new Thickness(26, 12, 8, 0)", shell);
+        int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
+        int defender = xaml.IndexOf("x:Name=\"NavStatusDefenderName\"", StringComparison.Ordinal);
+        int firewall = xaml.IndexOf("x:Name=\"NavStatusFirewallName\"", StringComparison.Ordinal);
+        int internet = xaml.IndexOf("x:Name=\"InternetStatusText\"", StringComparison.Ordinal);
+        int tcp = xaml.IndexOf("x:Name=\"UpdateServerStatusText\"", StringComparison.Ordinal);
+        int wua = xaml.IndexOf("x:Name=\"WuaStatusText\"", StringComparison.Ordinal);
+        int proxy = xaml.IndexOf("x:Name=\"ProxyStatusText\"", StringComparison.Ordinal);
+        int hcp = xaml.IndexOf("x:Name=\"HcpStatusText\"", StringComparison.Ordinal);
+        int uhp = xaml.IndexOf("x:Name=\"UhpStatusText\"", StringComparison.Ordinal);
+        int updates = xaml.IndexOf("x:Name=\"NavUpdatesButton\"", StringComparison.Ordinal);
+        int healthNav = xaml.IndexOf("x:Name=\"NavHealthButton\"", StringComparison.Ordinal);
+        int complete = xaml.IndexOf("x:Name=\"NavCompleteButton\"", StringComparison.Ordinal);
+        int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
+        Assert.True(status >= 0 && defender > status && firewall > defender && internet > firewall);
+        Assert.True(tcp > internet && wua > tcp && proxy > wua && hcp > proxy && uhp > hcp);
+        Assert.True(updates > uhp && healthNav > updates && complete > healthNav && maintenance > complete);
+        Assert.DoesNotContain("NavStatusPanel", xaml.Substring(maintenance, xaml.IndexOf("</ScrollViewer>", maintenance, StringComparison.Ordinal) - maintenance));
+
+        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,0,8,12\"", xaml);
+        Assert.Contains("new Thickness(26, 0, 8, 12)", shell);
+        Assert.DoesNotContain("x:Name=\"NavStatusPanel\" Margin=\"26,12,8,0\"", xaml);
         Assert.Contains("x:Name=\"NavStatusDefenderRow\" LastChildFill=\"True\" Margin=\"0,0,0,4\"", menu);
         Assert.Contains("x:Name=\"NavStatusFirewallRow\" Orientation=\"Horizontal\" Margin=\"0,0,0,4\"", menu);
 
-        // 12px above Microsoft Defender reads as a line break; 4px between the
-        // status headers is smaller and still visible. Both stay inside the
+        // 12px under UHP is the line break before Oppdateringer / Updates.
+        // 4px between Defender, Firewall, and Internett stays smaller. The
+        // earlier gap under Vedlikehold is gone. Extent stays inside the
         // 13px slack measured at 1280×752.
         Assert.True(12 > 4);
         Assert.True(4 > 2);
-        double extent = (4 * MenuButtonHeight)
-            + 12
+        double extent = 12
             + DefenderRowHeight + 4
             + FirewallRowHeight + 4
-            + (6 * StatusLineHeight);
+            + (6 * StatusLineHeight)
+            + (4 * MenuButtonHeight);
         Assert.Equal(325, extent);
         Assert.True(extent <= MeasuredViewport1280x752);
     }
@@ -56,7 +75,7 @@ public class LeftMenuSpacingTests
         Assert.Contains("<Setter Property=\"Margin\" Value=\"8,0,8,0\"/>", xaml);
         Assert.Contains("icon.Width = 20;", shell);
 
-        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,12,8,0\"", xaml);
+        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,0,8,12\"", xaml);
         Assert.Contains("x:Name=\"NavStatusDefenderIcon\" Width=\"20\" Height=\"20\" Margin=\"0,0,12,0\"", menu);
         Assert.Contains("x:Name=\"FirewallStatusIconHost\" Width=\"20\" Height=\"20\" Margin=\"0,0,12,0\"", menu);
         Assert.Contains("NavStatusDefenderIcon.Margin = open ? new Thickness(0, 0, 12, 0) : new Thickness(0);", shell);
@@ -118,11 +137,10 @@ public class LeftMenuSpacingTests
 
     private static string StatusMenu(string xaml)
     {
-        int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
-        int health = xaml.IndexOf("x:Name=\"HealthSection\"", StringComparison.Ordinal);
-        Assert.True(maintenance >= 0 && status > maintenance && health > status);
-        return xaml.Substring(status, health - status);
+        int updates = xaml.IndexOf("x:Name=\"NavUpdatesButton\"", StringComparison.Ordinal);
+        Assert.True(status >= 0 && updates > status);
+        return xaml.Substring(status, updates - status);
     }
 
     private static int CountOccurrences(string text, string value)
