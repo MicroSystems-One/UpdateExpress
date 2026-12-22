@@ -1173,8 +1173,7 @@
         <Button Content="Review profile" Style="{StaticResource PilotRowButton}" Click="ReviewMaintenanceProfile_Click"/>
       </DockPanel>
 
-      <Border BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
-        <StackPanel>
+      <StackPanel Margin="0,0,0,12">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE787;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Maintenance schedule" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
@@ -1218,11 +1217,9 @@
           </WrapPanel>
           <TextBlock x:Name="MaintenanceSummaryText" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap"/>
           <TextBlock x:Name="ScheduleStatus" Foreground="#5D5D5D" Margin="0,6,0,0" TextWrapping="Wrap"/>
-        </StackPanel>
-      </Border>
+      </StackPanel>
 
-      <Border BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
-        <StackPanel>
+      <StackPanel Margin="0,0,0,12">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE895;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Update policy" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
@@ -1335,11 +1332,9 @@
               </StackPanel>
             </Border>
           </Grid>
-        </StackPanel>
-      </Border>
+      </StackPanel>
 
-      <Border BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
-        <StackPanel>
+      <StackPanel Margin="0,0,0,12">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE777;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Restart policy" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
@@ -1358,11 +1353,9 @@
             <ComboBox x:Name="RebootCountdownChoice" Width="128" HorizontalAlignment="Left" SelectionChanged="MaintenanceInterval_Changed"/>
           </WrapPanel>
           <TextBlock x:Name="RestartWindowText" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap"/>
-        </StackPanel>
-      </Border>
+      </StackPanel>
 
-      <Border BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
-        <StackPanel>
+      <StackPanel Margin="0,0,0,12">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Update protection" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
@@ -1381,11 +1374,9 @@
           </StackPanel>
           <ComboBox x:Name="UhpIntervalChoice" Width="128" HorizontalAlignment="Left" Margin="0,2,0,6" SelectionChanged="MaintenanceInterval_Changed"/>
           <TextBlock x:Name="UhpProtectionText" Text="UHP: …" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap"/>
-        </StackPanel>
-      </Border>
+      </StackPanel>
 
-      <Border BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
-        <StackPanel>
+      <StackPanel Margin="0,0,0,12">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7E7;" FontSize="16" Foreground="#005FB8" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
@@ -1416,8 +1407,7 @@
             <Button Content="Notification history" Style="{StaticResource PilotRowButton}" Click="ReminderHistory_Click" Margin="0,0,4,0"/>
             <Button Style="{StaticResource MaintenanceInfoButton}" Tag="notifyHistory" Click="MaintenanceInfo_Click" AutomationProperties.Name="Notification history information"/>
           </StackPanel>
-        </StackPanel>
-      </Border>
+      </StackPanel>
 
       <Expander Style="{StaticResource SectionExpander}" Header="Advanced settings" IsExpanded="False" Margin="0,0,0,8">
         <StackPanel Margin="0,8,0,0">
