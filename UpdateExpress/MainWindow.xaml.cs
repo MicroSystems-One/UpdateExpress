@@ -3988,7 +3988,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ActivityLog.TryWrite("UpdateScan", "Failed", new { Exception = ex.ToString() });
-            UiPrompt.Show(this, ex.Message, "Update scan error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, "The update search could not be completed. You can try again.", "Update scan error", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
