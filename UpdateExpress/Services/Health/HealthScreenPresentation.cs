@@ -33,6 +33,8 @@ public static class HealthScreenPresentation
         public IReadOnlyList<Section> SystemSections { get; init; } = Array.Empty<Section>();
         public InternetBlock? Internet { get; init; }
         public string Disclaimer { get; init; } = "";
+        public string BriefHeading { get; init; } = "";
+        public string BriefText { get; init; } = "";
     }
 
     public sealed class Ring
@@ -116,6 +118,7 @@ public static class HealthScreenPresentation
 
         string identity = snapshot.Identity.DeviceName + "  ·  " + snapshot.Identity.WindowsVersion + "  ·  " +
             FormatDate(snapshot.GeneratedAt, culture) + "  ·  " + T(snapshot.Identity.DeviceTypeKey);
+        var brief = HealthBriefSummary.Build(snapshot, language);
 
         var recommendations = snapshot.Recommendations.Take(6)
             .Select(rec => "• " + (rec.Args is { Length: > 0 } ? Tf(rec.Key, rec.Args) : T(rec.Key)))
@@ -194,7 +197,9 @@ public static class HealthScreenPresentation
             SystemHeading = T("System, hardware, security and updates"),
             SystemSections = BuildSystem(snapshot, language, culture, T),
             Internet = snapshot.Internet is null ? null : BuildInternet(snapshot, language, culture, T),
-            Disclaimer = T("The report reflects the system state at the time of the completed checks. Missing or unavailable checks are not a confirmation of a healthy status.")
+            Disclaimer = T("The report reflects the system state at the time of the completed checks. Missing or unavailable checks are not a confirmation of a healthy status."),
+            BriefHeading = brief.Heading,
+            BriefText = brief.Body
         };
     }
 

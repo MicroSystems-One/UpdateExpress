@@ -387,6 +387,10 @@ public partial class MainWindow
             HealthStatusSystemHeading.Text = screen.SystemHeading;
         if (HealthStatusDisclaimerText is not null)
             HealthStatusDisclaimerText.Text = screen.Disclaimer;
+        if (HealthStatusBriefHeading is not null)
+            HealthStatusBriefHeading.Text = screen.BriefHeading;
+        if (HealthStatusBriefText is not null)
+            HealthStatusBriefText.Text = screen.BriefText;
 
         Replace(HealthCategoryRows, screen.Categories);
         Replace(HealthRecommendationRows, screen.Recommendations);
@@ -581,6 +585,8 @@ public partial class MainWindow
         }
 
         Line(screen.Disclaimer, "#64748B");
+        Heading(screen.BriefHeading, 16);
+        Line(screen.BriefText);
         return doc;
     }
 
