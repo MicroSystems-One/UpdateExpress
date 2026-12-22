@@ -127,12 +127,60 @@ public class UpdatesPageChromeTests
         Assert.InRange(health, tabs, actions);
         Assert.True(uninstall > actions);
         Assert.True(pdf > uninstall);
-        Assert.True(reset > actions);
+        int gear = xaml.IndexOf("x:Name=\"ToolsGearButton\"", StringComparison.Ordinal);
+        int summary = xaml.IndexOf("x:Name=\"HealthSummary\"", StringComparison.Ordinal);
+        Assert.True(gear >= 0 && summary > gear);
+        Assert.InRange(reset, gear, summary);
+        Assert.DoesNotContain("x:Name=\"HistoryResetButton\" Content=\"Clear / reset history\"", xaml);
         Assert.Contains("HistoryUninstall_Click", xaml);
         Assert.Contains("_showingHistory = tab == \"history\";", code);
         Assert.Contains("RefreshHistoryUninstallButton();", code);
         Assert.Contains("HistoryUninstallButton.Visibility = _showingHistory ? Visibility.Visible : Visibility.Collapsed", code);
         Assert.Contains("StabilizeFilterTabSizes", code);
+    }
+
+    [Fact]
+    public void Driver_filters_and_history_reset_live_in_the_gear_menu()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+
+        int gear = xaml.IndexOf("x:Name=\"ToolsGearButton\"", StringComparison.Ordinal);
+        int summary = xaml.IndexOf("x:Name=\"HealthSummary\"", StringComparison.Ordinal);
+        int allDrivers = xaml.IndexOf("x:Name=\"ShowAllDrivers\"", StringComparison.Ordinal);
+        int oemDrivers = xaml.IndexOf("x:Name=\"ShowOemDrivers\"", StringComparison.Ordinal);
+        int reset = xaml.IndexOf("x:Name=\"HistoryResetButton\"", StringComparison.Ordinal);
+        int pme = xaml.IndexOf("Header=\"N-Able PME\" Click=\"PmeControl_Click\"", StringComparison.Ordinal);
+        int activity = xaml.IndexOf("Header=\"Activity Log\" Click=\"ActivityLog_Click\"", StringComparison.Ordinal);
+        int export = xaml.IndexOf("Header=\"Export Log\" Click=\"ActivityExport_Click\"", StringComparison.Ordinal);
+
+        Assert.True(gear >= 0 && summary > gear);
+        Assert.InRange(allDrivers, gear, summary);
+        Assert.InRange(oemDrivers, gear, summary);
+        Assert.InRange(reset, gear, summary);
+        Assert.InRange(pme, gear, summary);
+        Assert.InRange(activity, gear, summary);
+        Assert.InRange(export, gear, summary);
+        Assert.DoesNotContain("CheckBox x:Name=\"ShowAllDrivers\"", xaml);
+        Assert.DoesNotContain("CheckBox x:Name=\"ShowOemDrivers\"", xaml);
+        Assert.DoesNotContain("Button x:Name=\"HistoryResetButton\"", xaml);
+        Assert.Contains("Header=\"All WUA drivers\"", xaml);
+        Assert.Contains("Header=\"OEM drivers\"", xaml);
+        Assert.Contains("Header=\"Clear / reset history\"", xaml);
+        Assert.Contains("IsCheckable=\"True\" IsChecked=\"True\"", xaml);
+        Assert.Contains("DriverMode_Changed", xaml);
+        Assert.Contains("HistoryReset_Click", xaml);
+        Assert.Contains("Header=\"N-Able PME\"", xaml);
+        Assert.Contains("Header=\"Activity Log\"", xaml);
+        Assert.Contains("Header=\"Export Log\"", xaml);
+        Assert.Equal("Alle WUA-drivere", UiStrings.Norwegian["All WUA drivers"]);
+        Assert.Equal("OEM-drivere", UiStrings.Norwegian["OEM drivers"]);
+        Assert.Equal("Tøm / nullstill historikk", UiStrings.Norwegian["Clear / reset history"]);
+        Assert.Contains("HistoryResetButton.Visibility = tab == \"history\" ? Visibility.Visible : Visibility.Collapsed", code);
+        Assert.Contains("Clear history so only successful updates stay visible?", code);
+        Assert.Contains("bool allDrivers = ShowAllDrivers.IsChecked == true;", code);
+        Assert.Contains("bool oemDrivers = ShowOemDrivers.IsChecked == true;", code);
     }
 
     [Fact]
