@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-22T15:21:27Z",
-    "sha256":  "c1b7d760280feee5b8aa432450b12a5c3348e41e0a536d29a638fcc9d860ff2b",
-    "releaseNotes":  "Stacked left-menu status, internet-test prompt, activity columns, brief health summary, and machine tag. PR #233, PR #234, PR #235, PR #236, PR #237. Tip 31b6a4e9ca78ef1ed9dd9366e039b82b866aa63b. Keep 0.7.2.98 for rollback.",
-    "version":  "0.7.2.99",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.99/UpdateExpress_v0.7.2.99.exe"
+    "publishedAt":  "2026-12-22T20:21:27Z",
+    "sha256":  "5d94cea259c093a73972706a0ef758917fe17561d1e8f7f410fc455a75ae0ba1",
+    "releaseNotes":  "Updates title-row OS name and left-menu status block. PR #238, PR #239. Tip af78b90174d0830944202b0e762cb6fa675c15d3. Keep 0.7.2.99 for rollback.",
+    "version":  "0.7.3.0",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.0/UpdateExpress_v0.7.3.0.exe"
 }
