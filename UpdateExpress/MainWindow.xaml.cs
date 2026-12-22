@@ -3331,6 +3331,8 @@ public partial class MainWindow : Window
             }
         }
         Translate(this);
+        // A Button.ContextMenu is in neither the window logical tree nor its visual tree.
+        ApplyToolsGearMenuLanguage();
         string copyTip = UpdateExpress.Services.AppLanguage.ForLanguage("Copy this value", _schedule.Language);
         MachineModelCopy.ToolTip = copyTip;
         MachineProductCopy.ToolTip = copyTip;
@@ -5432,9 +5434,34 @@ public partial class MainWindow : Window
     {
         e.Handled = true;
         if (sender is not System.Windows.Controls.Button btn || btn.ContextMenu is null) return;
+        ApplyToolsGearMenuLanguage();
         btn.ContextMenu.PlacementTarget = btn;
         btn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         btn.ContextMenu.IsOpen = true;
+    }
+
+    private void ApplyToolsGearMenuLanguage()
+    {
+        if (ToolsGearButton?.ContextMenu is not System.Windows.Controls.ContextMenu menu) return;
+        foreach (object item in menu.Items)
+        {
+            if (item is not System.Windows.Controls.MenuItem menuItem) continue;
+            if (menuItem.Header is string menuHeader)
+            {
+                if (menuItem.Tag is not string originalHeader) { originalHeader = menuHeader; menuItem.Tag = originalHeader; }
+                menuItem.Header = UpdateExpress.Services.AppLanguage.ForLanguage(originalHeader, _schedule.Language);
+            }
+            if (menuItem.ToolTip is string tip && tip.Length > 0
+                && !System.Windows.Data.BindingOperations.IsDataBound(menuItem, System.Windows.FrameworkElement.ToolTipProperty))
+            {
+                if (!_tooltipOriginals.TryGetValue(menuItem, out var originalTip))
+                {
+                    originalTip = tip;
+                    _tooltipOriginals[menuItem] = originalTip;
+                }
+                menuItem.ToolTip = UpdateExpress.Services.AppLanguage.ForLanguage(originalTip, _schedule.Language);
+            }
+        }
     }
 
     private void ThisPc_Click(object sender, RoutedEventArgs e) => ShowShellPage("thispc");
