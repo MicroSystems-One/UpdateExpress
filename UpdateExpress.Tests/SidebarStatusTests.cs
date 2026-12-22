@@ -59,12 +59,13 @@ public class SidebarStatusTests
         Assert.Contains("StackPanel x:Name=\"NavStatusProxyRow\" Orientation=\"Vertical\"", menu);
         Assert.DoesNotContain("WrapPanel x:Name=\"NavStatusConnectivityRow\"", menu);
         Assert.DoesNotContain("WrapPanel x:Name=\"NavStatusProxyRow\"", menu);
-        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"12,4,8,0\"", xaml);
-        Assert.Contains("x:Name=\"NavStatusDefenderRow\" LastChildFill=\"True\" Margin=\"0,0,0,2\"", menu);
-        Assert.Contains("x:Name=\"NavStatusFirewallRow\" Orientation=\"Horizontal\" Margin=\"0,0,0,2\"", menu);
+        Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,12,8,0\"", xaml);
+        Assert.Contains("x:Name=\"NavStatusDefenderRow\" LastChildFill=\"True\" Margin=\"0,0,0,4\"", menu);
+        Assert.Contains("x:Name=\"NavStatusFirewallRow\" Orientation=\"Horizontal\" Margin=\"0,0,0,4\"", menu);
         Assert.Contains("LineHeight=\"16\"", menu);
-        Assert.Contains("new Thickness(12, 4, 8, 0)", shell);
+        Assert.Contains("new Thickness(26, 12, 8, 0)", shell);
         Assert.DoesNotContain("new Thickness(12, 10, 8, 4)", shell);
+        Assert.DoesNotContain("new Thickness(12, 4, 8, 0)", shell);
         Assert.Contains("PaintProxyStatusTooltip", code);
         Assert.Contains("endpoint + \"\\n\" + note", code);
         Assert.DoesNotContain("Click=\"Nav", menu);
