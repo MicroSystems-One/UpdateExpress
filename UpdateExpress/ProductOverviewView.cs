@@ -62,7 +62,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
         "GPU — The graphics chip or graphics card in the PC."
     };
 
-    public ProductOverviewView(bool norwegian)
+    public ProductOverviewView(bool norwegian, bool hostedInShell = false)
     {
         var root = new Border
         {
@@ -81,9 +81,13 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
             CanContentScroll = false
         };
         var body = new StackPanel();
-        body.Children.Add(TitleBlock(
-            AppLanguage.ForLanguage("Update Express – overview", norwegian ? "no" : "en"),
-            16, true));
+        // The main-window header already shows this page name; keep the heading on the window wrapper.
+        if (!hostedInShell)
+        {
+            body.Children.Add(TitleBlock(
+                AppLanguage.ForLanguage("Update Express – overview", norwegian ? "no" : "en"),
+                16, true));
+        }
         body.Children.Add(Para(
             AppLanguage.ForLanguage("Update Express is for individuals and small businesses that do not have a dedicated patch management system (such as N-able). The goal is a more secure PC: background checks, clear reminders, and controlled install/restart — manually or more automatically based on your choices.", norwegian ? "no" : "en"),
             "#1C1C1C", bottom: 14));

@@ -271,14 +271,15 @@ public partial class MainWindow
                     WindowsBuildNumber(),
                     UptimeValue?.Text ?? "—",
                     UptimeValue?.ToolTip as string ?? UptimeCopyText(),
-                    LocalNetworkReader.Read());
+                    LocalNetworkReader.Read(),
+                    hostedInShell: true);
                 return _thisPcView;
             case "security":
                 bool securityNorwegian = _schedule.Language == "no";
                 if (_securityView is null || _securityViewNorwegian != securityNorwegian)
                 {
                     _securityView?.Shutdown();
-                    _securityView = new SecurityOverviewView(securityNorwegian, _securitySnapshot, FormatTime);
+                    _securityView = new SecurityOverviewView(securityNorwegian, _securitySnapshot, FormatTime, hostedInShell: true);
                     _securityViewNorwegian = securityNorwegian;
                     _securityView.AssessmentCompleted += snapshot =>
                     {
@@ -317,7 +318,7 @@ public partial class MainWindow
                 _settingsView.Saved += OnHostedSettingsSaved;
                 return _settingsView;
             default:
-                _overviewView = new ProductOverviewView(_schedule.Language == "no");
+                _overviewView = new ProductOverviewView(_schedule.Language == "no", hostedInShell: true);
                 return _overviewView;
         }
     }
@@ -356,41 +357,49 @@ public partial class MainWindow
 
     private void RefreshShellPageChrome()
     {
-        if (ShellPageTitle is not null)
+        string title = Ui(_shellPage switch
         {
-            ShellPageTitle.Text = Ui(_shellPage switch
-            {
-                "health" => "Health Check status",
-                "complete" => "Complete Windows Update",
-                "maintenance" => "Maintenance",
-                "thispc" => "This PC",
-                "security" => "Security Overview",
-                "internet" => "Internet test",
-                "drives" => "Hard disk status",
-                "fixit" => "Fix update issues",
-                "proxy" => "Proxy settings",
-                "settings" => "Settings",
-                "overview" => "Update Express - overview",
-                _ => "Updates"
-            });
-        }
+            "health" => "Health Check status",
+            "complete" => "Complete Windows Update",
+            "maintenance" => "Maintenance",
+            "thispc" => "This PC",
+            "security" => "Security Overview",
+            "internet" => "Internet test",
+            "drives" => "Hard disk status",
+            "fixit" => "Fix update issues",
+            "proxy" => "Proxy settings",
+            "settings" => "Settings",
+            "overview" => "Update Express - overview",
+            _ => "Updates"
+        });
+        string subtitle = Ui(_shellPage switch
+        {
+            "health" => "Status report for Defender, firewall, updates, disks, internet, and overall score",
+            "complete" => "Run Windows updates until this PC is current",
+            "maintenance" => "Schedule automatic maintenance and notifications",
+            "thispc" => "PC information",
+            "security" => "Security Overview",
+            "internet" => "Internet test",
+            "drives" => "Hard disk status",
+            "fixit" => "Fix update issues",
+            "proxy" => "Connection-test proxy and saved PAC profile",
+            "settings" => "Language, appearance, clock, date format, and install logs",
+            "overview" => "About Update Express vs Windows Update",
+            _ => "Search, install, and review Windows, driver, and application updates"
+        });
+        if (ShellPageTitle is not null)
+            ShellPageTitle.Text = title;
         if (ShellPageSubtitle is not null)
         {
-            ShellPageSubtitle.Text = Ui(_shellPage switch
-            {
-                "health" => "Status report for Defender, firewall, updates, disks, internet, and overall score",
-                "complete" => "Run Windows updates until this PC is current",
-                "maintenance" => "Schedule automatic maintenance and notifications",
-                "thispc" => "PC information",
-                "security" => "Security Overview",
-                "internet" => "Internet test",
-                "drives" => "Hard disk status",
-                "fixit" => "Fix update issues",
-                "proxy" => "Connection-test proxy and saved PAC profile",
-                "settings" => "Language, appearance, clock, date format, and install logs",
-                "overview" => "About Update Express vs Windows Update",
-                _ => "Search, install, and review Windows, driver, and application updates"
-            });
+            // Drop a subtitle that only repeats the page title. Keep one that adds information.
+            bool repeatsTitle = string.Equals(subtitle, title, StringComparison.Ordinal);
+            ShellPageSubtitle.Text = repeatsTitle ? "" : subtitle;
+            ShellPageSubtitle.Visibility = repeatsTitle ? Visibility.Collapsed : Visibility.Visible;
+        }
+        if (AppSubtitle is not null)
+        {
+            // The shared Windows Update line is the same on every page; keep it off Tools.
+            AppSubtitle.Visibility = IsToolPage(_shellPage) ? Visibility.Collapsed : Visibility.Visible;
         }
         if (NavUpdatesLabel is not null)
             NavUpdatesLabel.Text = Ui("Updates");

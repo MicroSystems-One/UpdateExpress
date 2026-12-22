@@ -11,6 +11,8 @@ public partial class FixItView : System.Windows.Controls.UserControl
     {
         _owner = owner;
         InitializeComponent();
+        // The main-window header already shows this page name.
+        TitleText.Visibility = Visibility.Collapsed;
         ApplyLanguage(owner.ScheduleLanguageIsNorwegian());
     }
 

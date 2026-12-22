@@ -34,6 +34,8 @@ public partial class DriveHealthView : System.Windows.Controls.UserControl
     {
         _owner = owner;
         InitializeComponent();
+        // The main-window header already shows this page name.
+        TitleText.Visibility = Visibility.Collapsed;
         DriveList.ItemsSource = _listItems;
         Loaded += async (_, _) =>
         {
