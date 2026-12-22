@@ -390,4 +390,25 @@ internal static class HealthStatusPresentation
         HealthCheckStatus.Critical => HealthStatusLevel.Critical,
         _ => HealthStatusLevel.Unknown
     };
+
+    /// <summary>Grade word for an activity rating of 1–5. Does not change the rating.</summary>
+    public static string ActivityWord(int rating) => rating switch
+    {
+        5 => "Very good",
+        4 => "Good",
+        3 => "Satisfactory",
+        2 => "Limited",
+        _ => "Poor"
+    };
+
+    /// <summary>
+    /// Activity ratings reuse the health-check status palette:
+    /// 5/5 and 4/5 Healthy, 3/5 and 2/5 Warning, 1/5 Critical.
+    /// </summary>
+    public static string ActivityColorHex(int rating) => ColorHex(rating switch
+    {
+        >= 4 => HealthCheckStatus.Healthy,
+        >= 2 => HealthCheckStatus.Warning,
+        _ => HealthCheckStatus.Critical
+    });
 }

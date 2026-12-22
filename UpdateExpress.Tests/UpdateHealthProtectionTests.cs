@@ -187,10 +187,27 @@ public class UpdateHealthProtectionTests
         }, Now, TimeSpan.FromMinutes(60));
         Assert.Equal(AdvisoryFreshness.Unavailable, report.Freshness);
         Assert.Equal("Ikke tilgjengelig", report.HeaderStatus);
+        Assert.Equal("Ukjent", UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian: true));
+        Assert.Equal("Unknown", UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian: false));
         var entry = new UpdateEntry { KB = "KB1", Category = "Programvare / sikkerhet", Source = "WUA / Software", ShowVerification = true };
         UpdateHealthProtectionService.ApplyVerification(new[] { entry }, report, norwegian: false);
         Assert.Equal("Not checked", entry.VerificationLabel);
         Assert.Contains("does not mean there are no known issues", entry.VerificationTooltip);
+    }
+
+    [Fact]
+    public void SidebarUhpStatus_Unavailable_SaysUnknown_InBothLanguages()
+    {
+        Assert.Equal("Ukjent", UpdateHealthProtectionService.SidebarHeaderStatus("Ikke tilgjengelig", norwegian: true));
+        Assert.Equal("Unknown", UpdateHealthProtectionService.SidebarHeaderStatus("Ikke tilgjengelig", norwegian: false));
+        Assert.Equal("Ukjent", UpdateHealthProtectionService.SidebarHeaderStatus("Unavailable", norwegian: true));
+        Assert.Equal("Unknown", UpdateHealthProtectionService.SidebarHeaderStatus("Unavailable", norwegian: false));
+        Assert.Equal("OK", UpdateHealthProtectionService.SidebarHeaderStatus("OK", norwegian: true));
+        Assert.Equal("OK", UpdateHealthProtectionService.SidebarHeaderStatus("OK", norwegian: false));
+        Assert.Equal("Tiltak nødvendig", UpdateHealthProtectionService.SidebarHeaderStatus("Tiltak nødvendig", norwegian: true));
+        Assert.Equal("Action needed", UpdateHealthProtectionService.SidebarHeaderStatus("Tiltak nødvendig", norwegian: false));
+        Assert.Equal("2 varsel", UpdateHealthProtectionService.SidebarHeaderStatus("2 varsel", norwegian: true));
+        Assert.Equal("2 notice(s)", UpdateHealthProtectionService.SidebarHeaderStatus("2 varsel", norwegian: false));
     }
 
     [Fact]

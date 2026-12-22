@@ -1586,6 +1586,16 @@ internal static class UiStrings
         ["of"] = "av",
         ["The report reflects the system state at the time of the completed checks. Missing or unavailable checks are not a confirmation of a healthy status."] =
             "Rapporten gjenspeiler systemets tilstand på tidspunktet for gjennomførte kontroller. Manglende eller ikke tilgjengelige kontroller er ikke en bekreftelse på tilfredsstillende status.",
+        ["Brief"] = "Kortfattet",
+        ["Overall status is {0}."] = "Samlet status er {0}.",
+        ["The health check is not finished, so this PC is not confirmed as healthy."] =
+            "Helsesjekken er ikke ferdig, så PC-en er ikke bekreftet som i orden.",
+        ["No main problems were found in the completed checks."] =
+            "Ingen hovedproblemer ble funnet i de gjennomførte kontrollene.",
+        ["Main problems: {0}."] = "Hovedproblemer: {0}.",
+        ["Not checked: {0}."] = "Ikke kontrollert: {0}.",
+        ["What you can do next: {0}"] = "Hva du kan gjøre nå: {0}",
+        ["{0}, and {1} more"] = "{0} og {1} til",
         ["A score below 100 is not automatically a poor connection. Judge the result against actual use."] =
             "En score under 100 betyr ikke automatisk at forbindelsen er dårlig. Vurder resultatet mot faktisk bruk.",
         ["A short test is not documentation of long-term stability. Latency spike: loaded latency more than 40 ms above idle. Disconnect: a failed stability sample after a successful one."] =

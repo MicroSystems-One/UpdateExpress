@@ -545,12 +545,23 @@ internal static class HealthStatusPdfReport
         page = pages[^1];
         TextAt(page, Margin, page.Y, bold, 12, Text, T("Activity assessment"));
         page.Y -= 14;
+        float gradeWidth = new[] { "Very good", "Good", "Satisfactory", "Limited", "Poor" }
+            .Max(word => bold.Measure(T(word), 9));
+        float scoreWidth = bold.Measure("5/5", 9);
+        float gradeRight = Margin + ContentWidth;
+        float scoreRight = gradeRight - gradeWidth - 16;
         foreach (var activity in net.Activities)
         {
             Ensure(12);
             page = pages[^1];
+            string name = T(activity.ActivityKey);
+            string score = activity.Rating + "/5";
+            string grade = T(HealthStatusPresentation.ActivityWord(activity.Rating));
+            var color = Rgb.FromHex(HealthStatusPresentation.ActivityColorHex(activity.Rating));
             TextAt(page, Margin, page.Y, regular, 9, Text,
-                T(activity.ActivityKey) + "  " + activity.Rating + "/5  " + T(ActivityWord(activity.Rating)));
+                Truncate(regular, name, 9, scoreRight - scoreWidth - 16 - Margin));
+            TextAt(page, scoreRight - bold.Measure(score, 9), page.Y, bold, 9, color, score);
+            TextAt(page, gradeRight - bold.Measure(grade, 9), page.Y, bold, 9, color, grade);
             page.Y -= 12;
         }
 
@@ -845,15 +856,6 @@ internal static class HealthStatusPdfReport
 
     private static string Flag(bool? value, Func<string, string> T) =>
         value is null ? T("Not available") : value.Value ? T("On") : T("Off");
-
-    private static string ActivityWord(int rating) => rating switch
-    {
-        5 => "Very good",
-        4 => "Good",
-        3 => "Satisfactory",
-        2 => "Limited",
-        _ => "Poor"
-    };
 
     private static HealthStatusInputs ToInputs(HealthStatusReport report) =>
         new("—", "—", null, null, new Dictionary<string, bool?>(), Array.Empty<UpdateExpress.Models.UpdateEntry>(),

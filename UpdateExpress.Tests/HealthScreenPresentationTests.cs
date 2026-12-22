@@ -36,9 +36,13 @@ public class HealthScreenPresentationTests
         int system = page.IndexOf("x:Name=\"HealthStatusSystemHeading\"", StringComparison.Ordinal);
         int internet = page.IndexOf("x:Name=\"HealthStatusInternetHeading\"", StringComparison.Ordinal);
         int history = page.IndexOf("x:Name=\"HealthStatusInternetHistoryPanel\"", StringComparison.Ordinal);
+        int disclaimer = page.IndexOf("x:Name=\"HealthStatusDisclaimerText\"", StringComparison.Ordinal);
+        int brief = page.IndexOf("x:Name=\"HealthStatusBriefHeading\"", StringComparison.Ordinal);
         Assert.True(report < rings && rings < recommendations && recommendations < readings);
         Assert.True(readings < compact && compact < detail && detail < system);
         Assert.True(system < internet && internet < history);
+        Assert.True(history < disclaimer && disclaimer < brief);
+        Assert.Contains("x:Name=\"HealthStatusBriefText\"", page);
 
         string shell = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.Shell.cs"));
         Assert.Contains("\"health\" => \"Health Check status\"", shell);
@@ -51,6 +55,7 @@ public class HealthScreenPresentationTests
         Assert.Equal("Kontrollresultater", UiStrings.Norwegian["Control results"]);
         Assert.Equal("System, maskinvare, sikkerhet og oppdateringer",
             UiStrings.Norwegian["System, hardware, security and updates"]);
+        Assert.Equal("Kortfattet", UiStrings.Norwegian["Brief"]);
 
         string ring = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "HealthScoreRing.cs"));
         Assert.Contains("if (fraction >= 1)", ring);
@@ -93,9 +98,59 @@ public class HealthScreenPresentationTests
         Assert.Equal("Internett-test", norwegian.Internet!.Heading);
         Assert.Equal(snapshot.Internet.Assessment.Score + "/100", norwegian.Internet.ScoreText);
         Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Nedlasting");
-        Assert.Contains(norwegian.Internet.Activities, a => a.Contains("/5", StringComparison.Ordinal));
+        Assert.Equal("Aktivitetsvurdering", norwegian.Internet.ActivityHeading);
+        Assert.Contains(norwegian.Internet.Activities, a => a.Name == "Nettlesing og e-post");
+        Assert.All(norwegian.Internet.Activities, a =>
+        {
+            Assert.Matches("^[1-5]/5$", a.Score);
+            Assert.Contains(a.Grade, new[] { "Meget god", "God", "Tilfredsstillende", "Begrenset", "Dårlig" });
+            Assert.Equal(HealthStatusPresentation.ActivityColorHex(int.Parse(a.Score[..1])), a.ColorHex);
+            Assert.DoesNotContain(a.Score, a.Name, StringComparison.Ordinal);
+            Assert.DoesNotContain(a.Grade, a.Name, StringComparison.Ordinal);
+        });
         Assert.Equal("Internet test", english.Internet!.Heading);
-        Assert.Contains(english.Internet.Activities, a => a.Contains("Very good", StringComparison.Ordinal) || a.Contains("/5", StringComparison.Ordinal));
+        Assert.Equal("Activity assessment", english.Internet.ActivityHeading);
+        Assert.All(english.Internet.Activities, a =>
+        {
+            Assert.Matches("^[1-5]/5$", a.Score);
+            Assert.Contains(a.Grade, new[] { "Very good", "Good", "Satisfactory", "Limited", "Poor" });
+            Assert.Equal(HealthStatusPresentation.ActivityColorHex(int.Parse(a.Score[..1])), a.ColorHex);
+        });
+        Assert.Equal("Kortfattet", norwegian.BriefHeading);
+        Assert.Equal("Brief", english.BriefHeading);
+        Assert.Contains("Samlet status er", norwegian.BriefText, StringComparison.Ordinal);
+        Assert.Contains("Overall status is", english.BriefText, StringComparison.Ordinal);
+        Assert.Equal(snapshot.Score.SystemHealthScore, report.SystemHealthScore);
+
+        string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
+        int activities = xaml.IndexOf("HealthInternetActivities", StringComparison.Ordinal);
+        Assert.True(activities >= 0);
+        string activityUi = xaml[activities..(activities + 1200)];
+        Assert.Contains("Binding Name", activityUi);
+        Assert.Contains("Binding Score", activityUi);
+        Assert.Contains("Binding Grade", activityUi);
+        Assert.Contains("SharedSizeGroup=\"HealthActivityScore\"", activityUi);
+        Assert.Contains("SharedSizeGroup=\"HealthActivityGrade\"", activityUi);
+        Assert.Contains("HorizontalAlignment=\"Right\"", activityUi);
+        Assert.Contains("Binding ColorHex", activityUi);
+
+        string pdf = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "HealthStatusPdfReport.cs"));
+        Assert.Contains("ActivityColorHex", pdf);
+        Assert.Contains("gradeRight - bold.Measure(grade", pdf);
+        Assert.Contains("scoreRight - bold.Measure(score", pdf);
+    }
+
+    [Theory]
+    [InlineData(5, "#059669")]
+    [InlineData(4, "#059669")]
+    [InlineData(3, "#D97706")]
+    [InlineData(2, "#D97706")]
+    [InlineData(1, "#DC2626")]
+    public void Activity_rating_reuses_health_status_colors(int rating, string color)
+    {
+        Assert.Equal(color, HealthStatusPresentation.ActivityColorHex(rating));
+        Assert.Equal(color, HealthStatusPresentation.ColorHex(
+            rating >= 4 ? HealthCheckStatus.Healthy : rating >= 2 ? HealthCheckStatus.Warning : HealthCheckStatus.Critical));
     }
 
     [Fact]

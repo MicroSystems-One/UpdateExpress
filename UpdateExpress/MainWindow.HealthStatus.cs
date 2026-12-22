@@ -27,8 +27,8 @@ public partial class MainWindow
     public ObservableCollection<HealthScreenPresentation.Section> HealthSystemSections { get; } = new();
     public ObservableCollection<HealthScreenPresentation.FieldRow> HealthInternetMetricRows { get; } = new();
 
-    /// <summary>Bound internet activity lines, matching the Extended PDF.</summary>
-    public ObservableCollection<string> HealthInternetActivities { get; } = new();
+    /// <summary>Bound internet activity rows, matching the Extended PDF.</summary>
+    public ObservableCollection<HealthScreenPresentation.ActivityRow> HealthInternetActivities { get; } = new();
 
     /// <summary>Last 10 internet measurements shown on the report and Internet test window.</summary>
     public ObservableCollection<HealthInternetHistoryVm> HealthInternetHistoryRows { get; } = new();
@@ -43,7 +43,7 @@ public partial class MainWindow
     }
 
     private async void HealthStatusRefresh_Click(object sender, RoutedEventArgs e) =>
-        await RefreshHealthStatusReportAsync(force: true, promptForInternet: true);
+        await RefreshHealthStatusReportAsync(force: true);
 
     private void HealthStatusPdf_Click(object sender, RoutedEventArgs e)
     {
@@ -61,7 +61,10 @@ public partial class MainWindow
             async (options, token) =>
             {
                 _includeInternetTest = options.IncludeInternetTest;
-                await RefreshHealthStatusReportAsync(force: true, promptForInternet: false, cancellationToken: token);
+                await RefreshHealthStatusReportAsync(
+                    force: true,
+                    internetChoiceAlreadyMade: true,
+                    cancellationToken: token);
                 return token.IsCancellationRequested ? null : _healthStatusReport;
             })
         { Owner = this };
@@ -130,16 +133,27 @@ public partial class MainWindow
         return true;
     }
 
-    private async Task RefreshHealthStatusReportAsync(bool force, bool promptForInternet = false, CancellationToken cancellationToken = default)
+    private async Task RefreshHealthStatusReportAsync(
+        bool force,
+        bool internetChoiceAlreadyMade = false,
+        CancellationToken cancellationToken = default)
     {
         if (_healthStatusBusy && !force) return;
         if (cancellationToken.IsCancellationRequested) return;
 
-        if (promptForInternet || _healthStatusReport is null)
+        // Every health check asks first, including a return visit after a previous test.
+        // The PDF dialog already recorded the choice, so that path does not ask again.
+        bool askedThisCheck = internetChoiceAlreadyMade;
+        if (!internetChoiceAlreadyMade)
         {
             if (!PromptHealthReportOptions())
                 return;
+            askedThisCheck = true;
         }
+
+        bool runInternetTest = HealthInternetTestPolicy.ShouldRunInternetTest(
+            askedThisCheck,
+            _includeInternetTest);
 
         _healthStatusCts?.Cancel();
         _healthStatusCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -189,7 +203,7 @@ public partial class MainWindow
             var pcInfo = PcInfoSnapshot.Build(identity, os.Name, build, uptimeText, local, hardwareDisplay);
 
             NetworkInternetResult? internetResult = null;
-            if (_includeInternetTest)
+            if (runInternetTest)
             {
                 ShowHealthStatusBusy(Ui("Running Internet test…"), Ui("Measuring download, upload, and latency…"));
 
@@ -241,7 +255,7 @@ public partial class MainWindow
                 PcInfo: pcInfo,
                 InternetTestResult: internetResult,
                 InternetEmployeeCount: _internetEmployeeCount,
-                IncludeInternetTest: _includeInternetTest,
+                IncludeInternetTest: runInternetTest,
                 MachineTag: MachineTag.Load());
 
             HealthAssessmentInputs assessmentInputs;
@@ -374,6 +388,10 @@ public partial class MainWindow
             HealthStatusSystemHeading.Text = screen.SystemHeading;
         if (HealthStatusDisclaimerText is not null)
             HealthStatusDisclaimerText.Text = screen.Disclaimer;
+        if (HealthStatusBriefHeading is not null)
+            HealthStatusBriefHeading.Text = screen.BriefHeading;
+        if (HealthStatusBriefText is not null)
+            HealthStatusBriefText.Text = screen.BriefText;
 
         Replace(HealthCategoryRows, screen.Categories);
         Replace(HealthRecommendationRows, screen.Recommendations);
@@ -555,8 +573,8 @@ public partial class MainWindow
             foreach (var metric in internet.Metrics)
                 Line(metric.Label + "    " + metric.Value);
             Heading(internet.ActivityHeading, 14);
-            foreach (var activity in internet.Activities)
-                Line(activity);
+            if (internet.Activities.Count > 0)
+                doc.Blocks.Add(ActivityTable(internet.Activities));
             Line(internet.StabilityNote, "#64748B");
         }
 
@@ -568,8 +586,38 @@ public partial class MainWindow
         }
 
         Line(screen.Disclaimer, "#64748B");
+        Heading(screen.BriefHeading, 16);
+        Line(screen.BriefText);
         return doc;
     }
+
+    private Table ActivityTable(IReadOnlyList<HealthScreenPresentation.ActivityRow> activities)
+    {
+        var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 0, 0, 4) };
+        table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+        table.Columns.Add(new TableColumn { Width = GridLength.Auto });
+        table.Columns.Add(new TableColumn { Width = new GridLength(140) });
+        var group = new TableRowGroup();
+        foreach (var activity in activities)
+        {
+            var row = new TableRow();
+            row.Cells.Add(ActivityCell(activity.Name, "#1E293B", TextAlignment.Left, bold: false));
+            row.Cells.Add(ActivityCell(activity.Score, activity.ColorHex, TextAlignment.Right, bold: true));
+            row.Cells.Add(ActivityCell(activity.Grade, activity.ColorHex, TextAlignment.Right, bold: true));
+            group.Rows.Add(row);
+        }
+        table.RowGroups.Add(group);
+        return table;
+    }
+
+    private static TableCell ActivityCell(string text, string color, TextAlignment align, bool bold) =>
+        new(new Paragraph(new Run(text))
+        {
+            TextAlignment = align,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            Foreground = BrushFrom(color),
+            Margin = new Thickness(align == TextAlignment.Right ? 12 : 0, 0, 0, 2)
+        });
 
     private static HealthStatusInputs ToLegacyInputs(HealthStatusReport report) =>
         new(report.Identity.DeviceName, report.Identity.LocalIp, report.Identity.WanIp, null,

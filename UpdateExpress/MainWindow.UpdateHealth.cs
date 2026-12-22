@@ -94,11 +94,7 @@ public partial class MainWindow
             HcpStatusText.Foreground = ready ? Brushes.ForestGreen : Brushes.Gray;
         }
         if (UhpStatusText is null) return;
-        string status = report.HeaderStatus;
-        if (!norwegian && status == "Ikke tilgjengelig") status = "Unavailable";
-        if (!norwegian && status == "Tiltak nødvendig") status = "Action needed";
-        if (!norwegian && status.EndsWith(" varsel", StringComparison.Ordinal))
-            status = status.Replace(" varsel", " notice(s)");
+        string status = UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian);
         UhpStatusText.Text = "UHP: " + status;
         UhpStatusText.Foreground = report.HeaderStatus == "OK"
             ? Brushes.ForestGreen
