@@ -72,6 +72,7 @@ internal static class HealthReportPrivacy
         {
             Checks = checks,
             Hardware = options.IncludeHardware ? snapshot.Hardware : null,
+            HardwareReading = options.IncludeHardware ? snapshot.HardwareReading : null,
             Security = options.IncludeSecurity ? snapshot.Security : null,
             PcInfo = options.IncludeSystemInformation ? snapshot.PcInfo : null,
             Internet = options.IncludeInternetTest ? snapshot.Internet : null,

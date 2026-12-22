@@ -19,7 +19,7 @@ internal static class HealthAssessmentService
         var checks = new List<HealthCheckResult>();
         checks.AddRange(AssessSecurity(input, now, isVirtual));
         checks.AddRange(AssessUpdates(input, now));
-        checks.AddRange(AssessHardware(input, now, isVirtual));
+        checks.AddRange(AssessHardware(input, now, isVirtual, input.Language == "no"));
         checks.Add(AssessConnectivity(input, now));
         int? osBuild = input.Legacy.OsSupport.Name.Contains("Windows 11", StringComparison.OrdinalIgnoreCase)
             ? Windows11Eligibility.FirstWindows11Build
@@ -62,6 +62,7 @@ internal static class HealthAssessmentService
             Security = security,
             Internet = internetSnapshot,
             PcInfo = input.Legacy.PcInfo,
+            HardwareReading = input.Hardware,
             Cancelled = input.Cancelled,
             UsedFreshCheck = true,
             Limitations = Limitations(input, isVirtual)
@@ -530,7 +531,7 @@ internal static class HealthAssessmentService
         }
     }
 
-    private static IEnumerable<HealthCheckResult> AssessHardware(HealthAssessmentInputs input, DateTime now, bool isVirtual)
+    private static IEnumerable<HealthCheckResult> AssessHardware(HealthAssessmentInputs input, DateTime now, bool isVirtual, bool norwegian)
     {
         var disks = HealthStatusAssessor.AssessDisks(input.Legacy.Drives);
         var diskCheck = FromLegacy(disks, HealthCheckCategory.Hardware, 12, now, "DriveHealthReader");
@@ -550,7 +551,7 @@ internal static class HealthAssessmentService
 
         yield return AssessSystemDisk(input, now);
         yield return AssessBattery(input, now, isVirtual);
-        foreach (var reading in AssessLiveReadings(input, now, isVirtual))
+        foreach (var reading in AssessLiveReadings(input, now, isVirtual, norwegian))
             yield return reading;
 
         if (isVirtual)
@@ -563,7 +564,7 @@ internal static class HealthAssessmentService
         }
     }
 
-    private static IEnumerable<HealthCheckResult> AssessLiveReadings(HealthAssessmentInputs input, DateTime now, bool isVirtual)
+    private static IEnumerable<HealthCheckResult> AssessLiveReadings(HealthAssessmentInputs input, DateTime now, bool isVirtual, bool norwegian)
     {
         var hardware = input.Hardware;
         double? cpuTemp = isVirtual ? null : CpuCelsius(hardware);
@@ -598,30 +599,28 @@ internal static class HealthAssessmentService
                 applicability: isVirtual ? HealthCheckApplicability.VirtualMachineAdjusted : HealthCheckApplicability.Applicable);
         }
 
+        string? cpuText = hardware is null ? null : PcHardwareReader.FormatCpuUsage(hardware, norwegian);
         yield return AssessUsage("hw-cpu-usage", "CPU usage", hardware?.CpuUsagePercent, hardware?.CpuUsagePercentSecond, now,
-            "CPU usage was not reported by Windows.");
+            "CPU usage was not reported by Windows.", cpuText);
         double? memoryPercent = null;
-        string memoryText = "";
+        string? memoryText = hardware is null ? null : PcHardwareReader.FormatMemoryUsage(hardware, norwegian);
         long? memoryTotal = hardware?.MemoryInstalledBytes ?? hardware?.MemoryVisibleBytes;
         if (hardware?.MemoryUsedBytes is long used && memoryTotal is long total && total > 0 && used >= 0)
-        {
             memoryPercent = used * 100.0 / total;
-            memoryText = memoryPercent.Value.ToString("0") + " % · " + FormatBytes(used) + " / " + FormatBytes(total);
-        }
         yield return AssessUsage("hw-memory-usage", "Memory usage", memoryPercent, null, now,
             "Memory usage was not reported by Windows.", memoryText);
 
-        var system = SystemSpace(input);
-        double? diskPercent = system is { TotalBytes: > 0 } space
-            ? (space.TotalBytes - space.FreeBytes) * 100.0 / space.TotalBytes
+        var drive = hardware is null ? null : SystemDrive(hardware);
+        double? diskPercent = drive is { TotalBytes: > 0 }
+            ? drive.UsedBytes * 100.0 / drive.TotalBytes
             : null;
+        string? diskUsageText = hardware is null ? null : PcHardwareReader.FormatDiskUsage(hardware, norwegian);
         yield return AssessUsage("hw-disk-usage", "Disk usage", diskPercent, null, now,
-            "Disk usage was not reported by Windows.",
-            diskPercent is double usedPct ? usedPct.ToString("0") + " %" : "");
+            "Disk usage was not reported by Windows.", diskUsageText);
 
-        if (system is { TotalBytes: > 0 } disk)
+        string? spaceText = hardware is null ? null : PcHardwareReader.FormatDiskSpace(hardware, norwegian);
+        if (!string.IsNullOrWhiteSpace(spaceText))
         {
-            string spaceText = FormatBytes(disk.FreeBytes) + " / " + FormatBytes(disk.TotalBytes);
             yield return Check("hw-disk-capacity", HealthCheckCategory.Hardware, "Disk space", HealthCheckStatus.Information,
                 HealthCheckSeverity.None, spaceText, "",
                 "Disk space available is {0}.",
@@ -725,21 +724,9 @@ internal static class HealthAssessmentService
             : string.Join(" · ", fans.Select(f => (string.IsNullOrWhiteSpace(f.Name) ? "Fan" : f.Name) + " " + f.Rpm + " RPM"));
     }
 
-    private static HealthDiskSpaceReading? SystemSpace(HealthAssessmentInputs input)
-    {
-        var spaces = input.DiskSpace;
-        if (spaces is null || spaces.Count == 0) return null;
-        return spaces.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) ?? spaces[0];
-    }
-
-    private static string FormatBytes(long bytes)
-    {
-        double gb = bytes / (1024.0 * 1024 * 1024);
-        if (gb >= 1024) return (gb / 1024).ToString("0.##") + " TB";
-        if (gb >= 10) return gb.ToString("0") + " GB";
-        if (gb >= 1) return gb.ToString("0.#") + " GB";
-        return Math.Max(0, bytes / (1024 * 1024)) + " MB";
-    }
+    private static PcHardwareReader.DriveUse? SystemDrive(PcHardwareReader.Snapshot hardware) =>
+        hardware.Drives.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase))
+        ?? hardware.Drives.FirstOrDefault();
 
     /// <summary>
     /// Low disk space is mentioned as a possible reason only when Windows also reports updates
@@ -1058,17 +1045,10 @@ internal static class HealthAssessmentService
         string bios = hw?.Firmware.FirstOrDefault(f => f.Kind == "bios")?.Version ?? "";
         string biosDate = hw?.Firmware.FirstOrDefault(f => f.Kind == "bios")?.Detail ?? "";
 
-        string memoryUsage = "";
-        if (usedMem is long usedMemory && totalMem is long totalMemory && totalMemory > 0)
-            memoryUsage = (usedMemory * 100.0 / totalMemory).ToString("0") + " % · " + FormatBytes(usedMemory) + " / " + FormatBytes(totalMemory);
-        var system = SystemSpace(input);
-        string diskUsage = "";
-        string diskSpace = "";
-        if (system is { TotalBytes: > 0 } disk)
-        {
-            diskUsage = ((disk.TotalBytes - disk.FreeBytes) * 100.0 / disk.TotalBytes).ToString("0") + " %";
-            diskSpace = FormatBytes(disk.FreeBytes) + " / " + FormatBytes(disk.TotalBytes);
-        }
+        bool norwegian = input.Language == "no";
+        string memoryUsage = hw is null ? "" : PcHardwareReader.FormatMemoryUsage(hw, norwegian) ?? "";
+        string diskUsage = hw is null ? "" : PcHardwareReader.FormatDiskUsage(hw, norwegian) ?? "";
+        string diskSpace = hw is null ? "" : PcHardwareReader.FormatDiskSpace(hw, norwegian) ?? "";
 
         return new(
             hw?.ProcessorName ?? "",

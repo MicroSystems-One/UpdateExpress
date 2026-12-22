@@ -221,11 +221,12 @@ public partial class MainWindow
             var internetTask = HealthStatusAssessor.ProbeInternetAsync(token);
             var wanTask = WanIpLookup.LookupAsync(token);
             var win11Task = Task.Run(Windows11Eligibility.Evaluate, token);
-            var hardwareTask = Task.Run(() => PcHardwareReader.Read(), token);
+            var hardwareTask = PcHardwareSession.RefreshAsync(token);
 
             await Task.WhenAll(defenderTask, firewallTask, drivesTask, internetTask, wanTask, win11Task, hardwareTask)
                 .ConfigureAwait(true);
             token.ThrowIfCancellationRequested();
+            _thisPcView?.ShowHardware(hardwareTask.Result);
 
             var wan = wanTask.Result;
             if (HealthStatusWanIp is not null)
@@ -299,7 +300,8 @@ public partial class MainWindow
             HealthAssessmentInputs assessmentInputs;
             try
             {
-                assessmentInputs = await HealthLiveCollector.CollectAsync(input, identity, wan.Provider, token)
+                assessmentInputs = await HealthLiveCollector.CollectAsync(
+                        input, identity, wan.Provider, token, hardwareTask.Result, norwegian ? "no" : "en")
                     .ConfigureAwait(true);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -308,7 +310,13 @@ public partial class MainWindow
             }
             catch
             {
-                assessmentInputs = new HealthAssessmentInputs { Legacy = input, Machine = identity };
+                assessmentInputs = new HealthAssessmentInputs
+                {
+                    Legacy = input,
+                    Machine = identity,
+                    Hardware = hardwareTask.Result,
+                    Language = norwegian ? "no" : "en"
+                };
             }
 
             token.ThrowIfCancellationRequested();
@@ -415,7 +423,7 @@ public partial class MainWindow
         ApplyPcInfoSection(report.PcInfo);
         HealthStatusRows.Clear();
         foreach (var item in report.Items)
-            HealthStatusRows.Add(ToRowVm(item));
+            HealthStatusRows.Add(ToRowVm(item, report.Assessment));
 
         ApplyInternetSection(report.InternetTest);
         ApplyImprovements(report);
@@ -593,9 +601,9 @@ public partial class MainWindow
             ? value.ToString("0.#", CultureInfo.CurrentCulture) + " ms"
             : "—";
 
-    private HealthStatusRowVm ToRowVm(HealthStatusItem item)
+    private HealthStatusRowVm ToRowVm(HealthStatusItem item, HealthAssessmentSnapshot? snapshot = null)
     {
-        object[]? detailArgs = item.DetailArgs;
+        object[]? detailArgs = HealthHardwareReadings.DetailArgs(item, snapshot, _schedule.Language == "no") ?? item.DetailArgs;
         if (detailArgs is { Length: > 0 })
         {
             detailArgs = detailArgs.Select(arg => arg is string text ? FormatLifecycleDate(text) : arg).ToArray();
@@ -742,7 +750,7 @@ public partial class MainWindow
 
         foreach (var item in report.Items)
         {
-            var row = ToRowVm(item);
+            var row = ToRowVm(item, report.Assessment);
             var title = new Paragraph();
             title.Inlines.Add(new Bold(new Run(row.Title + " — ")));
             title.Inlines.Add(new Run(row.Status) { Foreground = row.StatusBrush, FontWeight = FontWeights.SemiBold });

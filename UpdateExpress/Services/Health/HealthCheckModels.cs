@@ -278,6 +278,8 @@ internal sealed record HealthAssessmentSnapshot
     public HealthSecuritySnapshot? Security { get; init; }
     public HealthInternetSnapshot? Internet { get; init; }
     public PcInfoSnapshot? PcInfo { get; init; }
+    /// <summary>The single hardware read used for this health refresh.</summary>
+    public PcHardwareReader.Snapshot? HardwareReading { get; init; }
     public bool Cancelled { get; init; }
     public bool UsedFreshCheck { get; init; } = true;
     public IReadOnlyList<string> Limitations { get; init; } = Array.Empty<string>();

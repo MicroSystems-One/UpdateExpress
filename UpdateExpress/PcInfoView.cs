@@ -17,6 +17,16 @@ namespace UpdateExpress;
 internal sealed class PcInfoView : System.Windows.Controls.UserControl
 {
     private readonly bool _norwegian;
+    private Action<PcHardwareReader.Snapshot>? _showHardware;
+
+    internal void ShowHardware(PcHardwareReader.Snapshot snapshot) => _showHardware?.Invoke(snapshot);
+
+    private void OnSharedHardwareChanged()
+    {
+        var snapshot = PcHardwareSession.Current;
+        if (snapshot is null) return;
+        Dispatcher.BeginInvoke(() => ShowHardware(snapshot));
+    }
 
     public PcInfoView(
         bool norwegian,
@@ -102,18 +112,9 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         var firmwareHost = new StackPanel();
         firmwareHost.Children.Add(Field(AppLanguage.ForLanguage("Firmware", norwegian ? "no" : "en"), "…", copy: false));
         body.Children.Add(firmwareHost);
-        Loaded += async (_, _) =>
+        void Apply(PcHardwareReader.Snapshot snapshot)
         {
-            PcHardwareReader.Display display;
-            try
-            {
-                var snapshot = await System.Threading.Tasks.Task.Run(hardwareReader ?? PcHardwareReader.Read);
-                display = PcHardwareReader.Describe(snapshot, norwegian);
-            }
-            catch
-            {
-                display = PcHardwareReader.Describe(new PcHardwareReader.Snapshot(), norwegian);
-            }
+            var display = PcHardwareReader.Describe(snapshot, norwegian);
             processor.Show(display.Processor);
             memory.Show(display.Memory);
             storage.Show(display.Storage);
@@ -128,7 +129,28 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
             foreach (var line in display.Firmware)
                 firmwareHost.Children.Add(Field(line.Label, line.Row.Value, copy: line.Row.Available, valueTooltip: line.Row.Tooltip));
             HardwareLoaded = true;
+        }
+
+        _showHardware = Apply;
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                var snapshot = hardwareReader is not null
+                    ? await System.Threading.Tasks.Task.Run(hardwareReader)
+                    : await PcHardwareSession.CurrentOrRefreshAsync();
+                Apply(snapshot);
+            }
+            catch
+            {
+                Apply(new PcHardwareReader.Snapshot());
+            }
         };
+        if (hardwareReader is null)
+        {
+            PcHardwareSession.Changed += OnSharedHardwareChanged;
+            Unloaded += (_, _) => PcHardwareSession.Changed -= OnSharedHardwareChanged;
+        }
 
         body.Children.Add(Divider());
 

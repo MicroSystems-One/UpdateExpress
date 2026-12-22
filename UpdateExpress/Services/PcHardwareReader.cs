@@ -215,19 +215,17 @@ internal static class PcHardwareReader
 
     private static Row DescribeCpuUsage(Snapshot s, bool norwegian, CultureInfo culture)
     {
-        if (s.CpuUsagePercent is not double usage || usage < 0 || usage > 100)
+        string? value = FormatCpuUsage(s, norwegian);
+        if (value is null)
             return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke prosessorbruken." : "Windows does not report processor use.", false);
-        string value = usage.ToString("0", culture) + " %";
         return new Row(value, norwegian ? "Prosessorbruk fra to målinger i Windows." : "Processor use from two Windows samples.", true);
     }
 
     private static Row DescribeMemoryUsage(Snapshot s, bool norwegian, CultureInfo culture)
     {
-        long? total = s.MemoryInstalledBytes ?? s.MemoryVisibleBytes;
-        if (s.MemoryUsedBytes is not long used || total is not long of || of <= 0 || used < 0)
+        string? value = FormatMemoryUsage(s, norwegian);
+        if (value is null)
             return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke minnebruken." : "Windows does not report memory use.", false);
-        double percent = used * 100.0 / of;
-        string value = percent.ToString("0", culture) + " % · " + FormatUsedOf(used, of, norwegian, culture);
         return new Row(value, norwegian ? "Minnebruk, brukt og totalt, slik Windows oppgir det." : "Memory use, used and total, as Windows reports it.", true);
     }
 
@@ -237,21 +235,17 @@ internal static class PcHardwareReader
 
     private static Row DescribeDiskUsage(Snapshot s, bool norwegian, CultureInfo culture)
     {
-        var drive = SystemDrive(s);
-        if (drive is null || drive.TotalBytes <= 0)
+        string? value = FormatDiskUsage(s, norwegian);
+        if (value is null)
             return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke diskbruken." : "Windows does not report disk use.", false);
-        double percent = drive.UsedBytes * 100.0 / drive.TotalBytes;
-        string value = drive.Name + " " + percent.ToString("0", culture) + " %";
         return new Row(value, norwegian ? "Brukt andel av systemdisken." : "Used share of the system disk.", true);
     }
 
     private static Row DescribeDiskSpace(Snapshot s, bool norwegian, CultureInfo culture)
     {
-        var drive = SystemDrive(s);
-        if (drive is null || drive.TotalBytes <= 0)
+        string? value = FormatDiskSpace(s, norwegian);
+        if (value is null)
             return new Row(Unavailable(norwegian), norwegian ? "Windows oppgir ikke ledig diskplass." : "Windows does not report free disk space.", false);
-        long free = Math.Max(0, drive.TotalBytes - drive.UsedBytes);
-        string value = drive.Name + " " + FormatSize(free, culture) + (norwegian ? " ledig av " : " free of ") + FormatSize(drive.TotalBytes, culture);
         return new Row(value, norwegian ? "Ledig og total plass på systemdisken." : "Available and total space on the system disk.", true);
     }
 
@@ -341,6 +335,44 @@ internal static class PcHardwareReader
 
     internal static string FormatUsedOf(long used, long total, bool norwegian, CultureInfo culture) =>
         FormatSize(used, culture) + (norwegian ? " brukt av " : " used of ") + FormatSize(total, culture);
+
+    internal static CultureInfo DisplayCulture(bool norwegian) =>
+        norwegian ? CultureInfo.GetCultureInfo("nb-NO") : CultureInfo.InvariantCulture;
+
+    /// <summary>Same memory-usage text shown on This PC, the health view, and the PDF.</summary>
+    internal static string? FormatMemoryUsage(Snapshot s, bool norwegian)
+    {
+        long? total = s.MemoryInstalledBytes ?? s.MemoryVisibleBytes;
+        if (s.MemoryUsedBytes is not long used || total is not long of || of <= 0 || used < 0)
+            return null;
+        var culture = DisplayCulture(norwegian);
+        double percent = used * 100.0 / of;
+        return percent.ToString("0", culture) + " % · " + FormatUsedOf(used, of, norwegian, culture);
+    }
+
+    /// <summary>Same free-and-total disk text shown on This PC, the health view, and the PDF.</summary>
+    internal static string? FormatDiskSpace(Snapshot s, bool norwegian)
+    {
+        var drive = SystemDrive(s);
+        if (drive is null || drive.TotalBytes <= 0) return null;
+        var culture = DisplayCulture(norwegian);
+        long free = Math.Max(0, drive.TotalBytes - drive.UsedBytes);
+        return drive.Name + " " + FormatSize(free, culture) + (norwegian ? " ledig av " : " free of ") + FormatSize(drive.TotalBytes, culture);
+    }
+
+    internal static string? FormatDiskUsage(Snapshot s, bool norwegian)
+    {
+        var drive = SystemDrive(s);
+        if (drive is null || drive.TotalBytes <= 0) return null;
+        double percent = drive.UsedBytes * 100.0 / drive.TotalBytes;
+        return drive.Name + " " + percent.ToString("0", DisplayCulture(norwegian)) + " %";
+    }
+
+    internal static string? FormatCpuUsage(Snapshot s, bool norwegian)
+    {
+        if (s.CpuUsagePercent is not double usage || usage < 0 || usage > 100) return null;
+        return usage.ToString("0", DisplayCulture(norwegian)) + " %";
+    }
 
     private static T? Try<T>(Func<T?> read)
     {

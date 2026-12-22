@@ -166,6 +166,66 @@ public class HealthReport2Tests
     }
 
     [Fact]
+    public void One_refresh_uses_one_cpu_and_memory_snapshot()
+    {
+        PcHardwareSession.ResetForTests();
+        int reads = 0;
+        var snapshot = new PcHardwareReader.Snapshot
+        {
+            CpuUsagePercent = 16,
+            CpuUsagePercentSecond = 18,
+            MemoryVisibleBytes = 12L * 1024 * 1024 * 1024,
+            MemoryUsedBytes = (long)(6.7 * 1024 * 1024 * 1024),
+            Drives = new[] { new PcHardwareReader.DriveUse("C:", 127L * 1024 * 1024 * 1024, 62L * 1024 * 1024 * 1024) }
+        };
+
+        var captured = PcHardwareSession.RefreshAsync(reader: () => { reads++; return snapshot; }).GetAwaiter().GetResult();
+        var reused = PcHardwareSession.CurrentOrRefreshAsync(reader: () => { reads++; return new PcHardwareReader.Snapshot { CpuUsagePercent = 100 }; }).GetAwaiter().GetResult();
+        Assert.Equal(1, reads);
+        Assert.Equal(1, PcHardwareSession.ReadCount);
+        Assert.Same(captured, reused);
+
+        var norwegianPanel = PcHardwareReader.Describe(captured, norwegian: true);
+        var englishPanel = PcHardwareReader.Describe(captured, norwegian: false);
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(),
+            CollectedExtended = true,
+            Language = "no",
+            Hardware = captured,
+            VirtualMachine = new VirtualMachineInfo(false, "", "LENOVO", "test")
+        });
+
+        Assert.Equal(norwegianPanel.CpuUsage!.Value, HealthHardwareReadings.Value(report.Assessment!, "hw-cpu-usage", norwegian: true));
+        Assert.Equal(norwegianPanel.MemoryUsage!.Value, HealthHardwareReadings.Value(report.Assessment!, "hw-memory-usage", norwegian: true));
+        Assert.Equal(norwegianPanel.DiskSpace!.Value, HealthHardwareReadings.Value(report.Assessment!, "hw-disk-capacity", norwegian: true));
+        Assert.Equal(englishPanel.MemoryUsage!.Value, HealthHardwareReadings.Value(report.Assessment!, "hw-memory-usage", norwegian: false));
+        Assert.Contains("6,7 GB brukt av", norwegianPanel.MemoryUsage.Value);
+        Assert.Contains("6.7 GB used of", englishPanel.MemoryUsage.Value);
+        Assert.Contains("ledig av", norwegianPanel.DiskSpace!.Value);
+        Assert.Contains("free of", englishPanel.DiskSpace!.Value);
+        Assert.DoesNotContain(",", englishPanel.MemoryUsage.Value);
+
+        var cpu = report.Items.Single(i => i.Id == "hw-cpu-usage");
+        var memory = report.Items.Single(i => i.Id == "hw-memory-usage");
+        Assert.Equal(norwegianPanel.CpuUsage.Value, cpu.DetailArgs![0]);
+        Assert.Equal(norwegianPanel.MemoryUsage.Value, memory.DetailArgs![0]);
+
+        string dir = Path.Combine(Path.GetTempPath(), "ue-health-snapshot");
+        Directory.CreateDirectory(dir);
+        string pdf = Path.Combine(dir, "standard-en.pdf");
+        HealthStatusPdfReport.Write(pdf, report, "en", new HealthReportOptions { Kind = HealthReportKind.Standard });
+        Assert.Equal(englishPanel.CpuUsage!.Value, HealthStatusPdfReport.ReadingText(
+            report.Assessment!.Checks.Single(c => c.Id == "hw-cpu-usage"), report.Assessment, "en"));
+        Assert.Equal(englishPanel.MemoryUsage!.Value, HealthStatusPdfReport.ReadingText(
+            report.Assessment.Checks.Single(c => c.Id == "hw-memory-usage"), report.Assessment, "en"));
+        Assert.Equal("", HealthStatusPdfReport.ReadingText(
+            report.Assessment.Checks.Single(c => c.Id == "hw-cpu-temp"), report.Assessment, "no"));
+        Assert.Equal(HealthCheckStatus.NotAvailable, report.Assessment.Checks.Single(c => c.Id == "hw-cpu-temp").Status);
+        PcHardwareSession.ResetForTests();
+    }
+
+    [Fact]
     public void Score_is_not_calculated_when_nothing_completed()
     {
         var score = HealthScoreCalculator.Calculate(new[]

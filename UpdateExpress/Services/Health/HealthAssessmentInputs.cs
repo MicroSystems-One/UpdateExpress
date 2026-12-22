@@ -22,4 +22,6 @@ internal sealed record HealthAssessmentInputs
     public bool WindowsSearchFailed { get; init; }
     public bool Cancelled { get; init; }
     public bool CollectedExtended { get; init; }
+    /// <summary>Language used to format memory and disk readings. Empty means English.</summary>
+    public string Language { get; init; } = "en";
 }

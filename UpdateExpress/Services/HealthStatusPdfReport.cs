@@ -83,6 +83,11 @@ internal static class HealthStatusPdfReport
             object[]? args = field == "detail" ? check.DescriptionArgs
                 : field == "recommendation" ? check.RecommendationArgs
                 : null;
+            if (field == "detail" && HealthHardwareReadings.IsLiveReading(check.Id))
+            {
+                string live = HealthHardwareReadings.Value(snapshot, check.Id, language == "no");
+                if (live.Length > 0) args = new object[] { live };
+            }
             if (string.IsNullOrEmpty(key)) return "";
             if (args is { Length: > 0 })
                 args = args.Select(arg => arg is string text ? FormatLifecycleDate(text, language) : arg).ToArray();
@@ -231,7 +236,7 @@ internal static class HealthStatusPdfReport
             }
         }
 
-        DrawReadings(pages, snapshot, T, regular, bold, Ensure);
+        DrawReadings(pages, snapshot, language, T, regular, bold, Ensure);
 
         page.Y -= 6;
         Ensure(16);
@@ -250,9 +255,20 @@ internal static class HealthStatusPdfReport
         }
     }
 
+    internal static string ReadingText(HealthCheckResult check, HealthAssessmentSnapshot snapshot, string language) =>
+        HealthHardwareReadings.Value(snapshot, check.Id, language == "no");
+
+    private static string ReadingOrUnavailable(
+        HealthAssessmentSnapshot snapshot, string id, string language, Func<string, string> T)
+    {
+        string value = HealthHardwareReadings.Value(snapshot, id, language == "no");
+        return value.Length == 0 ? T("Not available") : value;
+    }
+
     private static void DrawReadings(
         List<PageBuilder> pages,
         HealthAssessmentSnapshot snapshot,
+        string language,
         Func<string, string> T,
         PdfUnicodeFont regular,
         PdfUnicodeFont bold,
@@ -278,9 +294,10 @@ internal static class HealthStatusPdfReport
         {
             Ensure(12);
             page = pages[^1];
-            string value = string.IsNullOrWhiteSpace(check.MeasuredValue) ? T("Not available") : check.MeasuredValue;
+            string value = ReadingText(check, snapshot, language);
             TextAt(page, Margin, page.Y, regular, 8, Neutral, T(check.DisplayNameKey));
-            TextAt(page, Margin + 150, page.Y, regular, 8, Text, value);
+            if (value.Length > 0)
+                TextAt(page, Margin + 150, page.Y, regular, 8, Text, value);
             TextAt(page, Margin + 360, page.Y, bold, 8, ColorFor(check.Status), T(HealthStatusPresentation.StatusKey(check.Status)));
             page.Y -= 11;
         }
@@ -385,13 +402,13 @@ internal static class HealthStatusPdfReport
                 }
             }
 
-            Row("CPU temperature", hw.CpuTemperatureC is double cpuC ? cpuC.ToString("0.#", culture) + " °C" : T("Not available"));
-            Row("GPU temperature", hw.GpuTemperatureC is double gpuC ? gpuC.ToString("0.#", culture) + " °C" : T("Not available"));
-            Row("Fan RPM", string.IsNullOrWhiteSpace(hw.FanRpm) ? T("Not available") : hw.FanRpm);
-            Row("CPU usage", hw.CpuUsagePercent is double cpuUse ? cpuUse.ToString("0", culture) + " %" : T("Not available"));
-            Row("Memory usage", string.IsNullOrWhiteSpace(hw.MemoryUsage) ? T("Not available") : hw.MemoryUsage);
-            Row("Disk usage", string.IsNullOrWhiteSpace(hw.DiskUsage) ? T("Not available") : hw.DiskUsage);
-            Row("Disk space", string.IsNullOrWhiteSpace(hw.DiskSpace) ? T("Not available") : hw.DiskSpace);
+            Row("CPU temperature", ReadingOrUnavailable(snapshot, "hw-cpu-temp", language, T));
+            Row("GPU temperature", ReadingOrUnavailable(snapshot, "hw-gpu-temp", language, T));
+            Row("Fan RPM", ReadingOrUnavailable(snapshot, "hw-fan", language, T));
+            Row("CPU usage", ReadingOrUnavailable(snapshot, "hw-cpu-usage", language, T));
+            Row("Memory usage", ReadingOrUnavailable(snapshot, "hw-memory-usage", language, T));
+            Row("Disk usage", ReadingOrUnavailable(snapshot, "hw-disk-usage", language, T));
+            Row("Disk space", ReadingOrUnavailable(snapshot, "hw-disk-capacity", language, T));
 
             if (hw.Battery is { Present: true } battery)
             {

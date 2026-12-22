@@ -9,14 +9,15 @@ internal static class HealthLiveCollector
         HealthStatusInputs legacy,
         MachineIdentityReader.Identity machine,
         string? isp,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        PcHardwareReader.Snapshot? hardware = null,
+        string language = "en")
     {
         AntivirusReading? antivirus = null;
         FirewallReading? firewall = null;
         HealthSecurityFeatureReading? features = null;
         HealthBatteryReading? battery = null;
         IReadOnlyList<HealthDiskSpaceReading>? disks = null;
-        PcHardwareReader.Snapshot? hardware = null;
         HealthNetworkSnapshot? network = null;
         VirtualMachineInfo? vm = null;
 
@@ -39,10 +40,6 @@ internal static class HealthLiveCollector
         cancellationToken.ThrowIfCancellationRequested();
         try { disks = HealthSecurityReaders.ReadDiskSpace(); }
         catch { disks = Array.Empty<HealthDiskSpaceReading>(); }
-
-        try { hardware = await Task.Run(PcHardwareReader.Read, cancellationToken).ConfigureAwait(false); }
-        catch (OperationCanceledException) { throw; }
-        catch { hardware = null; }
 
         cancellationToken.ThrowIfCancellationRequested();
         try
@@ -90,7 +87,8 @@ internal static class HealthLiveCollector
             Uptime = uptime,
             LastBoot = boot,
             LastWindowsSearch = lastSearch,
-            CollectedExtended = true
+            CollectedExtended = true,
+            Language = language
         };
     }
 }
