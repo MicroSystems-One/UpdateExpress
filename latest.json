@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-22T08:39:26Z",
-    "sha256":  "9d7dbb75c76e4b1f48b16c7822595a01e2625135ff853028e3f5951e48bd3a0e",
-    "releaseNotes":  "Label left-menu firewall status and remove the sidebar scrollbar. PR #226. Tip e07f169289f30c34950c776a33989909813d6ad8. Keep 0.7.2.95 for rollback.",
-    "version":  "0.7.2.96",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.96/UpdateExpress_v0.7.2.96.exe"
+    "publishedAt":  "2026-12-22T11:49:32Z",
+    "sha256":  "8fec41f03c3707aff0aa0a2e12ca0df318c27ddd015587d3d6d89707484dbbb9",
+    "releaseNotes":  "Health Report 2.0: shared scores, coverage, and redesigned PDFs. PR #231. Tip a9cc584db03cbaf4a2826dc0dfd95f7da6f39e67. Keep 0.7.2.96 for rollback.",
+    "version":  "0.7.2.97",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.2.97/UpdateExpress_v0.7.2.97.exe"
 }
