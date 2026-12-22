@@ -100,7 +100,7 @@ public partial class MainWindow
         bool open = !_navCollapsed;
         if (NavStatusPanel is not null)
         {
-            NavStatusPanel.Margin = open ? new Thickness(12, 10, 8, 4) : new Thickness(0, 12, 0, 8);
+            NavStatusPanel.Margin = open ? new Thickness(12, 4, 8, 0) : new Thickness(0, 12, 0, 8);
             NavStatusPanel.HorizontalAlignment = open
                 ? System.Windows.HorizontalAlignment.Stretch
                 : System.Windows.HorizontalAlignment.Center;
@@ -236,7 +236,10 @@ public partial class MainWindow
         if (maintenance && MaintenanceExpander is not null)
             MaintenanceExpander.IsExpanded = true;
         if (health)
-            _ = RefreshHealthStatusReportAsync(force: false, promptForInternet: _healthStatusReport is null);
+        {
+            // Ask every time. A previous report must not start the internet test automatically.
+            _ = RefreshHealthStatusReportAsync(force: false);
+        }
 
         ApplyNavSelection(NavUpdatesButton, updates);
         ApplyNavSelection(NavHealthButton, health);
