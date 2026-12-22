@@ -8,7 +8,7 @@ using MediaBrush = System.Windows.Media.Brush;
 
 namespace UpdateExpress;
 
-public partial class DriveHealthWindow : Window
+public partial class DriveHealthView : System.Windows.Controls.UserControl
 {
     private static readonly MediaBrush StatusIdleBrush =
         (MediaBrush)new BrushConverter().ConvertFromString("#5D5D5D")!;
@@ -16,7 +16,6 @@ public partial class DriveHealthWindow : Window
         (MediaBrush)new BrushConverter().ConvertFromString("#005FB8")!;
 
     private readonly MainWindow _owner;
-    private bool _detachOnClose = true;
     private IReadOnlyList<DriveHealthInfo> _drives = Array.Empty<DriveHealthInfo>();
     private readonly ObservableCollection<DriveListItem> _listItems = new();
     private bool _norwegian;
@@ -31,14 +30,10 @@ public partial class DriveHealthWindow : Window
         public string Subtitle { get; init; } = "";
     }
 
-    public DriveHealthWindow(MainWindow owner)
+    public DriveHealthView(MainWindow owner)
     {
         _owner = owner;
         InitializeComponent();
-        AppIcon.Apply(this);
-        ShellChrome.ApplyWindow(this);
-        ShellChrome.FitToWorkArea(this);
-        Owner = owner;
         DriveList.ItemsSource = _listItems;
         Loaded += async (_, _) =>
         {
@@ -47,16 +42,14 @@ public partial class DriveHealthWindow : Window
         };
     }
 
-    private void Window_Closed(object sender, EventArgs e)
+    private void View_Unloaded(object sender, RoutedEventArgs e)
     {
         StopReadingStatusAnimation();
-        if (_detachOnClose)
-            _owner.DetachDriveHealthWindow(this);
     }
 
-    internal void SuppressDetach() => _detachOnClose = false;
+    private void Close_Click(object sender, RoutedEventArgs e) { }
 
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    internal Task ReloadNowAsync() => ReloadAsync();
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await ReloadAsync().ConfigureAwait(true);
 
@@ -233,8 +226,7 @@ public partial class DriveHealthWindow : Window
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        Title = AppLanguage.ForLanguage("Hard disk status", norwegian ? "no" : "en");
-        TitleText.Text = Title;
+        TitleText.Text = AppLanguage.ForLanguage("Hard disk status", norwegian ? "no" : "en");
         SubtitleText.Text = AppLanguage.ForLanguage("Windows health summary for local disks. Useful when a failing drive blocks updates.", norwegian ? "no" : "en");
         DriveListLabel.Text = AppLanguage.ForLanguage("Drives", norwegian ? "no" : "en");
         HealthLabelCaption.Text = AppLanguage.ForLanguage("Health", norwegian ? "no" : "en");

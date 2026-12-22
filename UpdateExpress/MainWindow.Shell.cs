@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
@@ -7,6 +8,16 @@ public partial class MainWindow
 {
     private string _shellPage = "updates";
     private bool _navCollapsed = true;
+    private PcInfoView? _thisPcView;
+    private SecurityOverviewView? _securityView;
+    private NetworkInternetView? _internetView;
+    private DriveHealthView? _driveHealthView;
+    private FixItView? _fixItView;
+    private ProxySettingsView? _proxyView;
+    private SettingsView? _settingsView;
+    private ProductOverviewView? _overviewView;
+    private bool? _securityViewNorwegian;
+    private string? _toolPageLanguage;
 
     private void NavUpdates_Click(object sender, RoutedEventArgs e) => ShowShellPage("updates");
 
@@ -16,13 +27,21 @@ public partial class MainWindow
 
     private void NavMaintenance_Click(object sender, RoutedEventArgs e) => ShowShellPage("maintenance");
 
-    private void NavSecurity_Click(object sender, RoutedEventArgs e) => SecurityOverviewShield_Click(sender, e);
+    private void NavThisPc_Click(object sender, RoutedEventArgs e) => ShowShellPage("thispc");
 
-    private void NavProxy_Click(object sender, RoutedEventArgs e) => ShowProxySettings();
+    private void NavSecurity_Click(object sender, RoutedEventArgs e) => ShowShellPage("security");
 
-    private void NavSettings_Click(object sender, RoutedEventArgs e) => ShowSettings();
+    private void NavInternetTest_Click(object sender, RoutedEventArgs e) => ShowShellPage("internet");
 
-    private void NavOverview_Click(object sender, RoutedEventArgs e) => ShowProductOverview();
+    private void NavDriveHealth_Click(object sender, RoutedEventArgs e) => ShowShellPage("drives");
+
+    private void NavFixIt_Click(object sender, RoutedEventArgs e) => ShowShellPage("fixit");
+
+    private void NavProxy_Click(object sender, RoutedEventArgs e) => ShowShellPage("proxy");
+
+    private void NavSettings_Click(object sender, RoutedEventArgs e) => ShowShellPage("settings");
+
+    private void NavOverview_Click(object sender, RoutedEventArgs e) => ShowShellPage("overview");
 
     private void NavToggle_Click(object sender, RoutedEventArgs e)
     {
@@ -132,14 +151,21 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(ResultsExpander, name);
     }
 
-    /// <summary>Switch the PC Assist-style left nav. Tools that moved into the nav stay on that entry.</summary>
+    private static bool IsToolPage(string page) =>
+        page is "thispc" or "security" or "internet" or "drives" or "fixit" or "proxy" or "settings" or "overview";
+
+    private static string NormalizeShellPage(string page) =>
+        page is "health" or "maintenance" or "complete" || IsToolPage(page) ? page : "updates";
+
+    /// <summary>Switch the left nav. Every choice, including Tools, opens on the right.</summary>
     internal void ShowShellPage(string page)
     {
-        _shellPage = page is "health" or "maintenance" or "complete" ? page : "updates";
+        _shellPage = NormalizeShellPage(page);
         bool updates = _shellPage == "updates";
         bool health = _shellPage == "health";
         bool complete = _shellPage == "complete";
         bool maintenance = _shellPage == "maintenance";
+        bool tool = IsToolPage(_shellPage);
 
         // Windows Update health card stays on Updates; the shell Health page is the status report.
         if (HealthSection is not null)
@@ -152,6 +178,19 @@ public partial class MainWindow
             CompleteUpdateSection.Visibility = complete ? Visibility.Visible : Visibility.Collapsed;
         if (MaintenanceSection is not null)
             MaintenanceSection.Visibility = maintenance ? Visibility.Visible : Visibility.Collapsed;
+        if (ToolPageHost is not null)
+        {
+            if (tool)
+            {
+                ToolPageHost.Content = CreateToolPage(_shellPage);
+                ToolPageHost.Visibility = Visibility.Visible;
+                _toolPageLanguage = _schedule.Language;
+            }
+            else
+            {
+                ToolPageHost.Visibility = Visibility.Collapsed;
+            }
+        }
 
         if (updates && ResultsExpander is not null)
             ResultsExpander.IsExpanded = true;
@@ -164,12 +203,114 @@ public partial class MainWindow
         ApplyNavSelection(NavHealthButton, health);
         ApplyNavSelection(NavCompleteButton, complete);
         ApplyNavSelection(NavMaintenanceButton, maintenance);
+        ApplyNavSelection(NavThisPcButton, _shellPage == "thispc");
+        ApplyNavSelection(NavSecurityButton, _shellPage == "security");
+        ApplyNavSelection(NavInternetTestButton, _shellPage == "internet");
+        ApplyNavSelection(NavDriveHealthButton, _shellPage == "drives");
+        ApplyNavSelection(NavFixItButton, _shellPage == "fixit");
+        ApplyNavSelection(NavProxyButton, _shellPage == "proxy");
+        ApplyNavSelection(NavSettingsButton, _shellPage == "settings");
+        ApplyNavSelection(NavOverviewButton, _shellPage == "overview");
         RefreshShellPageChrome();
         if (MainScroll is not null)
             MainScroll.ScrollToHome();
         ApplyResultsRowLayout();
         if (_languageReady)
             ApplyLanguage();
+    }
+
+    private FrameworkElement CreateToolPage(string page)
+    {
+        switch (page)
+        {
+            case "thispc":
+                if (MachineIdentityPanel is not null)
+                    MachineIdentityPanel.Visibility = Visibility.Collapsed;
+                bool norwegian = _schedule.Language == "no";
+                RefreshUptime();
+                var os = WindowsSupportReader.Read();
+                _thisPcView = new PcInfoView(
+                    norwegian,
+                    _machineIdentity,
+                    os.Name,
+                    WindowsBuildNumber(),
+                    UptimeValue?.Text ?? "—",
+                    UptimeValue?.ToolTip as string ?? UptimeCopyText(),
+                    LocalNetworkReader.Read());
+                return _thisPcView;
+            case "security":
+                bool securityNorwegian = _schedule.Language == "no";
+                if (_securityView is null || _securityViewNorwegian != securityNorwegian)
+                {
+                    _securityView?.Shutdown();
+                    _securityView = new SecurityOverviewView(securityNorwegian, _securitySnapshot, FormatTime);
+                    _securityViewNorwegian = securityNorwegian;
+                    _securityView.AssessmentCompleted += snapshot =>
+                    {
+                        _securitySnapshot = snapshot;
+                        RefreshSecurityShield();
+                    };
+                }
+                else if (!_securityView.IsScanning)
+                    _ = _securityView.StartScanAsync();
+                return _securityView;
+            case "internet":
+                _internetView ??= new NetworkInternetView(this);
+                _internetView.ApplyLanguage(_schedule.Language == "no");
+                _internetView.ApplyAppearance();
+                return _internetView;
+            case "drives":
+                _driveHealthView ??= new DriveHealthView(this);
+                _driveHealthView.ApplyLanguage(_schedule.Language == "no");
+                if (_driveHealthView.IsLoaded)
+                    _ = _driveHealthView.ReloadNowAsync();
+                return _driveHealthView;
+            case "fixit":
+                _fixItView ??= new FixItView(this);
+                _fixItView.ApplyLanguage(_schedule.Language == "no");
+                SetHistoryActionsEnabled(_historyActionsEnabled);
+                SetFixItHealthEnabled(!_healthCheckRunning);
+                SetFixItDiagnosticsBusy(_diagnosticsRunning);
+                return _fixItView;
+            case "proxy":
+                _proxyView = new ProxySettingsView();
+                return _proxyView;
+            case "settings":
+                if (_settingsView is not null)
+                    _settingsView.Saved -= OnHostedSettingsSaved;
+                _settingsView = new SettingsView(hostedInShell: true);
+                _settingsView.Saved += OnHostedSettingsSaved;
+                return _settingsView;
+            default:
+                _overviewView = new ProductOverviewView(_schedule.Language == "no");
+                return _overviewView;
+        }
+    }
+
+    private void OnHostedSettingsSaved()
+    {
+        _schedule = ReminderSchedule.Load();
+        ApplyLanguage();
+    }
+
+    /// <summary>
+    /// Hosted pages own their text, so a language change has to refresh the ones that
+    /// were built for the previous language. Pages that already call ApplyLanguage keep
+    /// their live readings.
+    /// </summary>
+    private void RefreshHostedToolPageLanguage()
+    {
+        if (ToolPageHost is null || ToolPageHost.Visibility != Visibility.Visible || !IsToolPage(_shellPage))
+            return;
+        if (_shellPage is "internet" or "drives" or "fixit")
+        {
+            _toolPageLanguage = _schedule.Language;
+            return;
+        }
+        if (string.Equals(_toolPageLanguage, _schedule.Language, StringComparison.OrdinalIgnoreCase))
+            return;
+        ToolPageHost.Content = CreateToolPage(_shellPage);
+        _toolPageLanguage = _schedule.Language;
     }
 
     private static void ApplyNavSelection(Button? button, bool selected)
@@ -187,6 +328,14 @@ public partial class MainWindow
                 "health" => "Health Check status",
                 "complete" => "Complete Windows Update",
                 "maintenance" => "Maintenance",
+                "thispc" => "This PC",
+                "security" => "Security Overview",
+                "internet" => "Internet test",
+                "drives" => "Hard disk status",
+                "fixit" => "Fix update issues",
+                "proxy" => "Proxy settings",
+                "settings" => "Settings",
+                "overview" => "Update Express - overview",
                 _ => "Updates"
             });
         }
@@ -197,6 +346,14 @@ public partial class MainWindow
                 "health" => "Status report for Defender, firewall, updates, disks, internet, and overall score",
                 "complete" => "Run Windows updates until this PC is current",
                 "maintenance" => "Schedule automatic maintenance and notifications",
+                "thispc" => "PC information",
+                "security" => "Security Overview",
+                "internet" => "Internet test",
+                "drives" => "Hard disk status",
+                "fixit" => "Fix update issues",
+                "proxy" => "Proxy settings",
+                "settings" => "Settings",
+                "overview" => "About Update Express vs Windows Update",
                 _ => "Search, install, and review Windows, driver, and application updates"
             });
         }
@@ -251,7 +408,7 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavHealthButton, NavHealthLabel?.Text ?? Ui("Health Check status"));
         if (NavMaintenanceButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavMaintenanceButton, NavMaintenanceLabel?.Text ?? Ui("Maintenance"));
-        // Check for updates belongs only on Oppdateringer — not Helsesjekk status / Complete / Maintenance.
+        // Check for updates belongs only on Oppdateringer — not Helsesjekk status / Complete / Maintenance / Tools.
         if (ScanButton is not null)
             ScanButton.Visibility = _shellPage == "updates" ? Visibility.Visible : Visibility.Collapsed;
         RefreshUpdateStatusPanel();

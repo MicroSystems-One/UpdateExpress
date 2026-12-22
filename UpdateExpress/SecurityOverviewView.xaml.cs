@@ -27,7 +27,7 @@ namespace UpdateExpress;
 /// The read-only Security Overview: the last finished assessment, then a fresh one that
 /// starts when the window opens. Nothing here changes a setting on the PC.
 /// </summary>
-public partial class SecurityOverviewWindow : Window
+public partial class SecurityOverviewView : System.Windows.Controls.UserControl
 {
     private readonly bool _norwegian;
     private readonly Func<DateTime, string> _formatTime;
@@ -48,21 +48,14 @@ public partial class SecurityOverviewWindow : Window
 
     /// <param name="lastCompleted">The last finished assessment the caller knows of, shown until a fresh one answers.</param>
     /// <param name="formatTime">How the main window writes a date and time.</param>
-    internal SecurityOverviewWindow(bool norwegian, SecurityAssessmentSnapshot? lastCompleted, Func<DateTime, string>? formatTime = null)
+    internal SecurityOverviewView(bool norwegian, SecurityAssessmentSnapshot? lastCompleted, Func<DateTime, string>? formatTime = null)
     {
         _norwegian = norwegian;
         _formatTime = formatTime ?? (time => time.ToString("g", CultureInfo.CurrentCulture));
         _lastCompleted = SecurityAssessmentRunner.ReplacesEarlier(lastCompleted) ? lastCompleted : null;
         InitializeComponent();
-        AppIcon.Apply(this);
-        ShellChrome.ApplyWindow(this);
-        // On a small or strongly scaled screen the window must still fit the work area.
-        var area = SystemParameters.WorkArea;
-        Width = Math.Max(MinWidth, area.Width - 24);
-        Height = Math.Max(MinHeight, area.Height - 24);
-
-        Title = T(Strings.Title);
-        TitleText.Text = Title;
+        PageTitle = T(Strings.Title);
+        TitleText.Text = PageTitle;
         HonestyText.Text = T(Strings.HonestyLine);
         BaselineText.Text = Strings.Tf(Ui.BaselineNote, _norwegian, _baseline.Id);
         EmptyCategoryText.Text = T(Ui.EmptyCategory);
@@ -91,10 +84,7 @@ public partial class SecurityOverviewWindow : Window
             if (_scan is null) _ = StartScanAsync();
             else CancelScan();
         };
-        var close = AppDialog.CreateChromeButton(T(Ui.Close), primary: false, isCancel: true);
-        close.Click += (_, _) => Close();
         ButtonsHost.Children.Add(_scanButton);
-        ButtonsHost.Children.Add(close);
 
         ShowSnapshot(_lastCompleted);
     }
@@ -106,7 +96,7 @@ public partial class SecurityOverviewWindow : Window
     internal event Action<SecurityAssessmentSnapshot>? AssessmentCompleted;
 
     /// <summary>False keeps the window from assessing by itself when it opens.</summary>
-    internal bool ScanOnOpen { get; init; } = true;
+    internal bool ScanOnOpen { get; set; } = true;
 
     /// <summary>The assessment that is running, or the last one that ran.</summary>
     internal Task CurrentScan { get; private set; } = Task.CompletedTask;
@@ -117,16 +107,23 @@ public partial class SecurityOverviewWindow : Window
 
     private string T(string english) => Strings.T(english, _norwegian);
 
-    private void Window_Loaded(object sender, RoutedEventArgs e)
+    private void View_Loaded(object sender, RoutedEventArgs e)
     {
         if (ScanOnOpen) _ = StartScanAsync();
     }
 
-    private void Window_Closed(object? sender, EventArgs e)
+    private void View_Unloaded(object sender, RoutedEventArgs e)
+    {
+        // Keep a finished or running assessment when the user visits another menu page.
+    }
+
+    internal void Shutdown()
     {
         _closed = true;
         CancelScan();
     }
+
+    internal string PageTitle { get; private set; } = "";
 
     internal Task StartScanAsync()
     {
@@ -421,7 +418,7 @@ public partial class SecurityOverviewWindow : Window
         }
         catch (Exception ex)
         {
-            AppDialog.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Show(Window.GetWindow(this), ex.Message, PageTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -540,8 +537,8 @@ internal sealed class SecurityCheckRowView : INotifyPropertyChanged
     private void Apply()
     {
         string color = SecurityOverviewPresentation.StatusColor(Text.Status);
-        StatusBrush = SecurityOverviewWindow.BrushOf(color);
-        StatusTint = SecurityOverviewWindow.BrushOf("#22" + color[1..]);
+        StatusBrush = SecurityOverviewView.BrushOf(color);
+        StatusTint = SecurityOverviewView.BrushOf("#22" + color[1..]);
         Facts = new[]
         {
             new SecurityLabelValue(Labels.CurrentState, Text.Detected),

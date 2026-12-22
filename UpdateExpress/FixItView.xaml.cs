@@ -3,19 +3,14 @@ using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
-public partial class FixItWindow : Window
+public partial class FixItView : System.Windows.Controls.UserControl
 {
     private readonly MainWindow _owner;
-    private bool _detachOnClose = true;
 
-    public FixItWindow(MainWindow owner)
+    public FixItView(MainWindow owner)
     {
         _owner = owner;
         InitializeComponent();
-        AppIcon.Apply(this);
-        ShellChrome.ApplyWindow(this);
-        ShellChrome.FitToWorkArea(this);
-        Owner = owner;
         ApplyLanguage(owner.ScheduleLanguageIsNorwegian());
     }
 
@@ -29,20 +24,16 @@ public partial class FixItWindow : Window
     private void Diagnostics_Click(object sender, RoutedEventArgs e) => _owner.FixItDiagnostics();
     private void Health_Click(object sender, RoutedEventArgs e) => _owner.FixItHealth();
 
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Close_Click(object sender, RoutedEventArgs e) { }
 
-    private void Window_Closed(object sender, EventArgs e)
+    private void View_Unloaded(object sender, RoutedEventArgs e)
     {
-        if (_detachOnClose)
-            _owner.DetachFixItWindow(this);
+        // Keep the hosted view alive so a later visit restores the same tools.
     }
-
-    internal void SuppressDetach() => _detachOnClose = false;
 
     internal void ApplyLanguage(bool norwegian)
     {
-        Title = AppLanguage.ForLanguage("Fix update issues – Windows Update repair", norwegian ? "no" : "en");
-        TitleText.Text = Title;
+        TitleText.Text = AppLanguage.ForLanguage("Fix update issues – Windows Update repair", norwegian ? "no" : "en");
         SubtitleText.Text = AppLanguage.ForLanguage("Repair and diagnose stuck Windows Update problems. History and status updates appear in the main window.", norwegian ? "no" : "en");
 
         string lang = norwegian ? "no" : "en";

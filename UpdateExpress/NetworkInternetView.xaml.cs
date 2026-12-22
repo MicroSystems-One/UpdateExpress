@@ -9,7 +9,7 @@ using WpfSize = System.Windows.Size;
 
 namespace UpdateExpress;
 
-public partial class NetworkInternetWindow : Window
+public partial class NetworkInternetView : System.Windows.Controls.UserControl
 {
     private const double Cx = 210;
     private const double Cy = 196;
@@ -30,7 +30,6 @@ public partial class NetworkInternetWindow : Window
 
     private readonly MainWindow _owner;
     private CancellationTokenSource? _run;
-    private bool _detachOnClose = true;
     private bool _norwegian;
     private Polygon? _needle;
     private Ellipse? _hub;
@@ -40,19 +39,15 @@ public partial class NetworkInternetWindow : Window
     private WanIdentity _wanIdentity;
     private bool _wanIpResolved;
 
-    public NetworkInternetWindow(MainWindow owner)
+    public NetworkInternetView(MainWindow owner)
     {
         _owner = owner;
         InitializeComponent();
-        AppIcon.Apply(this);
         FontFamily = ShellChrome.BodyFont;
         FontSize = 14;
-        FitToWorkArea();
-        Owner = owner;
         ApplyAppearance();
         Loaded += (_, _) =>
         {
-            FitToWorkArea();
             ApplyAppearance();
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
             EnsureActivityDots();
@@ -61,24 +56,6 @@ public partial class NetworkInternetWindow : Window
                 ShowIdle();
             _ = LoadWanIpAsync();
         };
-    }
-
-    /// <summary>
-    /// Open to the work area so Start and Close stay visible and the combined
-    /// result can be read without a manual resize.
-    /// </summary>
-    private void FitToWorkArea()
-    {
-        var area = SystemParameters.WorkArea;
-        const double inset = 8;
-        double maxWidth = Math.Max(640, area.Width - inset);
-        double maxHeight = Math.Max(480, area.Height - inset);
-        MinWidth = Math.Min(860, maxWidth);
-        MinHeight = Math.Min(480, maxHeight);
-        Width = maxWidth;
-        Height = maxHeight;
-        Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
-        Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
     }
 
     private async Task LoadWanIpAsync()
@@ -150,7 +127,6 @@ public partial class NetworkInternetWindow : Window
     internal void ApplyLanguage(bool norwegian)
     {
         _norwegian = norwegian;
-        Title = T("Internet test");
         TitleText.Text = T("Internet test");
         SubtitleText.Text = T("Measures download and upload speed, idle ping, loaded ping, and connection stability in one run.");
         UnitText.Text = T("Mbps");
@@ -229,16 +205,14 @@ public partial class NetworkInternetWindow : Window
         RefreshHistoryUi();
     }
 
-    private void Window_Closed(object sender, EventArgs e)
+    private void View_Unloaded(object sender, RoutedEventArgs e)
     {
-        _run?.Cancel();
-        if (_detachOnClose)
-            _owner.DetachNetworkInternetWindow(this);
+        // Leaving the page does not cancel a running test; the result stays on this view.
     }
 
-    internal void SuppressDetach() => _detachOnClose = false;
+    internal void CancelRunningTest() => _run?.Cancel();
 
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Close_Click(object sender, RoutedEventArgs e) { }
 
     private async void Start_Click(object sender, RoutedEventArgs e)
     {

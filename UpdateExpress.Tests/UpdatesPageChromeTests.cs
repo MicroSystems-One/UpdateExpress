@@ -136,13 +136,14 @@ public class UpdatesPageChromeTests
     }
 
     [Fact]
-    public void Disclaimer_moves_from_main_footer_to_overview_and_nav_opens_the_same_window()
+    public void Disclaimer_moves_from_main_footer_to_overview_and_nav_opens_the_same_page()
     {
         string root = RepoRoot();
         string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
         string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
         string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
-        string overview = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewWindow.cs"));
+        string overviewWindow = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewWindow.cs"));
+        string overview = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewView.cs"));
         const string disclaimer =
             "Update Express: Defender signatures may auto-update when enabled.";
 
@@ -152,13 +153,14 @@ public class UpdatesPageChromeTests
         Assert.Contains("x:Name=\"NavOverviewButton\"", xaml);
         Assert.Contains("x:Name=\"ProductOverviewInfo\"", xaml);
         Assert.Contains("NavOverview_Click", shell);
+        Assert.Contains("ShowShellPage(\"overview\")", shell);
         Assert.Contains("ShowProductOverview()", code);
         Assert.Contains("ProductOverviewInfo_Click", xaml);
         Assert.Contains(disclaimer, overview);
-        Assert.Contains("Width = 1040", overview);
-        Assert.Contains("FitOverviewToWorkArea", overview);
-        Assert.Contains("DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom)", overview);
-        Assert.DoesNotContain("OpenToContent", overview);
+        Assert.Contains("Width = 1040", overviewWindow);
+        Assert.Contains("FitOverviewToWorkArea", overviewWindow);
+        Assert.Contains("DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom)", overviewWindow);
+        Assert.DoesNotContain("OpenToContent", overviewWindow);
         Assert.Equal("Update Express - oversikt", UiStrings.Norwegian["Update Express - overview"]);
         Assert.Contains("Defender-signaturer kan auto-oppdateres", UiStrings.Norwegian[
             "Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual."]);
@@ -168,13 +170,14 @@ public class UpdatesPageChromeTests
     public void Overview_lists_shown_abbreviations_in_the_selected_language()
     {
         string root = RepoRoot();
-        string overview = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewWindow.cs"));
+        string overview = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewView.cs"));
+        string overviewWindow = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ProductOverviewWindow.cs"));
 
         Assert.Contains("Abbreviations", overview);
         Assert.Contains("AbbreviationLines", overview);
         Assert.Contains("AbbreviationColumns", overview);
-        Assert.Contains("FitOverviewToWorkArea", overview);
-        Assert.Contains("DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom)", overview);
+        Assert.Contains("FitOverviewToWorkArea", overviewWindow);
+        Assert.Contains("DockPanel.SetDock(close, System.Windows.Controls.Dock.Bottom)", overviewWindow);
         Assert.Equal("Forkortelser", UiStrings.Norwegian["Abbreviations"]);
         Assert.Equal("Korte forklaringer på forkortelser som vises i Update Express.",
             UiStrings.Norwegian["Short meanings of abbreviations shown in Update Express."]);
@@ -184,11 +187,11 @@ public class UpdatesPageChromeTests
             "WUA", "OEM", "Proxy", "WinGet", "HCP", "UHP", "KB", "TCP", "WAN", "MSI", "MSIX"
         };
         foreach (string abbreviation in required)
-            Assert.Contains(ProductOverviewWindow.AbbreviationLines, line => line.StartsWith(abbreviation + " —", StringComparison.Ordinal));
+            Assert.Contains(ProductOverviewView.AbbreviationLines, line => line.StartsWith(abbreviation + " —", StringComparison.Ordinal));
 
-        Assert.DoesNotContain(ProductOverviewWindow.AbbreviationLines, line => line.StartsWith("ISP", StringComparison.Ordinal));
+        Assert.DoesNotContain(ProductOverviewView.AbbreviationLines, line => line.StartsWith("ISP", StringComparison.Ordinal));
 
-        foreach (string key in ProductOverviewWindow.AbbreviationLines)
+        foreach (string key in ProductOverviewView.AbbreviationLines)
         {
             Assert.True(UiStrings.Norwegian.ContainsKey(key), key);
             Assert.False(string.IsNullOrWhiteSpace(UiStrings.Norwegian[key]), key);

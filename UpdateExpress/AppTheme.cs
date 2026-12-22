@@ -60,21 +60,26 @@ internal static class AppTheme
     private static void ApplyCore(Window window, bool dark)
     {
         PaintTree(window, dark);
-        if (window is NetworkInternetWindow internet)
+        ApplyInternetAppearance(window);
+    }
+
+    private static void ApplyInternetAppearance(DependencyObject root)
+    {
+        if (root is NetworkInternetView internet)
             internet.ApplyAppearance();
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+            ApplyInternetAppearance(VisualTreeHelper.GetChild(root, i));
     }
 
     private static void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not Window window) return;
         // Internet test paints its own gauge chrome after the appearance is known.
-        if (window is not NetworkInternetWindow)
-        {
-            window.Background = ShellChrome.Canvas;
-            window.FontFamily = ShellChrome.BodyFont;
-            if (window.FontSize < 14)
-                window.FontSize = 14;
-        }
+        window.Background = ShellChrome.Canvas;
+        window.FontFamily = ShellChrome.BodyFont;
+        if (window.FontSize < 14)
+            window.FontSize = 14;
         Apply(window);
     }
 
