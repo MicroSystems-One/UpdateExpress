@@ -2206,7 +2206,7 @@ public partial class MainWindow : Window
 
     private Dictionary<string, bool?>? _lastFirewallProfiles;
 
-    /// <summary>One left-menu firewall glyph: red if any profile is off, green if all three are on.</summary>
+    /// <summary>One left-menu firewall icon: red if any profile is off, green if all three are on.</summary>
     private void PaintFirewallNavStatus(IReadOnlyDictionary<string, bool?> profiles)
     {
         if (FirewallStatusIcon is null) return;
@@ -2679,7 +2679,7 @@ public partial class MainWindow : Window
         bool no = _schedule.Language == "no";
         InternetStatusText.Text = (Ui("Internet: "))
             + UpdateExpress.Services.AppLanguage.ForLanguage(internet.Message, _schedule.Language);
-        UpdateServerStatusText.Text = (Ui("Microsoft TCP: "))
+        UpdateServerStatusText.Text = (Ui("TCP: "))
             + (update.Message == "TCP OK" ? "OK" : UpdateExpress.Services.AppLanguage.ForLanguage(update.Message, _schedule.Language));
         var wua = MonitorStatus.Read();
         bool wuaOk = wua?.LastCompleted is not null && wua.State != "failed";
