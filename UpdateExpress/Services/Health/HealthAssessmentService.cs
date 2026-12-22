@@ -120,12 +120,13 @@ internal static class HealthAssessmentService
             "Credential Guard is enabled.",
             "Credential Guard is disabled. This optional protection is not classified as critical.",
             "Review Credential Guard if the organisation requires it.");
-        yield return UnavailableSecurity("sec-cloud-protection", "Cloud-delivered protection",
-            "Cloud-delivered protection is not reported by the current Defender reader.", now);
-        yield return UnavailableSecurity("sec-quick-scan", "Last quick scan",
-            "The last quick scan time is not reported by the current Defender reader.", now);
-        yield return UnavailableSecurity("sec-full-scan", "Last full scan",
-            "The last full scan time is not reported by the current Defender reader.", now);
+        yield return AssessCloudProtection(input, now);
+        yield return AssessScanTime(input, now, "sec-quick-scan", "Last quick scan", input.Antivirus?.Defender?.LastQuickScan,
+            "The last quick scan was recorded on {0}.",
+            "The last quick scan time could not be read.");
+        yield return AssessScanTime(input, now, "sec-full-scan", "Last full scan", input.Antivirus?.Defender?.LastFullScan,
+            "The last full scan was recorded on {0}.",
+            "The last full scan time could not be read.");
     }
 
     private static HealthCheckResult AssessTamper(HealthAssessmentInputs input, DateTime now)
@@ -149,9 +150,72 @@ internal static class HealthAssessmentService
                 "Turn on Tamper Protection in Windows Security.", "Get-MpComputerStatus", now, 2);
     }
 
-    private static HealthCheckResult UnavailableSecurity(string id, string name, string description, DateTime now) =>
-        Check(id, HealthCheckCategory.Security, name, HealthCheckStatus.NotAvailable,
-            HealthCheckSeverity.None, "", "", description, null, "not reported", now, 0);
+    private static HealthCheckResult AssessCloudProtection(HealthAssessmentInputs input, DateTime now)
+    {
+        if (DefenderStatusWasRead(input) && !DefenderProtectionApplies(input))
+        {
+            return Check("sec-cloud-protection", HealthCheckCategory.Security, "Cloud-delivered protection",
+                HealthCheckStatus.NotApplicable, HealthCheckSeverity.None, "", "",
+                "Cloud-delivered protection from Microsoft Defender is not the active antivirus protection.",
+                null, "Get-MpComputerStatus", now, 0,
+                applicability: HealthCheckApplicability.NotApplicable);
+        }
+
+        bool? enabled = input.Antivirus?.Defender?.CloudProtection;
+        if (enabled is null)
+        {
+            return Check("sec-cloud-protection", HealthCheckCategory.Security, "Cloud-delivered protection",
+                HealthCheckStatus.NotAvailable, HealthCheckSeverity.None, "", "On",
+                "Cloud-delivered protection status could not be read.",
+                "Open Windows Security and review cloud-delivered protection.",
+                "Get-MpComputerStatus", now, 2);
+        }
+
+        return enabled == true
+            ? Check("sec-cloud-protection", HealthCheckCategory.Security, "Cloud-delivered protection",
+                HealthCheckStatus.Healthy, HealthCheckSeverity.None, "On", "On",
+                "Cloud-delivered protection is enabled.", null, "Get-MpComputerStatus", now, 2)
+            : Check("sec-cloud-protection", HealthCheckCategory.Security, "Cloud-delivered protection",
+                HealthCheckStatus.Warning, HealthCheckSeverity.Medium, "Off", "On",
+                "Cloud-delivered protection is disabled. This optional protection is not classified as critical.",
+                "Turn on cloud-delivered protection in Windows Security.", "Get-MpComputerStatus", now, 2);
+    }
+
+    private static HealthCheckResult AssessScanTime(
+        HealthAssessmentInputs input, DateTime now, string id, string name, DateTime? scanned,
+        string recorded, string missing)
+    {
+        if (DefenderStatusWasRead(input) && !DefenderProtectionApplies(input))
+        {
+            return Check(id, HealthCheckCategory.Security, name, HealthCheckStatus.NotApplicable,
+                HealthCheckSeverity.None, "", "",
+                "This Defender scan time is not the active antivirus scan history.",
+                null, "Get-MpComputerStatus", now, 0,
+                applicability: HealthCheckApplicability.NotApplicable);
+        }
+
+        if (scanned is DateTime time)
+        {
+            return Check(id, HealthCheckCategory.Security, name, HealthCheckStatus.Information,
+                HealthCheckSeverity.None, time.ToString("dd.MM.yyyy HH:mm"), "",
+                recorded, null, "Get-MpComputerStatus", now, 0) with
+            {
+                DescriptionArgs = new object[] { time.ToString("dd.MM.yyyy HH:mm") }
+            };
+        }
+
+        return Check(id, HealthCheckCategory.Security, name, HealthCheckStatus.NotAvailable,
+            HealthCheckSeverity.None, "", "Recorded scan time",
+            missing, "Run the scan from Windows Security if the organisation requires it.",
+            "Get-MpComputerStatus", now, 1);
+    }
+
+    private static bool DefenderStatusWasRead(HealthAssessmentInputs input) =>
+        input.Antivirus?.Defender is not null;
+
+    private static bool DefenderProtectionApplies(HealthAssessmentInputs input) =>
+        input.Antivirus?.Defender is { } defender &&
+        AntivirusCheckProvider.RoleOf(defender) == DefenderRole.Active;
 
     private static HealthCheckResult AssessAntivirus(HealthAssessmentInputs input, DateTime now)
     {
@@ -862,9 +926,9 @@ internal static class HealthAssessmentService
             DateTime.Now,
             defender?.RunningMode ?? legacy?.Label ?? "",
             defender?.TamperProtected,
-            null,
-            null,
-            null,
+            defender?.CloudProtection,
+            defender?.LastQuickScan,
+            defender?.LastFullScan,
             input.Firewall?.Effective ?? input.Legacy.FirewallProfiles,
             input.Firewall?.InUse is { Count: > 0 } used ? string.Join(", ", used) : "",
             input.Firewall?.OtherProducts is { Count: > 0 } fw ? string.Join(", ", fw) : "Windows Firewall",

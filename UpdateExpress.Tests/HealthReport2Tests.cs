@@ -62,6 +62,12 @@ public class HealthReport2Tests
         Assert.True(report.Assessment.Score.CoveragePercent < 100);
         Assert.NotEqual(HealthOverallStatus.Optimal, report.Assessment.Score.OverallStatus);
         Assert.Contains(report.Assessment.Checks, c => c.Id == "sec-tamper");
+        var cloud = report.Assessment.Checks.Single(c => c.Id == "sec-cloud-protection");
+        Assert.Equal(HealthCheckStatus.NotAvailable, cloud.Status);
+        Assert.True(cloud.IsApplicable);
+        Assert.Equal(
+            report.Assessment.Checks.Count(c => c.Status == HealthCheckStatus.NotAvailable),
+            report.Assessment.Checks.Count(c => c.IsApplicable && !c.IsCompleted && c.Status == HealthCheckStatus.NotAvailable));
     }
 
     [Fact]

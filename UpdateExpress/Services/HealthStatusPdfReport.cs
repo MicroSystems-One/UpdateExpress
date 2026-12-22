@@ -180,7 +180,7 @@ internal static class HealthStatusPdfReport
             + "    " + T("Should be followed up") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Warning)
             + "    " + T("Requires action") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Critical)
             + "    " + T("Not checked") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.NotChecked)
-            + "    " + T("Not available") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.NotAvailable));
+            + "    " + T("Not available") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.NotAvailable));
         page.Y -= 18;
 
         if (options.Kind == HealthReportKind.Standard)
@@ -365,6 +365,9 @@ internal static class HealthStatusPdfReport
             Row("Last updated", sec.SignatureUpdated is DateTime su ? FormatDate(su, culture) : T("Not available"));
             Row("Defender operating mode", LocalValue(sec.DefenderMode, T));
             Row("Tamper Protection", Flag(sec.TamperProtection, T));
+            Row("Cloud-delivered protection", Flag(sec.CloudProtection, T));
+            Row("Last quick scan", sec.LastQuickScan is DateTime quick ? FormatDate(quick, culture) : T("Not available"));
+            Row("Last full scan", sec.LastFullScan is DateTime full ? FormatDate(full, culture) : T("Not available"));
             Row("Secure Boot", Flag(sec.SecureBoot, T));
             Row("TPM", string.IsNullOrWhiteSpace(sec.TpmVersion) ? T("Not available") : sec.TpmVersion);
             Row("BitLocker", string.IsNullOrWhiteSpace(sec.BitLockerStatus) ? T("Not available") : T(sec.BitLockerStatus));

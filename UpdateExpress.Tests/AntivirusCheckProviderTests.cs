@@ -28,11 +28,26 @@ public class AntivirusReaderTests
         Assert.Equal("1.463.492.0", defender.SignatureVersion);
         Assert.Equal(new DateTimeOffset(2026, 11, 27, 4, 20, 29, TimeSpan.FromHours(1)).UtcDateTime, defender.SignaturesUpdated!.Value.ToUniversalTime());
         Assert.Equal(0, defender.SignatureAgeDays);
+        Assert.Null(defender.CloudProtection);
+        Assert.Null(defender.LastQuickScan);
         var product = Assert.Single(reading.Products!);
         Assert.Equal("Windows Defender", product.Name);
         Assert.Equal(397568, product.State);
         Assert.True(product.IsDefender);
         Assert.Equal("", reading.DefenderFailure);
+    }
+
+    [Fact]
+    public void Cloud_protection_and_scan_times_are_read_from_Defender()
+    {
+        var reading = AntivirusReader.Parse(Answered(
+            "{\"Defender\":{\"AntivirusEnabled\":true,\"MapsReporting\":2,\"QuickScanEndTime\":\"2026-12-20T08:15:00.0000000+01:00\",\"FullScanEndTime\":\"2026-12-13T09:00:00.0000000+01:00\"},\"Products\":[]}"));
+
+        Assert.True(reading.Defender!.CloudProtection);
+        Assert.Equal(new DateTimeOffset(2026, 12, 20, 8, 15, 0, TimeSpan.FromHours(1)).UtcDateTime,
+            reading.Defender.LastQuickScan!.Value.ToUniversalTime());
+        Assert.Equal(new DateTimeOffset(2026, 12, 13, 9, 0, 0, TimeSpan.FromHours(1)).UtcDateTime,
+            reading.Defender.LastFullScan!.Value.ToUniversalTime());
     }
 
     [Fact]

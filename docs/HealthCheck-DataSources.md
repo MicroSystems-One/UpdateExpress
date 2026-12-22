@@ -35,7 +35,8 @@ Windows support status is not guessed. If the release is not in the built-in tab
 | CPU temperature | Thermal zone reported by Windows | Ikke tilgjengelig when Windows does not report it. That unavailable check lowers coverage. A single reading is informational and is not scored. On a virtual machine the check is outside the score. |
 | Tamper Protection | `Get-MpComputerStatus` | Ikke tilgjengelig when Defender does not report it. |
 | Credential Guard | Device Guard registry | Ikke tilgjengelig when the value cannot be read. Off is a warning, not critical. |
-| Cloud-delivered protection, last quick scan, last full scan | Not reported by the current Defender reader | Listed as Ikke tilgjengelig and left outside the score. |
+| Cloud-delivered protection | `Get-MpComputerStatus` MAPSReporting | Ikke tilgjengelig when Defender is active and does not report it. Off is a warning, not critical. |
+| Last quick scan, last full scan | `Get-MpComputerStatus` scan end times | Informasjon when Defender reports a time. Ikke tilgjengelig when Defender is active and the time is missing. A missing time lowers coverage. |
 | Virtual machine | BIOS and model strings for Hyper-V, VMware, VirtualBox, QEMU/KVM | Enhetstype ukjent when the strings are inconclusive |
 | Network details | Existing local network reader: adapter, link speed, gateway, DNS, addresses, Wi-Fi | Ikke tilgjengelig |
 
@@ -43,7 +44,7 @@ Windows support status is not guessed. If the release is not in the built-in tab
 
 These values are marked Ikke tilgjengelig rather than estimated:
 
-- Cloud-delivered protection, last quick scan, and last full scan, unless Windows returns them. The current readers do not reliably provide them.
+- Cloud-delivered protection and Defender scan times, unless `Get-MpComputerStatus` returns them.
 - Detailed NVMe SMART attribute tables and SSD remaining life. Windows reported disk health is used. Life is not estimated.
 - Physical CPU temperature and SSD remaining life on a virtual machine.
 - Expected ISP speed. No new external speed, IP, or ISP service was added.
