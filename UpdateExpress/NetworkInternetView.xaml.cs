@@ -45,6 +45,8 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         InitializeComponent();
         FontFamily = ShellChrome.BodyFont;
         FontSize = 14;
+        // The main-window header already shows this page name.
+        TitleText.Visibility = Visibility.Collapsed;
         ApplyAppearance();
         Loaded += (_, _) =>
         {

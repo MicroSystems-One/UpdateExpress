@@ -48,7 +48,7 @@ public partial class SecurityOverviewView : System.Windows.Controls.UserControl
 
     /// <param name="lastCompleted">The last finished assessment the caller knows of, shown until a fresh one answers.</param>
     /// <param name="formatTime">How the main window writes a date and time.</param>
-    internal SecurityOverviewView(bool norwegian, SecurityAssessmentSnapshot? lastCompleted, Func<DateTime, string>? formatTime = null)
+    internal SecurityOverviewView(bool norwegian, SecurityAssessmentSnapshot? lastCompleted, Func<DateTime, string>? formatTime = null, bool hostedInShell = false)
     {
         _norwegian = norwegian;
         _formatTime = formatTime ?? (time => time.ToString("g", CultureInfo.CurrentCulture));
@@ -56,6 +56,8 @@ public partial class SecurityOverviewView : System.Windows.Controls.UserControl
         InitializeComponent();
         PageTitle = T(Strings.Title);
         TitleText.Text = PageTitle;
+        if (hostedInShell)
+            TitleText.Visibility = Visibility.Collapsed;
         HonestyText.Text = T(Strings.HonestyLine);
         BaselineText.Text = Strings.Tf(Ui.BaselineNote, _norwegian, _baseline.Id);
         EmptyCategoryText.Text = T(Ui.EmptyCategory);

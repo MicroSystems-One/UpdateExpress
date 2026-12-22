@@ -26,7 +26,8 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         string uptimeText,
         string uptimeTooltip,
         LocalNetworkReader.Info network,
-        Func<PcHardwareReader.Snapshot>? hardwareReader = null)
+        Func<PcHardwareReader.Snapshot>? hardwareReader = null,
+        bool hostedInShell = false)
     {
         _norwegian = norwegian;
         var root = new Border
@@ -46,14 +47,18 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         };
 
         var body = new StackPanel();
-        body.Children.Add(new TextBlock
+        // The main-window header already shows this page name; keep the heading on the window wrapper.
+        if (!hostedInShell)
         {
-            Text = AppLanguage.ForLanguage("PC information", norwegian ? "no" : "en"),
-            FontSize = 16,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = Brush("#1C1C1C"),
-            Margin = new Thickness(0, 0, 0, 4)
-        });
+            body.Children.Add(new TextBlock
+            {
+                Text = AppLanguage.ForLanguage("PC information", norwegian ? "no" : "en"),
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brush("#1C1C1C"),
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+        }
 
         // Windows version at top (requested).
         body.Children.Add(SectionLabel(AppLanguage.ForLanguage("Windows version", norwegian ? "no" : "en")));
