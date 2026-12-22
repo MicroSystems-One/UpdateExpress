@@ -5,7 +5,6 @@ using System.Windows.Input;
 using UpdateExpress.Services;
 using WpfOrientation = System.Windows.Controls.Orientation;
 using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
-using WpfVerticalAlignment = System.Windows.VerticalAlignment;
 using WpfTextBox = System.Windows.Controls.TextBox;
 
 namespace UpdateExpress;
@@ -15,10 +14,13 @@ namespace UpdateExpress;
 /// </summary>
 internal sealed class AppNumberPrompt : Window
 {
+    internal const int MaxDigits = 4;
+    internal const int FrameDigits = 6;
+
     private readonly WpfTextBox _input;
     private int? _value;
 
-    private AppNumberPrompt(Window? owner, string title, string message, int defaultValue, int min, int max)
+    internal AppNumberPrompt(Window? owner, string title, string message, int defaultValue, int min, int max)
     {
         Title = title;
         Width = 480;
@@ -36,6 +38,7 @@ internal sealed class AppNumberPrompt : Window
         ShellChrome.FitToWorkArea(this);
         AppIcon.Apply(this);
 
+        double fieldWidth = FieldWidth();
         _input = new WpfTextBox
         {
             Text = defaultValue.ToString(CultureInfo.InvariantCulture),
@@ -43,13 +46,20 @@ internal sealed class AppNumberPrompt : Window
             FontFamily = ShellChrome.BodyFont,
             Padding = new Thickness(8, 4, 8, 4),
             Margin = new Thickness(0, 12, 0, 0),
-            MaxLength = 4,
-            HorizontalContentAlignment = WpfHorizontalAlignment.Left
+            MaxLength = MaxDigits,
+            TextAlignment = TextAlignment.Center,
+            HorizontalContentAlignment = WpfHorizontalAlignment.Center,
+            HorizontalAlignment = WpfHorizontalAlignment.Left,
+            Width = fieldWidth,
+            MinWidth = fieldWidth,
+            MaxWidth = fieldWidth,
+            AllowDrop = false
         };
         _input.PreviewTextInput += (_, e) =>
         {
-            e.Handled = e.Text.Any(c => !char.IsDigit(c));
+            e.Handled = !AllowsEdit(_input.Text, _input.SelectionStart, _input.SelectionLength, e.Text);
         };
+        System.Windows.DataObject.AddPastingHandler(_input, OnPaste);
         _input.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
@@ -126,6 +136,51 @@ internal sealed class AppNumberPrompt : Window
 
     internal int? Value => _value;
 
+    internal WpfTextBox CountField => _input;
+
+    /// <summary>Frame width for about six digits, plus the field padding and border.</summary>
+    internal static double FieldWidth()
+    {
+        var typeface = new System.Windows.Media.Typeface(
+            ShellChrome.BodyFont,
+            FontStyles.Normal,
+            FontWeights.Normal,
+            FontStretches.Normal);
+        var sample = new System.Windows.Media.FormattedText(
+            new string('0', FrameDigits),
+            CultureInfo.InvariantCulture,
+            System.Windows.FlowDirection.LeftToRight,
+            typeface,
+            14,
+            System.Windows.Media.Brushes.Black,
+            1.0);
+        return Math.Ceiling(sample.WidthIncludingTrailingWhitespace) + 16 + 4;
+    }
+
+    /// <summary>
+    /// True when inserting <paramref name="incoming"/> keeps the field at most
+    /// <see cref="MaxDigits"/> ASCII digits and nothing else.
+    /// </summary>
+    internal static bool AllowsEdit(string? current, int selectionStart, int selectionLength, string? incoming)
+    {
+        current ??= "";
+        incoming ??= "";
+        if (incoming.Length == 0)
+            return current.Length - Math.Max(0, selectionLength) <= MaxDigits;
+
+        if (incoming.Any(c => c is < '0' or > '9'))
+            return false;
+
+        if (selectionStart < 0) selectionStart = 0;
+        if (selectionStart > current.Length) selectionStart = current.Length;
+        if (selectionLength < 0) selectionLength = 0;
+        if (selectionStart + selectionLength > current.Length)
+            selectionLength = current.Length - selectionStart;
+
+        int nextLength = current.Length - selectionLength + incoming.Length;
+        return nextLength <= MaxDigits;
+    }
+
     internal static int? Ask(
         Window? owner,
         string titleKey,
@@ -142,6 +197,33 @@ internal sealed class AppNumberPrompt : Window
             min,
             max);
         return dialog.ShowDialog() == true ? dialog.Value : null;
+    }
+
+    private void OnPaste(object sender, DataObjectPastingEventArgs e)
+    {
+        if (!TryGetClipboardText(e.SourceDataObject, out string paste)
+            || !AllowsEdit(_input.Text, _input.SelectionStart, _input.SelectionLength, paste))
+        {
+            e.CancelCommand();
+        }
+    }
+
+    private static bool TryGetClipboardText(System.Windows.IDataObject data, out string text)
+    {
+        text = "";
+        if (data.GetDataPresent(System.Windows.DataFormats.UnicodeText, true))
+        {
+            text = data.GetData(System.Windows.DataFormats.UnicodeText, true) as string ?? "";
+            return true;
+        }
+
+        if (data.GetDataPresent(System.Windows.DataFormats.Text, true))
+        {
+            text = data.GetData(System.Windows.DataFormats.Text, true) as string ?? "";
+            return true;
+        }
+
+        return false;
     }
 
     private bool TryAccept(int min, int max)
