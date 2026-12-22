@@ -114,9 +114,9 @@ internal static class AppUpdatePrompt
                         ToolTipIcon.Info);
                     ShowAppLanguageDialog(
                         AppLanguage.Tf(
-                            "Update Express is up to date.\n\nInstalled version: {0}",
+                            "Windows Update Express is up to date.\n\nInstalled version: {0}",
                             result.InstalledVersion),
-                        "Update Express",
+                        "Windows Update Express",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                     return false;
@@ -132,7 +132,7 @@ internal static class AppUpdatePrompt
                     bool canInstall = !string.IsNullOrWhiteSpace(result.DownloadUrl) && !string.IsNullOrWhiteSpace(result.Sha256);
                     bool hasDownload = !string.IsNullOrWhiteSpace(result.DownloadUrl);
                     string header =
-                        AppLanguage.T("A newer Update Express version is available.") + "\n\n" +
+                        AppLanguage.T("A newer Windows Update Express version is available.") + "\n\n" +
                         AppLanguage.Tf("Installed: {0}", result.InstalledVersion) + "\n" +
                         AppLanguage.Tf("Available: {0}", result.AvailableVersion) + "\n\n" +
                         notes;
@@ -144,7 +144,7 @@ internal static class AppUpdatePrompt
                     if (canInstall)
                     {
                         body = header + "\n\n" +
-                            AppLanguage.T("Install now (closes open Update Express, then download + verify SHA-256 + replace)");
+                            AppLanguage.T("Install now (closes open Windows Update Express, then download + verify SHA-256 + replace)");
                         buttons = MessageBoxButtons.YesNoCancel;
                         primaryLabel = AppLanguage.T("Install now");
                         secondaryLabel = AppLanguage.T("Open download page");
@@ -167,7 +167,7 @@ internal static class AppUpdatePrompt
 
                     var choice = ShowAppLanguageDialog(
                         body,
-                        AppLanguage.T("Update Express update available"),
+                        AppLanguage.T("Windows Update Express update available"),
                         buttons,
                         MessageBoxIcon.Information,
                         primaryLabel,
@@ -179,7 +179,7 @@ internal static class AppUpdatePrompt
                         if (!UpgradeShutdown.EnsureUiClosedForUpgrade())
                         {
                             balloon?.Invoke(
-                                AppLanguage.T("Upgrade cancelled — close Update Express and try again."),
+                                AppLanguage.T("Upgrade cancelled — close Windows Update Express and try again."),
                                 ToolTipIcon.Warning);
                             return false;
                         }
@@ -192,7 +192,7 @@ internal static class AppUpdatePrompt
                         {
                             ShowAppLanguageDialog(
                                 AppLanguage.Tf("Could not open download page: {0}", error ?? ""),
-                                "Update Express",
+                                "Windows Update Express",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning);
                         }
@@ -209,9 +209,9 @@ internal static class AppUpdatePrompt
                     balloon?.Invoke(AppLanguage.T("Application update check failed."), ToolTipIcon.Warning);
                     ShowAppLanguageDialog(
                         AppLanguage.Tf(
-                            "Could not check for Update Express updates.\n\n{0}",
+                            "Could not check for Windows Update Express updates.\n\n{0}",
                             result.Error ?? AppLanguage.T("Unknown error")),
-                        "Update Express",
+                        "Windows Update Express",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
                     return false;
@@ -291,7 +291,7 @@ internal static class AppUpdatePrompt
     {
         using var form = new Form
         {
-            Text = caption,
+            Text = UiPrompt.NoticeCaption(caption),
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = false,

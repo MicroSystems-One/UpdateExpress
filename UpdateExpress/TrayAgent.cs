@@ -235,7 +235,7 @@ internal sealed class TrayAgent : IDisposable
         AppUpdatePrompt.StartCheck(
             automatic,
             onUpdateInstallRequested: StartAppUpdateInstall,
-            balloon: (text, icon) => ShowAppBalloon("Update Express", text, icon));
+            balloon: (text, icon) => ShowAppBalloon("Windows Update Express", text, icon));
         // Re-enable menu shortly when not installing; install path keeps it disabled until failure/shutdown.
         if (!automatic)
         {
@@ -272,11 +272,11 @@ internal sealed class TrayAgent : IDisposable
                 {
                     await _dispatcher.InvokeAsync(() =>
                     {
-                        ShowAppBalloon("Update Express", "Update installation failed.", ToolTipIcon.Error);
+                        ShowAppBalloon("Windows Update Express", "Update installation failed.", ToolTipIcon.Error);
                         UiPrompt.Show(
-                            AppLanguage.T("Could not install the Update Express update.") + "\n\n" + ex.Message +
+                            AppLanguage.T("Could not install the Windows Update Express update.") + "\n\n" + ex.Message +
                             "\n\n" + AppLanguage.T("The installed version was not changed."),
-                            "Update Express",
+                            "Windows Update Express",
                             MessageBoxButton.OK,
                             MessageBoxImage.Error);
                     });
@@ -312,6 +312,7 @@ internal sealed class TrayAgent : IDisposable
         try
         {
             if (_disposed) return;
+            title = UiPrompt.NoticeCaption(title);
             if (!MaintenanceNoticeAllowed(title, text, icon)) return;
             _tray.BalloonTipTitle = title;
             _tray.BalloonTipText = text;
@@ -364,7 +365,7 @@ internal sealed class TrayAgent : IDisposable
             return;
 
         bool norwegian = AppLanguage.IsNorwegian;
-        string title = norwegian ? "Update Express – Planlagt installasjon" : "Update Express – Scheduled install";
+        string title = norwegian ? "Windows Update Express – Planlagt installasjon" : "Windows Update Express – Scheduled install";
         string text = norwegian
             ? $"{notice.Category}: installasjon kl. {notice.ScheduledAt:dd.MM HH:mm}. {(string.IsNullOrWhiteSpace(notice.Detail) ? "Lagre arbeidet før du går." : notice.Detail)}"
             : $"{notice.Category}: install at {notice.ScheduledAt:dd.MM HH:mm}. {(string.IsNullOrWhiteSpace(notice.Detail) ? "Save your work before you leave." : notice.Detail)}";
@@ -443,8 +444,8 @@ internal sealed class TrayAgent : IDisposable
         try { _dispatcher.BeginInvoke(new Action(() =>
         {
             if (_disposed) return;
-            _tray.BalloonTipTitle = "Update Express – nye oppdateringer";
-            _tray.BalloonTipText = $"{fresh} nye oppdateringer registrert ({total} totalt). Åpne Update Express for å vurdere dem.";
+            _tray.BalloonTipTitle = UiPrompt.NoticeCaption("Windows Update Express – nye oppdateringer");
+            _tray.BalloonTipText = $"{fresh} nye oppdateringer registrert ({total} totalt). Åpne Windows Update Express for å vurdere dem.";
             _tray.BalloonTipIcon = ToolTipIcon.Info;
             _tray.ShowBalloonTip(8000);
         })); }

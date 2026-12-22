@@ -62,7 +62,7 @@ public sealed class LauncherWindow : Window
             {
                 try { ElevationHelper.RestartElevated(); Close(); }
                 catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { /* User cancelled UAC. */ }
-                catch (Exception ex) { UiPrompt.Show(AppLanguage.T("Could not request administrator privileges: ") + ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
+                catch (Exception ex) { UiPrompt.Show(AppLanguage.T("Could not request administrator privileges: ") + ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
                 return;
             }
             new MainWindow().Show(); Close();
@@ -123,7 +123,7 @@ public sealed class LauncherWindow : Window
             button.Click += (_, _) =>
             {
                 try { action(); }
-                catch (Exception ex) { UiPrompt.Show(ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
+                catch (Exception ex) { UiPrompt.Show(ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
             };
             grid.Children.Add(button);
         }

@@ -546,7 +546,7 @@ public sealed class InstallationOptionsWindow : Window
         {
             UiPrompt.Show(this,
                 AppLanguage.ForLanguage("Select at least one day.", _norwegian ? "no" : "en"),
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                UiPrompt.NoticeCaption(Title), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
 
@@ -568,8 +568,8 @@ public sealed class InstallationOptionsWindow : Window
         if (_service.IsChecked == true)
         {
             var consent = UiPrompt.Show(this,
-                AppLanguage.ForLanguage("You chose to install Update Express as a Windows service (LocalSystem).\n\nThe service can run background automation without a signed-in user. UI and prompts stay in the user session.\n\nIn the Services list it appears as “Update Express”.\n\nContinue?", _norwegian ? "no" : "en"),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+                AppLanguage.ForLanguage("You chose to install Windows Update Express as a Windows service (LocalSystem).\n\nThe service can run background automation without a signed-in user. UI and prompts stay in the user session.\n\nIn the Services list it appears as “Update Express”.\n\nContinue?", _norwegian ? "no" : "en"),
+                UiPrompt.NoticeCaption(Title), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (consent != MessageBoxResult.Yes)
                 return false;
         }

@@ -75,7 +75,7 @@ public partial class ErrorCodeFixDialog : Window
         }
         catch (Exception ex)
         {
-            UiPrompt.Show(this, ex.Message, "Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiPrompt.Show(this, ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         e.Handled = true;
     }

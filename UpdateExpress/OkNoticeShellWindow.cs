@@ -22,7 +22,7 @@ internal abstract class OkNoticeShellWindow : Window
 
     protected void InitNoticeShell(string title)
     {
-        Title = title;
+        Title = UiPrompt.NoticeCaption(title);
         NoticeLook.ApplyTo(this);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowActivated = true;

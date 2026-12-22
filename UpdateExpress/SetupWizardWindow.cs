@@ -250,7 +250,7 @@ public sealed class SetupWizardWindow : Window
                 {
                     UiPrompt.Show(this,
                         W("Check the active hours."),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        UiPrompt.NoticeCaption(Title), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
                 _activeStart = _activeStartClock.GetActiveStored();
@@ -264,7 +264,7 @@ public sealed class SetupWizardWindow : Window
                 {
                     UiPrompt.Show(this,
                         W("Select at least one day."),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        UiPrompt.NoticeCaption(Title), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
                 _daysMask = mask;

@@ -26,7 +26,7 @@ internal sealed class UnattendedRunResultWindow : Window
     public UnattendedRunResultWindow(UnattendedUntilClearState state, bool norwegian, int autoCloseSeconds = 300)
     {
         string language = norwegian ? "no" : "en";
-        Title = AppLanguage.ForLanguage("Update Express – Overnight update results", language);
+        Title = AppLanguage.ForLanguage("Windows Update Express – Overnight update results", language);
         AppIcon.Apply(this);
         Width = 560;
         MinWidth = 480;

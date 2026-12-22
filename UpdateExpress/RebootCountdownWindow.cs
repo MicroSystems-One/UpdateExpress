@@ -50,7 +50,7 @@ internal sealed class RebootCountdownWindow : Window
         _cancelSignal = cancelSignal;
         _deadlineUtc = DateTime.UtcNow.AddSeconds(Math.Max(1, countdownSeconds));
 
-        Title = AppLanguage.T("Update Express – Restart");
+        Title = AppLanguage.T("Windows Update Express – Restart");
         NoticeLook.ApplyTo(this);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = true;
@@ -274,7 +274,7 @@ internal sealed class RebootCountdownWindow : Window
 
                 case Choice.RestartNow:
                     RebootCoordinator.ClearPending();
-                    RebootCoordinator.RestartNow(source, AppLanguage.T("Update Express: restart now."), userChoice: true);
+                    RebootCoordinator.RestartNow(source, AppLanguage.T("Windows Update Express: restart now."), userChoice: true);
                     break;
 
                 case Choice.Postpone:

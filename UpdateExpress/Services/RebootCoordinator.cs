@@ -117,14 +117,14 @@ internal static class RebootCoordinator
         return StartCountdownReboot(
             source,
             reboot.CountdownSeconds,
-            "Update Express: restart required after Windows updates. Save your work.",
+            "Windows Update Express: restart required after Windows updates. Save your work.",
             showUi: true,
             owner: owner);
     }
 
     internal static InformationNotice DeferredRestartNotice(DateTime when, AutoRebootPolicy reboot, bool norwegian)
     {
-        string title = norwegian ? "Update Express – omstart planlagt" : "Update Express – restart scheduled";
+        string title = norwegian ? "Windows Update Express – omstart planlagt" : "Windows Update Express – restart scheduled";
         string hours = $"{MaintenancePresentation.FormatActiveStored(reboot.ActiveHoursStart)}–{MaintenancePresentation.FormatActiveStored(reboot.ActiveHoursEnd)}";
         string whenText = NoticeDates.DayAndTimeInline(when, norwegian);
         if (norwegian)
@@ -133,14 +133,14 @@ internal static class RebootCoordinator
                 title,
                 "Omstart er nødvendig.",
                 $"Automatisk omstart er satt til utenfor arbeidstid ({hours}).\n" +
-                $"Update Express tilbyr/omstarter rundt {whenText} (nedtelling {reboot.CountdownSeconds}s).");
+                $"Windows Update Express tilbyr/omstarter rundt {whenText} (nedtelling {reboot.CountdownSeconds}s).");
         }
 
         return new InformationNotice(
             title,
             "A restart is required.",
             $"Auto-reboot is set to outside active hours ({hours}).\n" +
-            $"Update Express will offer/restart around {whenText} (countdown {reboot.CountdownSeconds}s).");
+            $"Windows Update Express will offer/restart around {whenText} (countdown {reboot.CountdownSeconds}s).");
     }
 
     internal static void SchedulePending(
@@ -316,10 +316,10 @@ internal static class RebootCoordinator
 
             bool norwegian = string.Equals(ReminderSchedule.Load().Language, "no", StringComparison.OrdinalIgnoreCase);
             comment = !string.Equals(pending.Source, "reminder", StringComparison.OrdinalIgnoreCase)
-                ? "Update Express: restart after updates. Save your work."
+                ? "Windows Update Express: restart after updates. Save your work."
                 : norwegian
-                    ? "Update Express: omstart etter bekreftet vedlikeholdspåminnelse. Lagre arbeidet."
-                    : "Update Express: restart after confirmed maintenance reminder. Save your work.";
+                    ? "Windows Update Express: omstart etter bekreftet vedlikeholdspåminnelse. Lagre arbeidet."
+                    : "Windows Update Express: restart after confirmed maintenance reminder. Save your work.";
         }
         else
         {
@@ -342,7 +342,7 @@ internal static class RebootCoordinator
                 return;
             }
 
-            comment = "Update Express: deferred restart after Windows updates. Save your work.";
+            comment = "Windows Update Express: deferred restart after Windows updates. Save your work.";
         }
 
         if (allowUiPrompt)
@@ -400,7 +400,7 @@ internal static class RebootCoordinator
     /// </summary>
     internal static void RestartNow(string source, string comment, bool userChoice = false)
     {
-        string safeComment = (comment ?? "Update Express restart").Replace("\"", "'");
+        string safeComment = (comment ?? "Windows Update Express restart").Replace("\"", "'");
         try
         {
             AgentLog.Write(userChoice
@@ -423,7 +423,7 @@ internal static class RebootCoordinator
             UiPrompt.Show(
                 AppLanguage.T("Could not restart Windows.") + "\n\n" + ex.Message +
                 "\n\n" + AppLanguage.T("Restart Windows manually when convenient."),
-                "Update Express",
+                "Windows Update Express",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -434,7 +434,7 @@ internal static class RebootCoordinator
     {
         int seconds = Math.Clamp(countdownSeconds, 0, 3600);
         if (seconds < 5) seconds = 5;
-        string safeComment = (comment ?? "Update Express restart").Replace("\"", "'");
+        string safeComment = (comment ?? "Windows Update Express restart").Replace("\"", "'");
         try
         {
             AgentLog.Write($"Starting reboot countdown ({seconds}s) for {source}.");
@@ -454,7 +454,7 @@ internal static class RebootCoordinator
             UiPrompt.Show(
                 AppLanguage.T("Could not start the Windows restart countdown.") + "\n\n" + ex.Message +
                 "\n\n" + AppLanguage.T("Restart Windows manually when convenient."),
-                "Update Express",
+                "Windows Update Express",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

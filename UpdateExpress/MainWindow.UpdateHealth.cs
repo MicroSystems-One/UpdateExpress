@@ -179,8 +179,8 @@ public partial class MainWindow
         {
             UiPrompt.Show(this,
                 norwegian
-                    ? "Feilrettingen installeres ikke herfra. Windows Update må tilby KB" + kb + ", og pakkesignaturen er ikke kontrollert av Update Express.\n\n" + plan.Reason
-                    : "The fix is not installed from this button. Windows Update must offer KB" + kb + ", and Update Express has not verified the package signature.\n\n" + plan.Reason,
+                    ? "Feilrettingen installeres ikke herfra. Windows Update må tilby KB" + kb + ", og pakkesignaturen er ikke kontrollert av Windows Update Express.\n\n" + plan.Reason
+                    : "The fix is not installed from this button. Windows Update must offer KB" + kb + ", and Windows Update Express has not verified the package signature.\n\n" + plan.Reason,
                 "Update Health Protection", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }

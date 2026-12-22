@@ -44,7 +44,7 @@ public partial class SoftwareUpdatesDialog : Window
         ShellChrome.FitToWorkArea(this);
 
         string category = AppLanguage.T(displayName);
-        Title = AppLanguage.Tf("Update Express – {0} updates", category);
+        Title = AppLanguage.Tf("Windows Update Express – {0} updates", category);
         bool windowsCategory = displayName is "Critical" or "General";
         HeadingText.Text = windowsCategory
             ? AppLanguage.Tf("{0} Windows updates ready", category)

@@ -29,7 +29,7 @@ internal static class DownloadPromptAutomation
             filter: UpdateCategoryRules.IsCriticalSoftware,
             nonePendingDetail: "No MSRC Critical/Important software updates pending.",
             displayName: "Critical",
-            balloonTitle: "Update Express – Critical updates",
+            balloonTitle: "Windows Update Express – Critical updates",
             elevateArg: "--apply-critical-install",
             minIntervalMinutes: 60,
             useWeeklySchedule: false);
@@ -42,7 +42,7 @@ internal static class DownloadPromptAutomation
             filter: UpdateCategoryRules.IsGeneralSoftware,
             nonePendingDetail: "No general Windows software updates pending.",
             displayName: "General",
-            balloonTitle: "Update Express – General updates",
+            balloonTitle: "Windows Update Express – General updates",
             elevateArg: "--apply-general-install",
             minIntervalMinutes: 1440,
             useWeeklySchedule: true);
@@ -490,7 +490,7 @@ internal static class DownloadPromptAutomation
         {
             UiPrompt.Show(
                 $"No {displayName.ToLowerInvariant()} updates were queued for installation.",
-                "Update Express",
+                "Windows Update Express",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Information);
             return;
@@ -500,7 +500,7 @@ internal static class DownloadPromptAutomation
         {
             UiPrompt.Show(
                 $"Administrator privileges are required to install {displayName.ToLowerInvariant()} Windows updates.",
-                "Update Express",
+                "Windows Update Express",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);
             return;
@@ -672,7 +672,7 @@ internal static class DownloadPromptAutomation
                     UiPrompt.Show(
                         manager,
                         $"Could not install {displayName.ToLowerInvariant()} updates.\n\n" + ex.Message + "\n\nSee agent.log for details.",
-                        "Update Express",
+                        "Windows Update Express",
                         System.Windows.MessageBoxButton.OK,
                         System.Windows.MessageBoxImage.Error);
                 }

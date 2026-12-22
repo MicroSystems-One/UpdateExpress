@@ -155,7 +155,7 @@ public partial class ReminderDialog : Window
 
         if (norwegian)
         {
-            Title = "Update Express – Påminnelse";
+            Title = "Windows Update Express – Påminnelse";
             DialogHeading.Text = "Planlagt Windows-vedlikehold";
             SaveWorkText.Text = "Lagre arbeidet og lukk programmer før du går. Oppdateringer eller omstart kan ellers føre til tap av ulagrede data.";
             PowerText.Text = "La PC-en stå på, koblet til strøm og internett, og unngå hvilemodus. Bekreft planlegger omstart i dette tidsrommet.";

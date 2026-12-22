@@ -22,7 +22,7 @@ internal sealed class RestartRequiredWaitWindow : Window
 
     public RestartRequiredWaitWindow()
     {
-        Title = AppLanguage.T("Update Express – Restart");
+        Title = AppLanguage.T("Windows Update Express – Restart");
         NoticeLook.ApplyTo(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;

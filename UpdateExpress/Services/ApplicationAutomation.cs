@@ -341,7 +341,7 @@ internal static class ApplicationAutomation
                 return;
             }
 
-            try { _balloon?.Invoke("Update Express – Application updates", balloonText); }
+            try { _balloon?.Invoke("Windows Update Express – Application updates", balloonText); }
             catch { }
 
             AgentLog.Write($"Applications automation: presenting confirmation dialog ({prompt.Updates.Count}).");
@@ -518,7 +518,7 @@ internal static class ApplicationAutomation
             {
                 UiPrompt.Show(
                     "An Applications install helper is already running.",
-                    "Update Express",
+                    "Windows Update Express",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
                 return;
@@ -530,7 +530,7 @@ internal static class ApplicationAutomation
             {
                 UiPrompt.Show(
                     "No application updates were queued for installation.",
-                    "Update Express",
+                    "Windows Update Express",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
                 return;
@@ -540,7 +540,7 @@ internal static class ApplicationAutomation
             {
                 UiPrompt.Show(
                     "Administrator privileges are required to install application updates.",
-                    "Update Express",
+                    "Windows Update Express",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Warning);
                 return;
