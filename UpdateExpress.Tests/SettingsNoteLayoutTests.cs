@@ -42,20 +42,24 @@ public class SettingsNoteLayoutTests
         Assert.Equal("Lagre", UiStrings.Norwegian["Save"]);
         Assert.Equal("Save", AppLanguage.ForLanguage("Save", "en"));
 
-        int languageRow = settings.IndexOf("Name = \"SettingsLanguageAppearanceRow\"", StringComparison.Ordinal);
-        int tag = settings.IndexOf("Children = { _machineTag, _saveTag }", languageRow, StringComparison.Ordinal);
-        int hint = settings.IndexOf("_tagsHint", tag, StringComparison.Ordinal);
-        int clockRow = settings.IndexOf("Name = \"SettingsClockDateRow\"", StringComparison.Ordinal);
-        Assert.True(languageRow >= 0 && tag > languageRow && hint > tag && clockRow > hint);
+        int page = settings.IndexOf("Content = SettingsFormChrome.PageCard", StringComparison.Ordinal);
+        Assert.True(page >= 0);
+        string visible = settings[page..];
+        int languageRow = visible.IndexOf("languageAppearanceRow", StringComparison.Ordinal);
+        int tag = visible.IndexOf("Children = { _machineTag, _saveTag }", StringComparison.Ordinal);
+        int hint = visible.IndexOf("_tagsHint", StringComparison.Ordinal);
+        int clockOnPage = visible.IndexOf("clockDateRow", StringComparison.Ordinal);
+        Assert.True(languageRow >= 0 && tag > languageRow && hint > tag && clockOnPage > hint);
 
-        Assert.Contains("DockPanel.SetDock(appearanceBlock, System.Windows.Controls.Dock.Right)", settings);
-        Assert.Contains("languageAppearanceRow.Children.Add(appearanceBlock)", settings);
+        Assert.Contains("Grid.SetColumn(languageBlock, 0)", settings);
+        Assert.Contains("Grid.SetColumn(appearanceBlock, 1)", settings);
+        Assert.Contains("appearanceBlock.HorizontalAlignment = System.Windows.HorizontalAlignment.Right", settings);
         Assert.Contains("languageAppearanceRow.Children.Add(languageBlock)", settings);
-        int appearanceAdded = settings.IndexOf("languageAppearanceRow.Children.Add(appearanceBlock)", StringComparison.Ordinal);
-        int languageAdded = settings.IndexOf("languageAppearanceRow.Children.Add(languageBlock)", StringComparison.Ordinal);
-        Assert.True(appearanceAdded >= 0 && languageAdded > appearanceAdded);
+        Assert.Contains("languageAppearanceRow.Children.Add(appearanceBlock)", settings);
 
-        string clockDate = settings[clockRow..settings.IndexOf("Content = SettingsFormChrome.PageCard", clockRow, StringComparison.Ordinal)];
+        int clockRow = settings.IndexOf("Name = \"SettingsClockDateRow\"", StringComparison.Ordinal);
+        Assert.True(clockRow >= 0 && clockRow < page);
+        string clockDate = settings[clockRow..page];
         Assert.Contains("Orientation = System.Windows.Controls.Orientation.Horizontal", clockDate);
         Assert.Contains("_clockCaption", clockDate);
         Assert.Contains("_clock12, _clock24", clockDate);
@@ -87,7 +91,7 @@ public class SettingsNoteLayoutTests
             window.Show();
             window.UpdateLayout();
 
-            var languageRow = FindNamed<DockPanel>(view, "SettingsLanguageAppearanceRow");
+            var languageRow = FindNamed<Grid>(view, "SettingsLanguageAppearanceRow");
             var clockRow = FindNamed<StackPanel>(view, "SettingsClockDateRow");
             var tag = FindNamed<TextBox>(view, "SettingsMachineTag");
             var save = FindNamed<Button>(view, "SettingsMachineTagSave");
@@ -97,7 +101,8 @@ public class SettingsNoteLayoutTests
             Assert.NotNull(save);
 
             RadioButton languageChoice = FindRadio(view, "English", "Norsk");
-            RadioButton appearanceChoice = FindRadio(view, "Light", "Dark", "System", "Lys", "Mørk");
+            RadioButton appearanceChoice = FindRadio(view, "Light", "Lys");
+            RadioButton appearanceLast = FindRadio(view, "System");
             RadioButton clockChoice = FindRadio(view, "12h", "24h", "12t", "24t");
             ComboBox dateFormat = FindDescendant<ComboBox>(view)!;
             TextBlock preview = FindPreview(view);
@@ -116,7 +121,7 @@ public class SettingsNoteLayoutTests
             Point dateOrigin = dateFormat.TransformToAncestor(view).Transform(new Point(0, 0));
             Point previewOrigin = preview.TransformToAncestor(view).Transform(new Point(0, 0));
             Point rowOrigin = languageRow!.TransformToAncestor(view).Transform(new Point(0, 0));
-            Point appearanceRight = appearanceChoice.TransformToAncestor(view).Transform(new Point(appearanceChoice.ActualWidth, 0));
+            Point appearanceRight = appearanceLast.TransformToAncestor(view).Transform(new Point(appearanceLast.ActualWidth, 0));
             Point rowRight = languageRow.TransformToAncestor(view).Transform(new Point(languageRow.ActualWidth, 0));
 
             Assert.InRange(tagOrigin.X, languageOrigin.X - 2, languageOrigin.X + 2);
@@ -127,8 +132,11 @@ public class SettingsNoteLayoutTests
             Assert.True(hintOrigin.Y > tagOrigin.Y);
             Assert.InRange(hintOrigin.X, tagOrigin.X - 2, tagOrigin.X + 2);
             Assert.InRange(appearanceOrigin.Y, languageOrigin.Y - 8, languageOrigin.Y + 8);
+            Assert.InRange(appearanceLast.TransformToAncestor(view).Transform(new Point(0, 0)).Y, languageOrigin.Y - 8, languageOrigin.Y + 8);
             Assert.True(appearanceOrigin.X > languageOrigin.X + languageChoice.ActualWidth);
+            Assert.True(appearanceRight.X > appearanceOrigin.X + appearanceChoice.ActualWidth);
             Assert.InRange(appearanceRight.X, rowRight.X - 8, rowRight.X + 2);
+            Assert.True(languageRow.ActualWidth > 400);
             Assert.True(rowOrigin.Y < tagOrigin.Y);
 
             Assert.InRange(dateOrigin.Y, clockOrigin.Y - 16, clockOrigin.Y + 48);

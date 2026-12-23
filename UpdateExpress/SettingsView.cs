@@ -154,14 +154,23 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
                 new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } }
             }
         };
-        var languageAppearanceRow = new System.Windows.Controls.DockPanel
+        var languageAppearanceRow = new System.Windows.Controls.Grid
         {
-            Name = "SettingsLanguageAppearanceRow",
-            LastChildFill = true
+            Name = "SettingsLanguageAppearanceRow"
         };
-        System.Windows.Controls.DockPanel.SetDock(appearanceBlock, System.Windows.Controls.Dock.Right);
-        languageAppearanceRow.Children.Add(appearanceBlock);
+        languageAppearanceRow.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+        {
+            Width = new GridLength(1, GridUnitType.Star)
+        });
+        languageAppearanceRow.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
+        {
+            Width = GridLength.Auto
+        });
+        System.Windows.Controls.Grid.SetColumn(languageBlock, 0);
+        System.Windows.Controls.Grid.SetColumn(appearanceBlock, 1);
+        appearanceBlock.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
         languageAppearanceRow.Children.Add(languageBlock);
+        languageAppearanceRow.Children.Add(appearanceBlock);
 
         var clockDateRow = new StackPanel
         {
