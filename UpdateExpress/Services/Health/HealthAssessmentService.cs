@@ -762,7 +762,7 @@ internal static class HealthAssessmentService
             return Check("hw-disk-space", HealthCheckCategory.Hardware, "System disk space", HealthCheckStatus.NotAvailable,
                 HealthCheckSeverity.None, "", "> 20% free",
                 "System disk free space could not be read.",
-                "Open Hard disk status and check free space.",
+                "Open Harddrive status and check free space.",
                 "DriveInfo", now, 8);
         }
 

@@ -637,10 +637,10 @@
         <TextBlock x:Name="NavInternetTestLabel" Text="Internet test" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
-      <Button x:Name="NavDriveHealthButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavDriveHealth_Click" AutomationProperties.Name="Hard disk status">
+      <Button x:Name="NavDriveHealthButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavDriveHealth_Click" AutomationProperties.Name="Harddrive status">
        <StackPanel Orientation="Horizontal">
         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xEDA2;" FontSize="16" Width="20" VerticalAlignment="Center"/>
-        <TextBlock x:Name="NavDriveHealthLabel" Text="Hard disk status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
+        <TextBlock x:Name="NavDriveHealthLabel" Text="Harddrive status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Visibility="Collapsed"/>
        </StackPanel>
       </Button>
       <Button x:Name="NavFixItButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavFixIt_Click" AutomationProperties.Name="Fix update issues">

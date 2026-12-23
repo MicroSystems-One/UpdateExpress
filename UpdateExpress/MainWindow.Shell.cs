@@ -380,7 +380,7 @@ public partial class MainWindow
             "thispc" => "This PC",
             "security" => "Security Overview",
             "internet" => "Internet test",
-            "drives" => "Hard disk status",
+            "drives" => "Harddrive status",
             "fixit" => "Fix update issues",
             "proxy" => "Proxy settings",
             "settings" => "Settings",
@@ -395,7 +395,7 @@ public partial class MainWindow
             "thispc" => "PC information",
             "security" => "Security Overview",
             "internet" => "Internet test",
-            "drives" => "Hard disk status",
+            "drives" => "Harddrive status",
             "fixit" => "Fix update issues",
             "proxy" => "Connection-test proxy and saved PAC profile",
             "settings" => "Language, appearance, clock, date format, and install logs",
@@ -443,7 +443,7 @@ public partial class MainWindow
         if (NavInternetTestLabel is not null)
             NavInternetTestLabel.Text = Ui("Internet test");
         if (NavDriveHealthLabel is not null)
-            NavDriveHealthLabel.Text = Ui("Hard disk status");
+            NavDriveHealthLabel.Text = Ui("Harddrive status");
         if (NavFixItLabel is not null)
             NavFixItLabel.Text = Ui("Fix update issues");
         if (NavProxyLabel is not null)
@@ -459,7 +459,7 @@ public partial class MainWindow
         if (NavInternetTestButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavInternetTestButton, NavInternetTestLabel?.Text ?? Ui("Internet test"));
         if (NavDriveHealthButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? Ui("Hard disk status"));
+            System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? Ui("Harddrive status"));
         if (NavFixItButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavFixItButton, NavFixItLabel?.Text ?? Ui("Fix update issues"));
         if (NavProxyButton is not null)

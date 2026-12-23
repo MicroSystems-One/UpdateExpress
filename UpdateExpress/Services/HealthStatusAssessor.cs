@@ -398,7 +398,7 @@ internal static class HealthStatusAssessor
         {
             return new(IdDisk, title, HealthStatusLevel.Unknown, "Unknown",
                 "No disk health data was returned.",
-                "Open Hard disk status and refresh the scan.");
+                "Open Harddrive status and refresh the scan.");
         }
 
         if (drives.Any(d => d.Level == DriveHealthLevel.Bad || d.PredictFailure == true))
@@ -424,7 +424,7 @@ internal static class HealthStatusAssessor
         {
             return new(IdDisk, title, HealthStatusLevel.Unknown, "Partially verified",
                 "Disk health could not be confirmed for every drive.",
-                "Open Hard disk status for details.");
+                "Open Harddrive status for details.");
         }
 
         return new(IdDisk, title, HealthStatusLevel.Good, "Good",

@@ -26,7 +26,7 @@
             </Canvas>
           </Viewbox>
           <StackPanel>
-            <TextBlock x:Name="TitleText" Text="Hard disk status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
+            <TextBlock x:Name="TitleText" Text="Harddrive status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
             <TextBlock x:Name="SubtitleText" Margin="0,2,0,0" Foreground="#616161" FontSize="14" TextWrapping="Wrap"
                        Text="Windows health summary for local disks. Useful when a failing drive blocks updates."/>
           </StackPanel>
