@@ -209,6 +209,7 @@ public class NetworkStabilityTestTests
             "Without load",
             "Response time (without load)",
             "Response time\n(without load)",
+            "No ping replies during response time without load.",
             "Variation in response time\n(Jitter)",
             "Connection interruptions",
             "Delay spikes\n(highest response time)",
@@ -262,6 +263,10 @@ public class NetworkStabilityTestTests
         Assert.Equal("Responstid ved opplasting\n(under belastning)", UiStrings.Norwegian["Response time during upload\n(under load)"]);
         Assert.Equal("Responstid (uten belastning)", UiStrings.Norwegian["Response time (without load)"]);
         Assert.Equal("Pakketap", UiStrings.Norwegian["Packet loss"]);
+        Assert.Equal("Ingen ping-svar under responstid uten belastning.", UiStrings.Norwegian["No ping replies during response time without load."]);
+        Assert.Equal("Ingen ping-svar under responstid uten belastning.", UiStrings.Norwegian["No ping replies during the idle line."]);
+        Assert.DoesNotContain("hvilelinjen", UiStrings.Norwegian["No ping replies during response time without load."]);
+        Assert.DoesNotContain("hvilelinjen", UiStrings.Norwegian["No ping replies during the idle line."]);
         Assert.Equal("WAN-IP", UiStrings.Norwegian["WAN IP"]);
         Assert.Equal("Internettleverandør", UiStrings.Norwegian["Internet provider"]);
         Assert.Equal("Utilgjengelig", UiStrings.Norwegian["Unavailable"]);
@@ -351,6 +356,10 @@ public class NetworkStabilityTestTests
         Assert.DoesNotContain("Idle line", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
         Assert.DoesNotContain("Idle line", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs")));
         Assert.DoesNotContain("Hvilelinje", File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs")));
+        Assert.Contains("No ping replies during response time without load.", code);
+        Assert.DoesNotContain("hvilelinjen", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "UiStrings.cs")));
+        Assert.DoesNotContain("No ping replies during the idle line.", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "NetworkStabilityTest.cs")));
+        Assert.DoesNotContain("No ping replies during the idle line.", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "NetworkInternetTest.cs")));
     }
 
     private static string RepoRoot()

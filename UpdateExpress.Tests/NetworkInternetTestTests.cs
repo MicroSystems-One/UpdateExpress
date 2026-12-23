@@ -132,7 +132,11 @@ public class NetworkInternetTestTests
         Assert.Null(result.Speed.UploadLatencyMs);
         Assert.Equal(90, result.Speed.DownloadMbps!.Value, 5);
         Assert.Equal(70, result.Speed.UploadMbps!.Value, 5);
-        Assert.Equal("No ping replies during the idle line.", result.Stability.Error);
+        Assert.Equal("No ping replies during response time without load.", result.Stability.Error);
+        Assert.Equal("Ingen ping-svar under responstid uten belastning.", UiStrings.Norwegian["No ping replies during response time without load."]);
+        Assert.Equal("No ping replies during response time without load.", AppLanguage.ForLanguage("No ping replies during response time without load.", "en"));
+        Assert.Equal("Ingen ping-svar under responstid uten belastning.", AppLanguage.ForLanguage("No ping replies during response time without load.", "no"));
+        Assert.DoesNotContain("hvilelinjen", UiStrings.Norwegian["No ping replies during response time without load."]);
         Assert.True(string.IsNullOrWhiteSpace(result.Error));
     }
 

@@ -226,7 +226,7 @@ internal static class NetworkInternetTest
         bool pingAvailable = metrics is { SuccessCount: > 0 };
         string? stabilityError = error;
         if (stabilityError is null && !pingAvailable)
-            stabilityError = "No ping replies during the idle line.";
+            stabilityError = "No ping replies during response time without load.";
 
         var speed = new NetworkSpeedResult
         {

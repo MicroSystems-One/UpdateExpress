@@ -88,7 +88,7 @@ internal static class NetworkStabilityTest
                 return new NetworkStabilityResult
                 {
                     Metrics = ComputeMetrics(samples),
-                    Error = "No ping replies during the idle line."
+                    Error = "No ping replies during response time without load."
                 };
             }
 

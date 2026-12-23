@@ -683,9 +683,10 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     {
         if (string.Equals(error, "Cancelled", StringComparison.Ordinal))
             return T("Cancelled");
-        if (string.Equals(error, "No ping replies during the idle line.", StringComparison.Ordinal)
+        if (string.Equals(error, "No ping replies during response time without load.", StringComparison.Ordinal)
+            || string.Equals(error, "No ping replies during the idle line.", StringComparison.Ordinal)
             || string.Equals(error, "No ping replies during the idle baseline.", StringComparison.Ordinal))
-            return T("No ping replies during the idle line.");
+            return T("No ping replies during response time without load.");
         if (string.Equals(error, "Measurement failed.", StringComparison.Ordinal))
             return T("Measurement failed.");
         return string.IsNullOrWhiteSpace(error) ? T("Measurement failed.") : error;
