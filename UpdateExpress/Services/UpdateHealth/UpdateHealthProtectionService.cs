@@ -106,7 +106,7 @@ internal static class UpdateHealthProtectionService
     /// <summary>Left-menu UHP text. The report keeps HeaderStatus; only this sidebar label says Unknown.</summary>
     internal static string SidebarHeaderStatus(string headerStatus, bool norwegian)
     {
-        if (headerStatus is "Ikke tilgjengelig" or "Unavailable")
+        if (headerStatus is "Ikke tilgjengelig" or "Unavailable" or "Ukjent" or "Unknown")
             return norwegian ? "Ukjent" : "Unknown";
         if (!norwegian && headerStatus == "Tiltak nødvendig")
             return "Action needed";
