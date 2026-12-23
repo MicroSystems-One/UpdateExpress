@@ -41,13 +41,46 @@ internal static class InstallationManager
     // ERROR_ACCESS_DISABLED_BY_POLICY — broader policy block (sometimes used instead of 4551).
     private const int NativeErrorAccessDisabledByPolicy = 1260;
 
+    /// <summary>
+    /// When set, hosted clean install returns without saving choices or starting maintenance.
+    /// Used only by windowed preview checks so this machine is not reinstalled.
+    /// </summary>
+    internal static bool PreviewHostedInstallWithoutMaintenance { get; set; }
+
     internal static void InstallOrRepair(bool repair)
     {
         var dialog = new InstallationOptionsWindow(repair);
         if (dialog.ShowDialog() != true) return;
+        ApplyInstallChoicesAndLaunch(repair, dialog, keepLauncherOpenUntilFinished: false);
+    }
+
+    /// <summary>
+    /// Clean install from the launcher: same choices as the options dialog, then keep that
+    /// window until the helper finishes so it can close automatically.
+    /// </summary>
+    internal static void InstallFromHostedWizard(InstallationOptionsWindow dialog)
+    {
+        ApplyInstallChoicesAndLaunch(repair: false, dialog, keepLauncherOpenUntilFinished: true);
+    }
+
+    internal static async Task InstallFromHostedWizardAsync(InstallationOptionsWindow dialog)
+    {
+        await ApplyInstallChoicesAndLaunchAsync(repair: false, dialog, keepLauncherOpenUntilFinished: true);
+    }
+
+    private static void ApplyInstallChoicesAndLaunch(bool repair, InstallationOptionsWindow dialog, bool keepLauncherOpenUntilFinished)
+    {
+        ApplyInstallChoicesAndLaunchAsync(repair, dialog, keepLauncherOpenUntilFinished).GetAwaiter().GetResult();
+    }
+
+    private static async Task ApplyInstallChoicesAndLaunchAsync(bool repair, InstallationOptionsWindow dialog, bool keepLauncherOpenUntilFinished)
+    {
         bool allUsers = dialog.AllUsers || dialog.InstallWindowsService;
         if (repair && IsInstalled && allUsers != (RunningMachineCopy || (!File.Exists(UserExe) && File.Exists(MachineExe))))
             throw new InvalidOperationException("Repair must use the existing installation scope. Use Install to change scope.");
+
+        if (PreviewHostedInstallWithoutMaintenance && keepLauncherOpenUntilFinished)
+            return;
 
         // Persist profile/hours/install window now so SetupCompleted is set before first UI launch
         // (avoids a second Setup wizard that re-asks the same choices).
@@ -72,14 +105,15 @@ internal static class InstallationManager
             throw;
         }
 
-        LaunchMaintenance(
+        await LaunchMaintenanceAsync(
             repair ? "repair" : "install",
             allUsers,
             dialog.DesktopShortcut,
             dialog.StartMenuShortcut,
             dialog.BackgroundAgent,
             dialog.TaskbarPin,
-            windowsService: dialog.InstallWindowsService);
+            windowsService: dialog.InstallWindowsService,
+            keepLauncherOpenUntilFinished: keepLauncherOpenUntilFinished);
     }
 
     internal static void Uninstall(bool silent = false)
@@ -93,7 +127,7 @@ internal static class InstallationManager
         // Quiet uninstall always elevates when a machine copy or Windows service may be present.
         bool machine = RunningMachineCopy || (!File.Exists(UserExe) && File.Exists(MachineExe))
             || PmeServiceControl.ReadState(WindowsServiceHost.ServiceName).Exists;
-        LaunchMaintenance("uninstall", machine, false, false, false, windowsService: false);
+        LaunchMaintenanceAsync("uninstall", machine, false, false, false, windowsService: false).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -124,10 +158,10 @@ internal static class InstallationManager
         }
         AgentLog.WriteInstall($"Launching self-update: package={verifiedPackagePath}; scope={(machine ? "machine" : "user")}; agent={agent}; taskbar={taskbar}");
         bool hadService = PmeServiceControl.ReadState(WindowsServiceHost.ServiceName).Exists;
-        LaunchMaintenance("upgrade", machine, desktop, startMenu, agent, taskbar, windowsService: hadService, packageSource: verifiedPackagePath);
+        LaunchMaintenanceAsync("upgrade", machine, desktop, startMenu, agent, taskbar, windowsService: hadService, packageSource: verifiedPackagePath).GetAwaiter().GetResult();
     }
 
-    private static void LaunchMaintenance(
+    private static async Task LaunchMaintenanceAsync(
         string operation,
         bool allUsers,
         bool desktop,
@@ -135,7 +169,8 @@ internal static class InstallationManager
         bool agent,
         bool taskbar = false,
         bool windowsService = false,
-        string? packageSource = null)
+        string? packageSource = null,
+        bool keepLauncherOpenUntilFinished = false)
     {
         string running = Environment.ProcessPath ?? throw new InvalidOperationException("Fant ikke programfilen.");
         string source = packageSource ?? running;
@@ -143,21 +178,26 @@ internal static class InstallationManager
         // Prefer the install directory over %TEMP% — App Control frequently blocks Temp launches.
         string helper = StageMaintenanceHelper(running, allUsers || windowsService);
         string helperDir = Path.GetDirectoryName(helper) ?? UserInstallDir;
-        int parentPid = Environment.ProcessId;
+        // Hosted clean install keeps the launcher open, so the helper must not wait for this process to exit.
+        int parentPid = keepLauncherOpenUntilFinished ? 0 : Environment.ProcessId;
         string silentFlag = string.Equals(Environment.GetEnvironmentVariable("UE_SILENT"), "1", StringComparison.OrdinalIgnoreCase)
             ? " --silent"
             : "";
         string serviceFlag = windowsService ? " --windows-service" : "";
+        string hostedFlag = keepLauncherOpenUntilFinished
+            ? $" --hosted-finish --skip-pid {Environment.ProcessId}"
+            : "";
         // Service install always elevates (machine scope).
         bool elevate = allUsers || windowsService || string.Equals(operation, "uninstall", StringComparison.OrdinalIgnoreCase)
             && PmeServiceControl.ReadState(WindowsServiceHost.ServiceName).Exists;
         string arguments =
             $"--apply-maintenance {operation} {parentPid} \"{source}\" {(allUsers || windowsService ? "machine" : "user")} " +
-            $"{(desktop ? 1 : 0)} {(startMenu ? 1 : 0)} {(agent ? 1 : 0)} {(taskbar ? 1 : 0)}{serviceFlag}{silentFlag}";
+            $"{(desktop ? 1 : 0)} {(startMenu ? 1 : 0)} {(agent ? 1 : 0)} {(taskbar ? 1 : 0)}{serviceFlag}{silentFlag}{hostedFlag}";
         AgentLog.WriteInstall($"Launching detached maintenance: {operation} (parent {parentPid}; service={windowsService}; elevate={elevate}); helper={helper}");
+        Process? maintenanceProcess = null;
         try
         {
-            using var maintenanceProcess = Process.Start(new ProcessStartInfo(helper, arguments)
+            maintenanceProcess = Process.Start(new ProcessStartInfo(helper, arguments)
             {
                 UseShellExecute = true,
                 WorkingDirectory = helperDir,
@@ -168,6 +208,13 @@ internal static class InstallationManager
         {
             throw new InvalidOperationException(FormatMaintenanceLaunchFailure(helper, ex), ex);
         }
+        if (keepLauncherOpenUntilFinished)
+        {
+            try { await maintenanceProcess.WaitForExitAsync(); }
+            finally { maintenanceProcess.Dispose(); }
+            return;
+        }
+        maintenanceProcess.Dispose();
         // Release locks before the helper replaces files. Shutdown must run on the WPF UI thread
         // (tray self-update downloads on a background thread).
         ShutdownCurrentApplication();
@@ -316,15 +363,34 @@ internal static class InstallationManager
                 string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase))
             || string.Equals(Environment.GetEnvironmentVariable("UE_SILENT"), "1", StringComparison.OrdinalIgnoreCase);
+        bool hostedFinish = args.Any(a => string.Equals(a, "--hosted-finish", StringComparison.OrdinalIgnoreCase));
+        int skipPid = 0;
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--skip-pid", StringComparison.OrdinalIgnoreCase))
+                int.TryParse(args[i + 1], out skipPid);
+        }
         bool windowsService = args.Any(a =>
             string.Equals(a, "--windows-service", StringComparison.OrdinalIgnoreCase)
             || string.Equals(a, "--service-install", StringComparison.OrdinalIgnoreCase));
-        string[] positional = args
-            .Where(a => !string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--windows-service", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--service-install", StringComparison.OrdinalIgnoreCase))
-            .ToArray();
+        var filtered = new List<string>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            string a = args[i];
+            if (string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--windows-service", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--service-install", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--hosted-finish", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (string.Equals(a, "--skip-pid", StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                continue;
+            }
+            filtered.Add(a);
+        }
+        string[] positional = filtered.ToArray();
         if ((positional.Length != 8 && positional.Length != 9) || !new[] { "install", "repair", "uninstall", "upgrade" }.Contains(positional[1], StringComparer.OrdinalIgnoreCase)
             || !int.TryParse(positional[2], out int parentPid))
             throw new ArgumentException("Ugyldige parametere for vedlikehold.");
@@ -372,7 +438,7 @@ internal static class InstallationManager
                     if (operation != "uninstall" && (windowsService || servicePresent))
                         windowsService = true;
                 }
-                StopInstalledProcesses(targetExe);
+                StopInstalledProcesses(targetExe, skipPid);
             }
             if (operation == "uninstall")
             {
@@ -529,7 +595,7 @@ internal static class InstallationManager
                     summary: $"Final path={targetDir}; version={displayVersion}; Logs={AgentLog.LogsDir}; deferred={deferLaunch}");
                 string completedAction = operation == "repair" ? "repaired" : operation == "upgrade" ? "updated" : "installed";
                 string scopeText = machine ? "all users" : "the current user";
-                if (!silent)
+                if (!silent && !hostedFinish)
                 {
                     AutoCloseInfoDialog.Show(
                         $"Windows Update Express was {completedAction} successfully for {scopeText}.\n\n"
@@ -755,7 +821,7 @@ internal static class InstallationManager
         catch (Exception ex) { AgentLog.WriteInstall("Could not delete staged update package folder: " + ex.Message); }
     }
 
-    private static void StopInstalledProcesses(string targetExe)
+    private static void StopInstalledProcesses(string targetExe, int skipPid = 0)
     {
         string targetFull = Path.GetFullPath(targetExe);
         foreach (var proc in Process.GetProcessesByName("UpdateExpress"))
@@ -765,6 +831,7 @@ internal static class InstallationManager
                 try
                 {
                     if (proc.Id == Environment.ProcessId) continue;
+                    if (skipPid > 0 && proc.Id == skipPid) continue;
                     // Do not use Process.MainModule — it requires full access and fails with
                     // Access Denied against the elevated MainWindow from a medium-IL helper.
                     if (!UpgradeShutdown.TryGetProcessPath(proc.Id, out string? path) ||

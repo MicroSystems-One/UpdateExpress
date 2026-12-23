@@ -64,6 +64,7 @@ public sealed class InstallationOptionsWindow : Window
         MaxLength = MachineTag.MaxLength,
         Width = 280,
         Height = 28,
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
         Margin = new Thickness(0, 0, 0, 4)
     };
     private readonly StackPanel _pageHost = new();
@@ -77,6 +78,15 @@ public sealed class InstallationOptionsWindow : Window
     private readonly bool _server;
     private readonly bool _serverTestSwitch;
     private readonly UpdatePolicy? _saved;
+    private bool _hosted;
+    private Window? _promptOwner;
+
+    /// <summary>Raised when a hosted clean-install wizard is cancelled. Repair still uses a separate dialog.</summary>
+    internal event Action? HostCancelled;
+    /// <summary>Raised when a hosted clean-install wizard is confirmed. Choices are already committed.</summary>
+    internal event Action? HostConfirmed;
+    internal int Page => _page;
+    internal bool Hosted => _hosted;
 
     public bool AllUsers => _all.IsChecked == true;
     public bool DesktopShortcut => _desktop.IsChecked == true;
@@ -99,13 +109,15 @@ public sealed class InstallationOptionsWindow : Window
 
     /// <param name="saved">For Repair: the policy to start from; what is saved on this machine when left out.</param>
     internal InstallationOptionsWindow(
-        bool repair, bool serverOs, bool serverTestSwitch, UpdatePolicy? saved = null, bool? norwegian = null)
+        bool repair, bool serverOs, bool serverTestSwitch, UpdatePolicy? saved = null, bool? norwegian = null, Window? host = null)
     {
         _server = serverOs;
         _serverTestSwitch = serverTestSwitch;
         _saved = saved;
         _repair = repair;
         _norwegian = norwegian ?? MaintenanceSetup.IsNorwegian();
+        _hosted = host is not null;
+        _promptOwner = host;
         Title = repair
             ? (AppLanguage.ForLanguage("Update Express – Repair options", _norwegian ? "no" : "en"))
             : (AppLanguage.ForLanguage("Update Express – Installation options", _norwegian ? "no" : "en"));
@@ -121,7 +133,7 @@ public sealed class InstallationOptionsWindow : Window
 
         _machineTag.Text = MachineTag.Load();
         ApplyLocalizedLabels();
-        BuildChrome();
+        BuildChrome(host);
         BuildDayBoxes();
         WireEvents();
 
@@ -132,16 +144,21 @@ public sealed class InstallationOptionsWindow : Window
 
         RefreshScopeUi();
         ShowPage(0);
+        if (host is not null)
+            ApplyHostChrome(host);
     }
 
-    private void BuildChrome()
+    private void BuildChrome(Window? host = null)
     {
         var root = new Grid { Margin = new Thickness(24, 20, 24, 20) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(27) });
-        Content = root;
+        if (host is null)
+            Content = root;
+        else
+            host.Content = root;
 
         Grid.SetRow(_heading, 0);
         root.Children.Add(_heading);
@@ -180,7 +197,7 @@ public sealed class InstallationOptionsWindow : Window
         _cancel.IsCancel = true;
         _back.Click += (_, _) => ShowPage(_page - 1);
         _next.Click += (_, _) => OnNext();
-        _cancel.Click += (_, _) => { DialogResult = false; };
+        _cancel.Click += (_, _) => CancelWizard();
 
         Grid.SetColumn(_back, 0);
         Grid.SetColumn(_next, 2);
@@ -289,6 +306,7 @@ public sealed class InstallationOptionsWindow : Window
     private void ShowPage(int page)
     {
         _page = Math.Clamp(page, 0, 2);
+        DetachReusablePageControls();
         _pageHost.Children.Clear();
 
         _heading.Text = _repair
@@ -328,9 +346,14 @@ public sealed class InstallationOptionsWindow : Window
                         Foreground = new SolidColorBrush(Color.FromRgb(196, 43, 28)),
                         Margin = new Thickness(0, 4, 0, 8)
                     });
-                _pageHost.Children.Add(Section("Tags"));
-                _pageHost.Children.Add(Hint(
-                    AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", _norwegian ? "no" : "en")));
+                var tagSection = Section("Tags");
+                var tagHint = Hint(
+                    AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", _norwegian ? "no" : "en"));
+                tagSection.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                tagHint.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                tagHint.TextAlignment = TextAlignment.Left;
+                _pageHost.Children.Add(tagSection);
+                _pageHost.Children.Add(tagHint);
                 _pageHost.Children.Add(_machineTag);
                 break;
             case 1:
@@ -390,6 +413,48 @@ public sealed class InstallationOptionsWindow : Window
             : (AppLanguage.ForLanguage("Next", _norwegian ? "no" : "en"));
     }
 
+    private void DetachReusablePageControls()
+    {
+        Detach(_current);
+        Detach(_all);
+        Detach(_profilePrivate);
+        Detach(_profileBusiness);
+        Detach(_profileBoth);
+        Detach(_profileServer);
+        Detach(_machineTag);
+        Detach(_activeStart.Panel);
+        Detach(_activeEnd.Panel);
+        Detach(_installTime.Panel);
+        foreach (var box in _dayBoxes)
+            Detach(box);
+        Detach(_rebootConfirm);
+        Detach(_rebootOutside);
+        Detach(_rebootOff);
+        Detach(_desktop);
+        Detach(_menu);
+        Detach(_taskbar);
+        Detach(_agent);
+        Detach(_service);
+        Detach(_serviceHint);
+    }
+
+    private static void Detach(FrameworkElement? element)
+    {
+        if (element is null) return;
+        switch (element.Parent)
+        {
+            case System.Windows.Controls.Panel panel:
+                panel.Children.Remove(element);
+                break;
+            case Decorator decorator when ReferenceEquals(decorator.Child, element):
+                decorator.Child = null;
+                break;
+            case ContentControl content when ReferenceEquals(content.Content, element):
+                content.Content = null;
+                break;
+        }
+    }
+
     private void OnNext()
     {
         if (_page < 2)
@@ -400,10 +465,48 @@ public sealed class InstallationOptionsWindow : Window
         }
 
         if (!TryCommit()) return;
+        if (_hosted)
+        {
+            HostConfirmed?.Invoke();
+            return;
+        }
         DialogResult = true;
     }
 
-    private UIElement Section(string en) => new TextBlock
+    private void ApplyHostChrome(Window host)
+    {
+        host.Title = Title;
+        host.SizeToContent = SizeToContent.Manual;
+        host.MinWidth = MinWidth;
+        host.MinHeight = MinHeight;
+        host.Width = Width;
+        host.Height = Height;
+        host.ResizeMode = ResizeMode;
+        ShellChrome.FitToWorkArea(host);
+    }
+
+    internal void GoToPage(int page) => ShowPage(page);
+
+    internal void SetInstalling(bool installing)
+    {
+        _back.IsEnabled = !installing && _page > 0;
+        _next.IsEnabled = !installing;
+        _cancel.IsEnabled = !installing;
+    }
+
+    private void CancelWizard()
+    {
+        if (_hosted)
+        {
+            HostCancelled?.Invoke();
+            return;
+        }
+        DialogResult = false;
+    }
+
+    private Window PromptOwner => _promptOwner ?? this;
+
+    private TextBlock Section(string en) => new TextBlock
     {
         Text = AppLanguage.ForLanguage(en, _norwegian ? "no" : "en"),
         Margin = new Thickness(0, 10, 0, 4),
@@ -557,7 +660,7 @@ public sealed class InstallationOptionsWindow : Window
             if (_dayBoxes[i].IsChecked == true) mask |= 1 << i;
         if (mask == 0)
         {
-            UiPrompt.Show(this,
+            UiPrompt.Show(PromptOwner,
                 AppLanguage.ForLanguage("Select at least one day.", _norwegian ? "no" : "en"),
                 UiPrompt.NoticeCaption(Title), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
@@ -580,7 +683,7 @@ public sealed class InstallationOptionsWindow : Window
 
         if (_service.IsChecked == true)
         {
-            var consent = UiPrompt.Show(this,
+            var consent = UiPrompt.Show(PromptOwner,
                 AppLanguage.ForLanguage("You chose to install Windows Update Express as a Windows service (LocalSystem).\n\nThe service can run background automation without a signed-in user. UI and prompts stay in the user session.\n\nIn the Services list it appears as “Update Express”.\n\nContinue?", _norwegian ? "no" : "en"),
                 UiPrompt.NoticeCaption(Title), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (consent != MessageBoxResult.Yes)
