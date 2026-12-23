@@ -17,9 +17,9 @@ public class SidebarStatusFontTests
         Assert.DoesNotContain("FontWeight", navStyle.Substring(0, navStyle.IndexOf("<ControlTemplate", StringComparison.Ordinal)));
 
         Assert.Contains("x:Name=\"NavThisPcLabel\" Text=\"This PC\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
-        Assert.Contains("x:Name=\"NavDriveHealthLabel\" Text=\"Hard disk status\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
+        Assert.Contains("x:Name=\"NavDriveHealthLabel\" Text=\"Harddrive status\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
         Assert.DoesNotContain("x:Name=\"NavThisPcLabel\" Text=\"This PC\" FontSize=\"16\" FontWeight=", xaml);
-        Assert.DoesNotContain("x:Name=\"NavDriveHealthLabel\" Text=\"Hard disk status\" FontSize=\"16\" FontWeight=", xaml);
+        Assert.DoesNotContain("x:Name=\"NavDriveHealthLabel\" Text=\"Harddrive status\" FontSize=\"16\" FontWeight=", xaml);
 
         const string menuFamily = "FontFamily=\"Segoe UI Variable Text, Segoe UI\"";
         const string menuSize = "FontSize=\"16\"";

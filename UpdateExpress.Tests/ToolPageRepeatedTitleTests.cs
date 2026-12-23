@@ -27,7 +27,7 @@ public class ToolPageRepeatedTitleTests
         Assert.Contains("\"overview\" => \"About Update Express vs Windows Update\"", shell);
         Assert.Contains("\"security\" => \"Security Overview\"", shell);
         Assert.Contains("\"internet\" => \"Internet test\"", shell);
-        Assert.Contains("\"drives\" => \"Hard disk status\"", shell);
+        Assert.Contains("\"drives\" => \"Harddrive status\"", shell);
         Assert.Contains("\"fixit\" => \"Fix update issues\"", shell);
         Assert.Contains("\"proxy\" => \"Proxy settings\"", shell);
         Assert.Contains("\"settings\" => \"Settings\"", shell);
@@ -36,7 +36,7 @@ public class ToolPageRepeatedTitleTests
         Assert.Equal("PC-informasjon", UiStrings.Norwegian["PC information"]);
         Assert.Equal("Sikkerhetsoversikt", UiStrings.Norwegian["Security Overview"]);
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
-        Assert.Equal("Harddisk status", UiStrings.Norwegian["Hard disk status"]);
+        Assert.Equal("Harddisk status", UiStrings.Norwegian["Harddrive status"]);
         Assert.Equal("Fiks oppdateringsproblemer", UiStrings.Norwegian["Fix update issues"]);
         Assert.Equal("Proxy-innstillinger", UiStrings.Norwegian["Proxy settings"]);
         Assert.Equal("Innstillinger", UiStrings.Norwegian["Settings"]);

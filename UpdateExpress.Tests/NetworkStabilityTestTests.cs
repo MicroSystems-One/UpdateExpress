@@ -276,9 +276,10 @@ public class NetworkStabilityTestTests
     public void Hard_disk_status_label_replaces_the_old_health_wording()
     {
         Assert.False(UiStrings.Norwegian.ContainsKey("Harddrive health"));
-        Assert.Equal("Harddisk status", UiStrings.Norwegian["Hard disk status"]);
-        Assert.Equal("Harddisk status", AppLanguage.ForLanguage("Hard disk status", "no"));
-        Assert.Equal("Hard disk status", AppLanguage.ForLanguage("Hard disk status", "en"));
+        Assert.Equal("Harddisk status", UiStrings.Norwegian["Harddrive status"]);
+        Assert.Equal("Harddisk status", AppLanguage.ForLanguage("Harddrive status", "no"));
+        Assert.Equal("Harddrive status", AppLanguage.ForLanguage("Harddrive status", "en"));
+        Assert.False(UiStrings.Norwegian.ContainsKey("Hard disk status"));
     }
 
     [Theory]
