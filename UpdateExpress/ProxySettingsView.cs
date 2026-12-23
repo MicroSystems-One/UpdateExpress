@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using System.Net;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,7 +24,7 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
     private readonly TextBlock _pacCaption = new() { Text = AppLanguage.T("PAC script URL (HTTP/HTTPS)") };
     private readonly TextBlock _help = new()
     {
-        Text = AppLanguage.T("Manual HTTP proxy is used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. Manual PAC is saved but PAC execution is not implemented; use current Windows configuration for PAC routing."),
+        Text = AppLanguage.T("Manual HTTP proxy and PAC are used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. When PAC is enabled, the connection test downloads and runs the PAC script."),
         Margin = new Thickness(0, 0, 0, 12)
     };
     private readonly TextBlock _reportCaption = new() { Text = AppLanguage.T("Current Windows configuration (read only)"), Margin = new Thickness(0, 0, 0, 8) };
@@ -131,30 +129,15 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
         {
             bool manual = _manual.IsChecked == true;
             string server = _winHttp.Text.Trim();
-            if (manual && _pacEnabled.IsChecked == true)
+            bool pacEnabled = _pacEnabled.IsChecked == true;
+            string pacUrl = _pac.Text.Trim();
+            if (manual && pacEnabled && !PacProxyResolver.IsValidPacUrl(pacUrl))
             {
-                UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Manual PAC execution is not supported yet. Choose 'Use current config' to test using the Windows user's configured proxy/PAC, or disable PAC and enter a manual host:port."), AppLanguage.T("PAC test unavailable"), MessageBoxButton.OK, MessageBoxImage.Information);
+                UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Enter a valid HTTP or HTTPS PAC URL."), AppLanguage.T("Invalid PAC URL"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            using var handler = new HttpClientHandler();
-            if (manual)
-            {
-                if (server.Length == 0) handler.UseProxy = false;
-                else
-                {
-                    if (!Uri.TryCreate("http://" + server, UriKind.Absolute, out var proxyUri) || proxyUri.Port < 1 || proxyUri.Port > 65535 || proxyUri.Host.Length == 0 || server.Contains('/'))
-                        throw new ArgumentException(AppLanguage.T("Enter a valid proxy as host:port."));
-                    handler.UseProxy = true;
-                    handler.Proxy = new WebProxy(proxyUri);
-                }
-            }
-            else handler.UseProxy = true; // Default Windows per-user proxy resolver.
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
-            using var response = await client.GetAsync("https://www.microsoft.com/", HttpCompletionOption.ResponseHeadersRead);
-            string route = manual
-                ? (server.Length == 0 ? AppLanguage.T("Direct (manual)") : AppLanguage.Tf("Manual proxy {0}", server))
-                : AppLanguage.T("Windows current user proxy (system resolver)");
-            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.Tf("Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThis tests Windows Update Express HTTP connectivity only, not WUA or WinGet.", route, (int)response.StatusCode, response.ReasonPhrase ?? "", "https://www.microsoft.com/"), AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, response.IsSuccessStatusCode ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            var result = await ProxyConnectionTester.RunAsync(manual, server, pacEnabled, pacUrl);
+            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.Tf("Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThis tests Windows Update Express HTTP connectivity only, not WUA or WinGet.", result.Route, result.StatusCode, result.ReasonPhrase, result.Target), AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Connection test failed: ") + ex.Message, AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { button.Content = previous; button.IsEnabled = true; }
@@ -178,7 +161,7 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
             var profile = new ProxyProfile(manual, server, _pacEnabled.IsChecked == true, pac);
             File.WriteAllText(ConfigPath, JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true }));
-            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Proxy profile saved. Windows system settings were not changed. Manual proxy is available for the connection test only. Windows Update and WinGet are unchanged."), AppLanguage.T("Proxy settings"), MessageBoxButton.OK, MessageBoxImage.Information);
+            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Proxy profile saved. Windows system settings were not changed. Manual proxy and PAC are available for the connection test only. Windows Update and WinGet are unchanged."), AppLanguage.T("Proxy settings"), MessageBoxButton.OK, MessageBoxImage.Information);
             // Stay on the proxy page after a successful save.
         }
         catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, AppLanguage.T("Unable to save proxy profile"), MessageBoxButton.OK, MessageBoxImage.Error); }
