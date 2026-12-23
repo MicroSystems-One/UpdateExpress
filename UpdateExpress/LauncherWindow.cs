@@ -13,10 +13,17 @@ namespace UpdateExpress;
 public sealed class LauncherWindow : Window
 {
     private static readonly SolidColorBrush PrimaryMuted = ShellChrome.Brush("#FFFFFF");
+    private const string HomeTitle = "Windows Update Express – MicroSystems";
+
+    private readonly StackPanel _homeRoot;
+    private InstallationOptionsWindow? _hostedInstall;
+
+    internal bool ShowingInstallWizard => _hostedInstall is not null;
+    internal InstallationOptionsWindow? HostedInstallWizard => _hostedInstall;
 
     public LauncherWindow()
     {
-        Title = "Windows Update Express – MicroSystems";
+        Title = HomeTitle;
         AppIcon.Apply(this);
         Width = 680;
         MinWidth = 640;
@@ -26,8 +33,67 @@ public sealed class LauncherWindow : Window
         ShellChrome.ApplyWindow(this);
         ShellChrome.FitToWorkArea(this);
 
+        _homeRoot = BuildHome();
+        Content = _homeRoot;
+
+        Loaded += (_, _) => ShellChrome.FitToWorkArea(this);
+    }
+
+    /// <summary>Show the clean-install steps in this same window.</summary>
+    internal void BeginCleanInstall()
+    {
+        if (_hostedInstall is not null) return;
+        var wizard = new InstallationOptionsWindow(
+            repair: false,
+            MaintenanceSetup.SetupTreatsThisMachineAsServer,
+            MaintenanceSetup.ServerTestSwitchOn,
+            saved: null,
+            norwegian: null,
+            host: this);
+        wizard.HostCancelled += RestoreHome;
+        wizard.HostConfirmed += FinishHostedInstall;
+        _hostedInstall = wizard;
+    }
+
+    internal void RestoreHome()
+    {
+        if (_hostedInstall is not null)
+        {
+            _hostedInstall.HostCancelled -= RestoreHome;
+            _hostedInstall.HostConfirmed -= FinishHostedInstall;
+            _hostedInstall = null;
+        }
+        Title = HomeTitle;
+        Content = _homeRoot;
+        Width = 680;
+        MinWidth = 640;
+        MinHeight = 520;
+        SizeToContent = SizeToContent.Height;
+        ResizeMode = ResizeMode.CanResize;
+        ShellChrome.FitToWorkArea(this);
+    }
+
+    /// <summary>Close this window after a finished install. Repair and uninstall keep their own flow.</summary>
+    internal void CloseAfterInstallFinished() => Close();
+
+    private void FinishHostedInstall()
+    {
+        var wizard = _hostedInstall;
+        if (wizard is null) return;
+        try
+        {
+            InstallationManager.InstallFromHostedWizard(wizard);
+            CloseAfterInstallFinished();
+        }
+        catch (Exception ex)
+        {
+            UiPrompt.Show(this, ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private StackPanel BuildHome()
+    {
         var root = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
-        Content = root;
         root.Children.Add(new TextBlock
         {
             Text = "Update Express",
@@ -56,7 +122,7 @@ public sealed class LauncherWindow : Window
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
         root.Children.Add(grid);
-        Add(AppLanguage.T("▶  Run"), AppLanguage.T("Open Update Express"), primary: true, () =>
+        Add(grid, AppLanguage.T("▶  Run"), AppLanguage.T("Open Update Express"), primary: true, () =>
         {
             if (!ElevationHelper.IsElevated)
             {
@@ -67,9 +133,9 @@ public sealed class LauncherWindow : Window
             }
             new MainWindow().Show(); Close();
         });
-        Add(AppLanguage.T("↓  Install"), AppLanguage.T("Install Update Express"), primary: false, () => InstallationManager.InstallOrRepair(false));
-        Add(AppLanguage.T("⚒  Repair"), AppLanguage.T("Repair installation"), primary: false, () => InstallationManager.InstallOrRepair(true));
-        Add(AppLanguage.T("×  Uninstall"), AppLanguage.T("Remove application"), primary: false, () => InstallationManager.Uninstall());
+        Add(grid, AppLanguage.T("↓  Install"), AppLanguage.T("Install Update Express"), primary: false, BeginCleanInstall);
+        Add(grid, AppLanguage.T("⚒  Repair"), AppLanguage.T("Repair installation"), primary: false, () => InstallationManager.InstallOrRepair(true));
+        Add(grid, AppLanguage.T("×  Uninstall"), AppLanguage.T("Remove application"), primary: false, () => InstallationManager.Uninstall());
         root.Children.Add(new TextBlock
         {
             Text = AppLanguage.T("No updates are installed automatically."),
@@ -78,55 +144,54 @@ public sealed class LauncherWindow : Window
             FontSize = 14,
             TextWrapping = TextWrapping.Wrap
         });
+        return root;
+    }
 
-        Loaded += (_, _) => ShellChrome.FitToWorkArea(this);
-
-        void Add(string title, string subtitle, bool primary, Action action)
+    private void Add(UniformGrid grid, string title, string subtitle, bool primary, Action action)
+    {
+        var button = new Button
         {
-            var button = new Button
-            {
-                Margin = new Thickness(0, 0, 12, 12),
-                MinHeight = 112,
-                Height = double.NaN,
-                Padding = new Thickness(16, 18, 16, 18),
-                Background = primary ? ShellChrome.Accent : ShellChrome.Card,
-                Foreground = primary ? Brushes.White : ShellChrome.TextPrimary,
-                BorderBrush = primary ? ShellChrome.Accent : ShellChrome.ButtonBorder,
-                BorderThickness = new Thickness(1),
-                HorizontalContentAlignment = WpfHorizontalAlignment.Center,
-                VerticalContentAlignment = WpfVerticalAlignment.Center,
-                Cursor = System.Windows.Input.Cursors.Hand,
-                Template = TileTemplate()
-            };
-            var stack = new StackPanel { HorizontalAlignment = WpfHorizontalAlignment.Center };
-            stack.Children.Add(new TextBlock
-            {
-                Text = title,
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = primary ? Brushes.White : ShellChrome.TextPrimary,
-                HorizontalAlignment = WpfHorizontalAlignment.Center,
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.Wrap
-            });
-            stack.Children.Add(new TextBlock
-            {
-                Text = subtitle,
-                FontSize = 14,
-                Foreground = primary ? PrimaryMuted : ShellChrome.TextSecondary,
-                HorizontalAlignment = WpfHorizontalAlignment.Center,
-                TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, 6, 0, 0),
-                TextWrapping = TextWrapping.Wrap
-            });
-            button.Content = stack;
-            button.Click += (_, _) =>
-            {
-                try { action(); }
-                catch (Exception ex) { UiPrompt.Show(ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
-            };
-            grid.Children.Add(button);
-        }
+            Margin = new Thickness(0, 0, 12, 12),
+            MinHeight = 112,
+            Height = double.NaN,
+            Padding = new Thickness(16, 18, 16, 18),
+            Background = primary ? ShellChrome.Accent : ShellChrome.Card,
+            Foreground = primary ? Brushes.White : ShellChrome.TextPrimary,
+            BorderBrush = primary ? ShellChrome.Accent : ShellChrome.ButtonBorder,
+            BorderThickness = new Thickness(1),
+            HorizontalContentAlignment = WpfHorizontalAlignment.Center,
+            VerticalContentAlignment = WpfVerticalAlignment.Center,
+            Cursor = System.Windows.Input.Cursors.Hand,
+            Template = TileTemplate()
+        };
+        var stack = new StackPanel { HorizontalAlignment = WpfHorizontalAlignment.Center };
+        stack.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = primary ? Brushes.White : ShellChrome.TextPrimary,
+            HorizontalAlignment = WpfHorizontalAlignment.Center,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = subtitle,
+            FontSize = 14,
+            Foreground = primary ? PrimaryMuted : ShellChrome.TextSecondary,
+            HorizontalAlignment = WpfHorizontalAlignment.Center,
+            TextAlignment = TextAlignment.Center,
+            Margin = new Thickness(0, 6, 0, 0),
+            TextWrapping = TextWrapping.Wrap
+        });
+        button.Content = stack;
+        button.Click += (_, _) =>
+        {
+            try { action(); }
+            catch (Exception ex) { UiPrompt.Show(ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error); }
+        };
+        grid.Children.Add(button);
     }
 
     private static ControlTemplate TileTemplate()
