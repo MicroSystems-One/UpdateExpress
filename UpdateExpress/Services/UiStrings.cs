@@ -121,7 +121,8 @@ internal static class UiStrings
         ["Opens Windows Update in Settings (ms-settings:windowsupdate). Does not scan, download, or install."] =
             "Åpner Windows Update i Innstillinger (ms-settings:windowsupdate). Starter ikke skanning, nedlasting eller installasjon.",
         ["Manufacturer"] = "Produsent", ["Model"] = "Modell/nr", ["Product no."] = "Produktnr.", ["Serial no."] = "Serienr.", ["Device name"] = "Enhetsnavn", ["Uptime"] = "Oppetid",
-        ["Tags"] = "Merk",
+        ["Tags"] = "Merknad",
+        ["Save"] = "Lagre",
         ["Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters."] =
             "Navn på personen som bruker maskinen, eller stedet der maskinen står. Valgfritt, maks 20 tegn.",
         ["Copy"] = "Kopier",

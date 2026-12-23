@@ -126,7 +126,7 @@ public class HealthResultColumnTests
 
         var norwegianFields = norwegian.SystemSections.SelectMany(s => s.Fields).ToList();
         var englishFields = english.SystemSections.SelectMany(s => s.Fields).ToList();
-        Assert.Contains(norwegianFields, f => f.Label == "Merk");
+        Assert.Contains(norwegianFields, f => f.Label == "Merknad");
         Assert.Contains(norwegianFields, f => f.Label == "Enhetsnavn");
         Assert.Contains(norwegianFields, f => f.Label == "Minne");
         Assert.Contains(englishFields, f => f.Label == "Tags");
