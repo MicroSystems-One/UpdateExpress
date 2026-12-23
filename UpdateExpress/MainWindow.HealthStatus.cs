@@ -470,11 +470,26 @@ public partial class MainWindow
             });
         }
 
-        if (HealthStatusInternetHistoryHeading is not null)
-            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        ApplyInternetHistoryHeaders();
         if (HealthStatusInternetHistoryPanel is not null)
             HealthStatusInternetHistoryPanel.Visibility =
                 HealthInternetHistoryRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyInternetHistoryHeaders()
+    {
+        if (HealthStatusInternetHistoryHeading is not null)
+            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        if (HealthStatusInternetHistoryWhenHeader is not null)
+            HealthStatusInternetHistoryWhenHeader.Text = Ui("When");
+        if (HealthStatusInternetHistoryDownHeader is not null)
+            HealthStatusInternetHistoryDownHeader.Text = Ui("Download");
+        if (HealthStatusInternetHistoryUpHeader is not null)
+            HealthStatusInternetHistoryUpHeader.Text = Ui("Upload");
+        if (HealthStatusInternetHistoryPingHeader is not null)
+            HealthStatusInternetHistoryPingHeader.Text = Ui("Idle ping");
+        if (HealthStatusInternetHistoryScoreHeader is not null)
+            HealthStatusInternetHistoryScoreHeader.Text = Ui("Score");
     }
 
     private void RefreshHealthStatusChrome()
@@ -485,8 +500,7 @@ public partial class MainWindow
             HealthStatusPdfButton.Content = Ui("Save as PDF");
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.Content = Ui("Print");
-        if (HealthStatusInternetHistoryHeading is not null)
-            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        ApplyInternetHistoryHeaders();
         if (_healthStatusReport is not null)
             ApplyHealthStatusReport(_healthStatusReport);
     }
@@ -581,6 +595,7 @@ public partial class MainWindow
         if (HealthInternetHistoryRows.Count > 0)
         {
             Heading(Ui("Last 10 measurements"), 14);
+            Line(Ui("When") + "    " + Ui("Download") + "    " + Ui("Upload") + "    " + Ui("Idle ping") + "    " + Ui("Score"), bold: true);
             foreach (var row in HealthInternetHistoryRows)
                 Line(row.When + "    " + row.Download + "    " + row.Upload + "    " + row.IdlePing + "    " + row.Score);
         }
