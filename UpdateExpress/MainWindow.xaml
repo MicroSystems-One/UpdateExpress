@@ -1242,7 +1242,7 @@
                                HorizontalAlignment="Right" Margin="12,0,0,0"/>
                     <TextBlock Grid.Column="2" Text="{Binding Grade}" FontSize="13" FontWeight="SemiBold"
                                Foreground="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
-                               HorizontalAlignment="Right" MinWidth="124" Margin="16,0,0,0"/>
+                               HorizontalAlignment="Stretch" TextAlignment="Right" Margin="16,0,0,0"/>
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

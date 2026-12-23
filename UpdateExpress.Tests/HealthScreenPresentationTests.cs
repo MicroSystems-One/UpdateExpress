@@ -125,13 +125,14 @@ public class HealthScreenPresentationTests
         string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
         int activities = xaml.IndexOf("HealthInternetActivities", StringComparison.Ordinal);
         Assert.True(activities >= 0);
-        string activityUi = xaml[activities..(activities + 1200)];
+        string activityUi = xaml[activities..(activities + 1400)];
         Assert.Contains("Binding Name", activityUi);
         Assert.Contains("Binding Score", activityUi);
         Assert.Contains("Binding Grade", activityUi);
         Assert.Contains("SharedSizeGroup=\"HealthActivityScore\"", activityUi);
         Assert.Contains("SharedSizeGroup=\"HealthActivityGrade\"", activityUi);
         Assert.Contains("HorizontalAlignment=\"Right\"", activityUi);
+        Assert.Contains("TextAlignment=\"Right\"", activityUi);
         Assert.Contains("Binding ColorHex", activityUi);
 
         string pdf = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "HealthStatusPdfReport.cs"));

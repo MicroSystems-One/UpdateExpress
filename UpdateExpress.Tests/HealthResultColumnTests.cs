@@ -53,6 +53,46 @@ public class HealthResultColumnTests
     }
 
     [Fact]
+    public void Activity_grades_share_the_right_edge_of_the_result_column()
+    {
+        string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
+        string page = HealthPage(xaml);
+
+        string metrics = TemplateAfter(page, "ItemsSource=\"{Binding HealthInternetMetricRows}\"");
+        string metricValue = ValueBlock(metrics, "Binding Value");
+        Assert.Contains("Grid.Column=\"1\"", metricValue);
+        Assert.Contains("HorizontalAlignment=\"Stretch\"", metricValue);
+        Assert.Contains("TextAlignment=\"Right\"", metricValue);
+
+        string activities = TemplateAfter(page, "ItemsSource=\"{Binding HealthInternetActivities}\"");
+        Assert.Contains("Binding Name", activities);
+        Assert.Contains("Binding Score", activities);
+        Assert.Contains("Binding Grade", activities);
+        Assert.Contains("SharedSizeGroup=\"HealthActivityScore\"", activities);
+        Assert.Contains("SharedSizeGroup=\"HealthActivityGrade\"", activities);
+
+        string name = LabelBlock(activities, "Binding Name");
+        string score = ValueBlock(activities, "Binding Score");
+        string grade = ValueBlock(activities, "Binding Grade");
+        Assert.Contains("Grid.Column=\"0\"", name);
+        Assert.DoesNotContain("TextAlignment=\"Right\"", name);
+        Assert.Contains("Grid.Column=\"1\"", score);
+        Assert.Contains("HorizontalAlignment=\"Right\"", score);
+        Assert.Contains("Binding ColorHex", score);
+        Assert.Contains("Grid.Column=\"2\"", grade);
+        Assert.Contains("HorizontalAlignment=\"Stretch\"", grade);
+        Assert.Contains("TextAlignment=\"Right\"", grade);
+        Assert.Contains("Binding ColorHex", grade);
+        Assert.DoesNotContain("MinWidth=\"124\"", grade);
+        Assert.DoesNotContain("MinWidth=\"124\"", activities);
+
+        int nameAt = activities.IndexOf("Binding Name", StringComparison.Ordinal);
+        int scoreAt = activities.IndexOf("Binding Score", StringComparison.Ordinal);
+        int gradeAt = activities.IndexOf("Binding Grade", StringComparison.Ordinal);
+        Assert.True(nameAt >= 0 && scoreAt > nameAt && gradeAt > scoreAt);
+    }
+
+    [Fact]
     public void Result_wording_is_unchanged_in_norwegian_and_english()
     {
         var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
