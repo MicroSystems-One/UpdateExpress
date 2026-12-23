@@ -15,9 +15,9 @@ public static class PriorityGrade
     public const string Unrated = "Unrated";
     public const string Unknown = "Unknown";
 
-    public const string ColorCritical = "#C62828";
-    public const string ColorImportant = "#E65100";
-    public const string ColorModerate = "#1565C0";
+    public const string ColorCritical = "#C42B1C";
+    public const string ColorImportant = "#CA5010";
+    public const string ColorModerate = "#005FB8";
     public const string ColorOptional = "#6A1B9A";
     public const string ColorUnrated = "#6A1B9A";
     public const string ColorUnknown = "#6D4C41";

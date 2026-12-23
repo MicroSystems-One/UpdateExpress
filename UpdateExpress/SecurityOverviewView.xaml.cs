@@ -319,11 +319,11 @@ public partial class SecurityOverviewView : System.Windows.Controls.UserControl
                      SecuritySummaryBucket.UnknownOrUnsupported, SecuritySummaryBucket.RestartRequired
                  })
         {
-            var number = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = BrushOf("#1C1C1C"), Text = "0" };
+            var number = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = BrushOf("#242424"), Text = "0" };
             var label = new TextBlock
             {
                 Text = Strings.Bucket(bucket, _norwegian),
-                Foreground = BrushOf("#5D5D5D"),
+                Foreground = BrushOf("#616161"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 1, 0, 0)
             };
@@ -502,7 +502,7 @@ internal sealed class SecurityCheckRowView : INotifyPropertyChanged
     public SecurityCheckRowText Text { get; private set; }
     public SecurityCheckResult? Result { get; private set; }
     public bool Checking { get; private set; }
-    public Brush StatusBrush { get; private set; } = Brushes.Gray;
+    public Brush StatusBrush { get; private set; } = ShellChrome.TextUnknown;
     public Brush StatusTint { get; private set; } = Brushes.Transparent;
     public IReadOnlyList<SecurityLabelValue> Facts { get; private set; } = Array.Empty<SecurityLabelValue>();
     public IReadOnlyList<SecurityLabelValue> Details { get; private set; } = Array.Empty<SecurityLabelValue>();

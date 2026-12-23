@@ -112,9 +112,9 @@ internal static class DriveHealthReader
     internal static string HealthColorHex(DriveHealthLevel level) => level switch
     {
         DriveHealthLevel.Good => "#005FB8",
-        DriveHealthLevel.Caution => "#C9A227",
-        DriveHealthLevel.Bad => "#C62828",
-        _ => "#5D5D5D"
+        DriveHealthLevel.Caution => "#CA5010",
+        DriveHealthLevel.Bad => "#C42B1C",
+        _ => "#8A8A8A"
     };
 
     /// <summary>

@@ -1,4 +1,4 @@
-﻿namespace UpdateExpress.Models;
+namespace UpdateExpress.Models;
 public sealed class UpdateEntry
 {
     public bool IsSelected { get; set; } = false;
@@ -185,7 +185,7 @@ public sealed class UpdateEntry
     public bool ShowVerification { get; set; }
     public string VerificationLabel { get; set; } = "";
     /// <summary>Shield and label color for the verification column. Green only after the checks that color represents.</summary>
-    public string VerificationColorHex { get; set; } = "#107C10";
+    public string VerificationColorHex { get; set; } = "#107C41";
     public string VerificationTooltip { get; set; } = "";
     public List<string> VerificationChecks { get; set; } = new();
     public string VerificationSource { get; set; } = "";

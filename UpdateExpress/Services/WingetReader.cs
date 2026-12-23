@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -34,7 +34,7 @@ public sealed class AppUpdate(string name, string id, string installed, string a
  public bool AutoUpdate { get; set; }
  public bool ShowVerification { get; set; }
  public string VerificationLabel { get; set; } = "";
- public string VerificationColorHex { get; set; } = "#107C10";
+ public string VerificationColorHex { get; set; } = "#107C41";
  public string VerificationTooltip { get; set; } = "";
  public List<string> VerificationChecks { get; set; } = new();
  public string VerificationSource { get; set; } = "";

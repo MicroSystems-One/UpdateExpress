@@ -41,7 +41,7 @@ public sealed class InstallationOptionsWindow : Window
     {
         TextWrapping = TextWrapping.Wrap,
         FontSize = 14,
-        Foreground = Brushes.DimGray,
+        Foreground = ShellChrome.TextSecondary,
         Margin = new Thickness(22, 0, 0, 8)
     };
     private readonly TextBlock _stepLabel = new()
@@ -325,7 +325,7 @@ public sealed class InstallationOptionsWindow : Window
                         TextWrapping = TextWrapping.Wrap,
                         FontSize = 14,
                         FontWeight = FontWeights.SemiBold,
-                        Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+                        Foreground = new SolidColorBrush(Color.FromRgb(196, 43, 28)),
                         Margin = new Thickness(0, 4, 0, 8)
                     });
                 _pageHost.Children.Add(Section("Tags"));
@@ -346,7 +346,7 @@ public sealed class InstallationOptionsWindow : Window
                 {
                     Text = AppLanguage.ForLanguage(" (15 min)", _norwegian ? "no" : "en"),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = Brushes.Gray,
+                    Foreground = ShellChrome.TextSecondary,
                     Margin = new Thickness(8, 0, 0, 0)
                 });
                 _pageHost.Children.Add(hours);
@@ -416,7 +416,7 @@ public sealed class InstallationOptionsWindow : Window
         Text = text,
         TextWrapping = TextWrapping.Wrap,
         FontSize = 14,
-        Foreground = Brushes.DimGray,
+        Foreground = ShellChrome.TextSecondary,
         Margin = new Thickness(0, 0, 0, 8)
     };
 
@@ -442,7 +442,7 @@ public sealed class InstallationOptionsWindow : Window
         {
             Text = tip,
             FontSize = 14,
-            Foreground = Brushes.DimGray,
+            Foreground = ShellChrome.TextSecondary,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(22, 0, 0, 0)
         });
@@ -547,7 +547,7 @@ public sealed class InstallationOptionsWindow : Window
 
         _agent.IsEnabled = true;
         _service.IsEnabled = true;
-        _serviceHint.Foreground = (!machine && service) ? Brushes.DarkOrange : Brushes.DimGray;
+        _serviceHint.Foreground = (!machine && service) ? ShellChrome.Warning : ShellChrome.TextSecondary;
     }
 
     private bool TryValidateSchedule()

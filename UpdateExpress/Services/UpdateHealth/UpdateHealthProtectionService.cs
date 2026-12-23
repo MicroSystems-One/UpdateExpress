@@ -129,7 +129,7 @@ internal static class UpdateHealthProtectionService
         {
             entry.ShowVerification = true;
             entry.VerificationLabel = norwegian ? "Ikke kontrollert" : "Not checked";
-            entry.VerificationColorHex = "#5D5D5D";
+            entry.VerificationColorHex = "#8A8A8A";
             entry.VerificationTooltip = CombineTooltip(entry, report, null, norwegian);
             return;
         }
@@ -141,7 +141,7 @@ internal static class UpdateHealthProtectionService
             if (entry.ShowVerification)
             {
                 entry.VerificationLabel = norwegian ? "Verifisert" : "Verified";
-                entry.VerificationColorHex = "#107C10";
+                entry.VerificationColorHex = "#107C41";
             }
             entry.VerificationTooltip = CombineTooltip(entry, report, null, norwegian);
             return;
@@ -152,28 +152,28 @@ internal static class UpdateHealthProtectionService
         {
             case LocalApplicability.ResolutionAvailable:
                 entry.VerificationLabel = norwegian ? "Feilretting" : "Fix available";
-                entry.VerificationColorHex = "#B7791F";
+                entry.VerificationColorHex = "#CA5010";
                 break;
             case LocalApplicability.MitigationAvailable:
                 entry.VerificationLabel = norwegian ? "Tiltak nødvendig" : "Action needed";
-                entry.VerificationColorHex = "#B7791F";
+                entry.VerificationColorHex = "#CA5010";
                 break;
             case LocalApplicability.ConfirmedApplicable when match.Risk == LocalRisk.Severe:
                 entry.VerificationLabel = norwegian ? "Kjent problem" : "Known issue";
-                entry.VerificationColorHex = "#C62828";
+                entry.VerificationColorHex = "#C42B1C";
                 break;
             case LocalApplicability.ConfirmedApplicable:
             case LocalApplicability.PotentiallyAffected:
                 entry.VerificationLabel = norwegian ? "Kjent problem" : "Known issue";
-                entry.VerificationColorHex = "#B7791F";
+                entry.VerificationColorHex = "#CA5010";
                 break;
             case LocalApplicability.ResolutionInstalled:
                 entry.VerificationLabel = norwegian ? "Verifisert" : "Verified";
-                entry.VerificationColorHex = "#107C10";
+                entry.VerificationColorHex = "#107C41";
                 break;
             default:
                 entry.VerificationLabel = norwegian ? "Ikke kontrollert" : "Not checked";
-                entry.VerificationColorHex = "#5D5D5D";
+                entry.VerificationColorHex = "#8A8A8A";
                 break;
         }
         entry.VerificationTooltip = CombineTooltip(entry, report, match, norwegian);

@@ -354,11 +354,11 @@ internal static class HealthStatusPresentation
 
     public static string ColorHex(HealthCheckStatus status) => status switch
     {
-        HealthCheckStatus.Healthy => "#059669",
-        HealthCheckStatus.Warning => "#D97706",
-        HealthCheckStatus.Critical => "#DC2626",
-        HealthCheckStatus.Information => "#0866B5",
-        _ => "#64748B"
+        HealthCheckStatus.Healthy => "#107C41",
+        HealthCheckStatus.Warning => "#CA5010",
+        HealthCheckStatus.Critical => "#C42B1C",
+        HealthCheckStatus.Information => "#005FB8",
+        _ => "#8A8A8A"
     };
 
     public static string ClassificationKey(HealthClassification classification) => classification switch

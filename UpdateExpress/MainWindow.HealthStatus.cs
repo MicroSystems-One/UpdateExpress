@@ -521,7 +521,7 @@ public partial class MainWindow
             {
                 FontSize = size,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = BrushFrom("#1E293B"),
+                Foreground = BrushFrom("#242424"),
                 Margin = new Thickness(0, 12, 0, 6)
             });
         }
@@ -531,13 +531,13 @@ public partial class MainWindow
             doc.Blocks.Add(new Paragraph(new Run(text))
             {
                 FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-                Foreground = BrushFrom(color ?? "#1E293B"),
+                Foreground = BrushFrom(color ?? "#242424"),
                 Margin = new Thickness(0, 0, 0, 2)
             });
         }
 
         Heading(screen.ReportTitle, 22);
-        Line(screen.IdentityLine, "#64748B");
+        Line(screen.IdentityLine, "#616161");
         Line(screen.OverallStatus, screen.OverallColorHex, bold: true);
         Line(screen.ScoreRing.Label + ": " + screen.ScoreRing.ValueText, screen.ScoreRing.ColorHex, bold: true);
         Line(screen.CoverageRing.Label + ": " + screen.CoverageRing.ValueText, screen.CoverageRing.ColorHex, bold: true);
@@ -560,7 +560,7 @@ public partial class MainWindow
         {
             Line(check.Title + "    " + check.Status, check.StatusColorHex, bold: true);
             if (!string.IsNullOrWhiteSpace(check.Detail))
-                Line(check.Detail, "#64748B");
+                Line(check.Detail, "#616161");
         }
 
         Heading(screen.SystemHeading, 18);
@@ -576,14 +576,14 @@ public partial class MainWindow
         {
             Heading(internet.Heading, 18);
             Line(internet.ScoreText, internet.ScoreColorHex, bold: true);
-            Line(internet.StatusText, "#64748B");
-            Line(internet.ScoreNote, "#64748B");
+            Line(internet.StatusText, "#616161");
+            Line(internet.ScoreNote, "#616161");
             foreach (var metric in internet.Metrics)
                 Line(metric.Label + "    " + metric.Value);
             Heading(internet.ActivityHeading, 14);
             if (internet.Activities.Count > 0)
                 doc.Blocks.Add(ActivityTable(internet.Activities));
-            Line(internet.StabilityNote, "#64748B");
+            Line(internet.StabilityNote, "#616161");
         }
 
         if (HealthInternetHistoryRows.Count > 0)
@@ -594,7 +594,7 @@ public partial class MainWindow
                 Line(row.When + "    " + row.Download + "    " + row.Upload + "    " + row.IdlePing + "    " + row.Score);
         }
 
-        Line(screen.Disclaimer, "#64748B");
+        Line(screen.Disclaimer, "#616161");
         Heading(screen.BriefHeading, 16);
         foreach (var rec in screen.Recommendations)
             Line(rec);
@@ -612,7 +612,7 @@ public partial class MainWindow
         foreach (var activity in activities)
         {
             var row = new TableRow();
-            row.Cells.Add(ActivityCell(activity.Name, "#1E293B", TextAlignment.Left, bold: false));
+            row.Cells.Add(ActivityCell(activity.Name, "#242424", TextAlignment.Left, bold: false));
             row.Cells.Add(ActivityCell(activity.Score, activity.ColorHex, TextAlignment.Right, bold: true));
             row.Cells.Add(ActivityCell(activity.Grade, activity.ColorHex, TextAlignment.Right, bold: true));
             group.Rows.Add(row);
@@ -653,7 +653,7 @@ public partial class MainWindow
         }
         catch
         {
-            return System.Windows.Media.Brushes.Gray;
+            return ShellChrome.TextUnknown;
         }
     }
 }

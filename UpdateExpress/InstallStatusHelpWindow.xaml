@@ -52,7 +52,7 @@
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
       <TextBlock x:Name="HeadingText" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" TextWrapping="Wrap"/>
-      <TextBlock x:Name="StatusText" Grid.Row="1" Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold" Foreground="#C62828" TextWrapping="Wrap"/>
+      <TextBlock x:Name="StatusText" Grid.Row="1" Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold" Foreground="#C42B1C" TextWrapping="Wrap"/>
       <TextBlock x:Name="SourceText" Grid.Row="2" Margin="0,4,0,10" FontSize="14" Foreground="#616161" TextWrapping="Wrap"/>
       <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
         <StackPanel>

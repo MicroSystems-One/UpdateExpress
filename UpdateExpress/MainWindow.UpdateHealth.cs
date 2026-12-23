@@ -91,18 +91,18 @@ public partial class MainWindow
         {
             bool ready = UpdateExpress.Services.UpdateCompatibility.HardwareContextReady;
             HcpStatusText.Text = ready ? "HCP: OK" : (Ui("HCP: Unknown"));
-            HcpStatusText.Foreground = ready ? Brushes.ForestGreen : Brushes.Gray;
+            HcpStatusText.Foreground = ready ? ShellChrome.Success : ShellChrome.TextUnknown;
         }
         if (UhpStatusText is null) return;
         string status = UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian);
         UhpStatusText.Text = "UHP: " + status;
         UhpStatusText.Foreground = report.HeaderStatus == "OK"
-            ? Brushes.ForestGreen
+            ? ShellChrome.Success
             : report.HeaderStatus == "Tiltak nødvendig"
-                ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#C62828"))
+                ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#C42B1C"))
                 : report.HeaderStatus.Contains("varsel", StringComparison.Ordinal)
-                    ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#B7791F"))
-                    : Brushes.Gray;
+                    ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#CA5010"))
+                    : ShellChrome.TextUnknown;
         UhpStatusText.ToolTip = report.Source.Detail;
     }
 

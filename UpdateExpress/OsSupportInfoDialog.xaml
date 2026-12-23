@@ -80,7 +80,7 @@
             </Hyperlink>
           </TextBlock>
         </DockPanel>
-        <TextBlock x:Name="CopyFeedback" Margin="0,4,0,0" FontSize="14" Foreground="#008B68"
+        <TextBlock x:Name="CopyFeedback" Margin="0,4,0,0" FontSize="14" Foreground="#107C41"
                    Visibility="Collapsed"/>
       </StackPanel>
 

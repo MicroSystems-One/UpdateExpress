@@ -55,7 +55,7 @@
       <TextBlock Grid.Row="1" Margin="0,8,0,10" TextWrapping="Wrap" Foreground="#616161" FontSize="14"
                  Text="Open the latest or a previous WUA deep check report. Copy into an AI chat or ticket for further troubleshooting."/>
       <DockPanel Grid.Row="2" Margin="0,0,0,10" LastChildFill="True">
-        <TextBlock Text="Report:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#334155"/>
+        <TextBlock Text="Report:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#242424"/>
         <ComboBox x:Name="ReportCombo" Height="32" VerticalContentAlignment="Center" SelectionChanged="ReportCombo_SelectionChanged"/>
       </DockPanel>
       <TextBox x:Name="ReportBox" Grid.Row="3" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"

@@ -8,9 +8,9 @@ namespace UpdateExpress.Services;
 /// </summary>
 internal static class FirewallNavStatus
 {
-    internal const string OnHex = "#168A57";
-    internal const string OffHex = "#D13C36";
-    internal const string UnknownHex = "#9099A6";
+    internal const string OnHex = "#107C41";
+    internal const string OffHex = "#C42B1C";
+    internal const string UnknownHex = "#8A8A8A";
 
     internal static string ColorHex(IReadOnlyDictionary<string, bool?> profiles)
     {

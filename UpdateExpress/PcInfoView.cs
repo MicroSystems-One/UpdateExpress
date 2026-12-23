@@ -65,7 +65,7 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
                 Text = AppLanguage.ForLanguage("PC information", norwegian ? "no" : "en"),
                 FontSize = 16,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = Brush("#1C1C1C"),
+                Foreground = Brush("#242424"),
                 Margin = new Thickness(0, 0, 0, 4)
             });
         }
@@ -231,7 +231,7 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         {
             Text = label,
             FontSize = 14,
-            Foreground = Brush("#5D5D5D"),
+            Foreground = Brush("#616161"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap
         };
@@ -240,7 +240,7 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
             Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
-            Foreground = Brush("#1C1C1C"),
+            Foreground = Brush("#242424"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             ToolTip = string.IsNullOrWhiteSpace(valueTooltip) ? value : valueTooltip
@@ -271,7 +271,7 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
             Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
-            Foreground = Brush("#1C1C1C"),
+            Foreground = Brush("#242424"),
             VerticalAlignment = WpfVerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 560
@@ -371,7 +371,7 @@ internal sealed class PcInfoView : System.Windows.Controls.UserControl
         Text = text,
         FontSize = 14,
         FontWeight = FontWeights.SemiBold,
-        Foreground = Brush("#5D5D5D"),
+        Foreground = Brush("#616161"),
         Margin = new Thickness(0, top, 0, 2)
     };
 

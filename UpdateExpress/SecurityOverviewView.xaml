@@ -44,7 +44,7 @@
       <Setter Property="Height" Value="27"/>
       <Setter Property="MinHeight" Value="27"/>
       <Setter Property="MaxHeight" Value="27"/>
-      <Setter Property="Foreground" Value="#1C1C1C"/>
+      <Setter Property="Foreground" Value="#242424"/>
       <Setter Property="Background" Value="#FFFFFF"/>
       <Setter Property="BorderBrush" Value="#D0D5DB"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -77,7 +77,7 @@
       <Setter Property="MinHeight" Value="27"/>
       <Setter Property="MaxHeight" Value="27"/>
       <Setter Property="Margin" Value="12,0,0,0"/>
-      <Setter Property="Foreground" Value="#1C1C1C"/>
+      <Setter Property="Foreground" Value="#242424"/>
       <Setter Property="Background" Value="#FFFFFF"/>
       <Setter Property="BorderBrush" Value="#D0D5DB"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -87,7 +87,7 @@
             <Border x:Name="Outer" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Path x:Name="Arrow" Data="M0,0 L8,0 L4,5 Z" Fill="#5D5D5D" Width="8" Height="5" Stretch="Fill"
+                <Path x:Name="Arrow" Data="M0,0 L8,0 L4,5 Z" Fill="#616161" Width="8" Height="5" Stretch="Fill"
                       VerticalAlignment="Center" Margin="0,1,7,0" RenderTransformOrigin="0.5,0.5"/>
                 <ContentPresenter VerticalAlignment="Center"/>
               </StackPanel>
@@ -110,15 +110,15 @@
 
     <DataTemplate x:Key="FactTemplate">
       <StackPanel Margin="0,0,24,6" MaxWidth="330">
-        <TextBlock Text="{Binding Label}" FontSize="14" Foreground="#5D5D5D"/>
-        <TextBlock Text="{Binding Value}" Foreground="#1C1C1C" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding Label}" FontSize="14" Foreground="#616161"/>
+        <TextBlock Text="{Binding Value}" Foreground="#242424" TextWrapping="Wrap"/>
       </StackPanel>
     </DataTemplate>
 
     <DataTemplate x:Key="DetailTemplate">
       <StackPanel Margin="0,0,0,8">
-        <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold" Foreground="#5D5D5D"/>
-        <TextBlock Text="{Binding Value}" Foreground="#1C1C1C" TextWrapping="Wrap" LineHeight="17"/>
+        <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold" Foreground="#616161"/>
+        <TextBlock Text="{Binding Value}" Foreground="#242424" TextWrapping="Wrap" LineHeight="17"/>
       </StackPanel>
     </DataTemplate>
 
@@ -137,13 +137,13 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
           <WrapPanel Grid.Row="0" Grid.Column="0">
-            <TextBlock Text="{Binding Text.Name}" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C"
+            <TextBlock Text="{Binding Text.Name}" FontSize="14" FontWeight="SemiBold" Foreground="#242424"
                        Margin="0,0,10,3" VerticalAlignment="Center" TextWrapping="Wrap"/>
             <!-- The status is always text; the dot only repeats it in colour. -->
             <Border CornerRadius="10" Padding="8,2,10,3" Margin="0,0,0,3" Background="{Binding StatusTint}" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
                 <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" Margin="0,1,6,0" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Text.StatusText}" FontWeight="SemiBold" Foreground="#1C1C1C"/>
+                <TextBlock Text="{Binding Text.StatusText}" FontWeight="SemiBold" Foreground="#242424"/>
               </StackPanel>
             </Border>
           </WrapPanel>
@@ -151,7 +151,7 @@
                         Style="{StaticResource DetailsToggle}" Content="{Binding Labels.Details}"
                         IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                         AutomationProperties.Name="{Binding DetailsName}"/>
-          <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Text.Description}" Foreground="#5D5D5D"
+          <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding Text.Description}" Foreground="#616161"
                      TextWrapping="Wrap" Margin="0,2,0,0"/>
           <ItemsControl Grid.Row="2" Grid.ColumnSpan="2" Margin="0,10,0,0" Focusable="False"
                         ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactTemplate}">
@@ -167,7 +167,7 @@
                 <Hyperlink NavigateUri="{Binding ReferenceUri}" RequestNavigate="Reference_RequestNavigate">
                   <Run Text="{Binding Labels.MoreInformation, Mode=OneWay}"/>
                 </Hyperlink>
-                <Run Text="{Binding ReferenceHost, Mode=OneWay}" Foreground="#5D5D5D"/>
+                <Run Text="{Binding ReferenceHost, Mode=OneWay}" Foreground="#616161"/>
               </TextBlock>
             </StackPanel>
           </Border>
@@ -193,16 +193,16 @@
       <!-- Same outlined shield as the one in the main window's header. -->
       <Viewbox Width="36" Height="36" Margin="0,2,14,0" VerticalAlignment="Top">
         <Canvas Width="24" Height="24">
-          <Path x:Name="OverallShieldOutline" Stroke="#9099A6" StrokeThickness="2" StrokeLineJoin="Round" Fill="#FFFFFF"
+          <Path x:Name="OverallShieldOutline" Stroke="#8A8A8A" StrokeThickness="2" StrokeLineJoin="Round" Fill="#FFFFFF"
                 Data="M12,1.6 L21.2,5 L21.2,11.6 C21.2,17.2 17.4,21.2 12,22.6 C6.6,21.2 2.8,17.2 2.8,11.6 L2.8,5 Z"/>
-          <Path x:Name="OverallShieldLines" Stroke="#9099A6" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+          <Path x:Name="OverallShieldLines" Stroke="#8A8A8A" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                 Data="M7.4,8.6 L16.6,8.6 M7.4,12.4 L16.6,12.4 M9.2,16.2 L14.8,16.2"/>
         </Canvas>
       </Viewbox>
       <StackPanel Grid.Column="1">
         <TextBlock x:Name="TitleText" Text="Security Overview" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
-        <TextBlock x:Name="HonestyText" Margin="0,2,0,0" Foreground="#5D5D5D" TextWrapping="Wrap"/>
-        <TextBlock x:Name="OverallText" Margin="0,8,0,0" FontSize="14" Foreground="#1C1C1C" TextWrapping="Wrap"
+        <TextBlock x:Name="HonestyText" Margin="0,2,0,0" Foreground="#616161" TextWrapping="Wrap"/>
+        <TextBlock x:Name="OverallText" Margin="0,8,0,0" FontSize="14" Foreground="#242424" TextWrapping="Wrap"
                    AutomationProperties.LiveSetting="Polite"/>
         <ProgressBar x:Name="ScanProgress" Height="4" Margin="0,8,0,0" Visibility="Hidden" Minimum="0"
                      Foreground="#005FB8" Background="#E5E5E5" BorderThickness="0"/>
@@ -219,7 +219,7 @@
                   HorizontalScrollBarVisibility="Disabled" Focusable="False" CanContentScroll="False">
       <StackPanel Margin="0,0,4,0">
         <ItemsControl x:Name="ChecksHost" Focusable="False" ItemTemplate="{StaticResource CheckRowTemplate}"/>
-        <TextBlock x:Name="EmptyCategoryText" Visibility="Collapsed" Margin="2,10,0,0" Foreground="#5D5D5D" TextWrapping="Wrap"/>
+        <TextBlock x:Name="EmptyCategoryText" Visibility="Collapsed" Margin="2,10,0,0" Foreground="#616161" TextWrapping="Wrap"/>
       </StackPanel>
     </ScrollViewer>
 
@@ -228,7 +228,7 @@
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
-      <TextBlock x:Name="BaselineText" FontSize="14" Foreground="#5D5D5D" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+      <TextBlock x:Name="BaselineText" FontSize="14" Foreground="#616161" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
       <StackPanel x:Name="ButtonsHost" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"/>
     </Grid>
   </Grid>

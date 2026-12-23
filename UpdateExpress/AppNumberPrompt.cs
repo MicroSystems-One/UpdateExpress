@@ -152,7 +152,7 @@ internal sealed class AppNumberPrompt : Window
             System.Windows.FlowDirection.LeftToRight,
             typeface,
             14,
-            System.Windows.Media.Brushes.Black,
+            ShellChrome.TextPrimary,
             1.0);
         return Math.Ceiling(sample.WidthIncludingTrailingWhitespace) + 16 + 4;
     }

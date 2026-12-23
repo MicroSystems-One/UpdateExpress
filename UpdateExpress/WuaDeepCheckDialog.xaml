@@ -55,7 +55,7 @@
       <TextBlock Grid.Row="1" Margin="0,8,0,8" TextWrapping="Wrap" Foreground="#616161" FontSize="14"
                  Text="Read-only analysis of Windows Update Agent health: network/DNS/TCP to Microsoft endpoints, local services, proxy, policy, reboot pending, and a light WUA search. Use when Quick/Medium/Deep fix did not help."/>
       <StackPanel Grid.Row="2" Margin="0,0,0,8">
-        <TextBlock x:Name="ProgressLabel" Text="Ready." FontSize="14" Foreground="#5D5D5D" Margin="0,0,0,4"/>
+        <TextBlock x:Name="ProgressLabel" Text="Ready." FontSize="14" Foreground="#616161" Margin="0,0,0,4"/>
         <ProgressBar x:Name="ProgressBar" Height="7" IsIndeterminate="False" Value="0" Foreground="#005FB8"/>
       </StackPanel>
       <TextBox x:Name="ReportBox" Grid.Row="3" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"

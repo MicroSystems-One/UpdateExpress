@@ -1587,11 +1587,12 @@ public partial class MainWindow : Window
     {
         var brush = blink && _installOutcomeBlinkOn
             ? (highlightRed
-                ? new SolidColorBrush(Color.FromRgb(198, 40, 40))
-                : new SolidColorBrush(Color.FromRgb(46, 125, 50)))
-            : new SolidColorBrush(Color.FromRgb(82, 97, 122));
+                ? new SolidColorBrush(Color.FromRgb(196, 43, 28))
+                : new SolidColorBrush(Color.FromRgb(16, 124, 65)))
+            : new SolidColorBrush(Color.FromRgb(97, 97, 97));
         var run = new Run($"{label}: {count}")
         {
+            // Bold only while the brief outcome blink is on, so the flash stays readable.
             FontWeight = blink && _installOutcomeBlinkOn ? FontWeights.Bold : FontWeights.SemiBold
         };
         var link = new Hyperlink(run)
@@ -2169,7 +2170,7 @@ public partial class MainWindow : Window
         bool norwegian = _schedule.Language == "no";
         DefenderShield.Fill = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(status.Level switch
         {
-            "green" => "#168A57", "orange" => "#EA941B", "red" => "#D13C36", _ => "#9099A6"
+            "green" => "#107C41", "orange" => "#CA5010", "red" => "#C42B1C", _ => "#8A8A8A"
         }));
         DefenderLabel.Text = LocalizeDefenderLabel(status.Label, norwegian);
         // «Sjekket» is the latest successful definition install / signature update — not the UI poll time.
@@ -2195,7 +2196,7 @@ public partial class MainWindow : Window
         void Lamp(System.Windows.Controls.Border border, System.Windows.Controls.TextBlock text, string name)
         {
             var state = profiles.TryGetValue(name, out var value) ? value : null;
-            border.Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(state switch { true => "#168A57", false => "#D13C36", _ => "#9099A6" }));
+            border.Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(state switch { true => "#107C41", false => "#C42B1C", _ => "#8A8A8A" }));
             text.Text = state switch { true => Ui("ON"), false => Ui("OFF"), _ => "?" };
             border.ToolTip = UiFormat("{0} firewall: {1}. This is the configured profile status, not necessarily the currently active network.", Ui(name), text.Text);
         }
@@ -2626,8 +2627,8 @@ public partial class MainWindow : Window
     private void UpdateConnectivity(ConnectivityMonitor.Probe internet, ConnectivityMonitor.Probe update, string proxy)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => UpdateConnectivity(internet, update, proxy))); return; }
-        InternetLamp.Fill = internet.Ok ? Brushes.ForestGreen : Brushes.OrangeRed;
-        UpdateServerLamp.Fill = update.Ok ? Brushes.ForestGreen : Brushes.OrangeRed;
+        InternetLamp.Fill = internet.Ok ? ShellChrome.Success : ShellChrome.Error;
+        UpdateServerLamp.Fill = update.Ok ? ShellChrome.Success : ShellChrome.Error;
         bool no = _schedule.Language == "no";
         InternetStatusText.Text = (Ui("Internet: "))
             + UpdateExpress.Services.AppLanguage.ForLanguage(internet.Message, _schedule.Language);
@@ -2635,7 +2636,7 @@ public partial class MainWindow : Window
             + (update.Message == "TCP OK" ? "OK" : UpdateExpress.Services.AppLanguage.ForLanguage(update.Message, _schedule.Language));
         var wua = MonitorStatus.Read();
         bool wuaOk = wua?.LastCompleted is not null && wua.State != "failed";
-        WuaLamp.Fill = wuaOk ? Brushes.ForestGreen : wua?.State == "failed" ? Brushes.OrangeRed : Brushes.Gray;
+        WuaLamp.Fill = wuaOk ? ShellChrome.Success : wua?.State == "failed" ? ShellChrome.Error : ShellChrome.TextUnknown;
         WuaStatusText.Text = wuaOk
             ? "WUA: OK"
             : wua?.State == "failed"
@@ -2707,7 +2708,7 @@ public partial class MainWindow : Window
             System.Windows.FlowDirection.LeftToRight,
             new System.Windows.Media.Typeface(box.FontFamily, box.FontStyle, FontWeights.SemiBold, FontStretches.Normal),
             box.FontSize,
-            System.Windows.Media.Brushes.Black,
+            ShellChrome.TextPrimary,
             dpi);
         box.Width = Math.Clamp(formatted.WidthIncludingTrailingWhitespace + 14, 28, 260);
     }
@@ -2977,7 +2978,7 @@ public partial class MainWindow : Window
             OsSupportIcon.Text = info.Status switch { "supported" => "✔", "expired" => "✖", _ => "⚠" };
             OsSupportIcon.Foreground = new System.Windows.Media.SolidColorBrush(
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(
-                    info.Status switch { "supported" => "#008B68", "expired" => "#C62828", _ => "#B7791F" })!);
+                    info.Status switch { "supported" => "#107C41", "expired" => "#C42B1C", _ => "#CA5010" })!);
             OsSupportIcon.ToolTip = info.Details;
         }
         _osSupportDetails = info.Details;

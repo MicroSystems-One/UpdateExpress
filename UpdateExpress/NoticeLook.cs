@@ -44,7 +44,7 @@ internal static class NoticeLook
     {
         Text = text,
         FontSize = 14,
-        FontWeight = FontWeights.Bold,
+        FontWeight = FontWeights.SemiBold,
         Foreground = ShellChrome.TextPrimary,
         TextTrimming = TextTrimming.CharacterEllipsis,
         Margin = new Thickness(0, 0, 0, 8)

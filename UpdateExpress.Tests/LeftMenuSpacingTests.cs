@@ -84,9 +84,9 @@ public class LeftMenuSpacingTests
         Assert.Contains("FirewallStatusIconHost.Width = open ? 20 : 22;", shell);
 
         Assert.Equal(3, CountOccurrences(menu, "<Grid Width=\"20\" Height=\"16\" Margin=\"0,0,12,0\">"));
-        Assert.Contains("x:Name=\"InternetLamp\" Width=\"9\" Height=\"9\" Fill=\"#9099A6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"", menu);
-        Assert.Contains("x:Name=\"UpdateServerLamp\" Width=\"9\" Height=\"9\" Fill=\"#9099A6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"", menu);
-        Assert.Contains("x:Name=\"WuaLamp\" Width=\"9\" Height=\"9\" Fill=\"#9099A6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"", menu);
+        Assert.Contains("x:Name=\"InternetLamp\" Width=\"9\" Height=\"9\" Fill=\"#8A8A8A\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"", menu);
+        Assert.Contains("x:Name=\"UpdateServerLamp\" Width=\"9\" Height=\"9\" Fill=\"#8A8A8A\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"", menu);
+        Assert.Contains("x:Name=\"WuaLamp\" Width=\"9\" Height=\"9\" Fill=\"#8A8A8A\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"", menu);
         Assert.Contains("x:Name=\"NavStatusProxyRow\" Orientation=\"Vertical\" Margin=\"32,0,0,0\"", menu);
         Assert.DoesNotContain("Margin=\"0,0,6,0\"", menu);
         Assert.DoesNotContain("Margin=\"0,0,8,0\"", menu);

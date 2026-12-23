@@ -132,7 +132,7 @@ public class HealthScreenPresentationTests
         Assert.DoesNotContain("Brief", english.BriefHeading);
 
         string print = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.HealthStatus.cs"));
-        int printDisclaimer = print.IndexOf("Line(screen.Disclaimer, \"#64748B\");", StringComparison.Ordinal);
+        int printDisclaimer = print.IndexOf("Line(screen.Disclaimer, \"#616161\");", StringComparison.Ordinal);
         int printHeading = print.IndexOf("Heading(screen.BriefHeading, 16);", StringComparison.Ordinal);
         int printRecommendations = print.IndexOf("foreach (var rec in screen.Recommendations)", StringComparison.Ordinal);
         int printBrief = print.IndexOf("Line(screen.BriefText);", StringComparison.Ordinal);
@@ -180,11 +180,11 @@ public class HealthScreenPresentationTests
     }
 
     [Theory]
-    [InlineData(5, "#059669")]
-    [InlineData(4, "#059669")]
-    [InlineData(3, "#D97706")]
-    [InlineData(2, "#D97706")]
-    [InlineData(1, "#DC2626")]
+    [InlineData(5, "#107C41")]
+    [InlineData(4, "#107C41")]
+    [InlineData(3, "#CA5010")]
+    [InlineData(2, "#CA5010")]
+    [InlineData(1, "#C42B1C")]
     public void Activity_rating_reuses_health_status_colors(int rating, string color)
     {
         Assert.Equal(color, HealthStatusPresentation.ActivityColorHex(rating));

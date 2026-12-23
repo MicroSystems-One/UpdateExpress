@@ -8,7 +8,7 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         Background="#F7F7F7"
-        Foreground="#1C1C1C"
+        Foreground="#242424"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Icon="Assets/UpdateExpress-U.ico"
         ShowInTaskbar="True"
@@ -28,7 +28,7 @@
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
       <Setter Property="Background" Value="#FFFFFF"/>
-      <Setter Property="Foreground" Value="#1C1C1C"/>
+      <Setter Property="Foreground" Value="#242424"/>
       <Setter Property="BorderBrush" Value="#E5E5E5"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -84,25 +84,25 @@
       </StackPanel>
       <StackPanel>
         <TextBlock x:Name="DialogHeading" Text="Scheduled Windows Maintenance" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424" TextWrapping="Wrap"/>
-        <TextBlock x:Name="WhenText" Margin="0,10,0,10" FontWeight="SemiBold" Foreground="#1C1C1C" TextWrapping="Wrap"/>
+        <TextBlock x:Name="WhenText" Margin="0,10,0,10" FontWeight="SemiBold" Foreground="#242424" TextWrapping="Wrap"/>
         <TextBlock x:Name="MissedNoticeText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,14"
-                   Foreground="#C45A00" FontWeight="SemiBold"/>
+                   Foreground="#CA5010" FontWeight="SemiBold"/>
         <TextBlock x:Name="ReasonText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Foreground="#0F766E" FontWeight="SemiBold"/>
+                   Foreground="#107C41" FontWeight="SemiBold"/>
         <Border x:Name="PendingListPanel" Visibility="Collapsed" Background="#F7F7F7" BorderBrush="#F0F0F0"
                 BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,14" MaxHeight="180">
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl x:Name="PendingUpdatesList">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" Foreground="#1C1C1C" FontSize="14"/>
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" Foreground="#242424" FontSize="14"/>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
         </Border>
-        <TextBlock x:Name="SaveWorkText" Text="Save your work and close applications before leaving. An update or restart can otherwise cause loss of unsaved data." TextWrapping="Wrap" Margin="0,0,0,14" Foreground="#1C1C1C"/>
-        <TextBlock x:Name="PowerText" Text="Keep the PC powered on, connected to power and internet, and avoid sleep. Confirming schedules a restart in this time window." TextWrapping="Wrap" Foreground="#1C1C1C"/>
+        <TextBlock x:Name="SaveWorkText" Text="Save your work and close applications before leaving. An update or restart can otherwise cause loss of unsaved data." TextWrapping="Wrap" Margin="0,0,0,14" Foreground="#242424"/>
+        <TextBlock x:Name="PowerText" Text="Keep the PC powered on, connected to power and internet, and avoid sleep. Confirming schedules a restart in this time window." TextWrapping="Wrap" Foreground="#242424"/>
       </StackPanel>
     </DockPanel>
   </Border>

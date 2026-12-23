@@ -31,7 +31,7 @@ public class ScanButtonChromeTests
         Assert.Contains("x:Key=\"ScanSearchButton\"", xaml);
         Assert.Contains("Style=\"{StaticResource ScanSearchButton}\"", xaml);
         Assert.Contains("local:ScanButtonChrome.Searching", xaml);
-        Assert.Contains("#107C10", xaml);
+        Assert.Contains("#107C41", xaml);
         Assert.DoesNotContain("BusyEllipsis", code);
         Assert.Contains("Ui(\"Searching\")", code);
         Assert.Contains("ScanButton.Tag = english", code);
@@ -182,7 +182,7 @@ public class ScanButtonChromeTests
         disabled.Conditions.Add(new Condition(UIElement.IsEnabledProperty, false));
         disabled.Conditions.Add(new Condition(ScanButtonChrome.SearchingProperty, false));
         disabled.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#F3F3F3")));
-        disabled.Setters.Add(new Setter(Control.ForegroundProperty, Brush("#5D5D5D")));
+        disabled.Setters.Add(new Setter(Control.ForegroundProperty, Brush("#8A8A8A")));
         template.Triggers.Add(disabled);
         template.Triggers.Add(new Trigger
         {
@@ -190,9 +190,9 @@ public class ScanButtonChromeTests
             Value = true,
             Setters =
             {
-                new Setter(Control.BackgroundProperty, Brush("#107C10")),
+                new Setter(Control.BackgroundProperty, Brush("#107C41")),
                 new Setter(Control.ForegroundProperty, Brushes.White),
-                new Setter(Control.BorderBrushProperty, Brush("#0B6A0B"))
+                new Setter(Control.BorderBrushProperty, Brush("#107C41"))
             }
         });
         style.Setters.Add(new Setter(Control.TemplateProperty, template));
@@ -212,7 +212,7 @@ public class ScanButtonChromeTests
     private static void AssertSearching(Button button)
     {
         Assert.True(ScanButtonChrome.GetSearching(button));
-        Assert.Equal("#FF107C10", Hex(Outer(button).Background));
+        Assert.Equal("#FF107C41", Hex(Outer(button).Background));
         Assert.Equal("#FFFFFFFF", Hex(button.Foreground));
         Assert.NotEqual(BaseValueSource.Local, Source(button, Control.BackgroundProperty));
         Assert.NotEqual(BaseValueSource.Local, Source(button, Control.ForegroundProperty));

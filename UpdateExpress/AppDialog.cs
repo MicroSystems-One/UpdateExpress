@@ -288,9 +288,9 @@ internal sealed class AppDialog : Window
     {
         var (fill, glyph) = image switch
         {
-            MessageBoxImage.Warning or MessageBoxImage.Exclamation => ("#F59E0B", "!"),
-            MessageBoxImage.Error or MessageBoxImage.Hand or MessageBoxImage.Stop => ("#C62828", "!"),
-            MessageBoxImage.Question => ("#1B4F86", "?"),
+            MessageBoxImage.Warning or MessageBoxImage.Exclamation => ("#CA5010", "!"),
+            MessageBoxImage.Error or MessageBoxImage.Hand or MessageBoxImage.Stop => ("#C42B1C", "!"),
+            MessageBoxImage.Question => ("#005FB8", "?"),
             _ => ("#005FB8", "i")
         };
 
@@ -306,7 +306,7 @@ internal sealed class AppDialog : Window
                 {
                     Text = glyph,
                     FontSize = 16,
-                    FontWeight = FontWeights.Bold,
+                    FontWeight = FontWeights.SemiBold,
                     Foreground = Brushes.White,
                     HorizontalAlignment = WpfHorizontalAlignment.Center,
                     VerticalAlignment = WpfVerticalAlignment.Center

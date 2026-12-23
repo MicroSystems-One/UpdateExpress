@@ -116,10 +116,10 @@ public class SecurityOverviewPresentationTests
     [Fact]
     public void The_overall_colours_are_the_ones_the_main_window_already_uses()
     {
-        Assert.Equal("#9099A6", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Unknown));
-        Assert.Equal("#168A57", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Green));
-        Assert.Equal("#EA941B", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Orange));
-        Assert.Equal("#D13C36", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Red));
+        Assert.Equal("#8A8A8A", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Unknown));
+        Assert.Equal("#107C41", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Green));
+        Assert.Equal("#CA5010", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Orange));
+        Assert.Equal("#C42B1C", SecurityOverviewPresentation.LevelColor(SecurityOverallLevel.Red));
     }
 
     [Fact]

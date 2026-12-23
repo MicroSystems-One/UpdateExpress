@@ -58,7 +58,7 @@ internal static class SettingsFormChrome
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Track" Property="Background" Value="#107C10"/>
+              <Setter TargetName="Track" Property="Background" Value="#107C41"/>
               <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
               <Setter TargetName="Knob" Property="Margin" Value="0,0,2,0"/>
             </Trigger>

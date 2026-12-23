@@ -14,7 +14,7 @@ public static class HealthScreenPresentation
         public string ReportTitle { get; init; } = "";
         public string IdentityLine { get; init; } = "";
         public string OverallStatus { get; init; } = "";
-        public string OverallColorHex { get; init; } = "#64748B";
+        public string OverallColorHex { get; init; } = "#8A8A8A";
         public Ring ScoreRing { get; init; } = new();
         public Ring CoverageRing { get; init; } = new();
         public Ring InternetRing { get; init; } = new();
@@ -42,7 +42,7 @@ public static class HealthScreenPresentation
         public int? Value { get; init; }
         public string ValueText { get; init; } = "";
         public string Label { get; init; } = "";
-        public string ColorHex { get; init; } = "#64748B";
+        public string ColorHex { get; init; } = "#8A8A8A";
     }
 
     public sealed class CategoryRow
@@ -56,7 +56,7 @@ public static class HealthScreenPresentation
         public string Name { get; init; } = "";
         public string Value { get; init; } = "";
         public string Status { get; init; } = "";
-        public string StatusColorHex { get; init; } = "#64748B";
+        public string StatusColorHex { get; init; } = "#8A8A8A";
     }
 
     public sealed class CheckRow
@@ -64,7 +64,7 @@ public static class HealthScreenPresentation
         public string Title { get; init; } = "";
         public string Status { get; init; } = "";
         public string Detail { get; init; } = "";
-        public string StatusColorHex { get; init; } = "#64748B";
+        public string StatusColorHex { get; init; } = "#8A8A8A";
     }
 
     public sealed class Section
@@ -86,7 +86,7 @@ public static class HealthScreenPresentation
     {
         public string Heading { get; init; } = "";
         public string ScoreText { get; init; } = "";
-        public string ScoreColorHex { get; init; } = "#64748B";
+        public string ScoreColorHex { get; init; } = "#8A8A8A";
         public string StatusText { get; init; } = "";
         public string ScoreNote { get; init; } = "";
         public IReadOnlyList<FieldRow> Metrics { get; init; } = Array.Empty<FieldRow>();
@@ -100,7 +100,7 @@ public static class HealthScreenPresentation
         public string Name { get; init; } = "";
         public string Score { get; init; } = "";
         public string Grade { get; init; } = "";
-        public string ColorHex { get; init; } = "#64748B";
+        public string ColorHex { get; init; } = "#8A8A8A";
     }
 
     internal static Screen Build(HealthAssessmentSnapshot snapshot, string language)
@@ -159,7 +159,7 @@ public static class HealthScreenPresentation
                 Value = systemScore,
                 ValueText = systemScore is int score ? score + "/100" : T("Not calculated"),
                 Label = T(preliminary ? "Preliminary result" : "System Health Score"),
-                ColorHex = preliminary ? "#64748B" : ScoreColor(systemScore)
+                ColorHex = preliminary ? "#8A8A8A" : ScoreColor(systemScore)
             },
             CoverageRing = new Ring
             {
@@ -239,7 +239,7 @@ public static class HealthScreenPresentation
                     "Memory",
                     FormatBytes(used, culture) + " / " + FormatBytes(total, culture) + " (" + pct.ToString("0", culture) + " %)",
                     pct,
-                    pct > 90 ? "#D97706" : "#0866B5"));
+                    pct > 90 ? "#CA5010" : "#005FB8"));
             }
             else hardware.Add(Field("Memory", T("Not available")));
 
@@ -252,7 +252,7 @@ public static class HealthScreenPresentation
                 {
                     double usedFraction = Math.Clamp(100.0 - freePct, 0, 100);
                     hardware.Add(Bar(disk.Name, value, usedFraction,
-                        freePct < 10 ? "#DC2626" : freePct < 20 ? "#D97706" : "#059669", localizeLabel: false));
+                        freePct < 10 ? "#C42B1C" : freePct < 20 ? "#CA5010" : "#107C41", localizeLabel: false));
                 }
                 else hardware.Add(new FieldRow { Label = disk.Name, Value = value });
             }
@@ -455,13 +455,13 @@ public static class HealthScreenPresentation
         value is null ? T("Not available") : value.Value ? T("On") : T("Off");
 
     private static string ScoreColor(int? score) =>
-        score is not int value ? "#64748B" : value >= 80 ? "#059669" : value >= 60 ? "#D97706" : "#DC2626";
+        score is not int value ? "#8A8A8A" : value >= 80 ? "#107C41" : value >= 60 ? "#CA5010" : "#C42B1C";
 
     private static string OverallColor(HealthOverallStatus status) => status switch
     {
-        HealthOverallStatus.Optimal or HealthOverallStatus.Good => "#059669",
-        HealthOverallStatus.FollowUp or HealthOverallStatus.CheckIncomplete => "#D97706",
-        HealthOverallStatus.ActionRequired or HealthOverallStatus.Critical => "#DC2626",
-        _ => "#64748B"
+        HealthOverallStatus.Optimal or HealthOverallStatus.Good => "#107C41",
+        HealthOverallStatus.FollowUp or HealthOverallStatus.CheckIncomplete => "#CA5010",
+        HealthOverallStatus.ActionRequired or HealthOverallStatus.Critical => "#C42B1C",
+        _ => "#8A8A8A"
     };
 }
