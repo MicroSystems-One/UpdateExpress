@@ -132,7 +132,7 @@ public class NetworkInternetTestTests
         Assert.Null(result.Speed.UploadLatencyMs);
         Assert.Equal(90, result.Speed.DownloadMbps!.Value, 5);
         Assert.Equal(70, result.Speed.UploadMbps!.Value, 5);
-        Assert.Equal("No ping replies during the idle baseline.", result.Stability.Error);
+        Assert.Equal("No ping replies during the idle line.", result.Stability.Error);
         Assert.True(string.IsNullOrWhiteSpace(result.Error));
     }
 
@@ -211,10 +211,16 @@ public class NetworkInternetTestTests
         Assert.Equal("Responstid ved opplasting", AppLanguage.ForLanguage("Response time during upload", "no"));
         Assert.Equal("Responstid ved nedlasting", UiStrings.Norwegian["Response time during download"]);
         Assert.Equal("Responstid ved opplasting", UiStrings.Norwegian["Response time during upload"]);
+        Assert.Equal(
+            "Måler nedlastings- og opplastingshastighet, responstid i hvile, responstid ved nedlasting og opplasting og tilkoblingsstabilitet i én kjøring.",
+            UiStrings.Norwegian["Measures download and upload speed, response time at idle, response time during download and upload, and connection stability in one run."]);
+        Assert.Equal(
+            "Measures download and upload speed, response time at idle, response time during download and upload, and connection stability in one run.",
+            AppLanguage.ForLanguage("Measures download and upload speed, response time at idle, response time during download and upload, and connection stability in one run.", "en"));
         string[] keys =
         [
             "Internet test",
-            "Measures download and upload speed, idle ping, loaded ping, and connection stability in one run.",
+            "Measures download and upload speed, response time at idle, response time during download and upload, and connection stability in one run.",
             "Press Start to run the internet test.",
             "Response time during download",
             "Response time during upload",
@@ -224,12 +230,13 @@ public class NetworkInternetTestTests
             "Unavailable",
             "Download",
             "Upload",
-            "Idle ping",
-            "Latency under load",
+            "Response time at idle",
+            "Without load",
+            "Response time under load",
             "Packet loss",
-            "Jitter",
-            "Disconnects",
-            "Latency spikes",
+            "Variation in response time (Jitter)",
+            "Disconnected connections",
+            "Highest response time (Peak value)",
             "Scores by activity",
             "WAN IP",
             "Internet provider"

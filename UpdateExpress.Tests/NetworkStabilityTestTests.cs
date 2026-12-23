@@ -191,7 +191,7 @@ public class NetworkStabilityTestTests
         for (int i = 0; i < jittery.Count; i += 2)
             jittery[i] = Ok(jittery[i].Phase, 48);
         var jitterMetrics = NetworkStabilityTest.ComputeMetrics(jittery);
-        Assert.Equal("jitter", NetworkStabilityTest.DominantFactorKey("games", jitterMetrics));
+        Assert.Equal("variation in response time (jitter)", NetworkStabilityTest.DominantFactorKey("games", jitterMetrics));
     }
 
     [Fact]
@@ -201,19 +201,24 @@ public class NetworkStabilityTestTests
         [
             "Internet test",
             "Internet stability test",
-            "Measures latency, jitter, packet loss, disconnects, and latency under download and upload load.",
+            "Measures response time, variation in response time (Jitter), packet loss, disconnected connections, and response time under download and upload load.",
             "Press Start to measure internet stability.",
-            "Testing your connection",
+            "Testing the internet connection",
             "Watch each measurement settle as the test runs",
-            "Idle ping",
+            "Without load",
+            "Response time at idle",
             "Download load",
             "Upload load",
-            "Latency",
-            "Jitter",
+            "Download load\n(active download)",
+            "Upload load\n(active upload)",
+            "Response time",
+            "Variation in response time (Jitter)",
             "Packet loss",
-            "Disconnects",
-            "Spikes",
-            "Idle baseline",
+            "Disconnected connections",
+            "Highest response time (Peak value)",
+            "Idle line",
+            "Idle line\n(baseline for load)",
+            "When the connection is under load",
             "Stability report",
             "Test again",
             "Overall",
@@ -235,6 +240,19 @@ public class NetworkStabilityTestTests
         }
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internett-stabilitetstest", UiStrings.Norwegian["Internet stability test"]);
+        Assert.Equal("Tester internettilkoblingen", UiStrings.Norwegian["Testing the internet connection"]);
+        Assert.Equal("Uten belastning", UiStrings.Norwegian["Without load"]);
+        Assert.Equal("Responstid", UiStrings.Norwegian["Response time"]);
+        Assert.Equal("Variasjon i responstid (Jitter)", UiStrings.Norwegian["Variation in response time (Jitter)"]);
+        Assert.Equal("Frakoblede forbindelser", UiStrings.Norwegian["Disconnected connections"]);
+        Assert.Equal("Høyeste responstid (Toppverdi)", UiStrings.Norwegian["Highest response time (Peak value)"]);
+        Assert.Equal("Når tilkoblingen er under belastning", UiStrings.Norwegian["When the connection is under load"]);
+        Assert.Equal("Hvilelinje", UiStrings.Norwegian["Idle line"]);
+        Assert.Equal("Hvilelinje\n(grunnlinje for belastning)", UiStrings.Norwegian["Idle line\n(baseline for load)"]);
+        Assert.Equal("Nedlastingsbelastning\n(aktiv datanedlasting)", UiStrings.Norwegian["Download load\n(active download)"]);
+        Assert.Equal("Opplastingsbelastning\n(aktiv dataopplasting)", UiStrings.Norwegian["Upload load\n(active upload)"]);
+        Assert.Equal("Responstid i hvile", UiStrings.Norwegian["Response time at idle"]);
+        Assert.Equal("Pakketap", UiStrings.Norwegian["Packet loss"]);
         Assert.Equal("WAN-IP", UiStrings.Norwegian["WAN IP"]);
         Assert.Equal("Internettleverandør", UiStrings.Norwegian["Internet provider"]);
         Assert.Equal("Utilgjengelig", UiStrings.Norwegian["Unavailable"]);

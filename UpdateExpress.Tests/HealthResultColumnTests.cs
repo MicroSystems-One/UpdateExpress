@@ -183,10 +183,22 @@ public class HealthResultColumnTests
 
         Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Nedlasting");
         Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Opplasting");
-        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Hvilelatens");
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Responstid i hvile");
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Responstid ved nedlasting");
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Responstid ved opplasting");
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Variasjon i responstid (Jitter)");
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Frakoblede forbindelser");
+        Assert.Contains(norwegian.Internet.Metrics, m => m.Label == "Høyeste responstid (Toppverdi)");
         Assert.Contains(english.Internet.Metrics, m => m.Label == "Download");
         Assert.Contains(english.Internet.Metrics, m => m.Label == "Upload");
-        Assert.Contains(english.Internet.Metrics, m => m.Label == "Idle latency");
+        Assert.Contains(english.Internet.Metrics, m => m.Label == "Response time at idle");
+        Assert.Contains(english.Internet.Metrics, m => m.Label == "Response time during download");
+        Assert.Contains(english.Internet.Metrics, m => m.Label == "Response time during upload");
+        Assert.Contains(english.Internet.Metrics, m => m.Label == "Variation in response time (Jitter)");
+        Assert.Contains(english.Internet.Metrics, m => m.Label == "Disconnected connections");
+        Assert.Contains(english.Internet.Metrics, m => m.Label == "Highest response time (Peak value)");
+        Assert.DoesNotContain(norwegian.Internet.Metrics, m => m.Label is "Hvilelatens" or "Nedlastingslatens" or "Opplastingslatens" or "Latens" or "Jitter" or "Frakoblinger" or "Latenstopper" or "Hvile-ping");
+        Assert.DoesNotContain(english.Internet.Metrics, m => m.Label is "Idle latency" or "Download latency" or "Upload latency" or "Idle ping" or "Jitter" or "Disconnects" or "Latency spikes");
         Assert.Equal("Forventet hastighet", UiStrings.Norwegian["Expected speed"]);
         Assert.Equal("Expected speed", AppLanguage.ForLanguage("Expected speed", "en"));
         Assert.All(norwegian.Internet.Metrics, m => Assert.False(string.IsNullOrWhiteSpace(m.Value)));

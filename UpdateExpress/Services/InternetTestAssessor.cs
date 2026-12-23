@@ -242,7 +242,7 @@ internal static class InternetTestAssessor
             return new(
                 key,
                 rating,
-                "For {0} user(s): aim for ≥{1:0.#} Mbps down / ≥{2:0.#} Mbps up and idle ping ≤{3:0.#} ms.",
+                "For {0} user(s): aim for ≥{1:0.#} Mbps down / ≥{2:0.#} Mbps up and response time at idle ≤{3:0.#} ms.",
                 new object[] { users, needDown, needUp, ping });
         }
 
@@ -289,14 +289,14 @@ internal static class InternetTestAssessor
         if (ping is double p && p > 80)
         {
             list.Add(new(
-                "Idle ping is {0:0.#} ms. Prefer a lower-latency link (fiber/business) for gaming and video calls.",
+                "Response time at idle is {0:0.#} ms. Prefer a link with lower response time (fiber/business) for gaming and video calls.",
                 new object[] { p }));
         }
 
         if (jitterMs is double jitter && jitter > 30)
         {
             list.Add(new(
-                "Jitter is {0:0.#} ms. Voice and video calls need a steadier delay between packets.",
+                "Variation in response time (Jitter) is {0:0.#} ms. Voice and video calls need a steadier delay between packets.",
                 new object[] { jitter }));
         }
 
@@ -310,7 +310,7 @@ internal static class InternetTestAssessor
         if (disconnects > 0)
         {
             list.Add(new(
-                "The stability sample recorded {0} disconnect(s). A short test does not prove long-term stability.",
+                "The stability sample recorded {0} disconnected connection(s). A short test does not prove long-term stability.",
                 new object[] { disconnects }));
         }
 
@@ -319,7 +319,7 @@ internal static class InternetTestAssessor
         if (worstLoad > idle + 40)
         {
             list.Add(new(
-                "Latency under load rises to {0:0.#} ms. Enable SQM/QoS on the router or reduce simultaneous heavy downloads while others game or take calls.",
+                "Response time under load rises to {0:0.#} ms. Enable SQM/QoS on the router or reduce simultaneous heavy downloads while others game or take calls.",
                 new object[] { worstLoad }));
         }
 
@@ -346,7 +346,7 @@ internal static class InternetTestAssessor
         if (list.Count == 0 && score < 80)
         {
             list.Add(new(
-                "Review latency, jitter, packet loss, and shared bandwidth against the needs of the people using this connection."));
+                "Review response time, variation in response time (Jitter), packet loss, and shared bandwidth against the needs of the people using this connection."));
         }
 
         return list;
