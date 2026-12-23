@@ -30,7 +30,7 @@ public partial class MainWindow
     /// <summary>Bound internet activity rows, matching the Extended PDF.</summary>
     public ObservableCollection<HealthScreenPresentation.ActivityRow> HealthInternetActivities { get; } = new();
 
-    /// <summary>Last 10 internet measurements shown on the report and Internet test window.</summary>
+    /// <summary>Last 5 internet measurements shown on the report and Internet test window.</summary>
     public ObservableCollection<HealthInternetHistoryVm> HealthInternetHistoryRows { get; } = new();
 
     public sealed class HealthInternetHistoryVm
@@ -477,7 +477,7 @@ public partial class MainWindow
     private void ApplyInternetHistoryHeaders()
     {
         if (HealthStatusInternetHistoryHeading is not null)
-            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+            HealthStatusInternetHistoryHeading.Text = Ui("Last 5 measurements");
         if (HealthStatusInternetHistoryWhenHeader is not null)
             HealthStatusInternetHistoryWhenHeader.Text = Ui("When");
         if (HealthStatusInternetHistoryDownHeader is not null)
@@ -588,7 +588,7 @@ public partial class MainWindow
 
         if (HealthInternetHistoryRows.Count > 0)
         {
-            Heading(Ui("Last 10 measurements"), 14);
+            Heading(Ui("Last 5 measurements"), 14);
             Line(Ui("When") + "    " + Ui("Download") + "    " + Ui("Upload") + "    " + Ui("Response time (without load)") + "    " + Ui("Score"), bold: true);
             foreach (var row in HealthInternetHistoryRows)
                 Line(row.When + "    " + row.Download + "    " + row.Upload + "    " + row.IdlePing + "    " + row.Score);

@@ -23,7 +23,7 @@ public class NetworkInternetHistoryStoreTests : IDisposable
     }
 
     [Fact]
-    public void Remember_keeps_only_last_10_newest_first()
+    public void Remember_keeps_only_last_5_newest_first()
     {
         for (int i = 0; i < 12; i++)
         {
@@ -35,9 +35,9 @@ public class NetworkInternetHistoryStoreTests : IDisposable
 
         var list = NetworkInternetHistoryStore.List();
         Assert.Equal(NetworkInternetHistoryStore.MaxEntries, list.Count);
-        Assert.Equal(10, NetworkInternetHistoryStore.MaxEntries);
+        Assert.Equal(5, NetworkInternetHistoryStore.MaxEntries);
         Assert.Equal(61, list[0].DownloadMbps); // newest (i=11 → 50+11)
-        Assert.Equal(52, list[^1].DownloadMbps); // oldest retained (i=2 → 50+2)
+        Assert.Equal(57, list[^1].DownloadMbps); // oldest retained (i=7 → 50+7)
         Assert.True(list[0].At > list[^1].At);
     }
 
@@ -52,9 +52,9 @@ public class NetworkInternetHistoryStoreTests : IDisposable
             });
 
         var trimmed = NetworkInternetHistoryStore.Trim(entries);
-        Assert.Equal(10, trimmed.Count);
+        Assert.Equal(5, trimmed.Count);
         Assert.Equal(14, trimmed[0].DownloadMbps);
-        Assert.Equal(5, trimmed[^1].DownloadMbps);
+        Assert.Equal(10, trimmed[^1].DownloadMbps);
     }
 
     [Fact]

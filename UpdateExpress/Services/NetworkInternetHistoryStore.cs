@@ -22,12 +22,12 @@ internal sealed class NetworkInternetHistoryEntry
 }
 
 /// <summary>
-/// Persists the last 10 Internet test results under LocalAppData so the Internet test
+/// Persists the last 5 Internet test results under LocalAppData so the Internet test
 /// window (and Helsesjekk page 3) can compare before/after an upgrade.
 /// </summary>
 internal static class NetworkInternetHistoryStore
 {
-    internal const int MaxEntries = 10;
+    internal const int MaxEntries = 5;
 
     private static readonly object Gate = new();
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };

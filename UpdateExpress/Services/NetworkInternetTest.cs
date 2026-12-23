@@ -83,6 +83,27 @@ internal static class NetworkInternetTest
 {
     internal static int IdleSampleCount => NetworkStabilityTest.IdleSampleCount;
 
+    /// <summary>
+    /// Timed download and upload for the combined internet test. The shared speed-test
+    /// phase stays at 10 seconds. Twelve seconds each, plus the idle ping delays, keeps
+    /// the internet test at least 30 seconds even when every ping returns immediately.
+    /// </summary>
+    internal static readonly TimeSpan TransferDuration = TimeSpan.FromSeconds(12);
+
+    internal static readonly TimeSpan MinimumDuration = TimeSpan.FromSeconds(30);
+
+    /// <summary>Idle delays only. Ping round-trips add more time on a real line.</summary>
+    internal static TimeSpan IdleDelayFloor =>
+        TimeSpan.FromMilliseconds((IdleSampleCount - 1) * NetworkStabilityTest.PingInterval.TotalMilliseconds);
+
+    internal static TimeSpan GuaranteedDuration => IdleDelayFloor + TransferDuration + TransferDuration;
+
+    internal static int ExpectedSampleCount()
+    {
+        int loadSamples = Math.Max(1, (int)Math.Round(TransferDuration.TotalMilliseconds / NetworkStabilityTest.PingInterval.TotalMilliseconds));
+        return IdleSampleCount + (loadSamples * 2);
+    }
+
     internal static async Task<NetworkInternetResult> RunAsync(
         IProgress<NetworkInternetProgress>? progress,
         CancellationToken cancellationToken)
@@ -123,7 +144,7 @@ internal static class NetworkInternetTest
             double liveDown = 0;
             var downLoaded = await NetworkSpeedTest.MeasureLoadedAsync(
                 (ct, session) => NetworkSpeedTest.MeasureTimedDownloadAsync(
-                    NetworkSpeedTest.PhaseDuration,
+                    TransferDuration,
                     mbps =>
                     {
                         liveDown = mbps;
@@ -150,7 +171,7 @@ internal static class NetworkInternetTest
             double liveUp = 0;
             var upLoaded = await NetworkSpeedTest.MeasureLoadedAsync(
                 (ct, session) => NetworkSpeedTest.MeasureTimedUploadAsync(
-                    NetworkSpeedTest.PhaseDuration,
+                    TransferDuration,
                     mbps =>
                     {
                         liveUp = mbps;
@@ -187,7 +208,7 @@ internal static class NetworkInternetTest
                 result.Speed.DownloadLatencyMs,
                 result.Speed.UploadLatencyMs,
                 snapshot.Length,
-                NetworkStabilityTest.ExpectedSampleCount(),
+                ExpectedSampleCount(),
                 result.Stability.Metrics));
             return result;
         }
@@ -344,7 +365,7 @@ internal static class NetworkInternetTest
             downLat,
             upLat,
             snapshot.Length,
-            NetworkStabilityTest.ExpectedSampleCount(),
+            ExpectedSampleCount(),
             snapshot.Length == 0 ? null : NetworkStabilityTest.ComputeMetrics(snapshot)));
     }
 

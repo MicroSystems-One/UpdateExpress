@@ -74,7 +74,7 @@
     </Style>
   </UserControl.Resources>
   <DockPanel Margin="0">
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" LastChildFill="False">
+    <DockPanel x:Name="StartButtonRow" DockPanel.Dock="Bottom" Margin="0,6,0,0" LastChildFill="False">
       <Button x:Name="CloseButton" Visibility="Collapsed" DockPanel.Dock="Right" Content="Close" MinWidth="88"
               Click="Close_Click" Style="{StaticResource LightSecondaryButton}"/>
       <Button x:Name="StartButton" DockPanel.Dock="Left" Content="Start test" MinWidth="120"
@@ -440,7 +440,7 @@
           </StackPanel>
 
           <StackPanel Grid.Row="3" Margin="0,10,0,0">
-            <TextBlock x:Name="HistoryHeading" Text="Last 10 measurements" FontSize="18" FontWeight="SemiBold"
+            <TextBlock x:Name="HistoryHeading" Text="Last 5 measurements" FontSize="18" FontWeight="SemiBold"
                        Foreground="#242424" Margin="0,0,0,4" TextWrapping="Wrap"/>
             <Border Background="#FFFFFF" BorderBrush="#F0F0F0" BorderThickness="1" CornerRadius="6" Padding="8,6">
               <StackPanel>

@@ -868,6 +868,7 @@
             Padding="12,0" FontSize="14" FontWeight="SemiBold" Cursor="Hand" Focusable="True"
             Content="Manufacturer support" ToolTip="Open manufacturer support"
             AutomationProperties.Name="Manufacturer support"/>
+    <StackPanel x:Name="InternetTitleActionHost" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed"/>
     <Button x:Name="ScanButton" Style="{StaticResource ScanSearchButton}"
             Click="Scan_Click" VerticalAlignment="Center" HorizontalAlignment="Right"
             Margin="6,0,6,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" FontSize="14"
@@ -1243,7 +1244,7 @@
         </Border>
 
         <StackPanel x:Name="HealthStatusInternetHistoryPanel" Margin="0,12,0,0" Visibility="Collapsed">
-          <TextBlock x:Name="HealthStatusInternetHistoryHeading" Text="Last 10 measurements" FontSize="14" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,6"/>
+          <TextBlock x:Name="HealthStatusInternetHistoryHeading" Text="Last 5 measurements" FontSize="14" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,6"/>
           <Grid Margin="0,0,0,4">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="140"/>
