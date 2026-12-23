@@ -47,7 +47,7 @@ internal static class HealthBriefSummary
 
         return new Text
         {
-            Heading = T("Brief"),
+            Heading = T("Summary/status:"),
             Body = string.Join(" ", sentences)
         };
     }

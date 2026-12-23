@@ -1589,6 +1589,7 @@ internal static class UiStrings
         ["The report reflects the system state at the time of the completed checks. Missing or unavailable checks are not a confirmation of a healthy status."] =
             "Rapporten gjenspeiler systemets tilstand på tidspunktet for gjennomførte kontroller. Manglende eller ikke tilgjengelige kontroller er ikke en bekreftelse på tilfredsstillende status.",
         ["Brief"] = "Kortfattet",
+        ["Summary/status:"] = "Oppsummering/status:",
         ["Overall status is {0}."] = "Samlet status er {0}.",
         ["The health check is not finished, so this PC is not confirmed as healthy."] =
             "Helsesjekken er ikke ferdig, så PC-en er ikke bekreftet som i orden.",
