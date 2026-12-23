@@ -8,9 +8,14 @@ namespace UpdateExpress;
 /// <summary>Score ring used on the health check page, drawn like the Extended PDF report.</summary>
 public sealed class HealthScoreRing : System.Windows.Controls.UserControl
 {
+    // 80px fits "85/100", but not the skipped-internet phrases "Ikke kontrollert" / "Not checked".
+    internal const double RingSize = 128;
+    internal const double StrokeThickness = 6;
+    internal const double ValueMaxWidth = 104;
+
     private readonly Path _arc = new()
     {
-        StrokeThickness = 6,
+        StrokeThickness = StrokeThickness,
         StrokeStartLineCap = PenLineCap.Round,
         StrokeEndLineCap = PenLineCap.Round
     };
@@ -21,52 +26,70 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
         Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)),
         HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
         VerticalAlignment = System.Windows.VerticalAlignment.Center,
-        TextAlignment = TextAlignment.Center
+        TextAlignment = TextAlignment.Center,
+        TextWrapping = TextWrapping.Wrap,
+        TextTrimming = TextTrimming.None,
+        MaxWidth = ValueMaxWidth
     };
     private readonly TextBlock _label = new()
     {
         FontSize = 11,
         Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)),
-        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
         TextAlignment = TextAlignment.Center,
         TextWrapping = TextWrapping.Wrap,
+        TextTrimming = TextTrimming.None,
         Margin = new Thickness(4, 4, 4, 0)
     };
 
     public HealthScoreRing()
     {
-        var ring = new Grid { Width = 80, Height = 80, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        var ring = new Grid
+        {
+            Width = RingSize,
+            Height = RingSize,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            ClipToBounds = false
+        };
         ring.Children.Add(new Ellipse
         {
             Stroke = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0)),
-            StrokeThickness = 6
+            StrokeThickness = StrokeThickness
         });
         ring.Children.Add(_arc);
         ring.Children.Add(_value);
 
-        var panel = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        var panel = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch };
         panel.Children.Add(ring);
         panel.Children.Add(_label);
         Content = panel;
-        Width = 180;
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+        MinWidth = 168;
+        ClipToBounds = false;
     }
 
     public void Show(int? value, string valueText, string label, string colorHex)
     {
         _value.Text = valueText;
+        _value.FontSize = IsCompactScore(valueText) ? 13 : 12;
         _label.Text = label;
         _arc.Stroke = BrushFrom(colorHex);
         _arc.Data = value is int score ? Arc(score / 100.0) : null;
     }
+
+    private static bool IsCompactScore(string valueText) =>
+        valueText.Contains("/100", StringComparison.Ordinal)
+        || valueText.EndsWith('%')
+        || valueText.EndsWith(" %", StringComparison.Ordinal);
 
     private static Geometry? Arc(double fraction)
     {
         fraction = Math.Clamp(fraction, 0, 1);
         if (fraction <= 0) return null;
 
-        const double cx = 40;
-        const double cy = 40;
-        const double radius = 34;
+        double cx = RingSize / 2;
+        double cy = RingSize / 2;
+        double radius = RingSize / 2 - StrokeThickness;
         // A single ArcSegment whose end matches the start is degenerate in WPF, so a
         // complete ring has to be a closed circle rather than a 360-degree arc.
         if (fraction >= 1)

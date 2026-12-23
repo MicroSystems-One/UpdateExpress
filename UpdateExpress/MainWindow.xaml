@@ -1066,9 +1066,9 @@
         <TextBlock x:Name="HealthStatusOverallText" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#D97706" Margin="0,0,0,4"/>
 
         <UniformGrid Columns="3" Margin="0,0,0,6">
-          <local:HealthScoreRing x:Name="HealthStatusScoreRing"/>
-          <local:HealthScoreRing x:Name="HealthStatusCoverageRing"/>
-          <local:HealthScoreRing x:Name="HealthStatusInternetRing"/>
+          <local:HealthScoreRing x:Name="HealthStatusScoreRing" HorizontalAlignment="Stretch"/>
+          <local:HealthScoreRing x:Name="HealthStatusCoverageRing" HorizontalAlignment="Stretch"/>
+          <local:HealthScoreRing x:Name="HealthStatusInternetRing" HorizontalAlignment="Stretch"/>
         </UniformGrid>
 
         <TextBlock x:Name="HealthStatusCompletedText" Text="" FontSize="12" Foreground="#1E293B" Margin="0,0,0,1"/>
