@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-23T14:54:56Z",
-    "sha256":  "2cd8d50f0e831b9d617a3812099803bb2bd8f291b8ce3acde9e1887872260dc5",
-    "releaseNotes":  "Helsesjekk PDF layout, toast header, and left-menu status lines. PR #260, PR #227, PR #228, PR #229, PR #230. Tip 0301ab5f4518e056fcdd957b443555f53e39f109. Keep 0.7.3.5 and 0.7.3.4 for rollback.",
-    "version":  "0.7.3.6",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.6/UpdateExpress_v0.7.3.6.exe"
+    "publishedAt":  "2026-12-23T17:03:55Z",
+    "sha256":  "af4d965a6ebc6f3f5fe87eba08b5fbda76c43072493ddcb13530589242aec4f5",
+    "releaseNotes":  "PAC connection test. PR #261. Tip 6b1bf04a9b50527dd078f645b2df8b659bc6d259. Keep 0.7.3.6 and 0.7.3.5 for rollback.",
+    "version":  "0.7.3.7",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.7/UpdateExpress_v0.7.3.7.exe"
 }
