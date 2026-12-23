@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using UpdateExpress.Services;
 using UpdateExpress.Services.UpdateHealth;
 
 namespace UpdateExpress;
@@ -93,6 +94,11 @@ public partial class MainWindow
             HcpStatusText.Text = ready ? "HCP: OK" : (Ui("HCP: Unknown"));
             HcpStatusText.Foreground = ready ? ShellChrome.Success : ShellChrome.TextUnknown;
         }
+        if (HcpUhpInfoButton is not null)
+        {
+            HcpUhpInfoButton.ToolTip = Ui("More information");
+            System.Windows.Automation.AutomationProperties.SetName(HcpUhpInfoButton, HcpUhpHelp.AutomationName(norwegian));
+        }
         if (UhpStatusText is null) return;
         string status = UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian);
         UhpStatusText.Text = "UHP: " + status;
@@ -104,6 +110,12 @@ public partial class MainWindow
                     ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#CA5010"))
                     : ShellChrome.TextUnknown;
         UhpStatusText.ToolTip = report.Source.Detail;
+    }
+
+    private void HcpUhpInfo_Click(object sender, RoutedEventArgs e)
+    {
+        bool norwegian = _schedule.Language == "no";
+        UiPrompt.Show(this, HcpUhpHelp.Body(norwegian), HcpUhpHelp.Title(norwegian), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void UpdateHealthTab_Click(object sender, RoutedEventArgs e) => SetTab("health");
