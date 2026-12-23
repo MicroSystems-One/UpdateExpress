@@ -4,17 +4,17 @@
         Title="Generate health report"
         Width="560" SizeToContent="Height" MinWidth="520"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
-        Background="#F1F5F9" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        Background="#F7F7F7" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
         ShowInTaskbar="False">
   <StackPanel Margin="20">
-    <TextBlock x:Name="HeadingText" Text="Generate health report" FontSize="18" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,8"/>
-    <TextBlock x:Name="SourceText" Text="" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <TextBlock x:Name="HeadingText" Text="Generate health report" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,8"/>
+    <TextBlock x:Name="SourceText" Text="" Foreground="#616161" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-    <TextBlock Text="Report type" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,6"/>
+    <TextBlock Text="Report type" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,6"/>
     <RadioButton x:Name="StandardRadio" Content="Standard Health Report" GroupName="Kind" Margin="0,0,0,4"/>
-    <TextBlock Text="One A4 page for end users." Foreground="#64748B" Margin="22,0,0,8" TextWrapping="Wrap"/>
+    <TextBlock Text="One A4 page for end users." Foreground="#616161" Margin="22,0,0,8" TextWrapping="Wrap"/>
     <RadioButton x:Name="ExtendedRadio" Content="Extended Health Report" GroupName="Kind" IsChecked="True" Margin="0,0,0,4"/>
-    <TextBlock Text="Normally 3–4 pages for IT and MSP." Foreground="#64748B" Margin="22,0,0,12" TextWrapping="Wrap"/>
+    <TextBlock Text="Normally 3–4 pages for IT and MSP." Foreground="#616161" Margin="22,0,0,12" TextWrapping="Wrap"/>
 
     <CheckBox x:Name="SystemCheck" Content="System information" IsChecked="True" Margin="0,0,0,4"/>
     <CheckBox x:Name="SecurityCheck" Content="Security" IsChecked="True" Margin="0,0,0,4"/>
@@ -24,13 +24,13 @@
     <CheckBox x:Name="IdentityCheck" Content="Identifying information" IsChecked="True" Margin="0,0,0,4"/>
     <CheckBox x:Name="FreshCheck" Content="Run a new health check before generating" Margin="0,0,0,12"/>
 
-    <TextBlock x:Name="ProgressText" Text="" Foreground="#0866B5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+    <TextBlock x:Name="ProgressText" Text="" Foreground="#005FB8" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button x:Name="PreviewButton" Content="Preview" MinWidth="90" Height="30" Margin="0,0,8,0" Click="Preview_Click"/>
-      <Button x:Name="GenerateButton" Content="Generate PDF" MinWidth="110" Height="30" Margin="0,0,8,0" Click="Generate_Click"/>
-      <Button x:Name="SaveButton" Content="Save PDF" MinWidth="90" Height="30" Margin="0,0,8,0" Click="Save_Click"/>
-      <Button x:Name="CancelButton" Content="Cancel" MinWidth="80" Height="30" Click="Cancel_Click"/>
+      <Button x:Name="PreviewButton" Content="Preview" MinWidth="90" Height="27" Margin="0,0,8,0" Click="Preview_Click"/>
+      <Button x:Name="GenerateButton" Content="Generate PDF" MinWidth="110" Height="27" Margin="0,0,8,0" Click="Generate_Click"/>
+      <Button x:Name="SaveButton" Content="Save PDF" MinWidth="90" Height="27" Margin="0,0,8,0" Click="Save_Click"/>
+      <Button x:Name="CancelButton" Content="Cancel" MinWidth="80" Height="27" Click="Cancel_Click"/>
     </StackPanel>
   </StackPanel>
 </Window>

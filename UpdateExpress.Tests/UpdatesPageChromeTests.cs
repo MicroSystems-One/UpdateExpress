@@ -68,7 +68,7 @@ public class UpdatesPageChromeTests
         Assert.Contains("MouseLeftButtonUp", panel);
         Assert.Contains("TargetType=\"ToolTip\"", panelXaml);
         Assert.Contains("#FFFFFF", panelXaml);
-        Assert.Contains("#1C1C1C", panelXaml);
+        Assert.Contains("#242424", panelXaml);
         Assert.Contains("UpdateExplanationTip", panel);
         Assert.Contains("#2C2C2C", panel);
         Assert.Contains("#F3F3F3", panel);

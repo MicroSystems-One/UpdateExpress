@@ -12,7 +12,7 @@ namespace UpdateExpress;
 
 public sealed class LauncherWindow : Window
 {
-    private static readonly SolidColorBrush PrimaryMuted = ShellChrome.Brush("#D6E6F5");
+    private static readonly SolidColorBrush PrimaryMuted = ShellChrome.Brush("#FFFFFF");
 
     public LauncherWindow()
     {

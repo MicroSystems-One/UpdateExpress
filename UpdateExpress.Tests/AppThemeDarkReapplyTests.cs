@@ -18,7 +18,7 @@ public class AppThemeDarkReapplyTests
                 Content = "All",
                 Height = 27,
                 Background = Brush("#FFFFFF"),
-                Foreground = Brush("#1C1C1C")
+                Foreground = Brush("#242424")
             };
             var window = Offscreen(button, Brush("#F7F7F7"), Brush("#242424"));
             window.Show();
@@ -84,7 +84,7 @@ public class AppThemeDarkReapplyTests
             {
                 Text = "Search",
                 Background = Brush("#FFFFFF"),
-                Foreground = Brush("#1C1C1C"),
+                Foreground = Brush("#242424"),
                 Height = 27
             };
             var grid = new DataGrid
@@ -177,7 +177,7 @@ public class AppThemeDarkReapplyTests
             Setters =
             {
                 new Setter(Control.BackgroundProperty, Brush("#F0F1F4")),
-                new Setter(Control.ForegroundProperty, Brush("#8B95A3")),
+                new Setter(Control.ForegroundProperty, Brush("#8A8A8A")),
                 new Setter(Control.BorderBrushProperty, Brush("#E5E5E5"))
             }
         });
@@ -194,7 +194,7 @@ public class AppThemeDarkReapplyTests
         Content = "All",
         Height = 27,
         Background = Brush("#FFFFFF"),
-        Foreground = Brush("#1C1C1C")
+        Foreground = Brush("#242424")
     };
 
     private static Button NavPill()

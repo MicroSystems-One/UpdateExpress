@@ -68,13 +68,13 @@ internal sealed class UnattendedRunResultWindow : Window
             AppLanguage.ForLanguage("Successful", language),
             state.Successful.Select(FormatItem).ToList(),
             AppLanguage.ForLanguage("None.", language),
-            Color.FromRgb(0x0F, 0x7B, 0x3A));
+            Color.FromRgb(0x10, 0x7C, 0x41));
 
         var failBlock = BuildSection(
             AppLanguage.ForLanguage("Failed / skipped", language),
             state.Failed.Select(FormatItem).ToList(),
             AppLanguage.ForLanguage("None.", language),
-            Color.FromRgb(0xB4, 0x23, 0x18));
+            Color.FromRgb(0xC4, 0x2B, 0x1C));
 
         var close = AppDialog.CreateChromeButton(AppLanguage.ForLanguage("Close", language), primary: true, isDefault: true);
         close.Height = 27;
@@ -169,7 +169,7 @@ internal sealed class UnattendedRunResultWindow : Window
             {
                 Text = empty,
                 FontSize = 14,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x52, 0x61, 0x7A))
+                Foreground = new SolidColorBrush(Color.FromRgb(0x61, 0x61, 0x61))
             });
             return panel;
         }
@@ -184,7 +184,7 @@ internal sealed class UnattendedRunResultWindow : Window
             FontSize = 14,
             MaxHeight = 160,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x15, 0x21, 0x37))
+            Foreground = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x24))
         };
         panel.Children.Add(box);
         return panel;

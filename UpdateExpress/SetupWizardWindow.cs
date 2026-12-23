@@ -138,14 +138,14 @@ public sealed class SetupWizardWindow : Window
         {
             Text = "Update Express",
             FontSize = 14,
-            Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
+            Foreground = new SolidColorBrush(Color.FromRgb(97, 97, 97)),
             Margin = new Thickness(0, 0, 0, 4)
         });
         _title = new TextBlock
         {
             FontSize = 16,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromRgb(28, 28, 28)),
+            Foreground = new SolidColorBrush(Color.FromRgb(36, 36, 36)),
             TextWrapping = TextWrapping.Wrap
         };
         AppIcon.Apply(this);
@@ -153,7 +153,7 @@ public sealed class SetupWizardWindow : Window
         _body = new TextBlock
         {
             FontSize = 14,
-            Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
+            Foreground = new SolidColorBrush(Color.FromRgb(97, 97, 97)),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 6, 0, 0)
         };
@@ -322,7 +322,7 @@ public sealed class SetupWizardWindow : Window
                         Text = MaintenanceSetup.ServerTestSwitchNote(_norwegian),
                         FontSize = 14,
                         FontWeight = FontWeights.SemiBold,
-                        Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+                        Foreground = new SolidColorBrush(Color.FromRgb(196, 43, 28)),
                         TextWrapping = TextWrapping.Wrap,
                         Margin = new Thickness(0, 4, 0, 0)
                     });
@@ -336,7 +336,7 @@ public sealed class SetupWizardWindow : Window
                 {
                     Text = W("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters."),
                     FontSize = 14,
-                    Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
+                    Foreground = new SolidColorBrush(Color.FromRgb(97, 97, 97)),
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 0, 0, 6)
                 });
@@ -362,7 +362,7 @@ public sealed class SetupWizardWindow : Window
                 hours.Children.Add(new TextBlock { Text = W("to"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
                 _activeEndClock = TimeClockCombos.Create(MaintenancePresentation.FormatActiveStored(_activeEnd));
                 hours.Children.Add(_activeEndClock.Panel);
-                hours.Children.Add(new TextBlock { Text = W(" (15 min)"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 0, 0) });
+                hours.Children.Add(new TextBlock { Text = W(" (15 min)"), VerticalAlignment = System.Windows.VerticalAlignment.Center, Foreground = ShellChrome.TextSecondary, Margin = new Thickness(8, 0, 0, 0) });
                 _content.Children.Add(hours);
                 break;
 
@@ -508,7 +508,7 @@ public sealed class SetupWizardWindow : Window
         Text = text,
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 12, 0, 0),
-        Foreground = new SolidColorBrush(Color.FromRgb(15, 118, 110))
+        Foreground = new SolidColorBrush(Color.FromRgb(16, 124, 65))
     };
 
     private UIElement ProfileRadio(string value, string label, string tip)
@@ -528,7 +528,7 @@ public sealed class SetupWizardWindow : Window
         {
             Text = tip,
             FontSize = 14,
-            Foreground = new SolidColorBrush(Color.FromRgb(93, 93, 93)),
+            Foreground = new SolidColorBrush(Color.FromRgb(97, 97, 97)),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(22, 0, 0, 0)
         });
@@ -569,7 +569,7 @@ public sealed class SetupWizardWindow : Window
     {
         var style = new Style(typeof(Button));
         style.Setters.Add(new Setter(System.Windows.Controls.Control.BackgroundProperty, Brushes.White));
-        style.Setters.Add(new Setter(System.Windows.Controls.Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(28, 28, 28))));
+        style.Setters.Add(new Setter(System.Windows.Controls.Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(36, 36, 36))));
         style.Setters.Add(new Setter(System.Windows.Controls.Control.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(229, 229, 229))));
         style.Setters.Add(new Setter(System.Windows.Controls.Control.BorderThicknessProperty, new Thickness(1)));
         style.Setters.Add(new Setter(FrameworkElement.HeightProperty, 27.0));

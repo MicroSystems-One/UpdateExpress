@@ -113,11 +113,11 @@ public class NetworkSpeedTestTests
     [Theory]
     [InlineData(0, false, "#616161")]
     [InlineData(0, true, "#8B97A5")]
-    [InlineData(5, false, "#1B7F3A")]
+    [InlineData(5, false, "#107C41")]
     [InlineData(5, true, "#66BB6A")]
-    [InlineData(3, false, "#B86E00")]
+    [InlineData(3, false, "#CA5010")]
     [InlineData(3, true, "#FFB74D")]
-    [InlineData(2, false, "#C62828")]
+    [InlineData(2, false, "#C42B1C")]
     [InlineData(2, true, "#EF5350")]
     public void Activity_colors_stay_readable_in_light_and_dark(int rating, bool dark, string hex)
     {

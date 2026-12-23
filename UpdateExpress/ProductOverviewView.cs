@@ -90,7 +90,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
         }
         body.Children.Add(Para(
             AppLanguage.ForLanguage("Update Express is for individuals and small businesses that do not have a dedicated patch management system (such as N-able). The goal is a more secure PC: background checks, clear reminders, and controlled install/restart — manually or more automatically based on your choices.", norwegian ? "no" : "en"),
-            "#1C1C1C", bottom: 14));
+            "#242424", bottom: 14));
 
         body.Children.Add(TitleBlock(
             AppLanguage.ForLanguage("Intended use", norwegian ? "no" : "en"),
@@ -112,7 +112,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var leftHead = HeaderCell(AppLanguage.ForLanguage("Update Express", norwegian ? "no" : "en"), "#005FB8");
-        var rightHead = HeaderCell("Windows Update", "#5D5D5D");
+        var rightHead = HeaderCell("Windows Update", "#616161");
         Grid.SetColumn(leftHead, 0);
         Grid.SetColumn(rightHead, 2);
         grid.Children.Add(leftHead);
@@ -182,12 +182,12 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
             14, true));
         body.Children.Add(Para(
             AppLanguage.ForLanguage("Short meanings of abbreviations shown in Update Express.", lang),
-            "#5D5D5D", bottom: 8));
+            "#616161", bottom: 8));
         body.Children.Add(AbbreviationColumns(lang));
 
         body.Children.Add(Para(
             AppLanguage.ForLanguage("Update Express: Defender signatures may auto-update when enabled. Critical and general Windows updates download automatically and require confirmation before install. Optional auto-reboot after critical updates / general Windows update is off by default (confirm or outside active hours). Drivers and WinGet applications use the same ask-before-install path when enabled; firmware stays manual.", lang),
-            "#5D5D5D", bottom: 4));
+            "#616161", bottom: 4));
         // Extra scroll extent so the last disclaimer line can sit fully above Lukk.
         body.Margin = new Thickness(0, 0, 0, 8);
 
@@ -238,7 +238,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
     private static TextBlock AbbreviationLine(string text) => new()
     {
         Text = "•  " + text,
-        Foreground = Brush("#1C1C1C"),
+        Foreground = Brush("#242424"),
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 0, 0, 4),
         LineHeight = 17
@@ -249,7 +249,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
         Text = text,
         FontSize = size,
         FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        Foreground = Brush("#1C1C1C"),
+        Foreground = Brush("#242424"),
         Margin = new Thickness(0, 0, 0, 8),
         TextWrapping = TextWrapping.Wrap
     };
@@ -266,7 +266,7 @@ internal sealed class ProductOverviewView : System.Windows.Controls.UserControl
     private static TextBlock Bullet(string text, bool compact = false, double bottom = 6) => new()
     {
         Text = "•  " + text,
-        Foreground = Brush("#1C1C1C"),
+        Foreground = Brush("#242424"),
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 0, 0, compact ? 4 : bottom),
         LineHeight = 17

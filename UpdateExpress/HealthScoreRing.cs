@@ -21,9 +21,9 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
     };
     private readonly TextBlock _value = new()
     {
-        FontSize = 13,
+        FontSize = 12,
         FontWeight = FontWeights.SemiBold,
-        Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)),
+        Foreground = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x24)),
         HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
         VerticalAlignment = System.Windows.VerticalAlignment.Center,
         TextAlignment = TextAlignment.Center,
@@ -33,8 +33,8 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
     };
     private readonly TextBlock _label = new()
     {
-        FontSize = 11,
-        Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B)),
+        FontSize = 12,
+        Foreground = new SolidColorBrush(Color.FromRgb(0x61, 0x61, 0x61)),
         HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
         TextAlignment = TextAlignment.Center,
         TextWrapping = TextWrapping.Wrap,
@@ -71,7 +71,7 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
     public void Show(int? value, string valueText, string label, string colorHex)
     {
         _value.Text = valueText;
-        _value.FontSize = IsCompactScore(valueText) ? 13 : 12;
+        _value.FontSize = 12;
         _label.Text = label;
         _arc.Stroke = BrushFrom(colorHex);
         _arc.Data = value is int score ? Arc(score / 100.0) : null;
@@ -123,7 +123,7 @@ public sealed class HealthScoreRing : System.Windows.Controls.UserControl
         }
         catch
         {
-            return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x64, 0x74, 0x8B));
+            return new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x8A, 0x8A, 0x8A));
         }
     }
 }

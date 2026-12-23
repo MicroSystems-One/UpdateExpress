@@ -39,10 +39,10 @@ internal sealed record SecurityCheckRowText
 /// </summary>
 internal static class SecurityOverviewPresentation
 {
-    internal const string Grey = "#9099A6";
-    internal const string Green = "#168A57";
-    internal const string Orange = "#EA941B";
-    internal const string Red = "#D13C36";
+    internal const string Grey = "#8A8A8A";
+    internal const string Green = "#107C41";
+    internal const string Orange = "#CA5010";
+    internal const string Red = "#C42B1C";
     private const string Blue = "#005FB8";
     private const string Dash = "—";
 

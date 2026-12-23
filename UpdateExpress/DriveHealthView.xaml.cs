@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -11,7 +11,7 @@ namespace UpdateExpress;
 public partial class DriveHealthView : System.Windows.Controls.UserControl
 {
     private static readonly MediaBrush StatusIdleBrush =
-        (MediaBrush)new BrushConverter().ConvertFromString("#5D5D5D")!;
+        (MediaBrush)new BrushConverter().ConvertFromString("#616161")!;
     private static readonly MediaBrush StatusBusyBrush =
         (MediaBrush)new BrushConverter().ConvertFromString("#005FB8")!;
 
@@ -90,7 +90,7 @@ public partial class DriveHealthView : System.Windows.Controls.UserControl
         StopReadingStatusAnimation();
         _readingStatusBase = AppLanguage.ForLanguage("Reading disks", _norwegian ? "no" : "en");
         _readingEllipsisStep = 0;
-        StatusText.FontWeight = FontWeights.Bold;
+        StatusText.FontWeight = FontWeights.SemiBold;
         StatusText.Foreground = StatusBusyBrush;
         ApplyReadingStatusText();
         _readingStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };

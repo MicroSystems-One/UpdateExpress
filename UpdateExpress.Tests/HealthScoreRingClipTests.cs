@@ -24,13 +24,13 @@ public class HealthScoreRingClipTests
         WpfTestHost.Run(() =>
         {
             var internet = new HealthScoreRing();
-            internet.Show(null, valueText, label, "#64748B");
+            internet.Show(null, valueText, label, "#8A8A8A");
 
             var row = new UniformGrid { Columns = 3 };
             var score = new HealthScoreRing();
-            score.Show(86, "86/100", AppLanguage.ForLanguage("System Health Score", language), "#059669");
+            score.Show(86, "86/100", AppLanguage.ForLanguage("System Health Score", language), "#107C41");
             var coverage = new HealthScoreRing();
-            coverage.Show(90, "90 %", AppLanguage.ForLanguage("Health Check Coverage", language), "#059669");
+            coverage.Show(90, "90 %", AppLanguage.ForLanguage("Health Check Coverage", language), "#107C41");
             row.Children.Add(score);
             row.Children.Add(coverage);
             row.Children.Add(internet);

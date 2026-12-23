@@ -253,9 +253,9 @@ internal static class NetworkSpeedTest
     /// </summary>
     internal static string ActivityColorHex(ActivitySuitability suitability, bool dark) => suitability switch
     {
-        ActivitySuitability.Good => dark ? "#66BB6A" : "#1B7F3A",
-        ActivitySuitability.Limited => dark ? "#FFB74D" : "#B86E00",
-        ActivitySuitability.Poor => dark ? "#EF5350" : "#C62828",
+        ActivitySuitability.Good => dark ? "#66BB6A" : "#107C41",
+        ActivitySuitability.Limited => dark ? "#FFB74D" : "#CA5010",
+        ActivitySuitability.Poor => dark ? "#EF5350" : "#C42B1C",
         _ => dark ? "#8B97A5" : "#616161"
     };
 

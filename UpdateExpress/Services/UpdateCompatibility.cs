@@ -427,7 +427,7 @@ internal static class UpdateCompatibility
             return;
         }
         entry.VerificationLabel = norwegian ? "Verifisert" : "Verified";
-        entry.VerificationColorHex = "#107C10";
+        entry.VerificationColorHex = "#107C41";
         entry.VerificationTooltip = Tooltip(entry.VerificationChecks, entry.VerificationSource, entry.VerifiedAt, norwegian);
     }
 
@@ -440,7 +440,7 @@ internal static class UpdateCompatibility
             return;
         }
         app.VerificationLabel = norwegian ? "Verifisert" : "Verified";
-        app.VerificationColorHex = "#107C10";
+        app.VerificationColorHex = "#107C41";
         app.VerificationTooltip = Tooltip(app.VerificationChecks, app.VerificationSource, app.VerifiedAt, norwegian);
     }
 

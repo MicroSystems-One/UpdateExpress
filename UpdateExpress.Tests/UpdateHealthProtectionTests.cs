@@ -79,7 +79,7 @@ public class UpdateHealthProtectionTests
         };
         UpdateHealthProtectionService.ApplyVerification(new[] { entry }, report, norwegian: true);
         Assert.Equal("Verifisert", entry.VerificationLabel);
-        Assert.Equal("#107C10", entry.VerificationColorHex);
+        Assert.Equal("#107C41", entry.VerificationColorHex);
         Assert.Contains("garantert feilfri", entry.VerificationTooltip);
         Assert.Contains("Pakkesignatur: Ikke kontrollert", entry.VerificationTooltip);
     }
@@ -98,7 +98,7 @@ public class UpdateHealthProtectionTests
         Assert.True(UpdateHealthProtectionService.AllowsUnattended(entry, report, policy, Now, seen, new HashSet<string> { "adv-1" }));
         UpdateHealthProtectionService.ApplyVerification(new[] { entry }, report, norwegian: true);
         Assert.Equal("Kjent problem", entry.VerificationLabel);
-        Assert.Equal("#C62828", entry.VerificationColorHex);
+        Assert.Equal("#C42B1C", entry.VerificationColorHex);
     }
 
     [Fact]

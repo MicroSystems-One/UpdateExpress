@@ -301,7 +301,7 @@ public sealed class InstallationManagerWindow : Window
             if (item.IsClickableStatus)
             {
                 tb.Cursor = System.Windows.Input.Cursors.Hand;
-                tb.Foreground = new SolidColorBrush(Color.FromRgb(198, 40, 40));
+                tb.Foreground = new SolidColorBrush(Color.FromRgb(196, 43, 28));
                 tb.TextDecorations = TextDecorations.Underline;
                 string clickHint = AppLanguage.ForLanguage("Click for suggestions.", norwegian ? "no" : "en");
                 tb.ToolTip = string.IsNullOrWhiteSpace(item.Tip) ? clickHint : item.Tip + "\n\n" + clickHint;

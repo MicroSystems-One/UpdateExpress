@@ -422,9 +422,9 @@ internal static class NetworkStabilityTest
 
     internal static string ScoreColorHex(int score, bool dark) => score switch
     {
-        >= 75 => dark ? "#66BB6A" : "#1B7F3A",
-        >= 55 => dark ? "#FFB74D" : "#B86E00",
-        _ => dark ? "#EF5350" : "#C62828"
+        >= 75 => dark ? "#66BB6A" : "#107C41",
+        >= 55 => dark ? "#FFB74D" : "#CA5010",
+        _ => dark ? "#EF5350" : "#C42B1C"
     };
 
     private static NetworkStabilityMetrics WithScore(this NetworkStabilityMetrics metrics, int score) =>

@@ -31,13 +31,13 @@ public class SidebarStatusFontTests
         Assert.DoesNotContain("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\" FontFamily=\"Segoe UI Variable Text, Segoe UI\" FontSize=\"16\" FontWeight=\"SemiBold\"", xaml);
         Assert.DoesNotContain("x:Name=\"NavStatusFirewallName\" Text=\"Firewall status\" FontFamily=\"Segoe UI Variable Text, Segoe UI\" FontSize=\"16\" FontWeight=\"SemiBold\"", xaml);
 
-        // Connectivity lines keep their own compact 13px style and LineHeight 16.
-        Assert.Contains("x:Name=\"InternetStatusText\" Text=\"Internet: checking …\" FontSize=\"13\" LineHeight=\"16\"", xaml);
-        Assert.Contains("x:Name=\"UpdateServerStatusText\" Text=\"TCP: checking …\" FontSize=\"13\" LineHeight=\"16\"", xaml);
-        Assert.Contains("x:Name=\"WuaStatusText\" Text=\"WUA: Not confirmed\" FontSize=\"13\" LineHeight=\"16\"", xaml);
-        Assert.Contains("x:Name=\"ProxyStatusText\" Text=\"Proxy: checking …\" FontSize=\"13\" LineHeight=\"16\"", xaml);
-        Assert.Contains("x:Name=\"HcpStatusText\" Text=\"HCP: …\" FontSize=\"13\" LineHeight=\"16\"", xaml);
-        Assert.Contains("x:Name=\"UhpStatusText\" Text=\"UHP: …\" FontSize=\"13\" LineHeight=\"16\"", xaml);
+        // Connectivity lines use the dense caption size and LineHeight 16.
+        Assert.Contains("x:Name=\"InternetStatusText\" Text=\"Internet: checking …\" FontSize=\"12\" LineHeight=\"16\"", xaml);
+        Assert.Contains("x:Name=\"UpdateServerStatusText\" Text=\"TCP: checking …\" FontSize=\"12\" LineHeight=\"16\"", xaml);
+        Assert.Contains("x:Name=\"WuaStatusText\" Text=\"WUA: Not confirmed\" FontSize=\"12\" LineHeight=\"16\"", xaml);
+        Assert.Contains("x:Name=\"ProxyStatusText\" Text=\"Proxy: checking …\" FontSize=\"12\" LineHeight=\"16\"", xaml);
+        Assert.Contains("x:Name=\"HcpStatusText\" Text=\"HCP: …\" FontSize=\"12\" LineHeight=\"16\"", xaml);
+        Assert.Contains("x:Name=\"UhpStatusText\" Text=\"UHP: …\" FontSize=\"12\" LineHeight=\"16\"", xaml);
     }
 
     private static string ShellNavButtonStyle(string xaml)

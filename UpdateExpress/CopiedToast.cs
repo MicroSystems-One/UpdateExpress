@@ -21,6 +21,7 @@ internal static class CopiedToast
         var label = new TextBlock
         {
             Text = norwegian ? "Kopiert!" : "Copied!",
+            FontFamily = ShellChrome.BodyFont,
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brushes.White,
@@ -30,7 +31,7 @@ internal static class CopiedToast
 
         var chrome = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x00, 0x8B, 0x68)),
+            Background = ShellChrome.Success,
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(10, 5, 10, 5),
             Child = label

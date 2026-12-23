@@ -6,7 +6,7 @@
   <UserControl.Resources>
     <Style TargetType="ToolTip">
       <Setter Property="Background" Value="#FFFFFF"/>
-      <Setter Property="Foreground" Value="#1C1C1C"/>
+      <Setter Property="Foreground" Value="#242424"/>
       <Setter Property="BorderBrush" Value="#E5E5E5"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="8,6"/>
@@ -55,7 +55,7 @@
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
           <TextBlock x:Name="StatusPanelLastCheckPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
-          <TextBlock x:Name="StatusPanelLastCheckSecondary" FontSize="11" TextWrapping="Wrap"
+          <TextBlock x:Name="StatusPanelLastCheckSecondary" FontSize="12" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
         </StackPanel>
       </Grid>
@@ -76,7 +76,7 @@
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
           <TextBlock x:Name="StatusPanelNextCheckPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
-          <TextBlock x:Name="StatusPanelNextCheckSecondary" FontSize="11" TextWrapping="Wrap"
+          <TextBlock x:Name="StatusPanelNextCheckSecondary" FontSize="12" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
         </StackPanel>
       </Grid>
@@ -104,7 +104,7 @@
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
           <TextBlock x:Name="StatusPanelLastMaintenancePrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
-          <TextBlock x:Name="StatusPanelLastMaintenanceSecondary" FontSize="11" TextWrapping="Wrap"
+          <TextBlock x:Name="StatusPanelLastMaintenanceSecondary" FontSize="12" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
         </StackPanel>
       </Grid>
@@ -125,7 +125,7 @@
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
           <TextBlock x:Name="StatusPanelNextInstallPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
-          <TextBlock x:Name="StatusPanelNextInstallSecondary" FontSize="11" TextWrapping="Wrap"
+          <TextBlock x:Name="StatusPanelNextInstallSecondary" FontSize="12" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
         </StackPanel>
       </Grid>
@@ -146,7 +146,7 @@
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
           <TextBlock x:Name="StatusPanelLastRestartPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
-          <TextBlock x:Name="StatusPanelLastRestartSecondary" FontSize="11" TextWrapping="Wrap"
+          <TextBlock x:Name="StatusPanelLastRestartSecondary" FontSize="12" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
         </StackPanel>
       </Grid>
@@ -174,7 +174,7 @@
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
           <TextBlock x:Name="StatusPanelPlannedRestartPrimary" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusPrimaryTextBrush}"/>
-          <TextBlock x:Name="StatusPanelPlannedRestartSecondary" FontSize="11" TextWrapping="Wrap"
+          <TextBlock x:Name="StatusPanelPlannedRestartSecondary" FontSize="12" TextWrapping="Wrap"
                      Foreground="{DynamicResource StatusSecondaryTextBrush}"/>
         </StackPanel>
       </Grid>

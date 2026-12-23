@@ -213,7 +213,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         if (_explanationChrome is null || _explanationText is null) return;
         bool dark = AppTheme.IsDark;
         var background = BrushFrom(dark ? "#2C2C2C" : "#FFFFFF");
-        var foreground = BrushFrom(dark ? "#F3F3F3" : "#1C1C1C");
+        var foreground = BrushFrom(dark ? "#F3F3F3" : "#242424");
         var border = BrushFrom(dark ? "#3F3F3F" : "#E5E5E5");
         _explanationChrome.Background = background;
         _explanationChrome.BorderBrush = border;
@@ -390,7 +390,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
                 System.Windows.FlowDirection.LeftToRight,
                 typeface,
                 block.FontSize,
-                Brushes.Black,
+                ShellChrome.TextPrimary,
                 pixelsPerDip);
             if (formatted.Width > longest)
                 longest = formatted.Width;
@@ -506,7 +506,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         // Use the same dark colors AppTheme maps from the light tooltip values.
         bool dark = AppTheme.IsDark;
         var background = BrushFrom(dark ? "#2C2C2C" : "#FFFFFF");
-        var foreground = BrushFrom(dark ? "#F3F3F3" : "#1C1C1C");
+        var foreground = BrushFrom(dark ? "#F3F3F3" : "#242424");
         var border = BrushFrom(dark ? "#3F3F3F" : "#E5E5E5");
         tip.SetCurrentValue(System.Windows.Controls.Control.BackgroundProperty, background);
         tip.SetCurrentValue(System.Windows.Controls.Control.ForegroundProperty, foreground);
@@ -529,7 +529,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
             return brush;
         if (Application.Current?.TryFindResource(key) is System.Windows.Media.Brush appBrush)
             return appBrush;
-        return Brushes.Gray;
+        return ShellChrome.TextUnknown;
     }
 
     private static Geometry GeometryFor(StatusIconKind icon) => icon switch

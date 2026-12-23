@@ -52,7 +52,7 @@
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <TextBlock x:Name="CodeTitle" FontSize="16" FontWeight="SemiBold" Foreground="#C62828"/>
+      <TextBlock x:Name="CodeTitle" FontSize="16" FontWeight="SemiBold" Foreground="#C42B1C"/>
       <TextBlock x:Name="NameText" Grid.Row="1" Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold" Foreground="#242424" TextWrapping="Wrap"/>
       <TextBlock x:Name="KnownBadge" Grid.Row="2" Margin="0,4,0,10" FontSize="14" Foreground="#616161"/>
       <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">

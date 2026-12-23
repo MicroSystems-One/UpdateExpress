@@ -11,6 +11,6 @@
              FontFamily="Segoe UI Variable Text, Segoe UI"
              FontSize="14"
              FontWeight="SemiBold"
-             Foreground="#C62828"
+             Foreground="#C42B1C"
              TextTrimming="CharacterEllipsis"/>
 </UserControl>

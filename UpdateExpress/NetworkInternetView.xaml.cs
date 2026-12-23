@@ -18,7 +18,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     private const double NeedleLength = 112;
     private const int FineTickCount = 54;
 
-    private static readonly Color Cyan = Color.FromRgb(0x1A, 0xD4, 0xFF);
+    private static readonly Color Cyan = Color.FromRgb(0x00, 0x5F, 0xB8);
     private Color _labelColor = Color.FromRgb(0x61, 0x61, 0x61);
     private Color _dotOff = Color.FromRgb(0xD0, 0xD0, 0xD0);
     private Color _valueColor = Color.FromRgb(0x24, 0x24, 0x24);
@@ -487,7 +487,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         {
             Text = string.Format(CultureInfo.InvariantCulture, T(NetworkStabilityTest.ActivityReasonKey(activity)), factor),
             Foreground = Brush(dark ? "#C8C8C8" : "#616161"),
-            FontSize = 10,
+            FontSize = 12,
             TextWrapping = TextWrapping.Wrap
         });
         ActivityRows.Children.Add(row);
@@ -575,7 +575,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         bool dark = AppTheme.IsDark;
         string idle = dark ? "#3F3F3F" : "#E5E5E5";
         string active = "#005FB8";
-        string done = dark ? "#66BB6A" : "#1B7F3A";
+        string done = dark ? "#66BB6A" : "#107C41";
         PhaseIdleBar.Background = Brush(phase == NetworkInternetPhase.IdlePing ? active : phase is NetworkInternetPhase.Download or NetworkInternetPhase.Upload or NetworkInternetPhase.Done ? done : idle);
         PhaseDownBar.Background = Brush(phase == NetworkInternetPhase.Download ? active : phase is NetworkInternetPhase.Upload or NetworkInternetPhase.Done ? done : idle);
         PhaseUpBar.Background = Brush(phase == NetworkInternetPhase.Upload ? active : phase == NetworkInternetPhase.Done ? done : idle);
@@ -583,7 +583,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
 
     private void SetPhaseIcon(bool download)
     {
-        PhaseIconBorder.Background = new SolidColorBrush(download ? Cyan : Color.FromRgb(0xB3, 0x88, 0xFF));
+        PhaseIconBorder.Background = new SolidColorBrush(download ? Cyan : Color.FromRgb(0xCA, 0x50, 0x10));
         PhaseIconPath.Data = Geometry.Parse(download
             ? "M5,1 L5,7 M2,5 L5,8 L8,5"
             : "M5,8 L5,2 M2,4 L5,1 L8,4");
@@ -666,7 +666,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         var caption = new TextBlock
         {
             Text = T("Unavailable"),
-            FontSize = 11,
+            FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush(dark ? "#C8C8C8" : "#616161"),
             Width = size,
