@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-23T07:27:54Z",
-    "sha256":  "e8dc85c1361895f6439a15ff19357e7491557ee56b02502c2491365490820af5",
-    "releaseNotes":  "Activity grade alignment and Settings Merknad layout. PR #242, PR #243. Tip d066108e3dd1b960836c35a5ca7b94d40cdf0e49. Keep 0.7.3.1 for rollback.",
-    "version":  "0.7.3.2",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.2/UpdateExpress_v0.7.3.2.exe"
+    "publishedAt":  "2026-12-23T08:58:10Z",
+    "sha256":  "fedb10f2a1853024ba09bd7f5a3bc9868c66c56857923f016590ac6bbc7a6776",
+    "releaseNotes":  "Helsesjekk presentation, response-time labels, disk status, launcher title, and restart notice. PR #244, PR #245, PR #246, PR #248, PR #247, PR #250, PR #251, PR #252. Tip 8cfa040a8d6aeefaa732326ec0f1509f53ce7f0d. Keep 0.7.3.2 for rollback.",
+    "version":  "0.7.3.3",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.3/UpdateExpress_v0.7.3.3.exe"
 }
