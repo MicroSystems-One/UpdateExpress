@@ -746,12 +746,14 @@
        <StackPanel x:Name="NavStatusProxyRow" Orientation="Vertical" Margin="32,0,0,0">
         <TextBlock x:Name="ProxyStatusText" Text="Proxy: checking …" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#616161" VerticalAlignment="Center" Margin="0"
                    TextWrapping="WrapWithOverflow" MaxWidth="{Binding ActualWidth, ElementName=NavStatusProxyRow}"/>
-        <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#616161" VerticalAlignment="Center" Margin="0"/>
-        <StackPanel Orientation="Horizontal">
-         <TextBlock x:Name="UhpStatusText" Text="UHP: …" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#616161" VerticalAlignment="Center" Margin="0"/>
-         <Button x:Name="HcpUhpInfoButton" Style="{StaticResource MaintenanceInfoButton}" Click="HcpUhpInfo_Click"
-                 Margin="4,0,0,0" ToolTip="More information" AutomationProperties.Name="What HCP and UHP mean"/>
-        </StackPanel>
+        <DockPanel LastChildFill="True">
+         <Button x:Name="HcpUhpInfoButton" DockPanel.Dock="Right" Style="{StaticResource MaintenanceInfoButton}" Click="HcpUhpInfo_Click"
+                 Margin="4,0,0,0" VerticalAlignment="Center" ToolTip="More information" AutomationProperties.Name="What HCP and UHP mean"/>
+         <StackPanel>
+          <TextBlock x:Name="HcpStatusText" Text="HCP: …" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#616161" VerticalAlignment="Center" Margin="0"/>
+          <TextBlock x:Name="UhpStatusText" Text="UHP: …" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" Foreground="#616161" VerticalAlignment="Center" Margin="0"/>
+         </StackPanel>
+        </DockPanel>
        </StackPanel>
       </StackPanel>
       <Button x:Name="NavUpdatesButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavUpdates_Click" Tag="Selected" AutomationProperties.Name="Updates">
