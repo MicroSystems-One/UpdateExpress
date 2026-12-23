@@ -2238,9 +2238,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _uptimeTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DateTime _bootedAt = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
     private static readonly TimeSpan LongUptimeThreshold = TimeSpan.FromDays(7);
-    private readonly DispatcherTimer _rebootBlinkTimer = new() { Interval = TimeSpan.FromMilliseconds(1600) };
     private DispatcherTimer? _confirmedRebootTimer;
-    private bool _rebootPrompt;
     private bool _windowsRebootPending;
     /// <summary>One session prompt for DownloadPending without installed-version evidence.</summary>
     private bool _oemDownloadPromotePromptShown;
@@ -2252,43 +2250,15 @@ public partial class MainWindow : Window
     private readonly List<UpdateEntry> _installOutcomeFailureEntries = new();
     private readonly List<UpdateEntry> _installOutcomeSuccessEntries = new();
 
-    private string RebootBannerText()
-    {
-        bool norwegian = _schedule.Language == "no";
-        if (_rebootPrompt)
-            return Ui("⚠  Click here to reboot");
-        return Ui("⚠  Reboot needed");
-    }
-
     private void RefreshRebootNeededBanner()
     {
-        if (RebootNeededBanner is null) return;
         bool needed = RebootPendingReader.IsRebootPending();
         bool becamePending = needed && !_windowsRebootPending;
         _windowsRebootPending = needed;
-        RebootNeededBanner.Visibility = needed ? Visibility.Visible : Visibility.Collapsed;
         bool norwegian = _schedule.Language == "no";
-        RebootNeededBanner.ToolTip = needed
-            ? (norwegian
-                ? "Windows melder at omstart venter (" + RebootPendingReader.Detail() + "). Klikk for å starte på nytt."
-                : "Windows reports a pending restart (" + RebootPendingReader.Detail() + "). Click to restart this PC.")
-            : null;
-        if (needed)
-        {
-            RebootNeededBanner.Text = RebootBannerText();
-            RebootNeededBanner.Opacity = 1;
-            if (!_rebootBlinkTimer.IsEnabled) _rebootBlinkTimer.Start();
-            // Evidence-gated promote only — never Installed solely because reboot is pending.
-            if (becamePending)
-                PromoteOemDownloads(norwegian, previousBootOnly: false, allowConfirmPrompt: true);
-        }
-        else
-        {
-            _rebootBlinkTimer.Stop();
-            _rebootPrompt = false;
-            RebootNeededBanner.Opacity = 1;
-            RebootNeededBanner.Text = RebootBannerText();
-        }
+        // Evidence-gated promote only — never Installed solely because reboot is pending.
+        if (becamePending)
+            PromoteOemDownloads(norwegian, previousBootOnly: false, allowConfirmPrompt: true);
         // After reboot (flags often cleared): evidence-first; one session confirm if still ambiguous.
         PromoteOemDownloads(norwegian, previousBootOnly: true, allowConfirmPrompt: true);
         RefreshLongUptimeHint();
@@ -2386,24 +2356,6 @@ public partial class MainWindow : Window
             ? $"PC-en har vært på i {days} dager. En omstart før installasjon anbefales."
             : $"This PC has been running for {days} days. A restart before installing updates is recommended.";
         LongUptimeHint.ToolTip = Ui("This is a recommendation, not a Windows requirement. Click to restart this PC.");
-    }
-
-    private void RebootBlinkTimer_Tick(object? sender, EventArgs e)
-    {
-        if (RebootNeededBanner.Visibility != Visibility.Visible)
-        {
-            _rebootBlinkTimer.Stop();
-            return;
-        }
-        _rebootPrompt = !_rebootPrompt;
-        RebootNeededBanner.Text = RebootBannerText();
-        RebootNeededBanner.Opacity = 1;
-    }
-
-    private void RebootNeededBanner_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        if (RebootNeededBanner.Visibility != Visibility.Visible) return;
-        ConfirmAndRestart();
     }
 
     private void LongUptimeHint_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -2899,7 +2851,6 @@ public partial class MainWindow : Window
             catch { /* window may be closing */ }
         };
         TrySyncAppsFromWingetCache();
-        _rebootBlinkTimer.Tick += RebootBlinkTimer_Tick;
         _installOutcomeBlinkTimer.Tick += InstallOutcomeBlinkTimer_Tick;
         RefreshMonitorPanel();
         _ = RefreshHistoryForFailedMaintenanceAsync();
@@ -3277,7 +3228,7 @@ public partial class MainWindow : Window
                     "DefenderLabel" or "DefenderChecked" or "HealthSummary" or "StatusText" or "ScheduleStatus"
                     or "AppsInfo" or "AppsSelectedCount" or "SelectedCountText" or "AutomationStatusText"
                     or "DefenderAutomationStatus" or "CriticalAutomationStatus" or "GeneralAutomationStatus"
-                    or "RebootNeededBanner" or "LongUptimeHint" or "UpdateUntilCurrentStatus"
+                    or "LongUptimeHint" or "UpdateUntilCurrentStatus"
                     or "UpdateStatusTitle" or "UpdateStatusChecked" or "AppSubtitle" or "ListHeading"
                     or "StatusPanelLastCheckLabel" or "StatusPanelLastCheckPrimary" or "StatusPanelLastCheckSecondary"
                     or "StatusPanelNextCheckLabel" or "StatusPanelNextCheckPrimary" or "StatusPanelNextCheckSecondary"
@@ -3355,7 +3306,6 @@ public partial class MainWindow : Window
             OptionalOpenWindowsUpdateButton.ToolTip = norwegian && Norwegian.TryGetValue(openWuEn, out var openWuNo) ? openWuNo : openWuEn;
         if (HistoryResetButton is not null)
             HistoryResetButton.ToolTip = Ui("Hide failures, cancelled installs, and fixed rows so History shows only successful updates. Windows' own history is not deleted. A new failure after this will show again.");
-        if (RebootNeededBanner is not null) RebootNeededBanner.Text = RebootBannerText();
         RefreshLongUptimeHint();
         RefreshAppChromeLanguage();
         RefreshSecurityShield();
