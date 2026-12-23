@@ -28,6 +28,8 @@
     <Compile Include="..\..\UpdateExpress\Services\PcHardwareReader.cs" />
     <Compile Include="..\..\UpdateExpress\Services\MachineIdentityReader.cs" />
     <Compile Include="..\..\UpdateExpress\Services\LocalNetworkReader.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\MachineTag.cs" />
+    <Compile Include="..\..\UpdateExpress\Services\NetworkInternetHistoryStore.cs" />
     <Compile Include="..\..\UpdateExpress\Services\Security\SecurityPowerShell.cs" />
     <Compile Include="..\..\UpdateExpress\Services\Security\Providers\AntivirusReader.cs" />
     <Compile Include="..\..\UpdateExpress\Services\Security\Providers\AntivirusCheckProvider.cs" />

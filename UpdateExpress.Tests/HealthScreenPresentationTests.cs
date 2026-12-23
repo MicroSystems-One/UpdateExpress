@@ -155,15 +155,16 @@ public class HealthScreenPresentationTests
         Assert.Contains("Binding ColorHex", activityUi);
 
         string pdf = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "HealthStatusPdfReport.cs"));
-        Assert.Contains("ActivityColorHex", pdf);
+        Assert.Contains("activity.ColorHex", pdf);
         Assert.Contains("gradeRight - bold.Measure(grade", pdf);
         Assert.Contains("scoreRight - bold.Measure(score", pdf);
-        Assert.Contains("Metric(\"Response time (without load)\"", pdf);
-        Assert.Contains("Metric(\"Response time during download (under load)\"", pdf);
-        Assert.Contains("Metric(\"Response time during upload (under load)\"", pdf);
-        Assert.Contains("Metric(\"Variation in response time (Jitter)\"", pdf);
-        Assert.Contains("Metric(\"Connection interruptions\"", pdf);
-        Assert.Contains("Metric(\"Delay spikes (highest response time)\"", pdf);
+        Assert.Contains("internet.Metrics", pdf);
+        Assert.Contains("Response time (without load)", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.Contains("Response time during download (under load)", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.Contains("Response time during upload (under load)", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.Contains("Variation in response time (Jitter)", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.Contains("Connection interruptions", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.Contains("Delay spikes (highest response time)", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
         Assert.DoesNotContain("Disconnected connections", pdf);
         Assert.DoesNotContain("Highest response time (Peak value)", pdf);
         Assert.DoesNotContain("Frakoblede forbindelser", pdf);
@@ -176,7 +177,13 @@ public class HealthScreenPresentationTests
         Assert.DoesNotContain("Metric(\"Disconnects\"", pdf);
         Assert.DoesNotContain("Kortfattet", pdf);
         Assert.DoesNotContain("T(\"Brief\")", pdf);
-        Assert.Contains("T(\"Most important recommendations\")", pdf);
+        Assert.Contains("screen.BriefHeading", pdf);
+        Assert.Contains("screen.Recommendations", pdf);
+        Assert.Contains("TextRight(page, RightEdge, page.Y, bold, 9, Text, category.Score)", pdf);
+        int readingsCall = pdf.IndexOf("DrawReadings(pages, screen, regular, bold, Ensure);", StringComparison.Ordinal);
+        int compactHeading = pdf.IndexOf("screen.CompactChecksHeading", readingsCall, StringComparison.Ordinal);
+        Assert.True(readingsCall >= 0 && compactHeading > readingsCall);
+        Assert.Contains("DrawClosing(pages, screen, options, regular, bold, Ensure, includeBrief: true);", pdf);
     }
 
     [Theory]

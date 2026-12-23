@@ -30,16 +30,18 @@ internal static class HealthStatusPdfReport
         }
     }
 
-    private static readonly Rgb Blue = Rgb.FromHex("0866B5");
-    private static readonly Rgb Success = Rgb.FromHex("059669");
-    private static readonly Rgb Warning = Rgb.FromHex("D97706");
-    private static readonly Rgb Critical = Rgb.FromHex("DC2626");
-    private static readonly Rgb Neutral = Rgb.FromHex("64748B");
-    private static readonly Rgb Text = Rgb.FromHex("1E293B");
+    private static readonly Rgb Blue = Rgb.FromHex("005FB8");
+    private static readonly Rgb Success = Rgb.FromHex("107C41");
+    private static readonly Rgb Warning = Rgb.FromHex("CA5010");
+    private static readonly Rgb Critical = Rgb.FromHex("C42B1C");
+    private static readonly Rgb Neutral = Rgb.FromHex("616161");
+    private static readonly Rgb Text = Rgb.FromHex("242424");
     private static readonly Rgb Light = Rgb.FromHex("F1F5F9");
     private static readonly Rgb Border = Rgb.FromHex("E2E8F0");
     private static readonly Rgb Page = Rgb.FromHex("FFFFFF");
     private static readonly Rgb Card = Rgb.FromHex("FFFFFF");
+    private static readonly Rgb Unknown = Rgb.FromHex("8A8A8A");
+    private const float RightEdge = PageWidth - Margin;
 
     private sealed class PageBuilder
     {
@@ -113,22 +115,33 @@ internal static class HealthStatusPdfReport
             NewPage();
         }
 
+        var screen = HealthScreenPresentation.Build(snapshot, language);
+
         NewPage();
-        DrawSummary(pages, snapshot, options, language, culture, T, Tf, F, regular, bold, Ensure);
+        DrawSummary(pages, snapshot, screen, options, language, culture, T, Tf, F, regular, bold, Ensure);
 
         if (options.Kind == HealthReportKind.Extended)
         {
-            NewPage();
-            TextAt(pages[^1], Margin, pages[^1].Y, bold, 16, Text, T("Control results"));
+            pages[^1].Y -= 10;
+            Ensure(22);
+            TextAt(pages[^1], Margin, pages[^1].Y, bold, 16, Text, screen.DetailChecksHeading);
             pages[^1].Y -= 20;
-            DrawCheckTable(pages, snapshot.Checks, T, F, regular, bold, Ensure);
-            NewPage();
-            DrawSystem(pages, snapshot, options, language, culture, T, F, regular, bold, Ensure);
-            if (options.IncludeInternetTest && snapshot.Internet is not null)
+            DrawCheckTable(pages, screen.DetailChecks, regular, bold, Ensure);
+            pages[^1].Y -= 10;
+            Ensure(22);
+            DrawSystem(pages, snapshot, screen, options, language, culture, T, F, regular, bold, Ensure);
+            if (options.IncludeInternetTest && snapshot.Internet is not null && screen.Internet is not null)
             {
-                NewPage();
-                DrawInternet(pages, snapshot, language, culture, T, Tf, regular, bold, Ensure);
+                pages[^1].Y -= 10;
+                Ensure(22);
+                DrawInternet(pages, snapshot, screen.Internet, language, culture, T, Tf, regular, bold, Ensure);
             }
+            DrawHistory(pages, language, culture, T, regular, bold, Ensure);
+            DrawClosing(pages, screen, options, regular, bold, Ensure, includeBrief: true);
+        }
+        else
+        {
+            DrawClosing(pages, screen, options, regular, bold, Ensure, includeBrief: false);
         }
 
         for (int i = 0; i < pages.Count; i++)
@@ -141,6 +154,7 @@ internal static class HealthStatusPdfReport
     private static void DrawSummary(
         List<PageBuilder> pages,
         HealthAssessmentSnapshot snapshot,
+        HealthScreenPresentation.Screen screen,
         HealthReportOptions options,
         string language,
         CultureInfo culture,
@@ -152,11 +166,9 @@ internal static class HealthStatusPdfReport
         Action<float> Ensure)
     {
         var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 22, Text, T("Health Report"));
+        TextAt(page, Margin, page.Y, bold, 22, Text, screen.ReportTitle);
         page.Y -= 16;
-        string identityLine = snapshot.Identity.DeviceName + "  ·  " + snapshot.Identity.WindowsVersion + "  ·  " +
-            FormatDate(snapshot.GeneratedAt, culture) + "  ·  " + T(snapshot.Identity.DeviceTypeKey);
-        foreach (var line in regular.Wrap(identityLine, 9, ContentWidth))
+        foreach (var line in regular.Wrap(screen.IdentityLine, 9, ContentWidth))
         {
             TextAt(page, Margin, page.Y, regular, 9, Neutral, line);
             page.Y -= 12;
@@ -167,96 +179,52 @@ internal static class HealthStatusPdfReport
             DrawIdentityPair(pages, snapshot, T, regular, Ensure);
             page = pages[^1];
         }
-        TextAt(page, Margin, page.Y, bold, 11, ColorForOverall(snapshot.Score.OverallStatus),
-            T("Overall status") + ": " + T(HealthStatusPresentation.OverallKey(snapshot.Score.OverallStatus)));
+        TextAt(page, Margin, page.Y, bold, 11, Rgb.FromHex(screen.OverallColorHex), screen.OverallStatus);
         page.Y -= 22;
 
         float ringY = page.Y - 52;
-        bool preliminary = snapshot.Score.SystemHealthScore is not null
-            && snapshot.Score.CoveragePercent < HealthScorePolicy.CoverageCompletePercent;
-        DrawRing(page, Margin + 70, ringY, 40, snapshot.Score.SystemHealthScore,
-            T(preliminary ? "Preliminary result" : "System Health Score"),
-            snapshot.Score.SystemHealthScore is int s ? s + "/100" : T("Not calculated"), regular, bold, preliminary);
-        DrawRing(page, Margin + ContentWidth / 2, ringY, 40, (int)Math.Round(snapshot.Score.CoveragePercent),
-            T("Health Check Coverage"),
-            snapshot.Score.CoveragePercent.ToString("0", culture) + " %", regular, bold);
-        int? inet = snapshot.Internet?.Assessment.Score;
-        DrawRing(page, Margin + ContentWidth - 70, ringY, 40, inet, T("Internet Performance Score"),
-            inet is int iv ? iv + "/100" : T("Not checked"), regular, bold);
+        DrawRing(page, Margin + 70, ringY, 40, screen.ScoreRing.Value, screen.ScoreRing.Label,
+            screen.ScoreRing.ValueText, regular, bold, Rgb.FromHex(screen.ScoreRing.ColorHex));
+        DrawRing(page, Margin + ContentWidth / 2, ringY, 40, screen.CoverageRing.Value, screen.CoverageRing.Label,
+            screen.CoverageRing.ValueText, regular, bold, Rgb.FromHex(screen.CoverageRing.ColorHex));
+        DrawRing(page, Margin + ContentWidth - 70, ringY, 40, screen.InternetRing.Value, screen.InternetRing.Label,
+            screen.InternetRing.ValueText, regular, bold, Rgb.FromHex(screen.InternetRing.ColorHex));
         page.Y = ringY - 78;
 
-        TextAt(page, Margin, page.Y, regular, 9, Text,
-            T("Controls completed") + ": " + snapshot.Score.CompletedCount + " / " + snapshot.Score.RelevantCount);
+        TextAt(page, Margin, page.Y, regular, 9, Text, screen.CompletedText);
         page.Y -= 13;
-        TextAt(page, Margin, page.Y, regular, 9, Text,
-            T("Healthy") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Healthy)
-            + "    " + T("Should be followed up") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Warning)
-            + "    " + T("Requires action") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.Critical)
-            + "    " + T("Not checked") + " " + snapshot.Checks.Count(c => c.IsApplicable && c.Status == HealthCheckStatus.NotChecked)
-            + "    " + T("Not available") + " " + snapshot.Checks.Count(c => c.Status == HealthCheckStatus.NotAvailable));
-        page.Y -= 18;
-
-        if (options.Kind == HealthReportKind.Standard)
+        foreach (var line in regular.Wrap(screen.CountsText, 9, ContentWidth))
         {
-            foreach (var category in snapshot.Score.Categories)
-            {
-                Ensure(14);
-                page = pages[^1];
-                string score = category.Score is int cs ? cs + "/100" : T("Not calculated");
-                TextAt(page, Margin, page.Y, regular, 9, Neutral, T(CategoryName(category.Category)));
-                TextAt(page, Margin + 220, page.Y, bold, 9, Text, score);
-                page.Y -= 13;
-            }
+            TextAt(page, Margin, page.Y, regular, 9, Text, line);
+            page.Y -= 12;
         }
-        else
-        {
-            foreach (var category in snapshot.Score.Categories)
-            {
-                Ensure(14);
-                page = pages[^1];
-                string score = category.Score is int cs ? cs + "/100" : T("Not calculated");
-                TextAt(page, Margin, page.Y, regular, 9, Neutral, T(CategoryName(category.Category)));
-                TextAt(page, Margin + 240, page.Y, bold, 9, Text, score);
-                page.Y -= 13;
-            }
-        }
-
         page.Y -= 6;
-        if (options.IncludeRecommendations)
+
+        foreach (var category in screen.Categories)
         {
-            Ensure(18);
+            Ensure(14);
             page = pages[^1];
-            TextAt(page, Margin, page.Y, bold, 12, Text, T("Most important recommendations"));
-            page.Y -= 14;
-            foreach (var rec in snapshot.Recommendations.Take(options.Kind == HealthReportKind.Standard ? 4 : 6))
-            {
-                string text = rec.Args is { Length: > 0 } ? Tf(rec.Key, rec.Args) : T(rec.Key);
-                foreach (var line in regular.Wrap("• " + text, 9, ContentWidth))
-                {
-                    Ensure(12);
-                    page = pages[^1];
-                    TextAt(page, Margin, page.Y, regular, 9, Text, line);
-                    page.Y -= 12;
-                }
-            }
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, category.Name);
+            TextRight(page, RightEdge, page.Y, bold, 9, Text, category.Score);
+            page.Y -= 13;
         }
 
-        DrawReadings(pages, snapshot, language, T, regular, bold, Ensure);
+        DrawReadings(pages, screen, regular, bold, Ensure);
 
         page.Y -= 6;
         Ensure(16);
         page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 11, Text, T("Control results"));
+        TextAt(page, Margin, page.Y, bold, 12, Text, screen.CompactChecksHeading);
         page.Y -= 14;
-        var visible = snapshot.Checks.Where(c => c.Status != HealthCheckStatus.NotApplicable).ToList();
-        for (int i = 0; i < visible.Count; i += 2)
+        float columnWidth = ContentWidth / 2 - 10;
+        for (int i = 0; i < screen.CompactChecks.Count; i += 2)
         {
-            Ensure(12);
+            Ensure(13);
             page = pages[^1];
-            DrawCompactCheck(page, Margin, page.Y, ContentWidth / 2 - 10, visible[i], T, regular, bold);
-            if (i + 1 < visible.Count)
-                DrawCompactCheck(page, Margin + ContentWidth / 2 + 10, page.Y, ContentWidth / 2 - 10, visible[i + 1], T, regular, bold);
-            page.Y -= 12;
+            DrawCompactCheck(page, Margin, page.Y, columnWidth, screen.CompactChecks[i], regular, bold);
+            if (i + 1 < screen.CompactChecks.Count)
+                DrawCompactCheck(page, Margin + ContentWidth / 2 + 10, page.Y, columnWidth, screen.CompactChecks[i + 1], regular, bold);
+            page.Y -= 13;
         }
     }
 
@@ -277,7 +245,7 @@ internal static class HealthStatusPdfReport
             var page = pages[^1];
             TextAt(page, Margin, page.Y, regular, 9, Neutral, T(label));
             var shown = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - 200);
-            TextAt(page, Margin + 190, page.Y, regular, 9, Text, shown.FirstOrDefault() ?? "—");
+            TextRight(page, RightEdge, page.Y, regular, 9, Text, shown.FirstOrDefault() ?? "—");
             page.Y -= 12;
         }
 
@@ -298,51 +266,39 @@ internal static class HealthStatusPdfReport
 
     private static void DrawReadings(
         List<PageBuilder> pages,
-        HealthAssessmentSnapshot snapshot,
-        string language,
-        Func<string, string> T,
+        HealthScreenPresentation.Screen screen,
         PdfUnicodeFont regular,
         PdfUnicodeFont bold,
         Action<float> Ensure)
     {
-        string[] ids =
-        [
-            "hw-cpu-temp", "hw-gpu-temp", "hw-fan", "hw-cpu-usage",
-            "hw-memory-usage", "hw-disk-usage", "hw-disk-capacity"
-        ];
-        var readings = ids
-            .Select(id => snapshot.Checks.FirstOrDefault(c => c.Id == id))
-            .Where(c => c is not null)
-            .Select(c => c!)
-            .ToList();
-        if (readings.Count == 0) return;
+        if (screen.Readings.Count == 0) return;
 
         Ensure(16);
         var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 11, Text, T("Current readings"));
-        page.Y -= 13;
-        foreach (var check in readings)
+        TextAt(page, Margin, page.Y, bold, 12, Text, screen.ReadingsHeading);
+        page.Y -= 14;
+        const float nameWidth = 150f;
+        const float statusWidth = 118f;
+        float valueX = Margin + nameWidth;
+        float valueWidth = ContentWidth - nameWidth - statusWidth - 8;
+        foreach (var reading in screen.Readings)
         {
-            Ensure(12);
+            Ensure(13);
             page = pages[^1];
-            string value = ReadingText(check, snapshot, language);
-            TextAt(page, Margin, page.Y, regular, 8, Neutral, T(check.DisplayNameKey));
-            if (value.Length > 0)
-                TextAt(page, Margin + 150, page.Y, regular, 8, Text, value);
-            TextAt(page, Margin + 360, page.Y, bold, 8, ColorFor(check.Status), T(HealthStatusPresentation.StatusKey(check.Status)));
-            page.Y -= 11;
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, reading.Name, 9, nameWidth - 6));
+            TextAt(page, valueX, page.Y, regular, 9, Text, Truncate(regular, reading.Value, 9, valueWidth));
+            TextRight(page, RightEdge, page.Y, bold, 9, Rgb.FromHex(reading.StatusColorHex), reading.Status);
+            page.Y -= 12;
         }
     }
 
-    private static void DrawCompactCheck(PageBuilder page, float x, float y, float width, HealthCheckResult check,
-        Func<string, string> T, PdfUnicodeFont regular, PdfUnicodeFont bold)
+    private static void DrawCompactCheck(PageBuilder page, float x, float y, float width,
+        HealthScreenPresentation.CheckRow check, PdfUnicodeFont regular, PdfUnicodeFont bold)
     {
-        string status = T(HealthStatusPresentation.StatusKey(check.Status));
-        string name = T(check.DisplayNameKey);
-        float statusWidth = bold.Measure(status, 7.5f);
+        float statusWidth = bold.Measure(check.Status, 8);
         float nameWidth = Math.Max(36, width - statusWidth - 8);
-        TextAt(page, x, y, regular, 8, Text, Truncate(regular, name, 8, nameWidth));
-        TextAt(page, x + width - statusWidth, y, bold, 7.5f, ColorFor(check.Status), status);
+        TextAt(page, x, y, regular, 8, Text, Truncate(regular, check.Title, 8, nameWidth));
+        TextRight(page, x + width, y, bold, 8, Rgb.FromHex(check.StatusColorHex), check.Status);
     }
 
     private static string Truncate(PdfUnicodeFont font, string text, float size, float width)
@@ -357,6 +313,7 @@ internal static class HealthStatusPdfReport
     private static void DrawSystem(
         List<PageBuilder> pages,
         HealthAssessmentSnapshot snapshot,
+        HealthScreenPresentation.Screen screen,
         HealthReportOptions options,
         string language,
         CultureInfo culture,
@@ -367,23 +324,48 @@ internal static class HealthStatusPdfReport
         Action<float> Ensure)
     {
         var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 16, Text, T("System, hardware, security and updates"));
+        TextAt(page, Margin, page.Y, bold, 16, Text, screen.SystemHeading);
         page.Y -= 18;
 
+        const float labelWidth = 190f;
         void Row(string label, string value)
         {
             Ensure(13);
             page = pages[^1];
-            TextAt(page, Margin, page.Y, regular, 9, Neutral, T(label));
-            var lines = regular.Wrap(value, 9, ContentWidth - 200);
-            TextAt(page, Margin + 190, page.Y, regular, 9, Text, lines.FirstOrDefault() ?? "—");
+            string shownLabel = T(label);
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, shownLabel, 9, labelWidth - 8));
+            var lines = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - labelWidth);
+            TextRight(page, RightEdge, page.Y, regular, 9, Text, lines.FirstOrDefault() ?? "—");
             page.Y -= 12;
             foreach (var extra in lines.Skip(1))
             {
                 Ensure(12);
                 page = pages[^1];
-                TextAt(page, Margin + 190, page.Y, regular, 9, Text, extra);
+                TextRight(page, RightEdge, page.Y, regular, 9, Text, extra);
                 page.Y -= 12;
+            }
+        }
+
+        void DrawField(HealthScreenPresentation.FieldRow field)
+        {
+            Ensure(13);
+            page = pages[^1];
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, field.Label, 9, labelWidth - 8));
+            var lines = regular.Wrap(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value, 9, ContentWidth - labelWidth);
+            TextRight(page, RightEdge, page.Y, regular, 9, Text, lines.FirstOrDefault() ?? "—");
+            page.Y -= 12;
+            foreach (var extra in lines.Skip(1))
+            {
+                Ensure(12);
+                page = pages[^1];
+                TextRight(page, RightEdge, page.Y, regular, 9, Text, extra);
+                page.Y -= 12;
+            }
+            if (field.ShowBar)
+            {
+                pages[^1].Y -= 2;
+                DrawBar(pages[^1], Margin, pages[^1].Y - 4, ContentWidth, 6, field.BarPercent / 100.0, Rgb.FromHex(field.BarColorHex));
+                pages[^1].Y -= 12;
             }
         }
 
@@ -402,86 +384,24 @@ internal static class HealthStatusPdfReport
                 Row("Uptime", FormatUptime(up, language));
         }
 
-        if (options.IncludeHardware && snapshot.Hardware is { } hw)
+        foreach (var section in screen.SystemSections)
         {
+            if (string.IsNullOrWhiteSpace(section.Title))
+                continue;
             page.Y -= 6;
             Ensure(16);
             page = pages[^1];
-            TextAt(page, Margin, page.Y, bold, 12, Text, T("Hardware"));
+            TextAt(page, Margin, page.Y, bold, 12, Text, section.Title);
             page.Y -= 14;
-            Row("Processor", string.IsNullOrWhiteSpace(hw.ProcessorName) ? T("Not available") : hw.ProcessorName);
-            if (hw.MemoryTotalBytes is long total && hw.MemoryUsedBytes is long used)
-            {
-                double pct = total <= 0 ? 0 : used * 100.0 / total;
-                Row("Memory", FormatBytes(used, culture) + " / " + FormatBytes(total, culture) + " (" + pct.ToString("0", culture) + " %)");
-                DrawBar(pages[^1], Margin, pages[^1].Y - 4, ContentWidth, 7, pct / 100.0, pct > 90 ? Warning : Blue);
-                pages[^1].Y -= 16;
-            }
-            else Row("Memory", T("Not available"));
-
-            foreach (var disk in hw.Storage)
-            {
-                string free = disk.FreePercent is double fp ? fp.ToString("0.#", culture) + " %" : T("Not available");
-                Row(disk.Name, FormatBytes(disk.TotalBytes, culture) + " · " + T("Free") + " " + free + " · " +
-                    LocalValue(disk.ReportedHealth, T) +
-                    " · SMART " + LocalValue(disk.SmartSummary, T));
-                if (disk.FreePercent is double freePct)
-                {
-                    double usedFraction = Math.Clamp((100.0 - freePct) / 100.0, 0, 1);
-                    DrawBar(pages[^1], Margin, pages[^1].Y - 4, ContentWidth, 7, usedFraction,
-                        freePct < 10 ? Critical : freePct < 20 ? Warning : Success);
-                    pages[^1].Y -= 16;
-                }
-            }
-
-            Row("CPU temperature", ReadingOrUnavailable(snapshot, "hw-cpu-temp", language, T));
-            Row("GPU temperature", ReadingOrUnavailable(snapshot, "hw-gpu-temp", language, T));
-            Row("Fan RPM", ReadingOrUnavailable(snapshot, "hw-fan", language, T));
-            Row("CPU usage", ReadingOrUnavailable(snapshot, "hw-cpu-usage", language, T));
-            Row("Memory usage", ReadingOrUnavailable(snapshot, "hw-memory-usage", language, T));
-            Row("Disk usage", ReadingOrUnavailable(snapshot, "hw-disk-usage", language, T));
-            Row("Disk space", ReadingOrUnavailable(snapshot, "hw-disk-capacity", language, T));
-
-            if (hw.Battery is { Present: true } battery)
-            {
-                Row("Battery health", battery.HealthPercent is double hp
-                    ? hp.ToString("0.#", culture) + " %"
-                    : T("Not available"));
-            }
-        }
-
-        if (options.IncludeSecurity && snapshot.Security is { } sec)
-        {
-            page.Y -= 6;
-            Ensure(16);
-            page = pages[^1];
-            TextAt(page, Margin, page.Y, bold, 12, Text, T("Security"));
-            page.Y -= 14;
-            Row("Antivirus", string.IsNullOrWhiteSpace(sec.AntivirusProduct) ? T("Not available") : sec.AntivirusProduct);
-            Row("Real-time protection", Flag(sec.RealTimeProtection, T));
-            Row("Signature version", string.IsNullOrWhiteSpace(sec.SignatureVersion) ? T("Not available") : sec.SignatureVersion);
-            Row("Last updated", sec.SignatureUpdated is DateTime su ? FormatDate(su, culture) : T("Not available"));
-            Row("Defender operating mode", LocalValue(sec.DefenderMode, T));
-            Row("Tamper Protection", Flag(sec.TamperProtection, T));
-            Row("Cloud-delivered protection", Flag(sec.CloudProtection, T));
-            Row("Last quick scan", sec.LastQuickScan is DateTime quick ? FormatDate(quick, culture) : T("Not available"));
-            Row("Last full scan", sec.LastFullScan is DateTime full ? FormatDate(full, culture) : T("Not available"));
-            Row("Secure Boot", Flag(sec.SecureBoot, T));
-            Row("TPM", string.IsNullOrWhiteSpace(sec.TpmVersion) ? T("Not available") : sec.TpmVersion);
-            Row("BitLocker", string.IsNullOrWhiteSpace(sec.BitLockerStatus) ? T("Not available") : T(sec.BitLockerStatus));
-            Row("Pending reboot", Flag(sec.PendingReboot, T));
-            Row("Support status", T(sec.SupportStatus switch
-            {
-                "supported" => "Supported",
-                "expired" => "Support ended",
-                _ => "Not available"
-            }));
+            foreach (var field in section.Fields)
+                DrawField(field);
         }
     }
 
     private static void DrawInternet(
         List<PageBuilder> pages,
         HealthAssessmentSnapshot snapshot,
+        HealthScreenPresentation.InternetBlock internet,
         string language,
         CultureInfo culture,
         Func<string, string> T,
@@ -490,83 +410,65 @@ internal static class HealthStatusPdfReport
         PdfUnicodeFont bold,
         Action<float> Ensure)
     {
-        var net = snapshot.Internet!.Assessment;
         var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 16, Text, T("Internet test"));
-        page.Y -= 36;
-        TextAt(page, Margin, page.Y, bold, 32, ColorForScore(net.Score), net.Score + "/100");
-        page.Y -= 22;
-        TextAt(page, Margin, page.Y, regular, 10, Neutral, T(net.StatusKey));
+        TextAt(page, Margin, page.Y, bold, 16, Text, internet.Heading);
+        page.Y -= 28;
+        TextAt(page, Margin, page.Y, bold, 22, Rgb.FromHex(internet.ScoreColorHex), internet.ScoreText);
+        page.Y -= 18;
+        TextAt(page, Margin, page.Y, regular, 10, Neutral, internet.StatusText);
         page.Y -= 14;
-        TextAt(page, Margin, page.Y, regular, 9, Neutral,
-            T("A score below 100 is not automatically a poor connection. Judge the result against actual use."));
-        page.Y -= 16;
-
-        void Metric(string label, string value)
+        foreach (var line in regular.Wrap(internet.ScoreNote, 9, ContentWidth))
         {
-            Ensure(13);
-            page = pages[^1];
-            TextAt(page, Margin, page.Y, regular, 9, Neutral, T(label));
-            TextAt(page, Margin + 200, page.Y, regular, 9, Text, value);
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, line);
             page.Y -= 12;
         }
+        page.Y -= 4;
 
-        Metric("Download", net.DownloadMbps is double d ? d.ToString("0.##", culture) + " Mbps" : T("Not available"));
-        Metric("Upload", net.UploadMbps is double u ? u.ToString("0.##", culture) + " Mbps" : T("Not available"));
-        Metric("Response time (without load)", FormatMs(net.IdlePingMs, culture, T));
-        Metric("Response time during download (under load)", FormatMs(net.DownloadLatencyMs, culture, T));
-        Metric("Response time during upload (under load)", FormatMs(net.UploadLatencyMs, culture, T));
-        Metric("Variation in response time (Jitter)", FormatMs(net.JitterMs, culture, T));
-        Metric("Packet loss", net.LossPercent is double loss ? loss.ToString("0.#", culture) + " %" : T("Not available"));
-        Metric("Connection interruptions", net.DisconnectCount.ToString(culture));
-        Metric("Delay spikes (highest response time)", net.SpikeCount.ToString(culture));
-        Metric("Users sharing this network", net.EmployeeCount.ToString(culture));
-
-        if (snapshot.Internet.Network is { } info)
+        const float labelWidth = 230f;
+        foreach (var metric in internet.Metrics)
         {
-            page.Y -= 6;
-            Metric("Connection type", info.ConnectionType.Contains("Wireless", StringComparison.OrdinalIgnoreCase) ? T("Wi-Fi") : LocalValue(info.ConnectionType, T));
-            Metric("Adapter", info.Adapter);
-            Metric("Link speed", info.LinkSpeed);
-            Metric("Gateway", info.Gateway);
-            Metric("DNS", info.Dns);
-            Metric("Local IP", info.LocalIp);
-            Metric("Public IP", info.PublicIp ?? T("Not available"));
-            Metric("ISP", info.Isp ?? T("Not available"));
-            Metric("Wi-Fi standard", string.IsNullOrWhiteSpace(info.WifiStandard) ? T("Not available") : info.WifiStandard);
-            Metric("Wi-Fi signal", string.IsNullOrWhiteSpace(info.WifiSignal) ? T("Not available") : info.WifiSignal);
-            Metric("DNS response time", info.DnsResponseMs is double dns ? dns.ToString("0", culture) + " ms" : T("Not available"));
-            Metric("VPN", Flag(info.Vpn, T));
-            Metric("Expected speed", string.IsNullOrWhiteSpace(info.ExpectedSpeed) ? T("Not available") : info.ExpectedSpeed);
+            Ensure(16);
+            page = pages[^1];
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, metric.Label, 9, labelWidth - 8));
+            var lines = regular.Wrap(metric.Value, 11, ContentWidth - labelWidth);
+            TextRight(page, RightEdge, page.Y, regular, 11, Text, lines.FirstOrDefault() ?? "—");
+            page.Y -= 14;
+            foreach (var extra in lines.Skip(1))
+            {
+                Ensure(13);
+                page = pages[^1];
+                TextRight(page, RightEdge, page.Y, regular, 11, Text, extra);
+                page.Y -= 13;
+            }
         }
 
         page.Y -= 8;
         Ensure(16);
         page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 12, Text, T("Activity assessment"));
+        TextAt(page, Margin, page.Y, bold, 12, Text, internet.ActivityHeading);
         page.Y -= 14;
-        float gradeWidth = new[] { "Very good", "Good", "Satisfactory", "Limited", "Poor" }
-            .Max(word => bold.Measure(T(word), 9));
-        float scoreWidth = bold.Measure("5/5", 9);
+        float gradeWidth = internet.Activities.Count == 0
+            ? 48
+            : internet.Activities.Max(activity => bold.Measure(activity.Grade, 9));
+        float scoreWidth = bold.Measure("5/5", 11);
         float gradeRight = Margin + ContentWidth;
         float scoreRight = gradeRight - gradeWidth - 16;
-        foreach (var activity in net.Activities)
+        foreach (var activity in internet.Activities)
         {
-            Ensure(12);
+            Ensure(13);
             page = pages[^1];
-            string name = T(activity.ActivityKey);
-            string score = activity.Rating + "/5";
-            string grade = T(HealthStatusPresentation.ActivityWord(activity.Rating));
-            var color = Rgb.FromHex(HealthStatusPresentation.ActivityColorHex(activity.Rating));
+            string score = activity.Score;
+            string grade = activity.Grade;
+            var color = Rgb.FromHex(activity.ColorHex);
             TextAt(page, Margin, page.Y, regular, 9, Text,
-                Truncate(regular, name, 9, scoreRight - scoreWidth - 16 - Margin));
-            TextAt(page, scoreRight - bold.Measure(score, 9), page.Y, bold, 9, color, score);
+                Truncate(regular, activity.Name, 9, scoreRight - scoreWidth - 16 - Margin));
+            TextAt(page, scoreRight - bold.Measure(score, 11), page.Y, bold, 11, color, score);
             TextAt(page, gradeRight - bold.Measure(grade, 9), page.Y, bold, 9, color, grade);
-            page.Y -= 12;
+            page.Y -= 13;
         }
 
         page.Y -= 6;
-        foreach (var line in regular.Wrap(T("A short test is not documentation of long-term stability. Delay spikes: response time under load more than 40 ms above the reference before load. Connection interruption: a failed stability sample after a successful one."), 8, ContentWidth))
+        foreach (var line in regular.Wrap(internet.StabilityNote, 8, ContentWidth))
         {
             Ensure(11);
             TextAt(pages[^1], Margin, pages[^1].Y, regular, 8, Neutral, line);
@@ -583,32 +485,127 @@ internal static class HealthStatusPdfReport
 
     private static void DrawCheckTable(
         List<PageBuilder> pages,
-        IReadOnlyList<HealthCheckResult> checks,
-        Func<string, string> T,
-        Func<HealthCheckResult, string, string> F,
+        IReadOnlyList<HealthScreenPresentation.CheckRow> checks,
         PdfUnicodeFont regular,
         PdfUnicodeFont bold,
         Action<float> Ensure)
     {
         foreach (var check in checks)
         {
-            var detail = regular.Wrap(F(check, "detail"), 8, ContentWidth - 150);
-            float height = 11 + Math.Max(1, Math.Min(2, detail.Count)) * 8;
-            Ensure(height + 1);
+            var detail = string.IsNullOrWhiteSpace(check.Detail)
+                ? new List<string>()
+                : regular.Wrap(check.Detail, 8, ContentWidth - 24);
+            int detailLines = detail.Count;
+            float height = 16 + Math.Max(0, detailLines) * 10;
+            Ensure(height + 2);
             var page = pages[^1];
             float top = page.Y;
+            var color = Rgb.FromHex(check.StatusColorHex);
             FillRect(page, Margin, top - height, ContentWidth, height, Light);
-            FillRect(page, Margin, top - height, 3, height, ColorFor(check.Status));
-            TextAt(page, Margin + 8, top - 9, bold, 8.5f, Text, Truncate(bold, T(check.DisplayNameKey), 8.5f, ContentWidth - 160));
-            string status = T(HealthStatusPresentation.StatusKey(check.Status));
-            TextAt(page, Margin + ContentWidth - 8 - bold.Measure(status, 8.5f), top - 9, bold, 8.5f, ColorFor(check.Status), status);
-            float y = top - 17;
-            foreach (var line in detail.Take(2))
+            FillRect(page, Margin, top - height, 3, height, color);
+            TextAt(page, Margin + 8, top - 12, bold, 9, Text, Truncate(bold, check.Title, 9, ContentWidth - 160));
+            TextRight(page, RightEdge - 8, top - 12, bold, 9, color, check.Status);
+            float y = top - 23;
+            foreach (var line in detail)
             {
                 TextAt(page, Margin + 8, y, regular, 8, Neutral, line);
-                y -= 8;
+                y -= 10;
             }
-            page.Y = top - height - 1;
+            page.Y = top - height - 2;
+        }
+    }
+
+    private static void DrawHistory(
+        List<PageBuilder> pages,
+        string language,
+        CultureInfo culture,
+        Func<string, string> T,
+        PdfUnicodeFont regular,
+        PdfUnicodeFont bold,
+        Action<float> Ensure)
+    {
+        IReadOnlyList<NetworkInternetHistoryEntry> entries;
+        try { entries = NetworkInternetHistoryStore.List(); }
+        catch { return; }
+        if (entries.Count == 0) return;
+
+        Ensure(28);
+        var page = pages[^1];
+        page.Y -= 8;
+        TextAt(page, Margin, page.Y, bold, 12, Text, T("Last 5 measurements"));
+        page.Y -= 14;
+
+        float[] columns = [Margin, Margin + 118, Margin + 198, Margin + 278, RightEdge];
+        TextAt(page, columns[0], page.Y, bold, 8, Neutral, T("When"));
+        TextAt(page, columns[1], page.Y, bold, 8, Neutral, T("Download"));
+        TextAt(page, columns[2], page.Y, bold, 8, Neutral, T("Upload"));
+        TextAt(page, columns[3], page.Y, bold, 8, Neutral, Truncate(bold, T("Response time (without load)"), 8, RightEdge - 42 - columns[3]));
+        TextRight(page, columns[4], page.Y, bold, 8, Neutral, T("Score"));
+        page.Y -= 13;
+
+        foreach (var entry in entries)
+        {
+            Ensure(13);
+            page = pages[^1];
+            string when = entry.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", culture);
+            string down = entry.DownloadMbps is double downHist ? downHist.ToString("0.##", culture) : "—";
+            string up = entry.UploadMbps is double upHist ? upHist.ToString("0.##", culture) : "—";
+            string ping = entry.IdlePingMs is double pingMs ? pingMs.ToString("0.#", culture) + " ms" : "—";
+            string score = entry.SharedScore?.ToString(CultureInfo.InvariantCulture)
+                ?? entry.StabilityScore?.ToString(CultureInfo.InvariantCulture)
+                ?? "—";
+            TextAt(page, columns[0], page.Y, regular, 9, Neutral, when);
+            TextAt(page, columns[1], page.Y, regular, 9, Text, down);
+            TextAt(page, columns[2], page.Y, regular, 9, Text, up);
+            TextAt(page, columns[3], page.Y, regular, 9, Text, ping);
+            TextRight(page, columns[4], page.Y, bold, 9, Text, score);
+            page.Y -= 12;
+        }
+    }
+
+    private static void DrawClosing(
+        List<PageBuilder> pages,
+        HealthScreenPresentation.Screen screen,
+        HealthReportOptions options,
+        PdfUnicodeFont regular,
+        PdfUnicodeFont bold,
+        Action<float> Ensure,
+        bool includeBrief)
+    {
+        Ensure(16);
+        pages[^1].Y -= 8;
+        if (includeBrief)
+        {
+            foreach (var line in regular.Wrap(screen.Disclaimer, 8, ContentWidth))
+            {
+                Ensure(11);
+                TextAt(pages[^1], Margin, pages[^1].Y, regular, 8, Neutral, line);
+                pages[^1].Y -= 11;
+            }
+            pages[^1].Y -= 8;
+        }
+
+        Ensure(16);
+        TextAt(pages[^1], Margin, pages[^1].Y, bold, 12, Text, screen.BriefHeading);
+        pages[^1].Y -= 14;
+        if (options.IncludeRecommendations)
+        {
+            foreach (var rec in screen.Recommendations.Take(options.Kind == HealthReportKind.Standard ? 4 : 6))
+            {
+                foreach (var line in regular.Wrap(rec, 9, ContentWidth))
+                {
+                    Ensure(12);
+                    TextAt(pages[^1], Margin, pages[^1].Y, regular, 9, Text, line);
+                    pages[^1].Y -= 12;
+                }
+            }
+        }
+        if (!includeBrief) return;
+        foreach (var line in regular.Wrap(screen.BriefText, 9, ContentWidth))
+        {
+            Ensure(12);
+            TextAt(pages[^1], Margin, pages[^1].Y, regular, 9, Text, line);
+            pages[^1].Y -= 12;
         }
     }
 
@@ -640,16 +637,32 @@ internal static class HealthStatusPdfReport
     }
 
     private static void DrawRing(PageBuilder page, float cx, float cy, float radius, int? value, string label, string valueText,
-        PdfUnicodeFont regular, PdfUnicodeFont bold, bool muted = false)
+        PdfUnicodeFont regular, PdfUnicodeFont bold, Rgb color)
     {
         Circle(page, cx, cy, radius, Border, 6);
         if (value is int v)
-            Arc(page, cx, cy, radius, v / 100f, muted ? Neutral : ColorForScore(v), 6);
-        float tw = bold.Measure(valueText, 11);
-        TextAt(page, cx - tw / 2, cy - 3, bold, 11, Text, valueText);
+            Arc(page, cx, cy, radius, v / 100f, color, 6);
+        float valueSize = regular.Measure(valueText, 11) > radius * 1.6f ? 8 : 11;
+        float tw = bold.Measure(valueText, valueSize);
+        TextAt(page, cx - tw / 2, cy - 3, bold, valueSize, Text, valueText);
         float lw = regular.Measure(label, 8);
-        TextAt(page, cx - lw / 2, cy - radius - 14, regular, 8, Neutral, label);
+        if (lw > radius * 2.4f)
+        {
+            var lines = regular.Wrap(label, 8, radius * 2.4f);
+            float ly = cy - radius - 14;
+            foreach (var line in lines.Take(2))
+            {
+                float lineWidth = regular.Measure(line, 8);
+                TextAt(page, cx - lineWidth / 2, ly, regular, 8, Neutral, line);
+                ly -= 10;
+            }
+        }
+        else
+            TextAt(page, cx - lw / 2, cy - radius - 14, regular, 8, Neutral, label);
     }
+
+    private static void TextRight(PageBuilder page, float right, float y, PdfUnicodeFont font, float size, Rgb color, string text) =>
+        TextAt(page, right - font.Measure(text ?? "", size), y, font, size, color, text ?? "");
 
     private static void DrawBar(PageBuilder page, float x, float y, float w, float h, double fraction, Rgb color)
     {
