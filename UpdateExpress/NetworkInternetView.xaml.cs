@@ -152,7 +152,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         LiveLossLabel.Text = T("Packet loss");
         LiveDisconnectLabel.Text = T("Disconnected connections");
         LiveSpikeLabel.Text = T("Highest response time (Peak value)");
-        LiveIdleLabel.Text = T("Idle line\n(baseline for load)");
+        LiveIdleLabel.Text = T("Response time\n(baseline for load)");
         LiveDownLabel.Text = T("Download load\n(active download)");
         LiveUpLabel.Text = T("Upload load\n(active upload)");
         LiveSpeedPingLabel.Text = T("Response time at idle");
@@ -174,7 +174,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         ResultSpikeLabel.Text = T("Highest response time (Peak value)");
         ResultDisconnectLabel.Text = T("Disconnected connections");
         LoadHeading.Text = T("Response time under load");
-        ResultIdleLabel.Text = T("Idle line");
+        ResultIdleLabel.Text = T("Response time");
         ResultDownLabel.Text = T("Download load");
         ResultUpLabel.Text = T("Upload load");
         LoadExplainText.Text = T("Response time rises while the network is busy. Small increases are normal.");

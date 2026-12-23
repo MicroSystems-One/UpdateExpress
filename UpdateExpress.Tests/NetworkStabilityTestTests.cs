@@ -1,3 +1,4 @@
+using System.IO;
 using UpdateExpress.Services;
 using Xunit;
 
@@ -216,8 +217,8 @@ public class NetworkStabilityTestTests
             "Packet loss",
             "Disconnected connections",
             "Highest response time (Peak value)",
-            "Idle line",
-            "Idle line\n(baseline for load)",
+            "Response time",
+            "Response time\n(baseline for load)",
             "When the connection is under load",
             "Stability report",
             "Test again",
@@ -247,8 +248,12 @@ public class NetworkStabilityTestTests
         Assert.Equal("Frakoblede forbindelser", UiStrings.Norwegian["Disconnected connections"]);
         Assert.Equal("Høyeste responstid (Toppverdi)", UiStrings.Norwegian["Highest response time (Peak value)"]);
         Assert.Equal("Når tilkoblingen er under belastning", UiStrings.Norwegian["When the connection is under load"]);
-        Assert.Equal("Hvilelinje", UiStrings.Norwegian["Idle line"]);
-        Assert.Equal("Hvilelinje\n(grunnlinje for belastning)", UiStrings.Norwegian["Idle line\n(baseline for load)"]);
+        Assert.Equal("Responstid", UiStrings.Norwegian["Response time"]);
+        Assert.Equal("Responstid\n(grunnlinje for belastning)", UiStrings.Norwegian["Response time\n(baseline for load)"]);
+        Assert.Equal("Response time", AppLanguage.ForLanguage("Response time", "en"));
+        Assert.Equal("Response time\n(baseline for load)", AppLanguage.ForLanguage("Response time\n(baseline for load)", "en"));
+        Assert.Equal("Responstid", AppLanguage.ForLanguage("Response time", "no"));
+        Assert.Equal("Responstid\n(grunnlinje for belastning)", AppLanguage.ForLanguage("Response time\n(baseline for load)", "no"));
         Assert.Equal("Nedlastingsbelastning\n(aktiv datanedlasting)", UiStrings.Norwegian["Download load\n(active download)"]);
         Assert.Equal("Opplastingsbelastning\n(aktiv dataopplasting)", UiStrings.Norwegian["Upload load\n(active upload)"]);
         Assert.Equal("Responstid i hvile", UiStrings.Norwegian["Response time at idle"]);
@@ -312,6 +317,38 @@ public class NetworkStabilityTestTests
             "WAN-IP: 203.0.113.10" + Environment.NewLine + "Internettleverandør: Example Telecom",
             WanIpLookup.FormatLine(identity, norwegian: true));
         Assert.Contains("Internet provider: Unavailable", WanIpLookup.FormatLine(new WanIdentity("203.0.113.10", null), norwegian: false));
+    }
+
+    [Fact]
+    public void Idle_baseline_labels_use_response_time_wording()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "NetworkInternetView.xaml"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "NetworkInternetView.xaml.cs"));
+        Assert.Contains("x:Name=\"LiveIdleLabel\" Text=\"Response time&#10;(baseline for load)\"", xaml);
+        Assert.Contains("x:Name=\"ResultIdleLabel\" Text=\"Response time\"", xaml);
+        Assert.Contains("LiveIdleLabel.Text = T(\"Response time\\n(baseline for load)\")", code);
+        Assert.Contains("ResultIdleLabel.Text = T(\"Response time\")", code);
+        Assert.DoesNotContain("Idle line", xaml);
+        Assert.DoesNotContain("Hvilelinje", xaml);
+        Assert.DoesNotContain("T(\"Idle line", code);
+        Assert.DoesNotContain("Hvilelinje", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.DoesNotContain("Hvilelinje", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs")));
+        Assert.DoesNotContain("Idle line", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.DoesNotContain("Idle line", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs")));
+        Assert.DoesNotContain("Hvilelinje", File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs")));
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "UpdateExpress", "MainWindow.xaml")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("UpdateExpress repo root");
     }
 
     private static List<NetworkStabilitySample> StableSamples(double idle, double down, double up)
