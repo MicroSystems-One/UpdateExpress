@@ -7,10 +7,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>UpdateExpress</AssemblyName>
-    <Version>0.7.3.5</Version>
-    <InformationalVersion>0.7.3.5</InformationalVersion>
-    <FileVersion>0.7.3.5</FileVersion>
-    <AssemblyVersion>0.7.3.5</AssemblyVersion>
+    <Version>0.7.3.6</Version>
+    <InformationalVersion>0.7.3.6</InformationalVersion>
+    <FileVersion>0.7.3.6</FileVersion>
+    <AssemblyVersion>0.7.3.6</AssemblyVersion>
     <Product>Update Express</Product>
     <!-- Windows uses FileDescription (AssemblyTitle) as the NotifyIcon toast header. -->
     <AssemblyTitle>Windows Update Express</AssemblyTitle>
