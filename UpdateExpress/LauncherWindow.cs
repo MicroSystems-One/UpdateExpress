@@ -16,7 +16,7 @@ public sealed class LauncherWindow : Window
 
     public LauncherWindow()
     {
-        Title = "Update Express – MicroSystems";
+        Title = "Windows Update Express – MicroSystems";
         AppIcon.Apply(this);
         Width = 680;
         MinWidth = 640;
