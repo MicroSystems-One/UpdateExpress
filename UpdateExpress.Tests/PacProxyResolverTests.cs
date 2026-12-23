@@ -73,7 +73,7 @@ public class PacProxyResolverTests
     {
         var before = ReadWindowsProxy();
         await using var pac = LocalPacServer.Start("function FindProxyForURL(url, host) { return \"PROXY 127.0.0.1:18080\"; }");
-        var hops = await PacProxyResolver.ResolveAsync(pac.Url, "https://www.microsoft.com/");
+        var hops = await PacProxyResolver.ResolveAsync(pac.Url, "http://example.com/");
         Assert.True(hops.Any(hop => !hop.Direct && hop.HostPort == "127.0.0.1:18080"), string.Join(", ", hops.Select(h => h.Direct ? "DIRECT" : h.HostPort)));
         Assert.Equal(before, ReadWindowsProxy());
     }
@@ -101,16 +101,19 @@ public class PacProxyResolverTests
     public async Task Connection_test_uses_pac_proxy_result()
     {
         var before = ReadWindowsProxy();
+        string host = LocalNonLoopbackIPv4();
+        await using var target = LocalHttpServer.Start("via-proxy", host);
         await using var proxy = LocalHttpProxy.Start();
         await using var pac = LocalPacServer.Start("function FindProxyForURL(url, host) { return \"PROXY 127.0.0.1:" + proxy.Port + "\"; }");
-        var hops = await PacProxyResolver.ResolveAsync(pac.Url, "http://127.0.0.1/");
+        var hops = await PacProxyResolver.ResolveAsync(pac.Url, target.Url);
         var result = await ProxyConnectionTester.RunAsync(
             manual: true,
             server: "",
             pacEnabled: true,
             pacUrl: pac.Url,
-            target: ProxyConnectionTester.DefaultTarget);
+            target: target.Url);
         Assert.True(result.Success, result.Route + " status=" + result.StatusCode + " localHops=" + string.Join(",", hops.Select(h => h.Direct ? "DIRECT" : h.HostPort)));
+        Assert.Equal(200, result.StatusCode);
         Assert.True(result.Route.Contains("127.0.0.1:" + proxy.Port, StringComparison.Ordinal), result.Route + " requests=" + proxy.Requests);
         Assert.True(proxy.Requests > 0, result.Route);
         Assert.Equal(before, ReadWindowsProxy());
@@ -125,7 +128,7 @@ public class PacProxyResolverTests
             server: "",
             pacEnabled: true,
             pacUrl: "http://127.0.0.1:1/missing.pac",
-            target: "https://www.microsoft.com/"));
+            target: "http://example.com/"));
         Assert.Contains("PAC", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.True(
             error.Message.Contains(AppLanguage.T("The PAC script could not be downloaded."), StringComparison.Ordinal)
@@ -149,6 +152,20 @@ public class PacProxyResolverTests
         Assert.True(result.Success);
         Assert.Equal(200, result.StatusCode);
         Assert.Equal(AppLanguage.T("Direct (manual)"), result.Route);
+    }
+
+    private static string LocalNonLoopbackIPv4()
+    {
+        foreach (var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (nic.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+            foreach (var address in nic.GetIPProperties().UnicastAddresses)
+            {
+                if (address.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address.Address))
+                    return address.Address.ToString();
+            }
+        }
+        throw new InvalidOperationException("No non-loopback IPv4 address is available for the local PAC proxy test.");
     }
 
     private static (int Enable, string? Server, string? Pac, int AutoDetect) ReadWindowsProxy()
@@ -226,12 +243,12 @@ public class PacProxyResolverTests
 
     private sealed class LocalHttpServer : IAsyncDisposable
     {
-        private readonly HttpListener _listener;
+        private readonly TcpListener _listener;
         private readonly CancellationTokenSource _stop;
         private readonly Task _loop;
         public string Url { get; }
 
-        private LocalHttpServer(HttpListener listener, string url, CancellationTokenSource stop, Task loop)
+        private LocalHttpServer(TcpListener listener, string url, CancellationTokenSource stop, Task loop)
         {
             _listener = listener;
             Url = url;
@@ -239,30 +256,45 @@ public class PacProxyResolverTests
             _loop = loop;
         }
 
-        public static LocalHttpServer Start(string bodyText)
+        public static LocalHttpServer Start(string bodyText, string host = "127.0.0.1")
         {
-            int port = FreePort();
-            string prefix = "http://127.0.0.1:" + port + "/";
-            var listener = new HttpListener();
-            listener.Prefixes.Add(prefix);
+            var listener = new TcpListener(IPAddress.Any, 0);
             listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
             var stop = new CancellationTokenSource();
             var loop = Task.Run(async () =>
             {
                 while (!stop.IsCancellationRequested)
                 {
-                    HttpListenerContext context;
-                    try { context = await listener.GetContextAsync(); }
-                    catch (Exception) when (stop.IsCancellationRequested || !listener.IsListening) { break; }
-                    byte[] body = Encoding.ASCII.GetBytes(bodyText);
-                    context.Response.StatusCode = 200;
-                    context.Response.ContentType = "text/plain";
-                    context.Response.ContentLength64 = body.Length;
-                    await context.Response.OutputStream.WriteAsync(body);
-                    context.Response.Close();
+                    TcpClient client;
+                    try { client = await listener.AcceptTcpClientAsync(stop.Token); }
+                    catch (Exception) when (stop.IsCancellationRequested) { break; }
+                    _ = Task.Run(() => ServeAsync(client, bodyText, stop.Token));
                 }
             });
-            return new LocalHttpServer(listener, prefix, stop, loop);
+            return new LocalHttpServer(listener, "http://" + host + ":" + port + "/", stop, loop);
+        }
+
+        private static async Task ServeAsync(TcpClient client, string bodyText, CancellationToken token)
+        {
+            using (client)
+            using (var stream = client.GetStream())
+            {
+                var buffer = new byte[4096];
+                var received = new MemoryStream();
+                while (received.Length < 65536)
+                {
+                    int read = await stream.ReadAsync(buffer, token);
+                    if (read <= 0) return;
+                    received.Write(buffer, 0, read);
+                    if (Encoding.ASCII.GetString(received.ToArray()).Contains("\r\n\r\n")) break;
+                }
+                byte[] body = Encoding.ASCII.GetBytes(bodyText);
+                string header = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n";
+                byte[] headerBytes = Encoding.ASCII.GetBytes(header);
+                await stream.WriteAsync(headerBytes, token);
+                await stream.WriteAsync(body, token);
+            }
         }
 
         public async ValueTask DisposeAsync()
@@ -270,7 +302,6 @@ public class PacProxyResolverTests
             _stop.Cancel();
             try { _listener.Stop(); } catch { }
             try { await _loop; } catch { }
-            _listener.Close();
             _stop.Dispose();
         }
     }
