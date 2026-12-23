@@ -74,6 +74,9 @@ public class ToolPageRepeatedTitleTests
         Assert.Contains("TitleText.Visibility = Visibility.Collapsed;", internet);
         Assert.Contains("Measures download and upload speed", internet);
         Assert.Contains("Start test", File.ReadAllText(Path.Combine(root, "UpdateExpress", "NetworkInternetView.xaml")));
+        Assert.Contains("x:Name=\"InternetTitleActionHost\"", File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml")));
+        Assert.Contains("PlaceStartButtonOnTitleLine", internet);
+        Assert.Contains("PlaceInternetStartButton", shell);
 
         Assert.Contains("TitleText.Visibility = Visibility.Collapsed;", drives);
         Assert.Contains("Windows health summary for local disks", drives);

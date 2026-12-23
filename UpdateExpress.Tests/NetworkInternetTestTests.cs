@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using UpdateExpress.Services;
 using Xunit;
 
@@ -5,6 +7,59 @@ namespace UpdateExpress.Tests;
 
 public class NetworkInternetTestTests
 {
+    [Fact]
+    public void Internet_test_is_guaranteed_to_last_at_least_thirty_seconds()
+    {
+        Assert.Equal(10, NetworkSpeedTest.PhaseDuration.TotalSeconds, 3);
+        Assert.Equal(12, NetworkInternetTest.TransferDuration.TotalSeconds, 3);
+        Assert.True(NetworkInternetTest.GuaranteedDuration >= NetworkInternetTest.MinimumDuration);
+        Assert.Equal(30, NetworkInternetTest.MinimumDuration.TotalSeconds, 3);
+        Assert.Equal(TimeSpan.FromSeconds(8), NetworkInternetTest.RemainingMinimum(TimeSpan.FromSeconds(22)));
+        Assert.Equal(TimeSpan.Zero, NetworkInternetTest.RemainingMinimum(TimeSpan.FromSeconds(30)));
+        Assert.Equal(
+            NetworkInternetTest.IdleSampleCount + 2 * (int)Math.Round(NetworkInternetTest.TransferDuration.TotalMilliseconds / NetworkStabilityTest.PingInterval.TotalMilliseconds),
+            NetworkInternetTest.ExpectedSampleCount());
+    }
+
+    [Fact]
+    public async Task Download_continues_after_early_eof_until_the_duration()
+    {
+        var payload = new byte[8 * 1024];
+        int reopens = 0;
+        var sw = Stopwatch.StartNew();
+        long total = await NetworkSpeedTest.ReadDownloadBodyAsync(
+            new MemoryStream(payload),
+            _ =>
+            {
+                reopens++;
+                return Task.FromResult<Stream>(new MemoryStream(payload));
+            },
+            TimeSpan.FromSeconds(1),
+            onLiveMbps: null,
+            CancellationToken.None);
+        sw.Stop();
+
+        Assert.True(sw.Elapsed >= TimeSpan.FromSeconds(1), $"download ended after {sw.Elapsed.TotalSeconds:0.###} s");
+        Assert.True(reopens >= 1, "early EOF must request another download body");
+        Assert.True(total > payload.Length);
+    }
+
+    [Fact]
+    public async Task Download_without_reopen_still_stops_on_early_eof()
+    {
+        var sw = Stopwatch.StartNew();
+        long total = await NetworkSpeedTest.ReadDownloadBodyAsync(
+            new MemoryStream(new byte[1024]),
+            reopen: null,
+            TimeSpan.FromSeconds(2),
+            onLiveMbps: null,
+            CancellationToken.None);
+        sw.Stop();
+
+        Assert.Equal(1024, total);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1));
+    }
+
     [Fact]
     public void Combined_result_uses_one_sample_list_for_speed_and_stability()
     {
@@ -206,6 +261,10 @@ public class NetworkInternetTestTests
     [Fact]
     public void Norwegian_strings_exist_for_the_combined_internet_test()
     {
+        Assert.Equal("Siste 5 målinger", UiStrings.Norwegian["Last 5 measurements"]);
+        Assert.Equal("Last 5 measurements", AppLanguage.ForLanguage("Last 5 measurements", "en"));
+        Assert.Equal("Nedlasting (~12 s)…", UiStrings.Norwegian["Download (~12 s)…"]);
+        Assert.Equal("Opplasting (~12 s)…", UiStrings.Norwegian["Upload (~12 s)…"]);
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internet test", AppLanguage.ForLanguage("Internet test", "en"));
         Assert.Equal("Internett-test", AppLanguage.ForLanguage("Internet test", "no"));

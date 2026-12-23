@@ -50,7 +50,7 @@ public class MeasurementColumnHeaderTests
     public void Internet_test_measurement_list_keeps_named_column_headers()
     {
         string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "NetworkInternetView.xaml"));
-        Assert.Contains("x:Name=\"HistoryHeading\" Text=\"Last 10 measurements\"", xaml);
+        Assert.Contains("x:Name=\"HistoryHeading\" Text=\"Last 5 measurements\"", xaml);
         Assert.Contains("x:Name=\"HistoryWhenHeader\" Grid.Column=\"0\" Text=\"When\"", xaml);
         Assert.Contains("x:Name=\"HistoryDownHeader\" Grid.Column=\"1\" Text=\"Download\"", xaml);
         Assert.Contains("x:Name=\"HistoryUpHeader\" Grid.Column=\"2\" Text=\"Upload\"", xaml);
@@ -66,14 +66,14 @@ public class MeasurementColumnHeaderTests
         Assert.Equal("Upload", AppLanguage.ForLanguage("Upload", "en"));
         Assert.Equal("Response time (without load)", AppLanguage.ForLanguage("Response time (without load)", "en"));
         Assert.Equal("Score", AppLanguage.ForLanguage("Score", "en"));
-        Assert.Equal("Last 10 measurements", AppLanguage.ForLanguage("Last 10 measurements", "en"));
+        Assert.Equal("Last 5 measurements", AppLanguage.ForLanguage("Last 5 measurements", "en"));
 
         Assert.Equal("Når", AppLanguage.ForLanguage("When", "no"));
         Assert.Equal("Nedlasting", AppLanguage.ForLanguage("Download", "no"));
         Assert.Equal("Opplasting", AppLanguage.ForLanguage("Upload", "no"));
         Assert.Equal("Responstid (uten belastning)", AppLanguage.ForLanguage("Response time (without load)", "no"));
         Assert.Equal("Poeng", AppLanguage.ForLanguage("Score", "no"));
-        Assert.Equal("Siste 10 målinger", AppLanguage.ForLanguage("Last 10 measurements", "no"));
+        Assert.Equal("Siste 5 målinger", AppLanguage.ForLanguage("Last 5 measurements", "no"));
 
         Assert.Equal("Når", UiStrings.Norwegian["When"]);
         Assert.Equal("Nedlasting", UiStrings.Norwegian["Download"]);

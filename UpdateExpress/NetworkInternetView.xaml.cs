@@ -190,7 +190,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         ResultUpLabel.Text = T("Response time during upload (under load)");
         LoadExplainText.Text = T("Response time rises while the network is busy. Small increases are normal.");
         if (HistoryHeading is not null)
-            HistoryHeading.Text = T("Last 10 measurements");
+            HistoryHeading.Text = T("Last 5 measurements");
         if (HistoryWhenHeader is not null)
             HistoryWhenHeader.Text = T("When");
         if (HistoryDownHeader is not null)
@@ -264,6 +264,41 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     }
 
     internal void CancelRunningTest() => _run?.Cancel();
+
+    /// <summary>Puts Start on the page title line. The view keeps the same button and click handler.</summary>
+    internal void PlaceStartButtonOnTitleLine(System.Windows.Controls.Panel host)
+    {
+        if (!ReferenceEquals(StartButton.Parent, host))
+        {
+            if (StartButton.Parent is System.Windows.Controls.Panel parent)
+                parent.Children.Remove(StartButton);
+            host.Children.Add(StartButton);
+        }
+
+        StartButton.ClearValue(DockPanel.DockProperty);
+        StartButton.Margin = new Thickness(6, 0, 0, 0);
+        StartButton.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+        StartButton.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+        StartButtonRow.Visibility = CloseButton.Visibility == Visibility.Visible
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    internal void RestoreStartButtonToView()
+    {
+        if (!ReferenceEquals(StartButton.Parent, StartButtonRow))
+        {
+            if (StartButton.Parent is System.Windows.Controls.Panel parent)
+                parent.Children.Remove(StartButton);
+            DockPanel.SetDock(StartButton, Dock.Left);
+            StartButton.Margin = new Thickness(0);
+            StartButton.ClearValue(HorizontalAlignmentProperty);
+            StartButton.ClearValue(VerticalAlignmentProperty);
+            StartButtonRow.Children.Add(StartButton);
+        }
+
+        StartButtonRow.Visibility = Visibility.Visible;
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e) { }
 
@@ -751,8 +786,8 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
 
     private static string PhaseStatusKey(NetworkInternetPhase phase) => phase switch
     {
-        NetworkInternetPhase.Download => "Download (~10 s)…",
-        NetworkInternetPhase.Upload => "Upload (~10 s)…",
+        NetworkInternetPhase.Download => "Download (~12 s)…",
+        NetworkInternetPhase.Upload => "Upload (~12 s)…",
         _ => "Measuring response time without load…"
     };
 

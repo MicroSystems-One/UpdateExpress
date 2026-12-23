@@ -480,10 +480,27 @@ public partial class MainWindow
         // Check for updates belongs only on Oppdateringer — not Helsesjekk status / Complete / Maintenance / Tools.
         if (ScanButton is not null)
             ScanButton.Visibility = _shellPage == "updates" ? Visibility.Visible : Visibility.Collapsed;
+        PlaceInternetStartButton();
         RefreshWindows11AssistantButton();
         RefreshUpdateStatusPanel();
         RefreshSecurityShield();
         RefreshNavToggleChrome();
         ApplyNavCollapsed();
+    }
+
+    /// <summary>Internett-test keeps the title and info icon, with Start on that same line.</summary>
+    private void PlaceInternetStartButton()
+    {
+        if (InternetTitleActionHost is null) return;
+        bool onInternetPage = _shellPage == "internet" && _internetView is not null;
+        if (onInternetPage)
+        {
+            InternetTitleActionHost.Visibility = Visibility.Visible;
+            _internetView!.PlaceStartButtonOnTitleLine(InternetTitleActionHost);
+            return;
+        }
+
+        _internetView?.RestoreStartButtonToView();
+        InternetTitleActionHost.Visibility = Visibility.Collapsed;
     }
 }
