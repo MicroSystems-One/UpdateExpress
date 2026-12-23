@@ -15,8 +15,8 @@ public class HealthBriefSummaryTests
         var norwegian = HealthBriefSummary.Build(snapshot, "no");
         var english = HealthBriefSummary.Build(snapshot, "en");
 
-        Assert.Equal("Kortfattet", norwegian.Heading);
-        Assert.Equal("Brief", english.Heading);
+        Assert.Equal("Oppsummering/status:", norwegian.Heading);
+        Assert.Equal("Summary/status:", english.Heading);
         Assert.Contains("Samlet status er " + AppLanguage.ForLanguage(
             HealthStatusPresentation.OverallKey(snapshot.Score.OverallStatus), "no"), norwegian.Body);
         Assert.Contains("Overall status is " + HealthStatusPresentation.OverallKey(snapshot.Score.OverallStatus), english.Body);

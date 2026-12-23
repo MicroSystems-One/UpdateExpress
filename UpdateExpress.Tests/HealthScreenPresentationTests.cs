@@ -29,7 +29,6 @@ public class HealthScreenPresentationTests
 
         int report = page.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
         int rings = page.IndexOf("x:Name=\"HealthStatusScoreRing\"", StringComparison.Ordinal);
-        int recommendations = page.IndexOf("x:Name=\"HealthStatusRecommendationsHeading\"", StringComparison.Ordinal);
         int readings = page.IndexOf("x:Name=\"HealthStatusReadingsHeading\"", StringComparison.Ordinal);
         int compact = page.IndexOf("x:Name=\"HealthStatusCompactHeading\"", StringComparison.Ordinal);
         int detail = page.IndexOf("x:Name=\"HealthStatusDetailHeading\"", StringComparison.Ordinal);
@@ -38,10 +37,15 @@ public class HealthScreenPresentationTests
         int history = page.IndexOf("x:Name=\"HealthStatusInternetHistoryPanel\"", StringComparison.Ordinal);
         int disclaimer = page.IndexOf("x:Name=\"HealthStatusDisclaimerText\"", StringComparison.Ordinal);
         int brief = page.IndexOf("x:Name=\"HealthStatusBriefHeading\"", StringComparison.Ordinal);
-        Assert.True(report < rings && rings < recommendations && recommendations < readings);
+        int recommendations = page.IndexOf("x:Name=\"HealthStatusRecommendationsList\"", StringComparison.Ordinal);
+        int briefText = page.IndexOf("x:Name=\"HealthStatusBriefText\"", StringComparison.Ordinal);
+        Assert.True(report < rings && rings < readings);
         Assert.True(readings < compact && compact < detail && detail < system);
         Assert.True(system < internet && internet < history);
         Assert.True(history < disclaimer && disclaimer < brief);
+        Assert.True(brief < recommendations && recommendations < briefText);
+        Assert.DoesNotContain("x:Name=\"HealthStatusRecommendationsHeading\"", page);
+        Assert.Contains("ItemsSource=\"{Binding HealthRecommendationRows}\"", page);
         Assert.Contains("x:Name=\"HealthStatusBriefText\"", page);
 
         string shell = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.Shell.cs"));
@@ -55,7 +59,8 @@ public class HealthScreenPresentationTests
         Assert.Equal("Kontrollresultater", UiStrings.Norwegian["Control results"]);
         Assert.Equal("System, maskinvare, sikkerhet og oppdateringer",
             UiStrings.Norwegian["System, hardware, security and updates"]);
-        Assert.Equal("Kortfattet", UiStrings.Norwegian["Brief"]);
+        Assert.Equal("Oppsummering/status:", UiStrings.Norwegian["Summary/status:"]);
+        Assert.Equal("Summary/status:", AppLanguage.ForLanguage("Summary/status:", "en"));
 
         string ring = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "HealthScoreRing.cs"));
         Assert.Contains("if (fraction >= 1)", ring);
@@ -116,10 +121,24 @@ public class HealthScreenPresentationTests
             Assert.Contains(a.Grade, new[] { "Very good", "Good", "Satisfactory", "Limited", "Poor" });
             Assert.Equal(HealthStatusPresentation.ActivityColorHex(int.Parse(a.Score[..1])), a.ColorHex);
         });
-        Assert.Equal("Kortfattet", norwegian.BriefHeading);
-        Assert.Equal("Brief", english.BriefHeading);
+        Assert.Equal("Oppsummering/status:", norwegian.BriefHeading);
+        Assert.Equal("Summary/status:", english.BriefHeading);
         Assert.Contains("Samlet status er", norwegian.BriefText, StringComparison.Ordinal);
         Assert.Contains("Overall status is", english.BriefText, StringComparison.Ordinal);
+        Assert.True(norwegian.Recommendations.Count > 0);
+        Assert.Equal(norwegian.Recommendations.Count, english.Recommendations.Count);
+        Assert.All(english.Recommendations, rec => Assert.StartsWith("• ", rec));
+        Assert.DoesNotContain("Kortfattet", norwegian.BriefHeading);
+        Assert.DoesNotContain("Brief", english.BriefHeading);
+
+        string print = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.HealthStatus.cs"));
+        int printDisclaimer = print.IndexOf("Line(screen.Disclaimer, \"#64748B\");", StringComparison.Ordinal);
+        int printHeading = print.IndexOf("Heading(screen.BriefHeading, 16);", StringComparison.Ordinal);
+        int printRecommendations = print.IndexOf("foreach (var rec in screen.Recommendations)", StringComparison.Ordinal);
+        int printBrief = print.IndexOf("Line(screen.BriefText);", StringComparison.Ordinal);
+        Assert.True(printDisclaimer >= 0 && printHeading > printDisclaimer);
+        Assert.True(printRecommendations > printHeading && printBrief > printRecommendations);
+        Assert.DoesNotContain("Heading(screen.RecommendationsHeading, 14);", print);
         Assert.Equal(snapshot.Score.SystemHealthScore, report.SystemHealthScore);
 
         string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
@@ -155,6 +174,9 @@ public class HealthScreenPresentationTests
         Assert.DoesNotContain("Latency spikes", pdf);
         Assert.DoesNotContain("Metric(\"Jitter\"", pdf);
         Assert.DoesNotContain("Metric(\"Disconnects\"", pdf);
+        Assert.DoesNotContain("Kortfattet", pdf);
+        Assert.DoesNotContain("T(\"Brief\")", pdf);
+        Assert.Contains("T(\"Most important recommendations\")", pdf);
     }
 
     [Theory]

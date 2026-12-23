@@ -376,8 +376,6 @@ public partial class MainWindow
             HealthStatusCompletedText.Text = screen.CompletedText;
         if (HealthStatusCountsText is not null)
             HealthStatusCountsText.Text = screen.CountsText;
-        if (HealthStatusRecommendationsHeading is not null)
-            HealthStatusRecommendationsHeading.Text = screen.RecommendationsHeading;
         if (HealthStatusReadingsHeading is not null)
             HealthStatusReadingsHeading.Text = screen.ReadingsHeading;
         if (HealthStatusCompactHeading is not null)
@@ -549,10 +547,6 @@ public partial class MainWindow
         foreach (var category in screen.Categories)
             Line(category.Name + "    " + category.Score);
 
-        Heading(screen.RecommendationsHeading, 14);
-        foreach (var rec in screen.Recommendations)
-            Line(rec);
-
         Heading(screen.ReadingsHeading, 14);
         foreach (var reading in screen.Readings)
             Line(reading.Name + "    " + reading.Value + "    " + reading.Status, reading.StatusColorHex);
@@ -602,6 +596,8 @@ public partial class MainWindow
 
         Line(screen.Disclaimer, "#64748B");
         Heading(screen.BriefHeading, 16);
+        foreach (var rec in screen.Recommendations)
+            Line(rec);
         Line(screen.BriefText);
         return doc;
     }

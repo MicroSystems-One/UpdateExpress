@@ -1088,15 +1088,6 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock x:Name="HealthStatusRecommendationsHeading" Text="Most important recommendations" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
-        <ItemsControl ItemsSource="{Binding HealthRecommendationRows}" Margin="0,0,0,6">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding}" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,1"/>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
         <TextBlock x:Name="HealthStatusReadingsHeading" Text="Current readings" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
         <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,12,6">
           <ItemsControl.ItemTemplate>
@@ -1290,7 +1281,14 @@
         </StackPanel>
 
         <TextBlock x:Name="HealthStatusDisclaimerText" Text="" FontSize="12" Foreground="#64748B" TextWrapping="Wrap" Margin="0,12,0,0"/>
-        <TextBlock x:Name="HealthStatusBriefHeading" Text="Brief" FontSize="16" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,14,0,4"/>
+        <TextBlock x:Name="HealthStatusBriefHeading" Text="Summary/status:" FontSize="16" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,14,0,4"/>
+        <ItemsControl x:Name="HealthStatusRecommendationsList" ItemsSource="{Binding HealthRecommendationRows}" Margin="0,0,0,6">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,1"/>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <TextBlock x:Name="HealthStatusBriefText" Text="" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,0"/>
       </StackPanel>
     </StackPanel>
