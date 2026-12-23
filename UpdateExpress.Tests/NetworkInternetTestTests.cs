@@ -132,7 +132,11 @@ public class NetworkInternetTestTests
         Assert.Null(result.Speed.UploadLatencyMs);
         Assert.Equal(90, result.Speed.DownloadMbps!.Value, 5);
         Assert.Equal(70, result.Speed.UploadMbps!.Value, 5);
-        Assert.Equal("No ping replies during the idle baseline.", result.Stability.Error);
+        Assert.Equal("No ping replies during response time without load.", result.Stability.Error);
+        Assert.Equal("Ingen ping-svar under responstid uten belastning.", UiStrings.Norwegian["No ping replies during response time without load."]);
+        Assert.Equal("No ping replies during response time without load.", AppLanguage.ForLanguage("No ping replies during response time without load.", "en"));
+        Assert.Equal("Ingen ping-svar under responstid uten belastning.", AppLanguage.ForLanguage("No ping replies during response time without load.", "no"));
+        Assert.DoesNotContain("hvilelinjen", UiStrings.Norwegian["No ping replies during response time without load."]);
         Assert.True(string.IsNullOrWhiteSpace(result.Error));
     }
 
@@ -205,25 +209,38 @@ public class NetworkInternetTestTests
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internet test", AppLanguage.ForLanguage("Internet test", "en"));
         Assert.Equal("Internett-test", AppLanguage.ForLanguage("Internet test", "no"));
+        Assert.Equal("Response time during download (under load)", AppLanguage.ForLanguage("Response time during download (under load)", "en"));
+        Assert.Equal("Response time during upload (under load)", AppLanguage.ForLanguage("Response time during upload (under load)", "en"));
+        Assert.Equal("Responstid ved nedlasting (under belastning)", AppLanguage.ForLanguage("Response time during download (under load)", "no"));
+        Assert.Equal("Responstid ved opplasting (under belastning)", AppLanguage.ForLanguage("Response time during upload (under load)", "no"));
+        Assert.Equal("Responstid ved nedlasting (under belastning)", UiStrings.Norwegian["Response time during download (under load)"]);
+        Assert.Equal("Responstid ved opplasting (under belastning)", UiStrings.Norwegian["Response time during upload (under load)"]);
+        Assert.Equal(
+            "Måler nedlastings- og opplastingshastighet, responstid uten belastning, responstid ved nedlasting og opplasting og tilkoblingsstabilitet i én kjøring.",
+            UiStrings.Norwegian["Measures download and upload speed, response time without load, response time during download and upload, and connection stability in one run."]);
+        Assert.Equal(
+            "Measures download and upload speed, response time without load, response time during download and upload, and connection stability in one run.",
+            AppLanguage.ForLanguage("Measures download and upload speed, response time without load, response time during download and upload, and connection stability in one run.", "en"));
         string[] keys =
         [
             "Internet test",
-            "Measures download and upload speed, idle ping, loaded ping, and connection stability in one run.",
+            "Measures download and upload speed, response time without load, response time during download and upload, and connection stability in one run.",
             "Press Start to run the internet test.",
-            "Download latency",
-            "Upload latency",
+            "Response time during download (under load)",
+            "Response time during upload (under load)",
             "Done. Down {0} MB · Up {1} MB. {2} samples, score {3}.",
             "Done. Down {0} MB · Up {1} MB. Ping and stability unavailable.",
             "Ping and stability unavailable.",
             "Unavailable",
             "Download",
             "Upload",
-            "Idle ping",
-            "Latency under load",
+            "Response time (without load)",
+            "Without load",
+            "Response time under load",
             "Packet loss",
-            "Jitter",
-            "Disconnects",
-            "Latency spikes",
+            "Variation in response time (Jitter)",
+            "Connection interruptions",
+            "Delay spikes (highest response time)",
             "Scores by activity",
             "WAN IP",
             "Internet provider"

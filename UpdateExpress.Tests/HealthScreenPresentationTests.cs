@@ -139,6 +139,22 @@ public class HealthScreenPresentationTests
         Assert.Contains("ActivityColorHex", pdf);
         Assert.Contains("gradeRight - bold.Measure(grade", pdf);
         Assert.Contains("scoreRight - bold.Measure(score", pdf);
+        Assert.Contains("Metric(\"Response time (without load)\"", pdf);
+        Assert.Contains("Metric(\"Response time during download (under load)\"", pdf);
+        Assert.Contains("Metric(\"Response time during upload (under load)\"", pdf);
+        Assert.Contains("Metric(\"Variation in response time (Jitter)\"", pdf);
+        Assert.Contains("Metric(\"Connection interruptions\"", pdf);
+        Assert.Contains("Metric(\"Delay spikes (highest response time)\"", pdf);
+        Assert.DoesNotContain("Disconnected connections", pdf);
+        Assert.DoesNotContain("Highest response time (Peak value)", pdf);
+        Assert.DoesNotContain("Frakoblede forbindelser", pdf);
+        Assert.DoesNotContain("Høyeste responstid (Toppverdi)", pdf);
+        Assert.DoesNotContain("Idle latency", pdf);
+        Assert.DoesNotContain("Download latency", pdf);
+        Assert.DoesNotContain("Upload latency", pdf);
+        Assert.DoesNotContain("Latency spikes", pdf);
+        Assert.DoesNotContain("Metric(\"Jitter\"", pdf);
+        Assert.DoesNotContain("Metric(\"Disconnects\"", pdf);
     }
 
     [Theory]

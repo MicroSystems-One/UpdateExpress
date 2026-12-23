@@ -24,7 +24,7 @@ public class MeasurementColumnHeaderTests
         Assert.Contains("Text=\"When\"", HeaderBlock(panel, "HealthStatusInternetHistoryWhenHeader"));
         Assert.Contains("Text=\"Download\"", HeaderBlock(panel, "HealthStatusInternetHistoryDownHeader"));
         Assert.Contains("Text=\"Upload\"", HeaderBlock(panel, "HealthStatusInternetHistoryUpHeader"));
-        Assert.Contains("Text=\"Idle ping\"", HeaderBlock(panel, "HealthStatusInternetHistoryPingHeader"));
+        Assert.Contains("Text=\"Response time (without load)\"", HeaderBlock(panel, "HealthStatusInternetHistoryPingHeader"));
         Assert.Contains("Text=\"Score\"", HeaderBlock(panel, "HealthStatusInternetHistoryScoreHeader"));
         Assert.Contains("Grid.Column=\"0\"", HeaderBlock(panel, "HealthStatusInternetHistoryWhenHeader"));
         Assert.Contains("Grid.Column=\"1\"", HeaderBlock(panel, "HealthStatusInternetHistoryDownHeader"));
@@ -54,7 +54,7 @@ public class MeasurementColumnHeaderTests
         Assert.Contains("x:Name=\"HistoryWhenHeader\" Grid.Column=\"0\" Text=\"When\"", xaml);
         Assert.Contains("x:Name=\"HistoryDownHeader\" Grid.Column=\"1\" Text=\"Download\"", xaml);
         Assert.Contains("x:Name=\"HistoryUpHeader\" Grid.Column=\"2\" Text=\"Upload\"", xaml);
-        Assert.Contains("x:Name=\"HistoryPingHeader\" Grid.Column=\"3\" Text=\"Idle ping\"", xaml);
+        Assert.Contains("x:Name=\"HistoryPingHeader\" Grid.Column=\"3\" Text=\"Response time (without load)\"", xaml);
         Assert.Contains("x:Name=\"HistoryScoreHeader\" Grid.Column=\"4\" Text=\"Score\"", xaml);
     }
 
@@ -64,21 +64,21 @@ public class MeasurementColumnHeaderTests
         Assert.Equal("When", AppLanguage.ForLanguage("When", "en"));
         Assert.Equal("Download", AppLanguage.ForLanguage("Download", "en"));
         Assert.Equal("Upload", AppLanguage.ForLanguage("Upload", "en"));
-        Assert.Equal("Idle ping", AppLanguage.ForLanguage("Idle ping", "en"));
+        Assert.Equal("Response time (without load)", AppLanguage.ForLanguage("Response time (without load)", "en"));
         Assert.Equal("Score", AppLanguage.ForLanguage("Score", "en"));
         Assert.Equal("Last 10 measurements", AppLanguage.ForLanguage("Last 10 measurements", "en"));
 
         Assert.Equal("Når", AppLanguage.ForLanguage("When", "no"));
         Assert.Equal("Nedlasting", AppLanguage.ForLanguage("Download", "no"));
         Assert.Equal("Opplasting", AppLanguage.ForLanguage("Upload", "no"));
-        Assert.Equal("Hvile-ping", AppLanguage.ForLanguage("Idle ping", "no"));
+        Assert.Equal("Responstid (uten belastning)", AppLanguage.ForLanguage("Response time (without load)", "no"));
         Assert.Equal("Poeng", AppLanguage.ForLanguage("Score", "no"));
         Assert.Equal("Siste 10 målinger", AppLanguage.ForLanguage("Last 10 measurements", "no"));
 
         Assert.Equal("Når", UiStrings.Norwegian["When"]);
         Assert.Equal("Nedlasting", UiStrings.Norwegian["Download"]);
         Assert.Equal("Opplasting", UiStrings.Norwegian["Upload"]);
-        Assert.Equal("Hvile-ping", UiStrings.Norwegian["Idle ping"]);
+        Assert.Equal("Responstid (uten belastning)", UiStrings.Norwegian["Response time (without load)"]);
         Assert.Equal("Poeng", UiStrings.Norwegian["Score"]);
     }
 
@@ -89,11 +89,11 @@ public class MeasurementColumnHeaderTests
         Assert.Contains("HealthStatusInternetHistoryWhenHeader.Text = Ui(\"When\")", health);
         Assert.Contains("HealthStatusInternetHistoryDownHeader.Text = Ui(\"Download\")", health);
         Assert.Contains("HealthStatusInternetHistoryUpHeader.Text = Ui(\"Upload\")", health);
-        Assert.Contains("HealthStatusInternetHistoryPingHeader.Text = Ui(\"Idle ping\")", health);
+        Assert.Contains("HealthStatusInternetHistoryPingHeader.Text = Ui(\"Response time (without load)\")", health);
         Assert.Contains("HealthStatusInternetHistoryScoreHeader.Text = Ui(\"Score\")", health);
         Assert.Contains("ApplyInternetHistoryHeaders();", health);
         Assert.Contains(
-            "Line(Ui(\"When\") + \"    \" + Ui(\"Download\") + \"    \" + Ui(\"Upload\") + \"    \" + Ui(\"Idle ping\") + \"    \" + Ui(\"Score\"), bold: true);",
+            "Line(Ui(\"When\") + \"    \" + Ui(\"Download\") + \"    \" + Ui(\"Upload\") + \"    \" + Ui(\"Response time (without load)\") + \"    \" + Ui(\"Score\"), bold: true);",
             health);
         Assert.Contains("When = entry.At.ToLocalTime().ToString(\"yyyy-MM-dd HH:mm\")", health);
         Assert.Contains("downHist.ToString(\"0.##\", CultureInfo.CurrentCulture)", health);
@@ -108,7 +108,7 @@ public class MeasurementColumnHeaderTests
         Assert.Contains("HistoryWhenHeader.Text = T(\"When\")", internet);
         Assert.Contains("HistoryDownHeader.Text = T(\"Download\")", internet);
         Assert.Contains("HistoryUpHeader.Text = T(\"Upload\")", internet);
-        Assert.Contains("HistoryPingHeader.Text = T(\"Idle ping\")", internet);
+        Assert.Contains("HistoryPingHeader.Text = T(\"Response time (without load)\")", internet);
         Assert.Contains("HistoryScoreHeader.Text = T(\"Score\")", internet);
         Assert.Contains("entry.At.ToLocalTime().ToString(\"yyyy-MM-dd HH:mm\", CultureInfo.CurrentCulture)", internet);
         Assert.Contains("d.ToString(\"0.##\", CultureInfo.CurrentCulture)", internet);
