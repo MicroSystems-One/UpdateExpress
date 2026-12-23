@@ -38,6 +38,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     private NetworkInternetProgress? _lastProgress;
     private WanIdentity _wanIdentity;
     private bool _wanIpResolved;
+    private bool _hostedByHealthCheck;
 
     public NetworkInternetView(MainWindow owner)
     {
@@ -54,7 +55,9 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
             ApplyLanguage(_owner.ScheduleLanguageIsNorwegian());
             EnsureActivityDots();
             RefreshHistoryUi();
-            if (_lastResult is null && _run is null)
+            if (_hostedByHealthCheck)
+                ShowLive();
+            else if (_lastResult is null && _run is null)
                 ShowIdle();
             _ = LoadWanIpAsync();
         };
@@ -117,6 +120,14 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     /// <summary>Keep the finished report on screen when light/dark appearance changes.</summary>
     private void RestoreVisiblePanel()
     {
+        if (_hostedByHealthCheck)
+        {
+            if (_lastProgress is NetworkInternetProgress hostedLive)
+                ApplyLive(hostedLive);
+            else
+                ShowLive();
+            return;
+        }
         if (_run is null && _lastResult is { Succeeded: true })
         {
             ShowResults(_lastResult);
@@ -193,20 +204,58 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         if (HistoryEmptyText is not null)
             HistoryEmptyText.Text = T("No saved measurements yet.");
         CloseButton.Content = T("Close");
-        if (_run is null)
+        bool measuring = _run is not null || _hostedByHealthCheck;
+        if (!measuring)
             StartButton.Content = T("Start test");
         else
             StartButton.Content = T("Measuring…");
+        StartButton.IsEnabled = !measuring;
         WanIpText.Text = _wanIpResolved
             ? HeaderWanLine(_wanIdentity, norwegian)
             : T("Looking up WAN IP…");
-        if (_lastProgress is NetworkInternetProgress progress && LivePanel.Visibility == Visibility.Visible && _run is not null)
+        if (_lastProgress is NetworkInternetProgress progress && LivePanel.Visibility == Visibility.Visible && measuring)
             ApplyLive(progress);
         if (_lastResult is not null && ResultsPanel.Visibility == Visibility.Visible)
             ShowResults(_lastResult);
-        else if (_run is null && ResultsPanel.Visibility != Visibility.Visible)
+        else if (!measuring && ResultsPanel.Visibility != Visibility.Visible)
             StatusText.Text = T("Press Start to run the internet test.");
+        else if (_hostedByHealthCheck && _lastProgress is null)
+            StatusText.Text = T("Measuring response time without load…");
         RefreshHistoryUi();
+    }
+
+    /// <summary>
+    /// Show the same live internet-test panel used on the dedicated page.
+    /// The health check owns the measurement and feeds progress here.
+    /// </summary>
+    internal void BeginHostedLiveDisplay()
+    {
+        _hostedByHealthCheck = true;
+        _norwegian = _owner.ScheduleLanguageIsNorwegian();
+        ApplyLanguage(_norwegian);
+        ApplyAppearance();
+        _lastResult = null;
+        StartButton.IsEnabled = false;
+        StartButton.Content = T("Measuring…");
+        ShowLive();
+        ResetLive();
+        StatusText.Text = T("Measuring response time without load…");
+        SetPhaseIcon(download: true);
+        SetGaugeValue(0);
+    }
+
+    internal void ApplyHostedLiveProgress(NetworkInternetProgress progress)
+    {
+        if (!_hostedByHealthCheck) return;
+        OnProgress(progress);
+    }
+
+    internal void EndHostedLiveDisplay()
+    {
+        if (!_hostedByHealthCheck) return;
+        _hostedByHealthCheck = false;
+        StartButton.IsEnabled = true;
+        StartButton.Content = T("Start test");
     }
 
     private void View_Unloaded(object sender, RoutedEventArgs e)
@@ -220,7 +269,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
 
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
-        if (_run is not null) return;
+        if (_run is not null || _hostedByHealthCheck) return;
         _norwegian = _owner.ScheduleLanguageIsNorwegian();
         _run = new CancellationTokenSource();
         _lastResult = null;

@@ -11,6 +11,7 @@ public partial class MainWindow
     private PcInfoView? _thisPcView;
     private SecurityOverviewView? _securityView;
     private NetworkInternetView? _internetView;
+    private NetworkInternetView? _healthInternetLiveView;
     private DriveHealthView? _driveHealthView;
     private FixItView? _fixItView;
     private ProxySettingsView? _proxyView;

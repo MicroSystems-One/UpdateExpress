@@ -205,15 +205,11 @@ public partial class MainWindow
             NetworkInternetResult? internetResult = null;
             if (runInternetTest)
             {
-                ShowHealthStatusBusy(Ui("Running Internet test…"), Ui("Measuring download, upload, and response time…"));
+                ShowHealthInternetLiveView();
 
                 var progress = new Progress<NetworkInternetProgress>(p =>
                 {
-                    if (HealthStatusGeneratedText is null) return;
-                    int expected = Math.Max(1, p.ExpectedSamples);
-                    int percent = (int)Math.Clamp(p.CompletedSamples * 100.0 / expected, 0, 100);
-                    HealthStatusGeneratedText.Visibility = Visibility.Visible;
-                    HealthStatusGeneratedText.Text = UiFormat("Internet test: {0}%", percent);
+                    _healthInternetLiveView?.ApplyHostedLiveProgress(p);
                 });
 
                 try
@@ -228,6 +224,13 @@ public partial class MainWindow
                 {
                     internetResult = new NetworkInternetResult { Error = ex.Message };
                 }
+                finally
+                {
+                    HideHealthInternetLiveView();
+                }
+
+                token.ThrowIfCancellationRequested();
+                ShowHealthStatusBusy(Ui("Checking…"));
             }
 
             bool windowsInventoryKnown =
@@ -300,19 +303,59 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
+            HideHealthInternetLiveView();
             // Cancelled or superseded. Keep the previous report and do not apply a late result.
             if (_healthStatusReport is not null)
                 ApplyHealthStatusReport(_healthStatusReport);
         }
         catch (Exception ex)
         {
+            HideHealthInternetLiveView();
             AgentLog.Write("Health status report failed: " + ex.Message);
             ShowHealthStatusBusy(Ui("Status check failed: ") + ex.Message);
         }
         finally
         {
+            HideHealthInternetLiveView();
             _healthStatusBusy = false;
             SetHealthStatusBusy(false);
+        }
+    }
+
+    /// <summary>Show the dedicated internet-test live view while Helsesjekk measures the connection.</summary>
+    private void ShowHealthInternetLiveView()
+    {
+        if (HealthStatusScoreText is not null)
+        {
+            HealthStatusScoreText.Text = "";
+            HealthStatusScoreText.Visibility = Visibility.Collapsed;
+        }
+        if (HealthStatusGeneratedText is not null)
+        {
+            HealthStatusGeneratedText.Text = "";
+            HealthStatusGeneratedText.Visibility = Visibility.Collapsed;
+        }
+        if (HealthStatusReportBody is not null)
+            HealthStatusReportBody.Visibility = Visibility.Collapsed;
+
+        _healthInternetLiveView ??= new NetworkInternetView(this);
+        _healthInternetLiveView.ApplyLanguage(_schedule.Language == "no");
+        _healthInternetLiveView.ApplyAppearance();
+        _healthInternetLiveView.BeginHostedLiveDisplay();
+        if (HealthStatusInternetLiveHost is not null)
+        {
+            HealthStatusInternetLiveHost.Content = _healthInternetLiveView;
+            HealthStatusInternetLiveHost.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void HideHealthInternetLiveView()
+    {
+        _healthInternetLiveView?.EndHostedLiveDisplay();
+        if (HealthStatusInternetLiveHost is not null)
+        {
+            HealthStatusInternetLiveHost.Content = null;
+            HealthStatusInternetLiveHost.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -355,6 +398,7 @@ public partial class MainWindow
             HealthStatusGeneratedText.Text = "";
             HealthStatusGeneratedText.Visibility = Visibility.Collapsed;
         }
+        HideHealthInternetLiveView();
         if (HealthStatusReportBody is not null)
             HealthStatusReportBody.Visibility = Visibility.Visible;
 
@@ -499,7 +543,8 @@ public partial class MainWindow
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.Content = Ui("Print");
         ApplyInternetHistoryHeaders();
-        if (_healthStatusReport is not null)
+        _healthInternetLiveView?.ApplyLanguage(_schedule.Language == "no");
+        if (_healthStatusReport is not null && HealthStatusInternetLiveHost?.Visibility != Visibility.Visible)
             ApplyHealthStatusReport(_healthStatusReport);
     }
 

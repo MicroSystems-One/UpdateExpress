@@ -3341,6 +3341,7 @@ public partial class MainWindow : Window
         ResetInstallButtonLabel();
         _fixItView?.ApplyLanguage(norwegian);
         _internetView?.ApplyLanguage(norwegian);
+        _healthInternetLiveView?.ApplyLanguage(norwegian);
         _driveHealthView?.ApplyLanguage(norwegian);
         RefreshHostedToolPageLanguage();
         RefreshUpdateStatusPanel();
