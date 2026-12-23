@@ -130,7 +130,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     {
         _norwegian = norwegian;
         TitleText.Text = T("Internet test");
-        SubtitleText.Text = T("Measures download and upload speed, response time at idle, response time during download and upload, and connection stability in one run.");
+        SubtitleText.Text = T("Measures download and upload speed, response time without load, response time during download and upload, and connection stability in one run.");
         UnitText.Text = T("Mbps");
         ResultDownloadUnit.Text = T("Mbps");
         ResultUploadUnit.Text = T("Mbps");
@@ -138,45 +138,45 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
             _gaugeUnit.Text = T("Mbps");
         ResultDownloadLabel.Text = T("Download");
         ResultUploadLabel.Text = T("Upload");
-        ResultIdlePingLabel.Text = T("Response time at idle");
-        ResultDownPingLabel.Text = T("Response time during download");
-        ResultUpPingLabel.Text = T("Response time during upload");
+        ResultIdlePingLabel.Text = T("Response time (without load)");
+        ResultDownPingLabel.Text = T("Response time during download (under load)");
+        ResultUpPingLabel.Text = T("Response time during upload (under load)");
         BrowsingLabel.Text = T("Browsing");
         GamingLabel.Text = T("Gaming");
         StreamingLabel.Text = T("Streaming");
         VideoLabel.Text = T("Video");
         LiveTitleText.Text = T("Testing the internet connection");
         LiveBusyHeading.Text = T("When the connection is under load");
-        LiveLatencyLabel.Text = T("Response time");
-        LiveJitterLabel.Text = T("Variation in response time (Jitter)");
+        LiveLatencyLabel.Text = T("Response time\n(without load)");
+        LiveJitterLabel.Text = T("Variation in response time\n(Jitter)");
         LiveLossLabel.Text = T("Packet loss");
-        LiveDisconnectLabel.Text = T("Disconnected connections");
-        LiveSpikeLabel.Text = T("Highest response time (Peak value)");
-        LiveIdleLabel.Text = T("Response time\n(baseline for load)");
-        LiveDownLabel.Text = T("Download load\n(active download)");
-        LiveUpLabel.Text = T("Upload load\n(active upload)");
-        LiveSpeedPingLabel.Text = T("Response time at idle");
+        LiveDisconnectLabel.Text = T("Connection interruptions");
+        LiveSpikeLabel.Text = T("Delay spikes\n(highest response time)");
+        LiveIdleLabel.Text = T("Response time\n(reference before load)");
+        LiveDownLabel.Text = T("Response time during download\n(under load)");
+        LiveUpLabel.Text = T("Response time during upload\n(under load)");
+        LiveSpeedPingLabel.Text = T("Response time\n(without load)");
         if (_run is null)
             PhaseChipText.Text = T("Without load");
-        LiveSpeedDownLabel.Text = T("Response time during download");
-        LiveSpeedUpLabel.Text = T("Response time during upload");
+        LiveSpeedDownLabel.Text = T("Response time during download\n(under load)");
+        LiveSpeedUpLabel.Text = T("Response time during upload\n(under load)");
         ReportTitleText.Text = T("Stability report");
         ActivityHeading.Text = T("Scores by activity");
         MetricsHeading.Text = T("Metrics");
         ResultMedianLabel.Text = T("Median response time");
-        ResultJitterLabel.Text = T("Variation in response time (Jitter, average)");
+        ResultJitterLabel.Text = T("Variation in response time (Jitter)");
         ResultAverageLabel.Text = T("Average");
         ResultP95Label.Text = T("P95");
         ResultP99Label.Text = T("P99");
         ResultLossLabel.Text = T("Packet loss");
         ResultMinLabel.Text = T("Minimum");
         ResultMaxLabel.Text = T("Maximum");
-        ResultSpikeLabel.Text = T("Highest response time (Peak value)");
-        ResultDisconnectLabel.Text = T("Disconnected connections");
+        ResultSpikeLabel.Text = T("Delay spikes (highest response time)");
+        ResultDisconnectLabel.Text = T("Connection interruptions");
         LoadHeading.Text = T("Response time under load");
-        ResultIdleLabel.Text = T("Response time");
-        ResultDownLabel.Text = T("Download load");
-        ResultUpLabel.Text = T("Upload load");
+        ResultIdleLabel.Text = T("Response time (reference before load)");
+        ResultDownLabel.Text = T("Response time during download (under load)");
+        ResultUpLabel.Text = T("Response time during upload (under load)");
         LoadExplainText.Text = T("Response time rises while the network is busy. Small increases are normal.");
         if (HistoryHeading is not null)
             HistoryHeading.Text = T("Last 10 measurements");
@@ -187,7 +187,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         if (HistoryUpHeader is not null)
             HistoryUpHeader.Text = T("Upload");
         if (HistoryPingHeader is not null)
-            HistoryPingHeader.Text = T("Response time at idle");
+            HistoryPingHeader.Text = T("Response time (without load)");
         if (HistoryScoreHeader is not null)
             HistoryScoreHeader.Text = T("Score");
         if (HistoryEmptyText is not null)
@@ -228,7 +228,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         StartButton.Content = T("Measuring…");
         ShowLive();
         ResetLive();
-        StatusText.Text = T("Measuring response time at idle…");
+        StatusText.Text = T("Measuring response time without load…");
         SetPhaseIcon(download: true);
         SetGaugeValue(0);
 
@@ -703,7 +703,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     {
         NetworkInternetPhase.Download => "Download (~10 s)…",
         NetworkInternetPhase.Upload => "Upload (~10 s)…",
-        _ => "Measuring response time at idle…"
+        _ => "Measuring response time without load…"
     };
 
     private string T(string key) => AppLanguage.ForLanguage(key, _norwegian ? "no" : "en");

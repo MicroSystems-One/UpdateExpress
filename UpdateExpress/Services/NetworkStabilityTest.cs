@@ -310,8 +310,8 @@ internal static class NetworkStabilityTest
                 ("response time", LatencyPenalty(latency, 30, 50, 80, 120, 8, 20, 35, 55)),
                 ("variation in response time (jitter)", JitterPenalty(jitter, 4, 10, 20, 8, 18, 32)),
                 ("packet loss", metrics.LossPercent * 8),
-                ("highest response time", metrics.SpikeCount * 4),
-                ("disconnected connections", metrics.DisconnectCount * 12),
+                ("delay spikes", metrics.SpikeCount * 4),
+                ("connection interruptions", metrics.DisconnectCount * 12),
                 ("response time under load", Math.Min(30, Math.Max(0, bloat - 15) * 0.4))
             },
             "video" => new (string Key, double Penalty)[]
@@ -319,8 +319,8 @@ internal static class NetworkStabilityTest
                 ("response time", LatencyPenalty(latency, 50, 80, 120, 180, 6, 14, 26, 42)),
                 ("variation in response time (jitter)", JitterPenalty(jitter, 8, 15, 30, 8, 18, 30)),
                 ("packet loss", metrics.LossPercent * 10),
-                ("highest response time", metrics.SpikeCount * 3),
-                ("disconnected connections", metrics.DisconnectCount * 14),
+                ("delay spikes", metrics.SpikeCount * 3),
+                ("connection interruptions", metrics.DisconnectCount * 14),
                 ("response time under load", Math.Min(28, Math.Max(0, bloat - 20) * 0.35))
             },
             "streaming" => new (string Key, double Penalty)[]
@@ -328,8 +328,8 @@ internal static class NetworkStabilityTest
                 ("response time", LatencyPenalty(latency, 80, 150, 250, 400, 4, 10, 18, 28)),
                 ("variation in response time (jitter)", JitterPenalty(jitter, 15, 30, 50, 4, 10, 18)),
                 ("packet loss", metrics.LossPercent * 9),
-                ("highest response time", metrics.SpikeCount * 2),
-                ("disconnected connections", metrics.DisconnectCount * 12),
+                ("delay spikes", metrics.SpikeCount * 2),
+                ("connection interruptions", metrics.DisconnectCount * 12),
                 ("response time under load", Math.Min(24, Math.Max(0, Math.Max(0, downLoad - idle) - 30) * 0.3))
             },
             "work" => new (string Key, double Penalty)[]
@@ -337,8 +337,8 @@ internal static class NetworkStabilityTest
                 ("response time", LatencyPenalty(latency, 50, 90, 140, 200, 5, 12, 22, 36)),
                 ("variation in response time (jitter)", JitterPenalty(jitter, 8, 16, 28, 6, 14, 24)),
                 ("packet loss", metrics.LossPercent * 9),
-                ("highest response time", metrics.SpikeCount * 3),
-                ("disconnected connections", metrics.DisconnectCount * 14),
+                ("delay spikes", metrics.SpikeCount * 3),
+                ("connection interruptions", metrics.DisconnectCount * 14),
                 ("response time under load", Math.Min(26, Math.Max(0, bloat - 20) * 0.32))
             },
             _ => new (string Key, double Penalty)[]
@@ -346,8 +346,8 @@ internal static class NetworkStabilityTest
                 ("response time", Math.Min(10, Math.Max(0, latency - 40) * 0.1)),
                 ("variation in response time (jitter)", metrics.JitterMs is double j ? Math.Min(20, Math.Max(0, j - 2) * 0.8) : 0),
                 ("packet loss", Math.Min(40, metrics.LossPercent * 4)),
-                ("highest response time", Math.Min(15, metrics.SpikeCount * 3)),
-                ("disconnected connections", Math.Min(30, metrics.DisconnectCount * 10)),
+                ("delay spikes", Math.Min(15, metrics.SpikeCount * 3)),
+                ("connection interruptions", Math.Min(30, metrics.DisconnectCount * 10)),
                 ("response time under load", Math.Min(25, Math.Max(0, bloat - 10) * 0.25))
             }
         };

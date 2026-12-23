@@ -327,13 +327,13 @@ public static class HealthScreenPresentation
         {
             Metric("Download", net.DownloadMbps is double d ? d.ToString("0.##", culture) + " Mbps" : T("Not available")),
             Metric("Upload", net.UploadMbps is double u ? u.ToString("0.##", culture) + " Mbps" : T("Not available")),
-            Metric("Response time at idle", FormatMs(net.IdlePingMs, culture, T)),
-            Metric("Response time during download", FormatMs(net.DownloadLatencyMs, culture, T)),
-            Metric("Response time during upload", FormatMs(net.UploadLatencyMs, culture, T)),
+            Metric("Response time (without load)", FormatMs(net.IdlePingMs, culture, T)),
+            Metric("Response time during download (under load)", FormatMs(net.DownloadLatencyMs, culture, T)),
+            Metric("Response time during upload (under load)", FormatMs(net.UploadLatencyMs, culture, T)),
             Metric("Variation in response time (Jitter)", FormatMs(net.JitterMs, culture, T)),
             Metric("Packet loss", net.LossPercent is double loss ? loss.ToString("0.#", culture) + " %" : T("Not available")),
-            Metric("Disconnected connections", net.DisconnectCount.ToString(culture)),
-            Metric("Highest response time (Peak value)", net.SpikeCount.ToString(culture)),
+            Metric("Connection interruptions", net.DisconnectCount.ToString(culture)),
+            Metric("Delay spikes (highest response time)", net.SpikeCount.ToString(culture)),
             Metric("Users sharing this network", net.EmployeeCount.ToString(culture))
         };
 
@@ -370,7 +370,7 @@ public static class HealthScreenPresentation
                 Grade = T(HealthStatusPresentation.ActivityWord(activity.Rating)),
                 ColorHex = HealthStatusPresentation.ActivityColorHex(activity.Rating)
             }).ToList(),
-            StabilityNote = T("A short test is not documentation of long-term stability. Highest response time: response time under load more than 40 ms above idle. Disconnected connection: a failed stability sample after a successful one.")
+            StabilityNote = T("A short test is not documentation of long-term stability. Delay spikes: response time under load more than 40 ms above the reference before load. Connection interruption: a failed stability sample after a successful one.")
         };
 
         FieldRow Metric(string label, string value) => new() { Label = T(label), Value = string.IsNullOrWhiteSpace(value) ? "—" : value };

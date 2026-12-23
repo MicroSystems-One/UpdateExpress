@@ -242,7 +242,7 @@ internal static class InternetTestAssessor
             return new(
                 key,
                 rating,
-                "For {0} user(s): aim for ≥{1:0.#} Mbps down / ≥{2:0.#} Mbps up and response time at idle ≤{3:0.#} ms.",
+                "For {0} user(s): aim for ≥{1:0.#} Mbps down / ≥{2:0.#} Mbps up and response time without load ≤{3:0.#} ms.",
                 new object[] { users, needDown, needUp, ping });
         }
 
@@ -289,7 +289,7 @@ internal static class InternetTestAssessor
         if (ping is double p && p > 80)
         {
             list.Add(new(
-                "Response time at idle is {0:0.#} ms. Prefer a link with lower response time (fiber/business) for gaming and video calls.",
+                "Response time without load is {0:0.#} ms. Prefer a link with lower response time (fiber/business) for gaming and video calls.",
                 new object[] { p }));
         }
 
@@ -310,7 +310,7 @@ internal static class InternetTestAssessor
         if (disconnects > 0)
         {
             list.Add(new(
-                "The stability sample recorded {0} disconnected connection(s). A short test does not prove long-term stability.",
+                "The stability sample recorded {0} connection interruption(s). A short test does not prove long-term stability.",
                 new object[] { disconnects }));
         }
 

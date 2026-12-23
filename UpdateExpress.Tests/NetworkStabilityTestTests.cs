@@ -202,23 +202,24 @@ public class NetworkStabilityTestTests
         [
             "Internet test",
             "Internet stability test",
-            "Measures response time, variation in response time (Jitter), packet loss, disconnected connections, and response time under download and upload load.",
+            "Measures response time, variation in response time (Jitter), packet loss, connection interruptions, and response time under download and upload load.",
             "Press Start to measure internet stability.",
             "Testing the internet connection",
             "Watch each measurement settle as the test runs",
             "Without load",
-            "Response time at idle",
-            "Download load",
-            "Upload load",
-            "Download load\n(active download)",
-            "Upload load\n(active upload)",
+            "Response time (without load)",
+            "Response time\n(without load)",
+            "Variation in response time\n(Jitter)",
+            "Connection interruptions",
+            "Delay spikes\n(highest response time)",
+            "Delay spikes (highest response time)",
+            "Response time\n(reference before load)",
+            "Response time (reference before load)",
+            "Response time during download\n(under load)",
+            "Response time during upload\n(under load)",
             "Response time",
             "Variation in response time (Jitter)",
             "Packet loss",
-            "Disconnected connections",
-            "Highest response time (Peak value)",
-            "Response time",
-            "Response time\n(baseline for load)",
             "When the connection is under load",
             "Stability report",
             "Test again",
@@ -245,18 +246,21 @@ public class NetworkStabilityTestTests
         Assert.Equal("Uten belastning", UiStrings.Norwegian["Without load"]);
         Assert.Equal("Responstid", UiStrings.Norwegian["Response time"]);
         Assert.Equal("Variasjon i responstid (Jitter)", UiStrings.Norwegian["Variation in response time (Jitter)"]);
-        Assert.Equal("Frakoblede forbindelser", UiStrings.Norwegian["Disconnected connections"]);
-        Assert.Equal("Høyeste responstid (Toppverdi)", UiStrings.Norwegian["Highest response time (Peak value)"]);
+        Assert.Equal("Variasjon i responstid\n(Jitter)", UiStrings.Norwegian["Variation in response time\n(Jitter)"]);
+        Assert.Equal("Tilkoblingsbrudd", UiStrings.Norwegian["Connection interruptions"]);
+        Assert.Equal("Forsinkelsestopper\n(høyeste responstid)", UiStrings.Norwegian["Delay spikes\n(highest response time)"]);
+        Assert.Equal("Forsinkelsestopper (høyeste responstid)", UiStrings.Norwegian["Delay spikes (highest response time)"]);
         Assert.Equal("Når tilkoblingen er under belastning", UiStrings.Norwegian["When the connection is under load"]);
         Assert.Equal("Responstid", UiStrings.Norwegian["Response time"]);
-        Assert.Equal("Responstid\n(grunnlinje for belastning)", UiStrings.Norwegian["Response time\n(baseline for load)"]);
-        Assert.Equal("Response time", AppLanguage.ForLanguage("Response time", "en"));
-        Assert.Equal("Response time\n(baseline for load)", AppLanguage.ForLanguage("Response time\n(baseline for load)", "en"));
-        Assert.Equal("Responstid", AppLanguage.ForLanguage("Response time", "no"));
-        Assert.Equal("Responstid\n(grunnlinje for belastning)", AppLanguage.ForLanguage("Response time\n(baseline for load)", "no"));
-        Assert.Equal("Nedlastingsbelastning\n(aktiv datanedlasting)", UiStrings.Norwegian["Download load\n(active download)"]);
-        Assert.Equal("Opplastingsbelastning\n(aktiv dataopplasting)", UiStrings.Norwegian["Upload load\n(active upload)"]);
-        Assert.Equal("Responstid i hvile", UiStrings.Norwegian["Response time at idle"]);
+        Assert.Equal("Responstid\n(uten belastning)", UiStrings.Norwegian["Response time\n(without load)"]);
+        Assert.Equal("Responstid\n(referanse før belastning)", UiStrings.Norwegian["Response time\n(reference before load)"]);
+        Assert.Equal("Response time\n(without load)", AppLanguage.ForLanguage("Response time\n(without load)", "en"));
+        Assert.Equal("Response time\n(reference before load)", AppLanguage.ForLanguage("Response time\n(reference before load)", "en"));
+        Assert.Equal("Responstid\n(uten belastning)", AppLanguage.ForLanguage("Response time\n(without load)", "no"));
+        Assert.Equal("Responstid\n(referanse før belastning)", AppLanguage.ForLanguage("Response time\n(reference before load)", "no"));
+        Assert.Equal("Responstid ved nedlasting\n(under belastning)", UiStrings.Norwegian["Response time during download\n(under load)"]);
+        Assert.Equal("Responstid ved opplasting\n(under belastning)", UiStrings.Norwegian["Response time during upload\n(under load)"]);
+        Assert.Equal("Responstid (uten belastning)", UiStrings.Norwegian["Response time (without load)"]);
         Assert.Equal("Pakketap", UiStrings.Norwegian["Packet loss"]);
         Assert.Equal("WAN-IP", UiStrings.Norwegian["WAN IP"]);
         Assert.Equal("Internettleverandør", UiStrings.Norwegian["Internet provider"]);
@@ -325,12 +329,22 @@ public class NetworkStabilityTestTests
         string root = RepoRoot();
         string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "NetworkInternetView.xaml"));
         string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "NetworkInternetView.xaml.cs"));
-        Assert.Contains("x:Name=\"LiveIdleLabel\" Text=\"Response time&#10;(baseline for load)\"", xaml);
-        Assert.Contains("x:Name=\"ResultIdleLabel\" Text=\"Response time\"", xaml);
-        Assert.Contains("LiveIdleLabel.Text = T(\"Response time\\n(baseline for load)\")", code);
-        Assert.Contains("ResultIdleLabel.Text = T(\"Response time\")", code);
+        Assert.Contains("x:Name=\"LiveIdleLabel\" Text=\"Response time&#10;(reference before load)\"", xaml);
+        Assert.Contains("x:Name=\"ResultIdleLabel\" Text=\"Response time (reference before load)\"", xaml);
+        Assert.Contains("LiveIdleLabel.Text = T(\"Response time\\n(reference before load)\")", code);
+        Assert.Contains("ResultIdleLabel.Text = T(\"Response time (reference before load)\")", code);
+        Assert.Contains("x:Name=\"LiveLatencyLabel\" Text=\"Response time&#10;(without load)\"", xaml);
+        Assert.Contains("x:Name=\"LiveJitterLabel\" Text=\"Variation in response time&#10;(Jitter)\"", xaml);
+        Assert.Contains("x:Name=\"LiveDisconnectLabel\" Text=\"Connection interruptions\"", xaml);
+        Assert.Contains("x:Name=\"LiveSpikeLabel\" Text=\"Delay spikes&#10;(highest response time)\"", xaml);
+        Assert.Contains("x:Name=\"LiveDownLabel\" Text=\"Response time during download&#10;(under load)\"", xaml);
+        Assert.Contains("x:Name=\"LiveUpLabel\" Text=\"Response time during upload&#10;(under load)\"", xaml);
         Assert.DoesNotContain("Idle line", xaml);
         Assert.DoesNotContain("Hvilelinje", xaml);
+        Assert.DoesNotContain("Frakoblede forbindelser", xaml);
+        Assert.DoesNotContain("Høyeste responstid (Toppverdi)", xaml);
+        Assert.DoesNotContain("Disconnected connections", xaml);
+        Assert.DoesNotContain("Highest response time (Peak value)", xaml);
         Assert.DoesNotContain("T(\"Idle line", code);
         Assert.DoesNotContain("Hvilelinje", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
         Assert.DoesNotContain("Hvilelinje", File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs")));

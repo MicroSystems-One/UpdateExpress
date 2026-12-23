@@ -487,7 +487,7 @@ public partial class MainWindow
         if (HealthStatusInternetHistoryUpHeader is not null)
             HealthStatusInternetHistoryUpHeader.Text = Ui("Upload");
         if (HealthStatusInternetHistoryPingHeader is not null)
-            HealthStatusInternetHistoryPingHeader.Text = Ui("Response time at idle");
+            HealthStatusInternetHistoryPingHeader.Text = Ui("Response time (without load)");
         if (HealthStatusInternetHistoryScoreHeader is not null)
             HealthStatusInternetHistoryScoreHeader.Text = Ui("Score");
     }
@@ -595,7 +595,7 @@ public partial class MainWindow
         if (HealthInternetHistoryRows.Count > 0)
         {
             Heading(Ui("Last 10 measurements"), 14);
-            Line(Ui("When") + "    " + Ui("Download") + "    " + Ui("Upload") + "    " + Ui("Response time at idle") + "    " + Ui("Score"), bold: true);
+            Line(Ui("When") + "    " + Ui("Download") + "    " + Ui("Upload") + "    " + Ui("Response time (without load)") + "    " + Ui("Score"), bold: true);
             foreach (var row in HealthInternetHistoryRows)
                 Line(row.When + "    " + row.Download + "    " + row.Upload + "    " + row.IdlePing + "    " + row.Score);
         }
