@@ -30,6 +30,7 @@ public class HealthInternetTestPromptTests
         Assert.Contains("if (!PromptHealthReportOptions())", health);
         Assert.Contains("HealthInternetTestPolicy.ShouldRunInternetTest", health);
         Assert.Contains("if (runInternetTest)", health);
+        Assert.Contains("ShowHealthInternetLiveView()", health);
         Assert.Contains("IncludeInternetTest: runInternetTest", health);
         Assert.Contains("internetChoiceAlreadyMade: true", health);
 

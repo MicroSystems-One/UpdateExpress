@@ -1059,6 +1059,7 @@
 
       <TextBlock x:Name="HealthStatusScoreText" Text="" FontSize="14" FontWeight="SemiBold" Foreground="#005FB8" Margin="0,0,0,4" Visibility="Collapsed"/>
       <TextBlock x:Name="HealthStatusGeneratedText" Text="" FontSize="14" Foreground="#616161" Margin="0,0,0,8" Visibility="Collapsed"/>
+      <ContentControl x:Name="HealthStatusInternetLiveHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Margin="0,0,0,8"/>
 
       <StackPanel x:Name="HealthStatusReportBody" Visibility="Collapsed">
         <TextBlock x:Name="HealthStatusReportHeading" Text="Health Report" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,1"/>
