@@ -12,6 +12,8 @@
     <FileVersion>0.7.3.5</FileVersion>
     <AssemblyVersion>0.7.3.5</AssemblyVersion>
     <Product>Update Express</Product>
+    <!-- Windows uses FileDescription (AssemblyTitle) as the NotifyIcon toast header. -->
+    <AssemblyTitle>Windows Update Express</AssemblyTitle>
     <ApplicationIcon>Assets\UpdateExpress-U.ico</ApplicationIcon>
     <StartupObject>UpdateExpress.Program</StartupObject>
   </PropertyGroup>
