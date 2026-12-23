@@ -1073,7 +1073,7 @@
 
         <TextBlock x:Name="HealthStatusCompletedText" Text="" FontSize="12" Foreground="#1E293B" Margin="0,0,0,1"/>
         <TextBlock x:Name="HealthStatusCountsText" Text="" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,4"/>
-        <ItemsControl ItemsSource="{Binding HealthCategoryRows}" Margin="0,0,0,6">
+        <ItemsControl ItemsSource="{Binding HealthCategoryRows}" Margin="0,0,12,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Grid Margin="0,0,0,1">
@@ -1098,7 +1098,7 @@
         </ItemsControl>
 
         <TextBlock x:Name="HealthStatusReadingsHeading" Text="Current readings" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
-        <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,0,6">
+        <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,12,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Grid Margin="0,0,0,1">

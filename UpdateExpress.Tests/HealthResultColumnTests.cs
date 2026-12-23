@@ -53,6 +53,52 @@ public class HealthResultColumnTests
     }
 
     [Fact]
+    public void Upper_result_columns_share_the_compact_check_right_edge()
+    {
+        string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
+        string page = HealthPage(xaml);
+
+        string compact = page[page.IndexOf("ItemsSource=\"{Binding HealthCompactCheckRows}\"", StringComparison.Ordinal)..];
+        compact = compact[..compact.IndexOf("</ItemsControl>", StringComparison.Ordinal)];
+        Assert.Contains("<DockPanel Margin=\"0,0,12,1\"", compact);
+        Assert.Contains("Binding Status", compact);
+
+        Assert.Contains("ItemsSource=\"{Binding HealthCategoryRows}\" Margin=\"0,0,12,6\"", page);
+        Assert.Contains("ItemsSource=\"{Binding HealthReadingRows}\" Margin=\"0,0,12,6\"", page);
+
+        string categories = TemplateAfter(page, "ItemsSource=\"{Binding HealthCategoryRows}\"");
+        string categoryScore = ValueBlock(categories, "Binding Score");
+        Assert.Contains("TextAlignment=\"Right\"", categoryScore);
+        Assert.Contains("HorizontalAlignment=\"Stretch\"", categoryScore);
+        Assert.DoesNotContain("TextAlignment=\"Right\"", LabelBlock(categories, "Binding Name"));
+
+        string readings = TemplateAfter(page, "ItemsSource=\"{Binding HealthReadingRows}\"");
+        string readingStatus = ValueBlock(readings, "Binding Status");
+        Assert.Contains("Grid.Column=\"2\"", readingStatus);
+        Assert.Contains("HorizontalAlignment=\"Right\"", readingStatus);
+        Assert.Contains("Binding StatusColorHex", readingStatus);
+        Assert.DoesNotContain("TextAlignment=\"Right\"", LabelBlock(readings, "Binding Name"));
+
+        Assert.Contains("cs + \"/100\"", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "Health", "HealthScreenPresentation.cs")));
+        Assert.Equal("Ikke beregnet", AppLanguage.ForLanguage("Not calculated", "no"));
+        Assert.Equal("Not calculated", AppLanguage.ForLanguage("Not calculated", "en"));
+        Assert.Equal("Ikke tilgjengelig", UiStrings.Norwegian["Not available"]);
+        Assert.Equal("Informasjon", UiStrings.Norwegian["Information"]);
+        Assert.Equal("Tilfredsstillende", UiStrings.Norwegian["Healthy"]);
+        Assert.Equal("Bør følges opp", UiStrings.Norwegian["Should be followed up"]);
+        Assert.Equal("Ikke kontrollert", UiStrings.Norwegian["Not checked"]);
+        Assert.Equal("Not available", AppLanguage.ForLanguage("Not available", "en"));
+        Assert.Equal("Information", AppLanguage.ForLanguage("Information", "en"));
+        Assert.Equal("Healthy", AppLanguage.ForLanguage("Healthy", "en"));
+        Assert.Equal("Should be followed up", AppLanguage.ForLanguage("Should be followed up", "en"));
+        Assert.Equal("Not checked", AppLanguage.ForLanguage("Not checked", "en"));
+        Assert.Equal("Gjeldende målinger", UiStrings.Norwegian["Current readings"]);
+        Assert.Equal("Current readings", AppLanguage.ForLanguage("Current readings", "en"));
+        Assert.Equal("Kontrollresultater", UiStrings.Norwegian["Control results"]);
+        Assert.Equal("Control results", AppLanguage.ForLanguage("Control results", "en"));
+    }
+
+    [Fact]
     public void Activity_grades_share_the_right_edge_of_the_result_column()
     {
         string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.xaml"));
