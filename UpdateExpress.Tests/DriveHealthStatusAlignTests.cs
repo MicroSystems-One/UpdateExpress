@@ -7,39 +7,51 @@ namespace UpdateExpress.Tests;
 public class DriveHealthStatusAlignTests
 {
     [Fact]
-    public void Health_status_sits_on_the_disk_name_line_and_temperature_on_the_size_line()
+    public void Health_temperature_and_refresh_sit_on_the_disk_name_line()
     {
         string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "DriveHealthView.xaml"));
 
         int name = xaml.IndexOf("x:Name=\"ModelText\"", StringComparison.Ordinal);
+        int actions = xaml.IndexOf("x:Name=\"DiskActionRow\"", StringComparison.Ordinal);
         int health = xaml.IndexOf("x:Name=\"HealthBadge\"", StringComparison.Ordinal);
-        int size = xaml.IndexOf("x:Name=\"CapacityText\"", StringComparison.Ordinal);
         int temp = xaml.IndexOf("x:Name=\"TempBadge\"", StringComparison.Ordinal);
+        int refresh = xaml.IndexOf("x:Name=\"RefreshButton\"", StringComparison.Ordinal);
+        int size = xaml.IndexOf("x:Name=\"CapacityText\"", StringComparison.Ordinal);
         int details = xaml.IndexOf("x:Name=\"LFirmware\"", StringComparison.Ordinal);
 
-        Assert.True(name >= 0 && health > name && size > health && temp > size && details > temp);
+        Assert.True(name >= 0 && actions > name && health > actions && temp > health && refresh > temp && size > refresh && details > size);
 
-        string nameLine = xaml.Substring(name, health - name);
-        string healthBox = xaml.Substring(health, size - health);
-        string sizeLine = xaml.Substring(size, temp - size);
-        string tempBox = xaml.Substring(temp, details - temp);
+        string nameLine = xaml.Substring(name, actions - name);
+        string actionRow = xaml.Substring(actions, size - actions);
+        string healthBox = xaml.Substring(health, temp - health);
+        string tempBox = xaml.Substring(temp, refresh - temp);
+        string refreshBox = xaml.Substring(refresh, size - refresh);
+        string sizeLine = xaml.Substring(size, details - size);
 
         Assert.Contains("Grid.Row=\"0\"", nameLine);
-        Assert.Contains("Grid.Row=\"0\"", healthBox);
-        Assert.Contains("HorizontalAlignment=\"Right\"", healthBox);
+        Assert.Contains("Grid.Row=\"0\"", actionRow);
+        Assert.Contains("HorizontalAlignment=\"Right\"", actionRow);
+        Assert.Contains("Orientation=\"Horizontal\"", actionRow);
+
         Assert.Contains("x:Name=\"HealthLabelCaption\"", healthBox);
         Assert.Contains("x:Name=\"HealthValueText\"", healthBox);
         Assert.Contains("Background=\"#005FB8\"", healthBox);
         Assert.Contains("Orientation=\"Horizontal\"", healthBox);
 
-        Assert.Contains("Grid.Row=\"1\"", sizeLine);
-        Assert.Contains("Grid.Row=\"1\"", tempBox);
-        Assert.Contains("HorizontalAlignment=\"Right\"", tempBox);
         Assert.Contains("x:Name=\"TempLabelCaption\"", tempBox);
         Assert.Contains("x:Name=\"TempValueText\"", tempBox);
         Assert.Contains("Background=\"#005FB8\"", tempBox);
         Assert.Contains("Orientation=\"Horizontal\"", tempBox);
 
+        Assert.Contains("HorizontalAlignment=\"Right\"", refreshBox);
+        Assert.Contains("Height=\"27\"", refreshBox);
+        Assert.Contains("MinHeight=\"27\"", refreshBox);
+        Assert.Contains("MaxHeight=\"27\"", refreshBox);
+        Assert.Contains("Click=\"Refresh_Click\"", refreshBox);
+
+        Assert.Contains("Grid.Row=\"1\"", sizeLine);
+        Assert.DoesNotContain("TempBadge", sizeLine);
+        Assert.DoesNotContain("RefreshButton", sizeLine);
         Assert.DoesNotContain("<StackPanel Orientation=\"Horizontal\" Margin=\"0,0,0,12\">", xaml);
     }
 

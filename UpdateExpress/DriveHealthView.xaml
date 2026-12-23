@@ -12,26 +12,21 @@
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
-      <DockPanel LastChildFill="True">
-        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" MinWidth="88" Height="27" MinHeight="27" MaxHeight="27"
-                Margin="12,0,0,0" Padding="10,0" Click="Refresh_Click" Background="White" BorderBrush="#E5E5E5"
-                VerticalAlignment="Center"/>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Viewbox Width="28" Height="28" Margin="0,0,10,0">
-            <Canvas Width="24" Height="24">
-              <Path Fill="#616161" Data="M3,7 H21 A2,2 0 0 1 23,9 V15 A2,2 0 0 1 21,17 H3 A2,2 0 0 1 1,15 V9 A2,2 0 0 1 3,7 Z"/>
-              <Ellipse Canvas.Left="17" Canvas.Top="10.5" Width="3" Height="3" Fill="#81C784"/>
-              <Ellipse Canvas.Left="12.5" Canvas.Top="10.5" Width="3" Height="3" Fill="#CA5010"/>
-              <Rectangle Canvas.Left="4" Canvas.Top="10" Width="6" Height="4" RadiusX="1" RadiusY="1" Fill="#F3F3F3"/>
-            </Canvas>
-          </Viewbox>
-          <StackPanel>
-            <TextBlock x:Name="TitleText" Text="Harddrive status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
-            <TextBlock x:Name="SubtitleText" Margin="0,2,0,0" Foreground="#616161" FontSize="14" TextWrapping="Wrap"
-                       Text="Windows health summary for local disks. Useful when a failing drive blocks updates."/>
-          </StackPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Viewbox Width="28" Height="28" Margin="0,0,10,0">
+          <Canvas Width="24" Height="24">
+            <Path Fill="#616161" Data="M3,7 H21 A2,2 0 0 1 23,9 V15 A2,2 0 0 1 21,17 H3 A2,2 0 0 1 1,15 V9 A2,2 0 0 1 3,7 Z"/>
+            <Ellipse Canvas.Left="17" Canvas.Top="10.5" Width="3" Height="3" Fill="#81C784"/>
+            <Ellipse Canvas.Left="12.5" Canvas.Top="10.5" Width="3" Height="3" Fill="#CA5010"/>
+            <Rectangle Canvas.Left="4" Canvas.Top="10" Width="6" Height="4" RadiusX="1" RadiusY="1" Fill="#F3F3F3"/>
+          </Canvas>
+        </Viewbox>
+        <StackPanel>
+          <TextBlock x:Name="TitleText" Text="Harddrive status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="#242424"/>
+          <TextBlock x:Name="SubtitleText" Margin="0,2,0,0" Foreground="#616161" FontSize="14" TextWrapping="Wrap"
+                     Text="Windows health summary for local disks. Useful when a failing drive blocks updates."/>
         </StackPanel>
-      </DockPanel>
+      </StackPanel>
 
       <Grid Grid.Row="1" Margin="0,12,0,0">
         <Grid.ColumnDefinitions>
@@ -70,19 +65,24 @@
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <TextBlock x:Name="ModelText" Grid.Row="0" Grid.Column="0" FontSize="14" FontWeight="SemiBold" Foreground="#242424" TextWrapping="Wrap" Text="—" VerticalAlignment="Center" Margin="0,0,12,0"/>
-              <Border x:Name="HealthBadge" Grid.Row="0" Grid.Column="1" CornerRadius="6" Padding="10,4" Background="#005FB8" MinWidth="120" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                  <TextBlock x:Name="HealthLabelCaption" Text="Health" Foreground="#FFFFFF" FontSize="14" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="HealthValueText" Text="—" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                </StackPanel>
-              </Border>
-              <TextBlock x:Name="CapacityText" Grid.Row="1" Grid.Column="0" Margin="0,2,12,0" Foreground="#616161" FontSize="14" Text="—" VerticalAlignment="Center"/>
-              <Border x:Name="TempBadge" Grid.Row="1" Grid.Column="1" CornerRadius="6" Padding="10,4" Background="#005FB8" MinWidth="100" Margin="0,2,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                  <TextBlock x:Name="TempLabelCaption" Text="Temperature" Foreground="#FFFFFF" FontSize="14" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="TempValueText" Text="—" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                </StackPanel>
-              </Border>
+              <StackPanel x:Name="DiskActionRow" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border x:Name="HealthBadge" CornerRadius="6" Padding="10,4" Background="#005FB8" MinWidth="120" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="HealthLabelCaption" Text="Health" Foreground="#FFFFFF" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="HealthValueText" Text="—" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="TempBadge" CornerRadius="6" Padding="10,4" Background="#005FB8" MinWidth="100" Margin="8,0,0,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="TempLabelCaption" Text="Temperature" Foreground="#FFFFFF" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TempValueText" Text="—" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Border>
+                <Button x:Name="RefreshButton" Content="Refresh" MinWidth="88" Height="27" MinHeight="27" MaxHeight="27"
+                        Margin="8,0,0,0" Padding="10,0" Click="Refresh_Click" Background="White" BorderBrush="#E5E5E5"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </StackPanel>
+              <TextBlock x:Name="CapacityText" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,12,0" Foreground="#616161" FontSize="14" Text="—" VerticalAlignment="Center"/>
             </Grid>
 
             <Grid Margin="0,0,0,12">
