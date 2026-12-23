@@ -1066,14 +1066,14 @@
         <TextBlock x:Name="HealthStatusOverallText" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#D97706" Margin="0,0,0,4"/>
 
         <UniformGrid Columns="3" Margin="0,0,0,6">
-          <local:HealthScoreRing x:Name="HealthStatusScoreRing"/>
-          <local:HealthScoreRing x:Name="HealthStatusCoverageRing"/>
-          <local:HealthScoreRing x:Name="HealthStatusInternetRing"/>
+          <local:HealthScoreRing x:Name="HealthStatusScoreRing" HorizontalAlignment="Stretch"/>
+          <local:HealthScoreRing x:Name="HealthStatusCoverageRing" HorizontalAlignment="Stretch"/>
+          <local:HealthScoreRing x:Name="HealthStatusInternetRing" HorizontalAlignment="Stretch"/>
         </UniformGrid>
 
         <TextBlock x:Name="HealthStatusCompletedText" Text="" FontSize="12" Foreground="#1E293B" Margin="0,0,0,1"/>
         <TextBlock x:Name="HealthStatusCountsText" Text="" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,0,0,4"/>
-        <ItemsControl ItemsSource="{Binding HealthCategoryRows}" Margin="0,0,0,6">
+        <ItemsControl ItemsSource="{Binding HealthCategoryRows}" Margin="0,0,12,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Grid Margin="0,0,0,1">
@@ -1089,7 +1089,7 @@
         </ItemsControl>
 
         <TextBlock x:Name="HealthStatusReadingsHeading" Text="Current readings" FontSize="13" FontWeight="SemiBold" Foreground="#1E293B" Margin="0,0,0,2"/>
-        <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,0,6">
+        <ItemsControl ItemsSource="{Binding HealthReadingRows}" Margin="0,0,12,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Grid Margin="0,0,0,1">
@@ -1244,6 +1244,20 @@
 
         <StackPanel x:Name="HealthStatusInternetHistoryPanel" Margin="0,12,0,0" Visibility="Collapsed">
           <TextBlock x:Name="HealthStatusInternetHistoryHeading" Text="Last 10 measurements" FontSize="14" FontWeight="SemiBold" Foreground="#1C1C1C" Margin="0,0,0,6"/>
+          <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="140"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="60"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="HealthStatusInternetHistoryWhenHeader" Grid.Column="0" Text="When" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
+            <TextBlock x:Name="HealthStatusInternetHistoryDownHeader" Grid.Column="1" Text="Download" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
+            <TextBlock x:Name="HealthStatusInternetHistoryUpHeader" Grid.Column="2" Text="Upload" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
+            <TextBlock x:Name="HealthStatusInternetHistoryPingHeader" Grid.Column="3" Text="Response time (without load)" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
+            <TextBlock x:Name="HealthStatusInternetHistoryScoreHeader" Grid.Column="4" Text="Score" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D" HorizontalAlignment="Right"/>
+          </Grid>
           <ItemsControl ItemsSource="{Binding HealthInternetHistoryRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>

@@ -73,6 +73,8 @@ public class HealthInternetTestPromptTests
         Assert.Null(english.Internet);
         Assert.Equal("Ikke kontrollert", norwegian.InternetRing.ValueText);
         Assert.Equal("Not checked", english.InternetRing.ValueText);
+        Assert.Equal("Internett-ytelsesscore", norwegian.InternetRing.Label);
+        Assert.Equal("Internet Performance Score", english.InternetRing.Label);
         Assert.Null(norwegian.InternetRing.Value);
         Assert.Null(english.InternetRing.Value);
         Assert.DoesNotContain(norwegian.DetailChecks, c => c.Status == "Internett-testen mislyktes");

@@ -124,7 +124,7 @@ public partial class MainWindow
         int? employees = AppNumberPrompt.Ask(
             this,
             "Users sharing this network",
-            "How many users or employees share this network? Default is 1. The score uses shared bandwidth and latency under load.",
+            "How many users or employees share this network? Default is 1. The score uses shared bandwidth and response time under load.",
             defaultValue: _internetEmployeeCount > 0 ? _internetEmployeeCount : 1);
         if (employees is null)
             return false;
@@ -205,7 +205,7 @@ public partial class MainWindow
             NetworkInternetResult? internetResult = null;
             if (runInternetTest)
             {
-                ShowHealthStatusBusy(Ui("Running Internet test…"), Ui("Measuring download, upload, and latency…"));
+                ShowHealthStatusBusy(Ui("Running Internet test…"), Ui("Measuring download, upload, and response time…"));
 
                 var progress = new Progress<NetworkInternetProgress>(p =>
                 {
@@ -468,11 +468,26 @@ public partial class MainWindow
             });
         }
 
-        if (HealthStatusInternetHistoryHeading is not null)
-            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        ApplyInternetHistoryHeaders();
         if (HealthStatusInternetHistoryPanel is not null)
             HealthStatusInternetHistoryPanel.Visibility =
                 HealthInternetHistoryRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyInternetHistoryHeaders()
+    {
+        if (HealthStatusInternetHistoryHeading is not null)
+            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        if (HealthStatusInternetHistoryWhenHeader is not null)
+            HealthStatusInternetHistoryWhenHeader.Text = Ui("When");
+        if (HealthStatusInternetHistoryDownHeader is not null)
+            HealthStatusInternetHistoryDownHeader.Text = Ui("Download");
+        if (HealthStatusInternetHistoryUpHeader is not null)
+            HealthStatusInternetHistoryUpHeader.Text = Ui("Upload");
+        if (HealthStatusInternetHistoryPingHeader is not null)
+            HealthStatusInternetHistoryPingHeader.Text = Ui("Response time (without load)");
+        if (HealthStatusInternetHistoryScoreHeader is not null)
+            HealthStatusInternetHistoryScoreHeader.Text = Ui("Score");
     }
 
     private void RefreshHealthStatusChrome()
@@ -483,8 +498,7 @@ public partial class MainWindow
             HealthStatusPdfButton.Content = Ui("Save as PDF");
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.Content = Ui("Print");
-        if (HealthStatusInternetHistoryHeading is not null)
-            HealthStatusInternetHistoryHeading.Text = Ui("Last 10 measurements");
+        ApplyInternetHistoryHeaders();
         if (_healthStatusReport is not null)
             ApplyHealthStatusReport(_healthStatusReport);
     }
@@ -575,6 +589,7 @@ public partial class MainWindow
         if (HealthInternetHistoryRows.Count > 0)
         {
             Heading(Ui("Last 10 measurements"), 14);
+            Line(Ui("When") + "    " + Ui("Download") + "    " + Ui("Upload") + "    " + Ui("Response time (without load)") + "    " + Ui("Score"), bold: true);
             foreach (var row in HealthInternetHistoryRows)
                 Line(row.When + "    " + row.Download + "    " + row.Upload + "    " + row.IdlePing + "    " + row.Score);
         }

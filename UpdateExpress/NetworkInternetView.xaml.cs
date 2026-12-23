@@ -130,7 +130,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     {
         _norwegian = norwegian;
         TitleText.Text = T("Internet test");
-        SubtitleText.Text = T("Measures download and upload speed, idle ping, loaded ping, and connection stability in one run.");
+        SubtitleText.Text = T("Measures download and upload speed, response time without load, response time during download and upload, and connection stability in one run.");
         UnitText.Text = T("Mbps");
         ResultDownloadUnit.Text = T("Mbps");
         ResultUploadUnit.Text = T("Mbps");
@@ -138,44 +138,46 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
             _gaugeUnit.Text = T("Mbps");
         ResultDownloadLabel.Text = T("Download");
         ResultUploadLabel.Text = T("Upload");
-        ResultIdlePingLabel.Text = T("Idle ping");
-        ResultDownPingLabel.Text = T("Download latency");
-        ResultUpPingLabel.Text = T("Upload latency");
+        ResultIdlePingLabel.Text = T("Response time (without load)");
+        ResultDownPingLabel.Text = T("Response time during download (under load)");
+        ResultUpPingLabel.Text = T("Response time during upload (under load)");
         BrowsingLabel.Text = T("Browsing");
         GamingLabel.Text = T("Gaming");
         StreamingLabel.Text = T("Streaming");
         VideoLabel.Text = T("Video");
-        LiveTitleText.Text = T("Testing your connection");
-        LiveBusyHeading.Text = T("Latency while your connection is busy");
-        LiveLatencyLabel.Text = T("Latency");
-        LiveJitterLabel.Text = T("Jitter");
+        LiveTitleText.Text = T("Testing the internet connection");
+        LiveBusyHeading.Text = T("When the connection is under load");
+        LiveLatencyLabel.Text = T("Response time\n(without load)");
+        LiveJitterLabel.Text = T("Variation in response time\n(Jitter)");
         LiveLossLabel.Text = T("Packet loss");
-        LiveDisconnectLabel.Text = T("Disconnects");
-        LiveSpikeLabel.Text = T("Spikes");
-        LiveIdleLabel.Text = T("Idle baseline");
-        LiveDownLabel.Text = T("Download load");
-        LiveUpLabel.Text = T("Upload load");
-        LiveSpeedPingLabel.Text = T("Idle ping");
-        LiveSpeedDownLabel.Text = T("Download latency");
-        LiveSpeedUpLabel.Text = T("Upload latency");
+        LiveDisconnectLabel.Text = T("Connection interruptions");
+        LiveSpikeLabel.Text = T("Delay spikes\n(highest response time)");
+        LiveIdleLabel.Text = T("Response time\n(reference before load)");
+        LiveDownLabel.Text = T("Response time during download\n(under load)");
+        LiveUpLabel.Text = T("Response time during upload\n(under load)");
+        LiveSpeedPingLabel.Text = T("Response time\n(without load)");
+        if (_run is null)
+            PhaseChipText.Text = T("Without load");
+        LiveSpeedDownLabel.Text = T("Response time during download\n(under load)");
+        LiveSpeedUpLabel.Text = T("Response time during upload\n(under load)");
         ReportTitleText.Text = T("Stability report");
         ActivityHeading.Text = T("Scores by activity");
         MetricsHeading.Text = T("Metrics");
-        ResultMedianLabel.Text = T("Median latency");
-        ResultJitterLabel.Text = T("Jitter (average)");
+        ResultMedianLabel.Text = T("Median response time");
+        ResultJitterLabel.Text = T("Variation in response time (Jitter)");
         ResultAverageLabel.Text = T("Average");
         ResultP95Label.Text = T("P95");
         ResultP99Label.Text = T("P99");
         ResultLossLabel.Text = T("Packet loss");
         ResultMinLabel.Text = T("Minimum");
         ResultMaxLabel.Text = T("Maximum");
-        ResultSpikeLabel.Text = T("Latency spikes");
-        ResultDisconnectLabel.Text = T("Disconnects");
-        LoadHeading.Text = T("Latency under load");
-        ResultIdleLabel.Text = T("Idle baseline");
-        ResultDownLabel.Text = T("Download load");
-        ResultUpLabel.Text = T("Upload load");
-        LoadExplainText.Text = T("Latency rises while the network is busy. Small increases are normal.");
+        ResultSpikeLabel.Text = T("Delay spikes (highest response time)");
+        ResultDisconnectLabel.Text = T("Connection interruptions");
+        LoadHeading.Text = T("Response time under load");
+        ResultIdleLabel.Text = T("Response time (reference before load)");
+        ResultDownLabel.Text = T("Response time during download (under load)");
+        ResultUpLabel.Text = T("Response time during upload (under load)");
+        LoadExplainText.Text = T("Response time rises while the network is busy. Small increases are normal.");
         if (HistoryHeading is not null)
             HistoryHeading.Text = T("Last 10 measurements");
         if (HistoryWhenHeader is not null)
@@ -185,7 +187,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         if (HistoryUpHeader is not null)
             HistoryUpHeader.Text = T("Upload");
         if (HistoryPingHeader is not null)
-            HistoryPingHeader.Text = T("Idle ping");
+            HistoryPingHeader.Text = T("Response time (without load)");
         if (HistoryScoreHeader is not null)
             HistoryScoreHeader.Text = T("Score");
         if (HistoryEmptyText is not null)
@@ -226,7 +228,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         StartButton.Content = T("Measuring…");
         ShowLive();
         ResetLive();
-        StatusText.Text = T("Measuring idle ping…");
+        StatusText.Text = T("Measuring response time without load…");
         SetPhaseIcon(download: true);
         SetGaugeValue(0);
 
@@ -681,8 +683,10 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
     {
         if (string.Equals(error, "Cancelled", StringComparison.Ordinal))
             return T("Cancelled");
-        if (string.Equals(error, "No ping replies during the idle baseline.", StringComparison.Ordinal))
-            return T("No ping replies during the idle baseline.");
+        if (string.Equals(error, "No ping replies during response time without load.", StringComparison.Ordinal)
+            || string.Equals(error, "No ping replies during the idle line.", StringComparison.Ordinal)
+            || string.Equals(error, "No ping replies during the idle baseline.", StringComparison.Ordinal))
+            return T("No ping replies during response time without load.");
         if (string.Equals(error, "Measurement failed.", StringComparison.Ordinal))
             return T("Measurement failed.");
         return string.IsNullOrWhiteSpace(error) ? T("Measurement failed.") : error;
@@ -693,14 +697,14 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         NetworkInternetPhase.Download => "Download load",
         NetworkInternetPhase.Upload => "Upload load",
         NetworkInternetPhase.Done => "Done",
-        _ => "Idle ping"
+        _ => "Without load"
     };
 
     private static string PhaseStatusKey(NetworkInternetPhase phase) => phase switch
     {
         NetworkInternetPhase.Download => "Download (~10 s)…",
         NetworkInternetPhase.Upload => "Upload (~10 s)…",
-        _ => "Measuring idle ping…"
+        _ => "Measuring response time without load…"
     };
 
     private string T(string key) => AppLanguage.ForLanguage(key, _norwegian ? "no" : "en");
