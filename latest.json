@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-23T12:01:18Z",
-    "sha256":  "a823e78755d49477d4ab9cf964984087c0531034bb2ce1e0c9d0fcd2156bd3a1",
-    "releaseNotes":  "Shared type and color, Harddrive status, and disk name-line controls. PR #253, PR #254, PR #256. Tip b4e8f9fafe812fa14777e3ae5e0ed25d293c13e6. Keep 0.7.3.3 and 0.7.3.2 for rollback.",
-    "version":  "0.7.3.4",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.4/UpdateExpress_v0.7.3.4.exe"
+    "publishedAt":  "2026-12-23T13:39:20Z",
+    "sha256":  "9e1001c8408cb3196fe810ee8e7f09d11dbda17648ac95df495d50d54ac98f10",
+    "releaseNotes":  "Health-check internet live view, internet-test title controls, and one install window. PR #257, PR #258, PR #259. Tip f4d2e753b9aab384cf98accda0ed737bb2f2412b. Keep 0.7.3.4 and 0.7.3.3 for rollback.",
+    "version":  "0.7.3.5",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.5/UpdateExpress_v0.7.3.5.exe"
 }
