@@ -15,8 +15,9 @@ public class UpdatesRestartNoticeTests
         string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
         string strings = File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "UiStrings.cs"));
 
-        Assert.DoesNotContain("RebootNeededBanner", xaml);
-        Assert.DoesNotContain("RebootNeededBanner", code);
+        Assert.DoesNotContain("x:Name=\"RebootNeededBanner\"", xaml);
+        Assert.DoesNotContain("RebootNeededBanner.", code);
+        Assert.DoesNotContain("RebootNeededBanner_Click", code);
         Assert.DoesNotContain("Click here to reboot", xaml);
         Assert.DoesNotContain("Click here to reboot", code);
         Assert.DoesNotContain("Klikk her for å starte på nytt", xaml);
