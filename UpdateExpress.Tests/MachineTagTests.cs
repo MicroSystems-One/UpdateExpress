@@ -81,6 +81,7 @@ public class MachineTagTests
 
         Assert.Contains("MaxLength = MachineTag.MaxLength", installer);
         Assert.Contains("Section(\"Tags\")", installer);
+        Assert.Contains("HorizontalAlignment = System.Windows.HorizontalAlignment.Left", installer);
         Assert.Contains("MaxLength = MachineTag.MaxLength", wizard);
         Assert.Contains("W(\"Tags\")", wizard);
         Assert.Contains("MaxLength = MachineTag.MaxLength", settings);

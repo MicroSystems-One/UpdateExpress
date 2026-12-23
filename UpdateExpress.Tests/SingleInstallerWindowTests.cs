@@ -51,6 +51,38 @@ public sealed class SingleInstallerWindowTests
     }
 
     [Fact]
+    public void Merknad_label_help_and_input_are_left_aligned_on_install_step_one()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var launcher = new LauncherWindow();
+            launcher.Show();
+            launcher.BeginCleanInstall();
+            launcher.UpdateLayout();
+
+            var texts = Descendants<TextBlock>(launcher).ToList();
+            var label = texts.First(t => t.Text == AppLanguage.ForLanguage("Tags", MaintenanceSetup.IsNorwegian() ? "no" : "en"));
+            var help = texts.First(t => t.Text == AppLanguage.ForLanguage(
+                "Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.",
+                MaintenanceSetup.IsNorwegian() ? "no" : "en"));
+            var input = Descendants<TextBox>(launcher).Single(b => b.MaxLength == MachineTag.MaxLength);
+            var scope = texts.First(t => t.Text == AppLanguage.ForLanguage("Installation scope", MaintenanceSetup.IsNorwegian() ? "no" : "en"));
+
+            Assert.Equal(HorizontalAlignment.Left, label.HorizontalAlignment);
+            Assert.Equal(HorizontalAlignment.Left, help.HorizontalAlignment);
+            Assert.Equal(TextAlignment.Left, help.TextAlignment);
+            Assert.Equal(HorizontalAlignment.Left, input.HorizontalAlignment);
+
+            var origin = scope.TranslatePoint(new System.Windows.Point(0, 0), launcher);
+            Assert.Equal(origin.X, label.TranslatePoint(new System.Windows.Point(0, 0), launcher).X, 1);
+            Assert.Equal(origin.X, help.TranslatePoint(new System.Windows.Point(0, 0), launcher).X, 1);
+            Assert.Equal(origin.X, input.TranslatePoint(new System.Windows.Point(0, 0), launcher).X, 1);
+
+            launcher.Close();
+        });
+    }
+
+    [Fact]
     public void Standalone_install_options_can_open_page_two()
     {
         WpfTestHost.Run(() =>

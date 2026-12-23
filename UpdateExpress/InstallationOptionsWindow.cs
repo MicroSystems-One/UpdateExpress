@@ -64,6 +64,7 @@ public sealed class InstallationOptionsWindow : Window
         MaxLength = MachineTag.MaxLength,
         Width = 280,
         Height = 28,
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
         Margin = new Thickness(0, 0, 0, 4)
     };
     private readonly StackPanel _pageHost = new();
@@ -345,9 +346,14 @@ public sealed class InstallationOptionsWindow : Window
                         Foreground = new SolidColorBrush(Color.FromRgb(196, 43, 28)),
                         Margin = new Thickness(0, 4, 0, 8)
                     });
-                _pageHost.Children.Add(Section("Tags"));
-                _pageHost.Children.Add(Hint(
-                    AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", _norwegian ? "no" : "en")));
+                var tagSection = Section("Tags");
+                var tagHint = Hint(
+                    AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", _norwegian ? "no" : "en"));
+                tagSection.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                tagHint.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                tagHint.TextAlignment = TextAlignment.Left;
+                _pageHost.Children.Add(tagSection);
+                _pageHost.Children.Add(tagHint);
                 _pageHost.Children.Add(_machineTag);
                 break;
             case 1:
@@ -493,7 +499,7 @@ public sealed class InstallationOptionsWindow : Window
 
     private Window PromptOwner => _promptOwner ?? this;
 
-    private UIElement Section(string en) => new TextBlock
+    private TextBlock Section(string en) => new TextBlock
     {
         Text = AppLanguage.ForLanguage(en, _norwegian ? "no" : "en"),
         Margin = new Thickness(0, 10, 0, 4),
