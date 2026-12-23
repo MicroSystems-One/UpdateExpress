@@ -33,6 +33,7 @@ internal static class UiStrings
         ["Testing your connection"] = "Tester tilkoblingen",
         ["Watch each measurement settle as the test runs"] = "Følg hver måling mens testen kjører",
         ["Idle ping"] = "Hvile-ping",
+        ["Response time"] = "Responstid",
         ["Download load"] = "Nedlastingsbelastning",
         ["Upload load"] = "Opplastingsbelastning",
         ["Pinging {0}"] = "Pinger {0}",

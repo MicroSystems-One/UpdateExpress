@@ -185,7 +185,7 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         if (HistoryUpHeader is not null)
             HistoryUpHeader.Text = T("Upload");
         if (HistoryPingHeader is not null)
-            HistoryPingHeader.Text = T("Idle ping");
+            HistoryPingHeader.Text = T("Response time");
         if (HistoryScoreHeader is not null)
             HistoryScoreHeader.Text = T("Score");
         if (HistoryEmptyText is not null)

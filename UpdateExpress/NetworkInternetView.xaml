@@ -455,7 +455,7 @@
                   <TextBlock x:Name="HistoryWhenHeader" Grid.Column="0" Text="When" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
                   <TextBlock x:Name="HistoryDownHeader" Grid.Column="1" Text="Download" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
                   <TextBlock x:Name="HistoryUpHeader" Grid.Column="2" Text="Upload" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
-                  <TextBlock x:Name="HistoryPingHeader" Grid.Column="3" Text="Idle ping" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
+                  <TextBlock x:Name="HistoryPingHeader" Grid.Column="3" Text="Response time" FontSize="11" FontWeight="SemiBold" Foreground="#616161"/>
                   <TextBlock x:Name="HistoryScoreHeader" Grid.Column="4" Text="Score" FontSize="11" FontWeight="SemiBold" Foreground="#616161" HorizontalAlignment="Right"/>
                 </Grid>
                 <ItemsControl x:Name="HistoryItems"/>

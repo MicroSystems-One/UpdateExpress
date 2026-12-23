@@ -1264,7 +1264,7 @@
             <TextBlock x:Name="HealthStatusInternetHistoryWhenHeader" Grid.Column="0" Text="When" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
             <TextBlock x:Name="HealthStatusInternetHistoryDownHeader" Grid.Column="1" Text="Download" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
             <TextBlock x:Name="HealthStatusInternetHistoryUpHeader" Grid.Column="2" Text="Upload" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
-            <TextBlock x:Name="HealthStatusInternetHistoryPingHeader" Grid.Column="3" Text="Idle ping" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
+            <TextBlock x:Name="HealthStatusInternetHistoryPingHeader" Grid.Column="3" Text="Response time" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D"/>
             <TextBlock x:Name="HealthStatusInternetHistoryScoreHeader" Grid.Column="4" Text="Score" FontSize="12" FontWeight="SemiBold" Foreground="#5D5D5D" HorizontalAlignment="Right"/>
           </Grid>
           <ItemsControl ItemsSource="{Binding HealthInternetHistoryRows}">
