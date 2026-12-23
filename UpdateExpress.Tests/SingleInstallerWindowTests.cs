@@ -31,6 +31,9 @@ public sealed class SingleInstallerWindowTests
             Assert.Contains(Texts(launcher), text => text.Contains("1", StringComparison.Ordinal));
             Assert.False(launcher.HostedInstallWizard.IsVisible);
             Assert.False(launcher.HostedInstallWizard.IsLoaded);
+            Assert.DoesNotContain(
+                Application.Current.Windows.OfType<InstallationOptionsWindow>(),
+                window => window.Hosted);
 
             ClickNav(launcher, next: true);
             Assert.Equal(1, launcher.HostedInstallWizard.Page);
@@ -118,6 +121,9 @@ public sealed class SingleInstallerWindowTests
                 }
                 ClickInstall(launcher);
                 Assert.False(launcher.IsVisible);
+                Assert.DoesNotContain(
+                    Application.Current.Windows.OfType<InstallationOptionsWindow>(),
+                    window => window.Hosted);
             }
             finally
             {
@@ -140,6 +146,9 @@ public sealed class SingleInstallerWindowTests
         Assert.DoesNotContain("InstallationManager.InstallOrRepair(false)", launcher);
         Assert.Contains("keepLauncherOpenUntilFinished: true", manager);
         Assert.Contains("--hosted-finish", manager);
+        Assert.Contains("--skip-pid", manager);
+        Assert.Contains("WaitForExitAsync()", manager);
+        Assert.Contains("wizard.Close();", launcher);
         Assert.Contains("CloseAfterInstallFinished()", launcher);
         Assert.Contains("Title = HomeTitle;", launcher);
         Assert.Contains("Windows Update Express – MicroSystems", launcher);

@@ -487,6 +487,13 @@ public sealed class InstallationOptionsWindow : Window
 
     internal void GoToPage(int page) => ShowPage(page);
 
+    internal void SetInstalling(bool installing)
+    {
+        _back.IsEnabled = !installing && _page > 0;
+        _next.IsEnabled = !installing;
+        _cancel.IsEnabled = !installing;
+    }
+
     private void CancelWizard()
     {
         if (_hosted)

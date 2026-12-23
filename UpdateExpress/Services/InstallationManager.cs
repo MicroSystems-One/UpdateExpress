@@ -63,7 +63,17 @@ internal static class InstallationManager
         ApplyInstallChoicesAndLaunch(repair: false, dialog, keepLauncherOpenUntilFinished: true);
     }
 
+    internal static async Task InstallFromHostedWizardAsync(InstallationOptionsWindow dialog)
+    {
+        await ApplyInstallChoicesAndLaunchAsync(repair: false, dialog, keepLauncherOpenUntilFinished: true);
+    }
+
     private static void ApplyInstallChoicesAndLaunch(bool repair, InstallationOptionsWindow dialog, bool keepLauncherOpenUntilFinished)
+    {
+        ApplyInstallChoicesAndLaunchAsync(repair, dialog, keepLauncherOpenUntilFinished).GetAwaiter().GetResult();
+    }
+
+    private static async Task ApplyInstallChoicesAndLaunchAsync(bool repair, InstallationOptionsWindow dialog, bool keepLauncherOpenUntilFinished)
     {
         bool allUsers = dialog.AllUsers || dialog.InstallWindowsService;
         if (repair && IsInstalled && allUsers != (RunningMachineCopy || (!File.Exists(UserExe) && File.Exists(MachineExe))))
@@ -95,7 +105,7 @@ internal static class InstallationManager
             throw;
         }
 
-        LaunchMaintenance(
+        await LaunchMaintenanceAsync(
             repair ? "repair" : "install",
             allUsers,
             dialog.DesktopShortcut,
@@ -117,7 +127,7 @@ internal static class InstallationManager
         // Quiet uninstall always elevates when a machine copy or Windows service may be present.
         bool machine = RunningMachineCopy || (!File.Exists(UserExe) && File.Exists(MachineExe))
             || PmeServiceControl.ReadState(WindowsServiceHost.ServiceName).Exists;
-        LaunchMaintenance("uninstall", machine, false, false, false, windowsService: false);
+        LaunchMaintenanceAsync("uninstall", machine, false, false, false, windowsService: false).GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -148,10 +158,10 @@ internal static class InstallationManager
         }
         AgentLog.WriteInstall($"Launching self-update: package={verifiedPackagePath}; scope={(machine ? "machine" : "user")}; agent={agent}; taskbar={taskbar}");
         bool hadService = PmeServiceControl.ReadState(WindowsServiceHost.ServiceName).Exists;
-        LaunchMaintenance("upgrade", machine, desktop, startMenu, agent, taskbar, windowsService: hadService, packageSource: verifiedPackagePath);
+        LaunchMaintenanceAsync("upgrade", machine, desktop, startMenu, agent, taskbar, windowsService: hadService, packageSource: verifiedPackagePath).GetAwaiter().GetResult();
     }
 
-    private static void LaunchMaintenance(
+    private static async Task LaunchMaintenanceAsync(
         string operation,
         bool allUsers,
         bool desktop,
@@ -174,7 +184,9 @@ internal static class InstallationManager
             ? " --silent"
             : "";
         string serviceFlag = windowsService ? " --windows-service" : "";
-        string hostedFlag = keepLauncherOpenUntilFinished ? " --hosted-finish" : "";
+        string hostedFlag = keepLauncherOpenUntilFinished
+            ? $" --hosted-finish --skip-pid {Environment.ProcessId}"
+            : "";
         // Service install always elevates (machine scope).
         bool elevate = allUsers || windowsService || string.Equals(operation, "uninstall", StringComparison.OrdinalIgnoreCase)
             && PmeServiceControl.ReadState(WindowsServiceHost.ServiceName).Exists;
@@ -198,7 +210,7 @@ internal static class InstallationManager
         }
         if (keepLauncherOpenUntilFinished)
         {
-            try { maintenanceProcess.WaitForExit(); }
+            try { await maintenanceProcess.WaitForExitAsync(); }
             finally { maintenanceProcess.Dispose(); }
             return;
         }
@@ -352,16 +364,33 @@ internal static class InstallationManager
                 || string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase))
             || string.Equals(Environment.GetEnvironmentVariable("UE_SILENT"), "1", StringComparison.OrdinalIgnoreCase);
         bool hostedFinish = args.Any(a => string.Equals(a, "--hosted-finish", StringComparison.OrdinalIgnoreCase));
+        int skipPid = 0;
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--skip-pid", StringComparison.OrdinalIgnoreCase))
+                int.TryParse(args[i + 1], out skipPid);
+        }
         bool windowsService = args.Any(a =>
             string.Equals(a, "--windows-service", StringComparison.OrdinalIgnoreCase)
             || string.Equals(a, "--service-install", StringComparison.OrdinalIgnoreCase));
-        string[] positional = args
-            .Where(a => !string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--windows-service", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--service-install", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(a, "--hosted-finish", StringComparison.OrdinalIgnoreCase))
-            .ToArray();
+        var filtered = new List<string>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            string a = args[i];
+            if (string.Equals(a, "--silent", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--quiet", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--windows-service", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--service-install", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a, "--hosted-finish", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (string.Equals(a, "--skip-pid", StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                continue;
+            }
+            filtered.Add(a);
+        }
+        string[] positional = filtered.ToArray();
         if ((positional.Length != 8 && positional.Length != 9) || !new[] { "install", "repair", "uninstall", "upgrade" }.Contains(positional[1], StringComparer.OrdinalIgnoreCase)
             || !int.TryParse(positional[2], out int parentPid))
             throw new ArgumentException("Ugyldige parametere for vedlikehold.");
@@ -409,7 +438,7 @@ internal static class InstallationManager
                     if (operation != "uninstall" && (windowsService || servicePresent))
                         windowsService = true;
                 }
-                StopInstalledProcesses(targetExe);
+                StopInstalledProcesses(targetExe, skipPid);
             }
             if (operation == "uninstall")
             {
@@ -792,7 +821,7 @@ internal static class InstallationManager
         catch (Exception ex) { AgentLog.WriteInstall("Could not delete staged update package folder: " + ex.Message); }
     }
 
-    private static void StopInstalledProcesses(string targetExe)
+    private static void StopInstalledProcesses(string targetExe, int skipPid = 0)
     {
         string targetFull = Path.GetFullPath(targetExe);
         foreach (var proc in Process.GetProcessesByName("UpdateExpress"))
@@ -802,6 +831,7 @@ internal static class InstallationManager
                 try
                 {
                     if (proc.Id == Environment.ProcessId) continue;
+                    if (skipPid > 0 && proc.Id == skipPid) continue;
                     // Do not use Process.MainModule — it requires full access and fails with
                     // Access Denied against the elevated MainWindow from a medium-IL helper.
                     if (!UpgradeShutdown.TryGetProcessPath(proc.Id, out string? path) ||

@@ -37,6 +37,7 @@ public sealed class LauncherWindow : Window
         Content = _homeRoot;
 
         Loaded += (_, _) => ShellChrome.FitToWorkArea(this);
+        Closed += (_, _) => CloseHostedInstallWindow();
     }
 
     /// <summary>Show the clean-install steps in this same window.</summary>
@@ -53,16 +54,13 @@ public sealed class LauncherWindow : Window
         wizard.HostCancelled += RestoreHome;
         wizard.HostConfirmed += FinishHostedInstall;
         _hostedInstall = wizard;
+        // Chrome lives on this launcher. Close the unshown wizard so it does not keep the process alive.
+        wizard.Close();
     }
 
     internal void RestoreHome()
     {
-        if (_hostedInstall is not null)
-        {
-            _hostedInstall.HostCancelled -= RestoreHome;
-            _hostedInstall.HostConfirmed -= FinishHostedInstall;
-            _hostedInstall = null;
-        }
+        CloseHostedInstallWindow();
         Title = HomeTitle;
         Content = _homeRoot;
         Width = 680;
@@ -76,17 +74,28 @@ public sealed class LauncherWindow : Window
     /// <summary>Close this window after a finished install. Repair and uninstall keep their own flow.</summary>
     internal void CloseAfterInstallFinished() => Close();
 
-    private void FinishHostedInstall()
+    private void CloseHostedInstallWindow()
+    {
+        if (_hostedInstall is null) return;
+        _hostedInstall.HostCancelled -= RestoreHome;
+        _hostedInstall.HostConfirmed -= FinishHostedInstall;
+        try { _hostedInstall.Close(); } catch { /* Already closed after hosting. */ }
+        _hostedInstall = null;
+    }
+
+    private async void FinishHostedInstall()
     {
         var wizard = _hostedInstall;
         if (wizard is null) return;
         try
         {
-            InstallationManager.InstallFromHostedWizard(wizard);
+            wizard.SetInstalling(true);
+            await InstallationManager.InstallFromHostedWizardAsync(wizard);
             CloseAfterInstallFinished();
         }
         catch (Exception ex)
         {
+            wizard.SetInstalling(false);
             UiPrompt.Show(this, ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
