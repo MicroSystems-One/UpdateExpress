@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-23T13:39:20Z",
-    "sha256":  "9e1001c8408cb3196fe810ee8e7f09d11dbda17648ac95df495d50d54ac98f10",
-    "releaseNotes":  "Health-check internet live view, internet-test title controls, and one install window. PR #257, PR #258, PR #259. Tip f4d2e753b9aab384cf98accda0ed737bb2f2412b. Keep 0.7.3.4 and 0.7.3.3 for rollback.",
-    "version":  "0.7.3.5",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.5/UpdateExpress_v0.7.3.5.exe"
+    "publishedAt":  "2026-12-23T14:54:56Z",
+    "sha256":  "2cd8d50f0e831b9d617a3812099803bb2bd8f291b8ce3acde9e1887872260dc5",
+    "releaseNotes":  "Helsesjekk PDF layout, toast header, and left-menu status lines. PR #260, PR #227, PR #228, PR #229, PR #230. Tip 0301ab5f4518e056fcdd957b443555f53e39f109. Keep 0.7.3.5 and 0.7.3.4 for rollback.",
+    "version":  "0.7.3.6",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.6/UpdateExpress_v0.7.3.6.exe"
 }
