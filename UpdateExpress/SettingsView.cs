@@ -31,7 +31,14 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
     private readonly TextBlock _languageCaption = new();
     private readonly TextBlock _tagsCaption = new();
     private readonly TextBlock _tagsHint = new();
-    private readonly TextBox _machineTag = new() { MaxLength = MachineTag.MaxLength, Width = 280 };
+    private readonly TextBox _machineTag = new()
+    {
+        Name = "SettingsMachineTag",
+        MaxLength = MachineTag.MaxLength,
+        Width = 280,
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Left
+    };
+    private readonly Button _saveTag = new() { Name = "SettingsMachineTagSave" };
     private readonly TextBlock _appearanceCaption = new();
     private readonly TextBlock _clockCaption = new();
     private readonly TextBlock _dateCaption = new();
@@ -62,7 +69,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         SettingsFormChrome.StyleCaption(_tagsCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleSecondary(_tagsHint);
         SettingsFormChrome.StyleInput(_machineTag);
-        SettingsFormChrome.StyleCaption(_appearanceCaption, new Thickness(0, 16, 0, 8));
+        SettingsFormChrome.StyleCaption(_appearanceCaption, new Thickness(0, 0, 0, 8));
         SettingsFormChrome.StyleCaption(_clockCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleCaption(_dateCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleCaption(_diagCaption, new Thickness(0, 18, 0, 8));
@@ -74,6 +81,9 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         SettingsFormChrome.StyleSecondaryButton(_openLogs);
         SettingsFormChrome.StyleSecondaryButton(_openLastLog);
         SettingsFormChrome.StyleSecondaryButton(_exportLog, marginRight: 0);
+        SettingsFormChrome.StylePrimaryButton(_saveTag);
+        _saveTag.Margin = new Thickness(8, 0, 0, 0);
+        _saveTag.VerticalAlignment = System.Windows.VerticalAlignment.Center;
         SettingsFormChrome.StyleSecondaryButton(_close, marginRight: 0);
         _close.MinWidth = 88;
         _english.GroupName = "SettingsLanguage";
@@ -113,6 +123,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _verboseInstall.Checked += (_, _) => Apply(save: true);
         _verboseInstall.Unchecked += (_, _) => Apply(save: true);
         _machineTag.LostFocus += (_, _) => Apply(save: true);
+        _saveTag.Click += (_, _) => Apply(save: true);
         _openLogs.Click += (_, _) =>
         {
             try { AgentLog.OpenLogsFolder(); }
@@ -126,22 +137,71 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _exportLog.Click += (_, _) => ExportLastLog();
         _close.Click += (_, _) => Window.GetWindow(this)?.Close();
         _close.Visibility = hostedInShell ? Visibility.Collapsed : Visibility.Visible;
-        Content = SettingsFormChrome.PageCard(new StackPanel
+        var languageBlock = new StackPanel
         {
             Children =
             {
                 _languageCaption,
-                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _english, _norwegian } },
-                _tagsCaption,
-                _machineTag,
-                _tagsHint,
+                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _english, _norwegian } }
+            }
+        };
+        var appearanceBlock = new StackPanel
+        {
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+            Children =
+            {
                 _appearanceCaption,
-                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } },
-                _clockCaption,
-                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _clock12, _clock24 } },
-                _dateCaption,
-                _dateFormat,
-                _preview,
+                new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _appearanceLight, _appearanceDark, _appearanceSystem } }
+            }
+        };
+        var languageAppearanceRow = new System.Windows.Controls.DockPanel
+        {
+            Name = "SettingsLanguageAppearanceRow",
+            LastChildFill = true
+        };
+        System.Windows.Controls.DockPanel.SetDock(appearanceBlock, System.Windows.Controls.Dock.Right);
+        languageAppearanceRow.Children.Add(appearanceBlock);
+        languageAppearanceRow.Children.Add(languageBlock);
+
+        var clockDateRow = new StackPanel
+        {
+            Name = "SettingsClockDateRow",
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            Children =
+            {
+                new StackPanel
+                {
+                    Margin = new Thickness(0, 0, 32, 0),
+                    VerticalAlignment = System.Windows.VerticalAlignment.Top,
+                    Children =
+                    {
+                        _clockCaption,
+                        new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { _clock12, _clock24 } }
+                    }
+                },
+                new StackPanel
+                {
+                    VerticalAlignment = System.Windows.VerticalAlignment.Top,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+                    Children = { _dateCaption, _dateFormat, _preview }
+                }
+            }
+        };
+
+        Content = SettingsFormChrome.PageCard(new StackPanel
+        {
+            Children =
+            {
+                languageAppearanceRow,
+                _tagsCaption,
+                new StackPanel
+                {
+                    Name = "SettingsMachineTagRow",
+                    Orientation = System.Windows.Controls.Orientation.Horizontal,
+                    Children = { _machineTag, _saveTag }
+                },
+                _tagsHint,
+                clockDateRow,
                 _diagCaption,
                 _verboseInstall,
                 _diagPath,
@@ -208,6 +268,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _clock24.Content = AppLanguage.ForLanguage("24h", norwegian ? "no" : "en");
         _languageCaption.Text = AppLanguage.ForLanguage("Language", norwegian ? "no" : "en");
         _tagsCaption.Text = AppLanguage.ForLanguage("Tags", norwegian ? "no" : "en");
+        _saveTag.Content = AppLanguage.ForLanguage("Save", norwegian ? "no" : "en");
         _tagsHint.Text = AppLanguage.ForLanguage("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", norwegian ? "no" : "en");
         _tagsHint.Margin = new Thickness(0, 6, 0, 0);
         _appearanceCaption.Text = AppLanguage.ForLanguage("Appearance", norwegian ? "no" : "en");

@@ -19,8 +19,11 @@ public class MachineTagTests
         Assert.Equal("12345678901234567890", MachineTag.Normalize("12345678901234567890XYZ"));
         Assert.Equal("—", MachineTag.Display(""));
         Assert.Equal("Kontor", MachineTag.Display("Kontor"));
-        Assert.Equal("Merk", UiStrings.Norwegian["Tags"]);
+        Assert.Equal("Merknad", UiStrings.Norwegian["Tags"]);
         Assert.Equal("Tags", AppLanguage.ForLanguage("Tags", "en"));
+        Assert.Equal(
+            "Navn på personen som bruker maskinen, eller stedet der maskinen står. Valgfritt, maks 20 tegn.",
+            UiStrings.Norwegian["Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters."]);
     }
 
     [Fact]
@@ -36,7 +39,7 @@ public class MachineTagTests
         Assert.Equal(withoutTag.Assessment.Score.CoveragePercent, report.Assessment.Score.CoveragePercent);
 
         var noFields = norwegian.SystemSections[0].Fields;
-        Assert.Equal("Merk", noFields[0].Label);
+        Assert.Equal("Merknad", noFields[0].Label);
         Assert.Equal("Møterom A", noFields[0].Value);
         Assert.Equal("Enhetsnavn", noFields[1].Label);
 
@@ -82,6 +85,14 @@ public class MachineTagTests
         Assert.Contains("W(\"Tags\")", wizard);
         Assert.Contains("MaxLength = MachineTag.MaxLength", settings);
         Assert.Contains("ForLanguage(\"Tags\"", settings);
+        Assert.Contains("HorizontalAlignment = System.Windows.HorizontalAlignment.Left", settings);
+        Assert.Contains("Name = \"SettingsMachineTag\"", settings);
+        Assert.Contains("Name of the person who uses the machine, or the place where the machine stands. Optional, max 20 characters.", settings);
+        Assert.Contains("_machineTag.LostFocus += (_, _) => Apply(save: true);", settings);
+        Assert.Contains("_saveTag.Click += (_, _) => Apply(save: true);", settings);
+        Assert.Contains("ForLanguage(\"Save\"", settings);
+        Assert.Equal("Lagre", UiStrings.Norwegian["Save"]);
+        Assert.Equal("Save", AppLanguage.ForLanguage("Save", "en"));
         Assert.Contains("Field(\"Tags\", snapshot.Identity.MachineTag)", presentation);
         Assert.Contains("Row(\"Tags\", snapshot.Identity.MachineTag)", pdf);
         Assert.Contains("Line(\"Tags\", snapshot.Identity.MachineTag)", pdf);
