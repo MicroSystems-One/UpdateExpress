@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-23T08:58:10Z",
-    "sha256":  "fedb10f2a1853024ba09bd7f5a3bc9868c66c56857923f016590ac6bbc7a6776",
-    "releaseNotes":  "Helsesjekk presentation, response-time labels, disk status, launcher title, and restart notice. PR #244, PR #245, PR #246, PR #248, PR #247, PR #250, PR #251, PR #252. Tip 8cfa040a8d6aeefaa732326ec0f1509f53ce7f0d. Keep 0.7.3.2 for rollback.",
-    "version":  "0.7.3.3",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.3/UpdateExpress_v0.7.3.3.exe"
+    "publishedAt":  "2026-12-23T12:01:18Z",
+    "sha256":  "a823e78755d49477d4ab9cf964984087c0531034bb2ce1e0c9d0fcd2156bd3a1",
+    "releaseNotes":  "Shared type and color, Harddrive status, and disk name-line controls. PR #253, PR #254, PR #256. Tip b4e8f9fafe812fa14777e3ae5e0ed25d293c13e6. Keep 0.7.3.3 and 0.7.3.2 for rollback.",
+    "version":  "0.7.3.4",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.4/UpdateExpress_v0.7.3.4.exe"
 }
