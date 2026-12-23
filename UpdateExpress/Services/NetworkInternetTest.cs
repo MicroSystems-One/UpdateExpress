@@ -85,8 +85,8 @@ internal static class NetworkInternetTest
 
     /// <summary>
     /// Timed download and upload for the combined internet test. The shared speed-test
-    /// phase stays at 10 seconds. Twelve seconds each, plus the idle ping delays, keeps
-    /// the internet test at least 30 seconds even when every ping returns immediately.
+    /// phase stays at 10 seconds. Download keeps requesting the finite payload until
+    /// this window ends, so an early EOF on a fast line does not shorten the phase.
     /// </summary>
     internal static readonly TimeSpan TransferDuration = TimeSpan.FromSeconds(12);
 
@@ -96,7 +96,22 @@ internal static class NetworkInternetTest
     internal static TimeSpan IdleDelayFloor =>
         TimeSpan.FromMilliseconds((IdleSampleCount - 1) * NetworkStabilityTest.PingInterval.TotalMilliseconds);
 
+    /// <summary>
+    /// Configured floor when every transfer lasts <see cref="TransferDuration"/>.
+    /// <see cref="RunAsync"/> also waits until <see cref="MinimumDuration"/> if a
+    /// successful run would otherwise finish sooner.
+    /// </summary>
     internal static TimeSpan GuaranteedDuration => IdleDelayFloor + TransferDuration + TransferDuration;
+
+    internal static TimeSpan RemainingMinimum(TimeSpan elapsed) =>
+        elapsed >= MinimumDuration ? TimeSpan.Zero : MinimumDuration - elapsed;
+
+    internal static async Task HoldUntilMinimumAsync(TimeSpan elapsed, CancellationToken cancellationToken)
+    {
+        TimeSpan remaining = RemainingMinimum(elapsed);
+        if (remaining > TimeSpan.Zero)
+            await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+    }
 
     internal static int ExpectedSampleCount()
     {
@@ -116,6 +131,7 @@ internal static class NetworkInternetTest
         double? upMbps = null;
         long downBytes = 0;
         long upBytes = 0;
+        var runClock = System.Diagnostics.Stopwatch.StartNew();
 
         try
         {
@@ -152,7 +168,8 @@ internal static class NetworkInternetTest
                     },
                     _ => { },
                     ct,
-                    session),
+                    session,
+                    continueUntilDuration: true),
                 cancellationToken,
                 loaded =>
                 {
@@ -193,6 +210,8 @@ internal static class NetworkInternetTest
             samples.ReplacePhase(NetworkStabilityPhase.UploadLoad, upLoaded.Samples);
             upLat = upLoaded.LatencyMs;
             Report(progress, NetworkInternetPhase.Upload, upMbps, idlePing, downLat, upLat, samples);
+
+            await HoldUntilMinimumAsync(runClock.Elapsed, cancellationToken).ConfigureAwait(false);
 
             var snapshot = samples.Snapshot();
             var result = Compose(

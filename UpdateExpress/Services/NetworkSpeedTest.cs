@@ -514,7 +514,8 @@ internal static class NetworkSpeedTest
         Action<double> onLiveMbps,
         Action<double> onLatency,
         CancellationToken cancellationToken,
-        LoadedPingSession? loadedPing = null)
+        LoadedPingSession? loadedPing = null,
+        bool continueUntilDuration = false)
     {
         Exception? last = null;
         foreach (string url in DownloadUrls)
@@ -522,7 +523,7 @@ internal static class NetworkSpeedTest
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                return await DownloadOnceAsync(url, duration, onLiveMbps, onLatency, cancellationToken, loadedPing)
+                return await DownloadOnceAsync(url, duration, onLiveMbps, onLatency, cancellationToken, loadedPing, continueUntilDuration)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -544,54 +545,121 @@ internal static class NetworkSpeedTest
         Action<double> onLiveMbps,
         Action<double> onLatency,
         CancellationToken cancellationToken,
-        LoadedPingSession? loadedPing)
+        LoadedPingSession? loadedPing,
+        bool continueUntilDuration)
     {
         using var client = CreateClient(TimeSpan.FromSeconds(45));
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        ApplyCloudflareHints(request, url);
+        var first = await OpenDownloadAsync(client, url, cancellationToken).ConfigureAwait(false);
+        onLatency(first.LatencyMs);
+        var extra = new List<OpenedDownload>();
 
-        var swHeaders = Stopwatch.StartNew();
-        using var response = await client.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken).ConfigureAwait(false);
-        swHeaders.Stop();
-        if ((int)response.StatusCode == 403)
-            throw new HttpRequestException($"Response status code does not indicate success: 403 (Forbidden).");
-        response.EnsureSuccessStatusCode();
-        onLatency(swHeaders.Elapsed.TotalMilliseconds);
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         loadedPing?.BeginTransfer();
         try
         {
-            var buffer = new byte[128 * 1024];
-            long total = 0;
-            var sw = Stopwatch.StartNew();
-            long lastReport = 0;
-            while (sw.Elapsed < duration)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                int read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
-                if (read <= 0) break;
-                total += read;
-                if (sw.ElapsedTicks - lastReport > Stopwatch.Frequency / 5)
-                {
-                    lastReport = sw.ElapsedTicks;
-                    double seconds = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
-                    onLiveMbps(total * 8.0 / seconds / 1_000_000.0);
-                }
-            }
-            sw.Stop();
+            var bodyClock = Stopwatch.StartNew();
+            long total = await ReadDownloadBodyAsync(
+                first.Stream,
+                continueUntilDuration
+                    ? async ct =>
+                    {
+                        var opened = await OpenDownloadAsync(client, url, ct).ConfigureAwait(false);
+                        extra.Add(opened);
+                        return opened.Stream;
+                    }
+                    : null,
+                duration,
+                onLiveMbps,
+                cancellationToken).ConfigureAwait(false);
+            bodyClock.Stop();
             if (total <= 0)
                 throw new InvalidOperationException("Download returned no data.");
-            double elapsed = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
-            return (total * 8.0 / elapsed / 1_000_000.0, total, swHeaders.Elapsed.TotalMilliseconds);
+            double elapsed = Math.Max(bodyClock.Elapsed.TotalSeconds, 0.05);
+            return (total * 8.0 / elapsed / 1_000_000.0, total, first.LatencyMs);
         }
         finally
         {
             loadedPing?.EndTransfer();
+            await DisposeOpenedAsync(first).ConfigureAwait(false);
+            foreach (var opened in extra)
+                await DisposeOpenedAsync(opened).ConfigureAwait(false);
         }
+    }
+
+    private readonly record struct OpenedDownload(HttpResponseMessage Response, Stream Stream, double LatencyMs);
+
+    private static async Task DisposeOpenedAsync(OpenedDownload opened)
+    {
+        await opened.Stream.DisposeAsync().ConfigureAwait(false);
+        opened.Response.Dispose();
+    }
+
+    private static async Task<OpenedDownload> OpenDownloadAsync(HttpClient client, string url, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        ApplyCloudflareHints(request, url);
+        var swHeaders = Stopwatch.StartNew();
+        var response = await client.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken).ConfigureAwait(false);
+        request.Dispose();
+        swHeaders.Stop();
+        if ((int)response.StatusCode == 403)
+        {
+            response.Dispose();
+            throw new HttpRequestException($"Response status code does not indicate success: 403 (Forbidden).");
+        }
+        try
+        {
+            response.EnsureSuccessStatusCode();
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+        var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        return new OpenedDownload(response, stream, swHeaders.Elapsed.TotalMilliseconds);
+    }
+
+    /// <summary>
+    /// Reads download bodies until <paramref name="duration"/> elapses. When
+    /// <paramref name="reopen"/> is set, an early EOF starts another body instead of
+    /// ending the timed window. A null reopen keeps the previous stop-on-EOF behavior.
+    /// The caller owns and disposes every stream.
+    /// </summary>
+    internal static async Task<long> ReadDownloadBodyAsync(
+        Stream firstStream,
+        Func<CancellationToken, Task<Stream>>? reopen,
+        TimeSpan duration,
+        Action<double>? onLiveMbps,
+        CancellationToken cancellationToken)
+    {
+        var buffer = new byte[128 * 1024];
+        long total = 0;
+        var sw = Stopwatch.StartNew();
+        long lastReport = 0;
+        Stream stream = firstStream;
+        while (sw.Elapsed < duration)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
+            if (read <= 0)
+            {
+                if (reopen is null || sw.Elapsed >= duration)
+                    break;
+                stream = await reopen(cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+            total += read;
+            if (onLiveMbps is not null && sw.ElapsedTicks - lastReport > Stopwatch.Frequency / 5)
+            {
+                lastReport = sw.ElapsedTicks;
+                double seconds = Math.Max(sw.Elapsed.TotalSeconds, 0.05);
+                onLiveMbps(total * 8.0 / seconds / 1_000_000.0);
+            }
+        }
+        return total;
     }
 
     internal static async Task<(double Mbps, long Bytes, double? LatencyMs)> MeasureTimedUploadAsync(
