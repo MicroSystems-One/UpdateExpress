@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-22T22:07:05Z",
-    "sha256":  "8d9f7b5a12d21fca5219c9fbed7d0e4b9b1a1ff24b28de5e2d429be075320298",
-    "releaseNotes":  "Left-menu status font and right-aligned health result columns. PR #240, PR #241. Tip 1b69c4dd2471db2458fed1cf35befed8da57d999. Keep 0.7.3.0 for rollback.",
-    "version":  "0.7.3.1",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.1/UpdateExpress_v0.7.3.1.exe"
+    "publishedAt":  "2026-12-23T07:27:54Z",
+    "sha256":  "e8dc85c1361895f6439a15ff19357e7491557ee56b02502c2491365490820af5",
+    "releaseNotes":  "Activity grade alignment and Settings Merknad layout. PR #242, PR #243. Tip d066108e3dd1b960836c35a5ca7b94d40cdf0e49. Keep 0.7.3.1 for rollback.",
+    "version":  "0.7.3.2",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.2/UpdateExpress_v0.7.3.2.exe"
 }
