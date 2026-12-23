@@ -139,8 +139,8 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         ResultDownloadLabel.Text = T("Download");
         ResultUploadLabel.Text = T("Upload");
         ResultIdlePingLabel.Text = T("Idle ping");
-        ResultDownPingLabel.Text = T("Download latency");
-        ResultUpPingLabel.Text = T("Upload latency");
+        ResultDownPingLabel.Text = T("Response time during download");
+        ResultUpPingLabel.Text = T("Response time during upload");
         BrowsingLabel.Text = T("Browsing");
         GamingLabel.Text = T("Gaming");
         StreamingLabel.Text = T("Streaming");
@@ -156,8 +156,8 @@ public partial class NetworkInternetView : System.Windows.Controls.UserControl
         LiveDownLabel.Text = T("Download load");
         LiveUpLabel.Text = T("Upload load");
         LiveSpeedPingLabel.Text = T("Idle ping");
-        LiveSpeedDownLabel.Text = T("Download latency");
-        LiveSpeedUpLabel.Text = T("Upload latency");
+        LiveSpeedDownLabel.Text = T("Response time during download");
+        LiveSpeedUpLabel.Text = T("Response time during upload");
         ReportTitleText.Text = T("Stability report");
         ActivityHeading.Text = T("Scores by activity");
         MetricsHeading.Text = T("Metrics");

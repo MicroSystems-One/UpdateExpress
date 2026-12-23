@@ -198,13 +198,13 @@
               </Border>
               <Border Style="{StaticResource MetricCard}">
                 <StackPanel>
-                  <TextBlock x:Name="LiveSpeedDownLabel" Text="Download latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="LiveSpeedDownLabel" Text="Response time during download" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
                   <TextBlock x:Name="LiveSpeedDownValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource MetricCard}" Margin="0,0,0,4">
                 <StackPanel>
-                  <TextBlock x:Name="LiveSpeedUpLabel" Text="Upload latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="LiveSpeedUpLabel" Text="Response time during upload" FontSize="12" FontWeight="SemiBold" Foreground="#616161" TextWrapping="Wrap"/>
                   <TextBlock x:Name="LiveSpeedUpValue" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,2,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
@@ -256,13 +256,13 @@
               </Border>
               <Border Style="{StaticResource ResultCard}">
                 <DockPanel LastChildFill="False">
-                  <TextBlock x:Name="ResultDownPingLabel" Text="Download latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161" DockPanel.Dock="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultDownPingLabel" Text="Response time during download" FontSize="12" FontWeight="SemiBold" Foreground="#616161" DockPanel.Dock="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
                   <TextBlock x:Name="DownPingValue" Text="—" FontSize="16" FontWeight="SemiBold" Foreground="#242424" DockPanel.Dock="Right" VerticalAlignment="Center"/>
                 </DockPanel>
               </Border>
               <Border Style="{StaticResource ResultCard}" Margin="0,0,0,3">
                 <DockPanel LastChildFill="False">
-                  <TextBlock x:Name="ResultUpPingLabel" Text="Upload latency" FontSize="12" FontWeight="SemiBold" Foreground="#616161" DockPanel.Dock="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="ResultUpPingLabel" Text="Response time during upload" FontSize="12" FontWeight="SemiBold" Foreground="#616161" DockPanel.Dock="Left" VerticalAlignment="Center" TextWrapping="Wrap"/>
                   <TextBlock x:Name="UpPingValue" Text="—" FontSize="16" FontWeight="SemiBold" Foreground="#242424" DockPanel.Dock="Right" VerticalAlignment="Center"/>
                 </DockPanel>
               </Border>

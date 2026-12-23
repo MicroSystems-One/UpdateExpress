@@ -514,8 +514,8 @@ internal static class HealthStatusPdfReport
         Metric("Download", net.DownloadMbps is double d ? d.ToString("0.##", culture) + " Mbps" : T("Not available"));
         Metric("Upload", net.UploadMbps is double u ? u.ToString("0.##", culture) + " Mbps" : T("Not available"));
         Metric("Idle latency", FormatMs(net.IdlePingMs, culture, T));
-        Metric("Download latency", FormatMs(net.DownloadLatencyMs, culture, T));
-        Metric("Upload latency", FormatMs(net.UploadLatencyMs, culture, T));
+        Metric("Response time during download", FormatMs(net.DownloadLatencyMs, culture, T));
+        Metric("Response time during upload", FormatMs(net.UploadLatencyMs, culture, T));
         Metric("Jitter", FormatMs(net.JitterMs, culture, T));
         Metric("Packet loss", net.LossPercent is double loss ? loss.ToString("0.#", culture) + " %" : T("Not available"));
         Metric("Disconnects", net.DisconnectCount.ToString(culture));

@@ -205,13 +205,19 @@ public class NetworkInternetTestTests
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Internet test", AppLanguage.ForLanguage("Internet test", "en"));
         Assert.Equal("Internett-test", AppLanguage.ForLanguage("Internet test", "no"));
+        Assert.Equal("Response time during download", AppLanguage.ForLanguage("Response time during download", "en"));
+        Assert.Equal("Response time during upload", AppLanguage.ForLanguage("Response time during upload", "en"));
+        Assert.Equal("Responstid ved nedlasting", AppLanguage.ForLanguage("Response time during download", "no"));
+        Assert.Equal("Responstid ved opplasting", AppLanguage.ForLanguage("Response time during upload", "no"));
+        Assert.Equal("Responstid ved nedlasting", UiStrings.Norwegian["Response time during download"]);
+        Assert.Equal("Responstid ved opplasting", UiStrings.Norwegian["Response time during upload"]);
         string[] keys =
         [
             "Internet test",
             "Measures download and upload speed, idle ping, loaded ping, and connection stability in one run.",
             "Press Start to run the internet test.",
-            "Download latency",
-            "Upload latency",
+            "Response time during download",
+            "Response time during upload",
             "Done. Down {0} MB · Up {1} MB. {2} samples, score {3}.",
             "Done. Down {0} MB · Up {1} MB. Ping and stability unavailable.",
             "Ping and stability unavailable.",

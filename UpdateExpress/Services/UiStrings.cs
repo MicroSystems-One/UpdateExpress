@@ -20,8 +20,8 @@ internal static class UiStrings
         ["Measures download and upload speed, idle ping, loaded ping, and connection stability in one run."] =
             "Måler nedlastings- og opplastingshastighet, hvile-ping, ping under belastning og tilkoblingsstabilitet i én kjøring.",
         ["Press Start to run the internet test."] = "Trykk Start for å kjøre internettesten.",
-        ["Download latency"] = "Nedlastingslatens",
-        ["Upload latency"] = "Opplastingslatens",
+        ["Response time during download"] = "Responstid ved nedlasting",
+        ["Response time during upload"] = "Responstid ved opplasting",
         ["Done. Down {0} MB · Up {1} MB. {2} samples, score {3}."] =
             "Ferdig. Ned {0} MB · Opp {1} MB. {2} målinger, poeng {3}.",
         ["Done. Down {0} MB · Up {1} MB. Ping and stability unavailable."] =
