@@ -30,7 +30,14 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         RepeatBehavior = RepeatBehavior.Forever
     };
 
+    /// <summary>Slow, small opacity change for “Restart required” / “Omstart kreves”.</summary>
+    internal const double RestartRequiredPulseSeconds = 2.8;
+    internal const double RestartRequiredPulseMinOpacity = 0.78;
+
+    private static readonly DoubleAnimation RestartRequiredPulse = CreateRestartRequiredPulse();
+
     private bool _offersRestart;
+    private bool _restartRequiredPulsing;
     private FrameworkElement? _openExplanation;
     private bool _explanationPinned;
     private Window? _explanationWindow;
@@ -51,6 +58,7 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
         {
             CloseOpenExplanation();
             UnhookOutsideClick();
+            SetRestartRequiredPulse(false);
         };
     }
 
@@ -284,7 +292,44 @@ public partial class ResultsStatusPanel : System.Windows.Controls.UserControl
             StatusPanelLastRestartIcon, null, null, sections[4]);
         ApplySection(StatusPanelPlannedRestart, StatusPanelPlannedRestartLabel, StatusPanelPlannedRestartPrimary, StatusPanelPlannedRestartSecondary,
             StatusPanelPlannedRestartIcon, StatusPanelPlannedRestartSpin, StatusPanelPlannedRestartRotate, sections[5]);
+        SetRestartRequiredPulse(sections[5].OffersRestart);
         UpdateColumns();
+    }
+
+    private void SetRestartRequiredPulse(bool pulse)
+    {
+        // Status refresh runs on a timer. Restarting the animation each time would hitch the pulse.
+        if (pulse)
+        {
+            if (_restartRequiredPulsing) return;
+            StatusPanelPlannedRestartPrimary.BeginAnimation(UIElement.OpacityProperty, null);
+            StatusPanelPlannedRestartPrimary.Opacity = 1;
+            // Windows "Show animations" / reduced motion.
+            if (!SystemParameters.ClientAreaAnimation) return;
+            StatusPanelPlannedRestartPrimary.BeginAnimation(UIElement.OpacityProperty, RestartRequiredPulse);
+            _restartRequiredPulsing = true;
+            return;
+        }
+
+        StatusPanelPlannedRestartPrimary.BeginAnimation(UIElement.OpacityProperty, null);
+        StatusPanelPlannedRestartPrimary.ClearValue(UIElement.OpacityProperty);
+        StatusPanelPlannedRestartPrimary.Opacity = 1;
+        _restartRequiredPulsing = false;
+    }
+
+    private static DoubleAnimation CreateRestartRequiredPulse()
+    {
+        var pulse = new DoubleAnimation
+        {
+            From = 1.0,
+            To = RestartRequiredPulseMinOpacity,
+            Duration = TimeSpan.FromSeconds(RestartRequiredPulseSeconds),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        pulse.Freeze();
+        return pulse;
     }
 
     private void Panel_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateColumns();

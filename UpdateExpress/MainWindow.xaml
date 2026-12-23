@@ -831,11 +831,6 @@
                  Foreground="#9B5A00" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                  Margin="0,0,0,6" Cursor="Hand" ToolTip="Click for PME control"
                  MouseLeftButtonUp="PatchConflictBanner_Click"/>
-      <TextBlock x:Name="RebootNeededBanner" Text="⚠  Reboot needed" Visibility="Collapsed"
-                 FontSize="14" FontWeight="Bold" Foreground="#C62828"
-                 HorizontalAlignment="Left" Margin="0,0,0,4" Cursor="Hand" Background="Transparent"
-                 MouseLeftButtonUp="RebootNeededBanner_Click"
-                 ToolTip="Windows reports a pending restart. Click to restart this PC."/>
       <TextBlock x:Name="LongUptimeHint" Text="" Visibility="Collapsed"
                  FontSize="14" FontWeight="SemiBold" Foreground="#B7791F"
                  HorizontalAlignment="Left" TextWrapping="Wrap" TextAlignment="Left" Margin="0,0,0,4"
