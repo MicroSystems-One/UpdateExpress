@@ -98,7 +98,7 @@ public class UpdatesRestartNoticeTests
         Assert.Contains("SineEase", panel);
         Assert.Contains("ClientAreaAnimation", panel);
         Assert.DoesNotContain("From = 1.0,\n            To = 0.45", panel);
-        Assert.Contains("<Version>0.7.3.7</Version>", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "UpdateExpress.csproj")));
+        Assert.Contains("<Version>0.7.3.8</Version>", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "UpdateExpress.csproj")));
     }
 
     private static string RepoRoot()

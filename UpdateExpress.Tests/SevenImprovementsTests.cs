@@ -222,9 +222,9 @@ public class SevenImprovementsTests
     {
         string readme = File.ReadAllText(Path.Combine(RepoRoot(), "README.md"));
         string csproj = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "UpdateExpress.csproj"));
-        Assert.Contains("<Version>0.7.3.7</Version>", csproj);
-        Assert.Contains("**Current version:** 0.7.3.7", readme);
-        Assert.Contains("UpdateExpress_v0.7.3.7.exe", readme);
+        Assert.Contains("<Version>0.7.3.8</Version>", csproj);
+        Assert.Contains("**Current version:** 0.7.3.8", readme);
+        Assert.Contains("UpdateExpress_v0.7.3.8.exe", readme);
         Assert.DoesNotContain("0.7.2.54", readme);
     }
 
