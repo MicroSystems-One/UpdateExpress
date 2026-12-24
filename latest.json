@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-23T17:03:55Z",
-    "sha256":  "af4d965a6ebc6f3f5fe87eba08b5fbda76c43072493ddcb13530589242aec4f5",
-    "releaseNotes":  "PAC connection test. PR #261. Tip 6b1bf04a9b50527dd078f645b2df8b659bc6d259. Keep 0.7.3.6 and 0.7.3.5 for rollback.",
-    "version":  "0.7.3.7",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.7/UpdateExpress_v0.7.3.7.exe"
+    "publishedAt":  "2026-12-24T12:51:40Z",
+    "sha256":  "880e4fb579aa52f373b7b45770f9c8c6970bf2960f87af02e10c2f00e6c4863e",
+    "releaseNotes":  "Seven honesty and safety improvements. PR #262. Tip ee974b22fcb0f66988dcf9ac1bedb6488610ef87. Keep 0.7.3.7 and 0.7.3.6 for rollback.",
+    "version":  "0.7.3.8",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.8/UpdateExpress_v0.7.3.8.exe"
 }
