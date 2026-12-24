@@ -31,7 +31,8 @@ internal static class OemPackageDownload
         bool allowTextReadme = false,
         Action<string>? progress = null,
         CancellationToken cancellationToken = default,
-        Action<long, long>? onTransfer = null)
+        Action<long, long>? onTransfer = null,
+        string? oemBrand = null)
     {
         if (string.IsNullOrWhiteSpace(url))
             throw new ArgumentException("Download URL is empty.", nameof(url));
@@ -120,8 +121,27 @@ internal static class OemPackageDownload
             }
         }
 
+        if (!allowTextReadme)
+            VerifyPackageSignature(path, oemBrand, uri.ToString());
+
         progress?.Invoke($"Saved {Path.GetFileName(path)} ({FormatSize(info.Length)}).");
         return path;
+    }
+
+    /// <summary>
+    /// An unsigned OEM package may still be saved. A signature that is present must be
+    /// valid and from the expected publisher, or the file is deleted and not offered.
+    /// </summary>
+    internal static void VerifyPackageSignature(string path, string? oemBrand, string? url)
+    {
+        var decision = PackageAuthenticode.Evaluate(
+            path,
+            PackageAuthenticode.OemPublishers(oemBrand, url),
+            allowUnsigned: true);
+        if (decision.Accepted) return;
+        TryDelete(path);
+        throw new InvalidOperationException(
+            "The OEM package failed Authenticode verification and was not offered for install. " + decision.Detail);
     }
 
     internal static bool LooksLikeSupportPage(string url) =>

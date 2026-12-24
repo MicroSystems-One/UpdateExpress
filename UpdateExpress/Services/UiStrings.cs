@@ -163,6 +163,8 @@ internal static class UiStrings
         ["Open Windows Update"] = "Åpne Windows Update", ["Open Windows Update to install"] = "Åpne Windows Update for å installere",
         ["Some optional and preview updates may be available directly in Windows Update without appearing in UpdateExpress."] =
             "Enkelte valgfrie oppdateringer og forhåndsvisningsoppdateringer (Preview) kan være tilgjengelige direkte i Windows Update uten å vises i UpdateExpress.",
+        ["Optional, preview, and feature updates are not installed from this app. Open Windows Settings to install them."] =
+            "Valgfrie oppdateringer, forhåndsvisninger og funksjonsoppdateringer installeres ikke fra denne appen. Åpne Windows-innstillinger for å installere dem.",
         ["Opens Windows Update in Settings (ms-settings:windowsupdate). Does not scan, download, or install."] =
             "Åpner Windows Update i Innstillinger (ms-settings:windowsupdate). Starter ikke skanning, nedlasting eller installasjon.",
         ["Manufacturer"] = "Produsent", ["Model"] = "Modell/nr", ["Product no."] = "Produktnr.", ["Serial no."] = "Serienr.", ["Device name"] = "Enhetsnavn", ["Uptime"] = "Oppetid",
@@ -628,7 +630,7 @@ internal static class UiStrings
         ["Proxy server (host:port)"] = "Proxy-server (vert:port)",
         ["Enable PAC script"] = "Aktiver PAC-skript",
         ["PAC script URL (HTTP/HTTPS)"] = "PAC-skript-URL (HTTP/HTTPS)",
-        ["Manual HTTP proxy and PAC are used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. When PAC is enabled, the connection test downloads and runs the PAC script."] = "Manuell HTTP-proxy og PAC brukes bare av tilkoblingstesten. Windows Update, WinGet og Windows-systeminnstillinger endres ikke. Når PAC er aktivert, laster tilkoblingstesten ned PAC-skriptet og kjører det.",
+        ["The saved profile is only for this app's connection test. The test result is not a verdict for Windows Update or WinGet. Saving does not change Windows, Windows Update, WinGet, or the system proxy. When PAC is enabled, the connection test downloads and runs the PAC script."] = "Den lagrede profilen gjelder bare denne appens tilkoblingstest. Testresultatet er ikke en vurdering av Windows Update eller WinGet. Lagring endrer ikke Windows, Windows Update, WinGet eller systemproxyen. Når PAC er aktivert, laster tilkoblingstesten ned PAC-skriptet og kjører det.",
         ["Test connection"] = "Test tilkobling",
         ["Save configuration"] = "Lagre konfigurasjon",
         ["Current Windows configuration (read only)"] = "Gjeldende Windows-konfigurasjon (skrivebeskyttet)",
@@ -643,7 +645,7 @@ internal static class UiStrings
         ["Invalid proxy"] = "Ugyldig proxy",
         ["Enter a valid HTTP or HTTPS PAC URL."] = "Skriv inn en gyldig HTTP- eller HTTPS-PAC-URL.",
         ["Invalid PAC URL"] = "Ugyldig PAC-URL",
-        ["Proxy profile saved. Windows system settings were not changed. Manual proxy and PAC are available for the connection test only. Windows Update and WinGet are unchanged."] = "Proxy-profil lagret. Windows-systeminnstillinger ble ikke endret. Manuell proxy og PAC gjelder bare tilkoblingstesten. Windows Update og WinGet er uendret.",
+        ["Proxy profile saved. The saved profile is only for this app's connection test. Windows, Windows Update, WinGet, and the system proxy were not changed."] = "Proxy-profil lagret. Den lagrede profilen gjelder bare denne appens tilkoblingstest. Windows, Windows Update, WinGet og systemproxyen ble ikke endret.",
         ["Unable to run PAC script: "] = "Kunne ikke kjøre PAC-skript: ",
         ["The PAC script could not be downloaded."] = "PAC-skriptet kunne ikke lastes ned.",
         ["The PAC script is invalid."] = "PAC-skriptet er ugyldig.",
@@ -1133,7 +1135,7 @@ internal static class UiStrings
         ["Direct (manual)"] = "Direkte (manuell)",
         ["Manual proxy {0}"] = "Manuell proxy {0}",
         ["Windows current user proxy (system resolver)"] = "Windows-brukerens gjeldende proxy (systemløser)",
-        ["Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThis tests Windows Update Express HTTP connectivity only, not WUA or WinGet."] = "Rute: {0}\nHTTP-status: {1} {2}\nMål: {3}\n\nDette tester bare HTTP-tilkoblingen for Windows Update Express, ikke WUA eller WinGet.",
+        ["Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThe saved profile is only for this app's connection test. This result is not a verdict for Windows Update or WinGet."] = "Rute: {0}\nHTTP-status: {1} {2}\nMål: {3}\n\nDen lagrede profilen gjelder bare denne appens tilkoblingstest. Dette resultatet er ikke en vurdering av Windows Update eller WinGet.",
         ["Update Express – Proxy diagnostics (READ ONLY)"] = "Update Express – proxydiagnostikk (SKRIVEBESKYTTET)",
         ["Windows user: {0}"] = "Windows-bruker: {0}",
         ["=== WinHTTP (machine-wide) ==="] = "=== WinHTTP (hele maskinen) ===",
@@ -1254,15 +1256,17 @@ internal static class UiStrings
             "Bruke en Windows-avbildning og fortsette dyp fiks derfra? Velg sources\\install.esd fra mediet som er anbefalt over.",
         ["Browse…"] = "Bla gjennom…",
         ["Continue"] = "Fortsett",
-        ["Use when Windows Update shows nothing, is stuck, or returns error codes. Requires administrator. History is saved in Update Express first. Folders are renamed (backup), not deleted."] =
-            "Bruk når Windows Update ikke viser noe, står fast eller returnerer feilkoder. Krever administrator. Historikk lagres først i Update Express. Mapper får nytt navn (sikkerhetskopi) og slettes ikke.",
+        ["Use when Windows Update shows nothing, is stuck, or returns error codes. Requires administrator. Quick fix does not rename update folders. Medium and Deep save history first, then rename SoftwareDistribution and catroot2 (backup names), not delete them."] =
+            "Bruk når Windows Update ikke viser noe, står fast eller returnerer feilkoder. Krever administrator. Rask fiks gir ikke oppdateringsmapper nye navn. Middels og dyp fiks lagrer historikk først, og gir deretter SoftwareDistribution og catroot2 nye navn (sikkerhetskopinavn). Mappene slettes ikke.",
         ["Quick fix"] = "Rask fiks",
         ["Medium fix"] = "Middels fiks",
         ["Deep fix"] = "Dyp fiks",
-        ["Disk check → SFC /scannow → reset update cache (15–45 min)"] = "Disksjekk → SFC /scannow → tilbakestill oppdateringsbuffer (15–45 min)",
-        ["Same steps as Quick, including disk check and SFC /scannow (15–45 min)"] = "Samme steg som rask fiks, inkludert disksjekk og SFC /scannow (15–45 min)",
-        ["Quick fix + DISM /RestoreHealth. It can look stuck — wait. If it fails, continue from sources\\install.esd (30–90+ min)"] =
-            "Rask fiks + DISM /RestoreHealth. Det kan se ut som den står fast – vent. Hvis den feiler, fortsett fra sources\\install.esd (30–90+ min)",
+        ["Disk check → start update services → scan. Does not rename SoftwareDistribution or catroot2."] =
+            "Disksjekk → start oppdateringstjenester → søk. Gir ikke SoftwareDistribution eller catroot2 nye navn.",
+        ["Disk check → SFC /scannow → rename SoftwareDistribution and catroot2 (15–45 min)"] =
+            "Disksjekk → SFC /scannow → gi SoftwareDistribution og catroot2 nye navn (15–45 min)",
+        ["Medium fix + DISM /RestoreHealth. It can look stuck — wait. If it fails, continue from sources\\install.esd (30–90+ min)"] =
+            "Middels fiks + DISM /RestoreHealth. Det kan se ut som den står fast – vent. Hvis den feiler, fortsett fra sources\\install.esd (30–90+ min)",
         ["Select a level and click Run."] = "Velg et nivå og klikk Kjør.",
         ["Running…"] = "Kjører…",
         ["Run"] = "Kjør",
@@ -1297,19 +1301,23 @@ internal static class UiStrings
         ["Confirm Windows Update fix"] = "Bekreft Windows Update-fiks",
         ["Windows Update history is saved in Windows Update Express first. SoftwareDistribution is renamed, not restored, so Windows' own history list is empty afterwards. Windows Update Express still shows the saved events."] =
             "Windows Update-historikk lagres først i Windows Update Express. SoftwareDistribution får nytt navn og gjenopprettes ikke, så Windows' egen historikkliste er tom etterpå. Windows Update Express viser fortsatt de lagrede hendelsene.",
-        ["Deep fix will run Quick (disk space check and SFC /scannow) plus DISM RestoreHealth."] =
-            "Dyp fiks kjører rask fiks (diskplassjekk og SFC /scannow) pluss DISM RestoreHealth.",
+        ["Deep fix will run Medium (disk space check, SFC /scannow, and the SoftwareDistribution and catroot2 rename) plus DISM RestoreHealth."] =
+            "Dyp fiks kjører middels fiks (diskplassjekk, SFC /scannow og nytt navn på SoftwareDistribution og catroot2) pluss DISM RestoreHealth.",
+        ["Warning: Medium and Deep fix rename SoftwareDistribution and catroot2. Windows' own update history list is empty afterwards. The folders are renamed to backup names, not deleted."] =
+            "Advarsel: Middels og dyp fiks gir SoftwareDistribution og catroot2 nye navn. Windows' egen oppdateringshistorikk er tom etterpå. Mappene får sikkerhetskopinavn og slettes ikke.",
         ["DISM /Online /Cleanup-Image /RestoreHealth might get stuck sometimes. Just wait for it to finish. This can take over an hour."] =
             "DISM /Online /Cleanup-Image /RestoreHealth kan noen ganger se ut til å stå fast. Vent til den er ferdig. Dette kan ta over en time.",
         ["If RestoreHealth fails, you can choose sources\\install.esd from matching Windows installation media and Deep fix continues from that image."] =
             "Hvis RestoreHealth feiler, kan du velge sources\\install.esd fra samsvarende Windows-installasjonsmedium, og dyp fiks fortsetter fra den avbildningen.",
-        ["Medium fix runs the same steps as Quick, including a disk space check and SFC /scannow."] =
-            "Middels fiks kjører de samme stegene som rask fiks, inkludert diskplassjekk og SFC /scannow.",
+        ["Medium fix checks disk space, runs SFC /scannow, then renames SoftwareDistribution and catroot2."] =
+            "Middels fiks sjekker diskplass, kjører SFC /scannow, og gir deretter SoftwareDistribution og catroot2 nye navn.",
         ["This can take 15–45 minutes."] = "Dette kan ta 15–45 minutter.",
-        ["Quick fix will check free space on the Windows drive and run SFC /scannow before it changes Windows Update."] =
-            "Rask fiks sjekker ledig plass på Windows-stasjonen og kjører SFC /scannow før den endrer Windows Update.",
-        ["It then stops Windows Update services and renames SoftwareDistribution + catroot2 (backup names)."] =
-            "Deretter stopper den Windows Update-tjenester og gir SoftwareDistribution + catroot2 nye navn (sikkerhetskopinavn).",
+        ["Quick fix will check free space on the Windows drive, start Windows Update services, and scan for updates."] =
+            "Rask fiks sjekker ledig plass på Windows-stasjonen, starter Windows Update-tjenester og søker etter oppdateringer.",
+        ["Quick fix does not rename SoftwareDistribution or catroot2."] =
+            "Rask fiks gir ikke SoftwareDistribution eller catroot2 nye navn.",
+        ["Windows Update fix finished.\n\nQuick fix did not rename SoftwareDistribution or catroot2. Windows' own history was left in place."] =
+            "Windows Update-fiks er ferdig.\n\nRask fiks ga ikke SoftwareDistribution eller catroot2 nye navn. Windows' egen historikk ble stående.",
         ["Continue?"] = "Fortsette?",
         ["Starting {0}…"] = "Starter {0}…",
         ["Finished with one or more failures. Open Error report for an AI troubleshooting prompt."] =
@@ -1345,12 +1353,12 @@ internal static class UiStrings
         ["WIM image"] = "WIM-avbildning",
         ["Choose the sources\\install.esd file from the Windows image recommended above, or the folder that contains it."] =
             "Velg filen sources\\install.esd fra Windows-avbildningen som er anbefalt over, eller mappen som inneholder den.",
-        ["Check free space on the Windows drive, run SFC /scannow, then save Windows Update history, reset the update cache, and scan for updates (can take 15–45 minutes)."] =
-            "Sjekk ledig plass på Windows-stasjonen, kjør SFC /scannow, lagre deretter Windows Update-historikk, tilbakestill oppdateringsbufferen og søk etter oppdateringer (kan ta 15–45 minutter).",
-        ["Same steps as Quick: disk space check, SFC /scannow, then the Windows Update cache reset (can take 15–45 minutes)."] =
-            "Samme steg som rask fiks: diskplassjekk, SFC /scannow, deretter tilbakestilling av Windows Update-bufferen (kan ta 15–45 minutter).",
-        ["Quick fix, then DISM /RestoreHealth. This might get stuck sometimes. Just wait for it to finish. If RestoreHealth fails, you can point to sources\\install.esd from matching Windows installation media and Deep fix continues from there. If the first SFC could not repair every file, SFC runs once more after DISM (can take 30–90+ minutes)."] =
-            "Rask fiks, deretter DISM /RestoreHealth. Dette kan noen ganger se ut til å stå fast. Vent til det er ferdig. Hvis RestoreHealth feiler, kan du peke på sources\\install.esd fra samsvarende Windows-installasjonsmedium, og dyp fiks fortsetter derfra. Hvis første SFC ikke kunne reparere alle filer, kjører SFC én gang til etter DISM (kan ta 30–90+ minutter).",
+        ["Check free space on the Windows drive, start Windows Update services, trigger detection, and scan for updates. This does not rename SoftwareDistribution or catroot2."] =
+            "Sjekk ledig plass på Windows-stasjonen, start Windows Update-tjenester, utløs søk og søk etter oppdateringer. Dette gir ikke SoftwareDistribution eller catroot2 nye navn.",
+        ["Check disk space, run SFC /scannow, save history, then rename SoftwareDistribution and catroot2 and scan for updates (can take 15–45 minutes)."] =
+            "Sjekk diskplass, kjør SFC /scannow, lagre historikk, gi deretter SoftwareDistribution og catroot2 nye navn og søk etter oppdateringer (kan ta 15–45 minutter).",
+        ["Medium fix, including the SoftwareDistribution and catroot2 rename, then DISM /RestoreHealth. This might get stuck sometimes. Just wait for it to finish. If RestoreHealth fails, you can point to sources\\install.esd from matching Windows installation media and Deep fix continues from there. If the first SFC could not repair every file, SFC runs once more after DISM (can take 30–90+ minutes)."] =
+            "Middels fiks, inkludert nytt navn på SoftwareDistribution og catroot2, deretter DISM /RestoreHealth. Dette kan noen ganger se ut til å stå fast. Vent til det er ferdig. Hvis RestoreHealth feiler, kan du peke på sources\\install.esd fra samsvarende Windows-installasjonsmedium, og dyp fiks fortsetter derfra. Hvis første SFC ikke kunne reparere alle filer, kjører SFC én gang til etter DISM (kan ta 30–90+ minutter).",
         ["Unknown / uncommon code"] = "Ukjent / uvanlig kode",
         ["This HRESULT is not in the Update Express curated catalog. Meaning may still be valid in Microsoft documentation."] =
             "Denne HRESULT-en er ikke i Update Express-katalogen. Betydningen kan fortsatt være gyldig i Microsoft-dokumentasjonen.",

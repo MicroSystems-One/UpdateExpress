@@ -88,6 +88,7 @@ public class Windows11AssistantTests : IDisposable
 
         Assert.False(signature.Trusted);
         Assert.False(signature.IsMicrosoft);
+        Assert.False(signature.SignaturePresent);
         Assert.NotEqual(0, signature.TrustError);
     }
 

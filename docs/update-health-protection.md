@@ -44,7 +44,7 @@ The refresh interval defaults to 60 minutes and can be changed on the health tab
 
 ## Limitations
 
-- Without the optional Graph beta token or an administrator-supplied `uhp-advisories.json`, UHP has no issue records. The release-health site being online is not treated as an empty issue list.
+- Without the optional Graph beta token or an administrator-supplied `uhp-advisories.json`, UHP has no issue records. The status is unchecked / unknown (`Ikke tilgjengelig`, left menu `Ukjent` / `Unknown`). Zero applicable issues in that state is not a clean health result. The release-health site being online is not treated as an empty issue list. A cached issue list is ignored when neither source is present.
 - Graph beta can change or omit KB numbers. Missing KB numbers keep the match at “unable to determine” or “not affected” rather than a guessed KB.
 - Package signature and package integrity are still not inspected by Update Express before a download. The verification tooltip says the signature was not checked.
 - `wusa` removal depends on Windows accepting the package. A permanent servicing package is not forced out.

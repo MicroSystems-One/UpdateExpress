@@ -99,22 +99,24 @@ public partial class WindowsUpdateFixDialog : Window
         }
 
         var level = SelectedLevel;
+        string renameWarn = AppLanguage.T(
+            "Warning: Medium and Deep fix rename SoftwareDistribution and catroot2. Windows' own update history list is empty afterwards. The folders are renamed to backup names, not deleted.");
         string historyNote = AppLanguage.T(
             "Windows Update history is saved in Windows Update Express first. SoftwareDistribution is renamed, not restored, so Windows' own history list is empty afterwards. Windows Update Express still shows the saved events.");
         string warn = level switch
         {
             WindowsUpdateFixLevel.Deep =>
-                AppLanguage.T("Deep fix will run Quick (disk space check and SFC /scannow) plus DISM RestoreHealth.") + "\n\n" +
+                AppLanguage.T("Deep fix will run Medium (disk space check, SFC /scannow, and the SoftwareDistribution and catroot2 rename) plus DISM RestoreHealth.") + "\n\n" +
                 AppLanguage.T("DISM /Online /Cleanup-Image /RestoreHealth might get stuck sometimes. Just wait for it to finish. This can take over an hour.") + "\n\n" +
                 AppLanguage.T("If RestoreHealth fails, you can choose sources\\install.esd from matching Windows installation media and Deep fix continues from that image.") + "\n\n" +
-                historyNote + "\n\n" + AppLanguage.T("Continue?"),
+                renameWarn + "\n\n" + historyNote + "\n\n" + AppLanguage.T("Continue?"),
             WindowsUpdateFixLevel.Medium =>
-                AppLanguage.T("Medium fix runs the same steps as Quick, including a disk space check and SFC /scannow.") + "\n\n" +
-                AppLanguage.T("This can take 15–45 minutes.") + "\n\n" + historyNote + "\n\n" + AppLanguage.T("Continue?"),
+                AppLanguage.T("Medium fix checks disk space, runs SFC /scannow, then renames SoftwareDistribution and catroot2.") + "\n\n" +
+                AppLanguage.T("This can take 15–45 minutes.") + "\n\n" + renameWarn + "\n\n" + historyNote + "\n\n" + AppLanguage.T("Continue?"),
             _ =>
-                AppLanguage.T("Quick fix will check free space on the Windows drive and run SFC /scannow before it changes Windows Update.") + "\n\n" +
-                AppLanguage.T("It then stops Windows Update services and renames SoftwareDistribution + catroot2 (backup names).") + "\n\n" +
-                AppLanguage.T("This can take 15–45 minutes.") + "\n\n" + historyNote + "\n\n" + AppLanguage.T("Continue?")
+                AppLanguage.T("Quick fix will check free space on the Windows drive, start Windows Update services, and scan for updates.") + "\n\n" +
+                AppLanguage.T("Quick fix does not rename SoftwareDistribution or catroot2.") + "\n\n" +
+                AppLanguage.T("Continue?")
         };
         if (AppDialog.Show(this, warn, AppLanguage.T("Confirm Windows Update fix"), MessageBoxButton.YesNo, MessageBoxImage.Warning)
             != MessageBoxResult.Yes) return;
@@ -147,7 +149,9 @@ public partial class WindowsUpdateFixDialog : Window
             UiPrompt.Show(this,
                 _lastReport.HasFailures
                     ? AppLanguage.T("Windows Update fix finished with errors.\n\nSaved history stays in Windows Update Express. Use Error report if a step failed.")
-                    : AppLanguage.T("Windows Update fix finished.\n\nWindows' own history starts empty. Windows Update Express keeps the saved events. A row is marked Fixed only when a later success exists, or when the update you fixed is no longer offered."),
+                    : (WindowsUpdateFixService.RenamesUpdateCache(level)
+                        ? AppLanguage.T("Windows Update fix finished.\n\nWindows' own history starts empty. Windows Update Express keeps the saved events. A row is marked Fixed only when a later success exists, or when the update you fixed is no longer offered.")
+                        : AppLanguage.T("Windows Update fix finished.\n\nQuick fix did not rename SoftwareDistribution or catroot2. Windows' own history was left in place.")),
                 AppLanguage.T("Windows Update fix"),
                 MessageBoxButton.OK,
                 _lastReport.HasFailures ? MessageBoxImage.Warning : MessageBoxImage.Information);

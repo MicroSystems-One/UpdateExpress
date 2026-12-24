@@ -32,7 +32,8 @@ internal static class UpdateHealthMonitor
             var stored = JsonSerializer.Deserialize<StoredHealth>(File.ReadAllText(path), Json);
             if (stored is null) return;
             lock (Gate) _stored = stored;
-            Publish(stored, DateTimeOffset.Now);
+            DiscardCachedIssueListWithoutSource();
+            Publish(_stored, DateTimeOffset.Now);
         }
         catch (Exception ex)
         {
@@ -51,8 +52,8 @@ internal static class UpdateHealthMonitor
         var release = await new MicrosoftReleaseHealthProvider().FetchAsync(cancellationToken).ConfigureAwait(false);
         var graph = await FetchGraphAsync(cancellationToken).ConfigureAwait(false);
         var local = ReadLocalFile();
-        var advisories = graph.Advisories.Concat(local).Select(AdvisoryContentGuard.Sanitize).ToList();
-        bool issueList = graph.IssueListRetrieved || local.Count > 0;
+        var advisories = graph.Advisories.Concat(local.Advisories).Select(AdvisoryContentGuard.Sanitize).ToList();
+        bool issueList = graph.IssueListRetrieved || local.Retrieved;
         if (!issueList) _failures = Math.Min(_failures + 1, 6);
         else _failures = 0;
         if (_failures > 0)
@@ -150,6 +151,16 @@ internal static class UpdateHealthMonitor
             RetrievedAt = stored.RetrievedAt,
             Detail = stored.Detail
         };
+        if (!AdvisoryIssueSourceConfigured())
+        {
+            source = new AdvisorySourceState
+            {
+                AnySourceReachable = stored.ReleaseReachable,
+                IssueListRetrieved = false,
+                RetrievedAt = null,
+                Detail = stored.Detail
+            };
+        }
         return UpdateHealthProtectionService.Evaluate(
             inventory, stored.Advisories, source, DateTimeOffset.Now,
             TimeSpan.FromMinutes(Math.Clamp(stored.RefreshMinutes, 15, 1440)));
@@ -203,11 +214,12 @@ internal static class UpdateHealthMonitor
     private static UpdateHealthReport Publish(StoredHealth stored, DateTimeOffset now, LocalUpdateInventory? inventory = null)
     {
         inventory ??= new LocalUpdateInventory { InventoryComplete = false };
+        bool sourceConfigured = AdvisoryIssueSourceConfigured();
         var source = new AdvisorySourceState
         {
             AnySourceReachable = stored.ReleaseReachable,
-            IssueListRetrieved = stored.IssueListRetrieved,
-            RetrievedAt = stored.RetrievedAt,
+            IssueListRetrieved = sourceConfigured && stored.IssueListRetrieved,
+            RetrievedAt = sourceConfigured ? stored.RetrievedAt : null,
             Detail = stored.Detail
         };
         var report = UpdateHealthProtectionService.Evaluate(
@@ -278,14 +290,47 @@ internal static class UpdateHealthMonitor
         }
     }
 
-    private static List<UpdateAdvisory> ReadLocalFile()
+    /// <summary>
+    /// True when an administrator has placed a Graph token or uhp-advisories.json.
+    /// Release Health reachability is not an issue list.
+    /// </summary>
+    internal static bool AdvisoryIssueSourceConfigured()
+    {
+        try
+        {
+            string tokenPath = Path.Combine(DirectoryPath, MicrosoftGraphAdvisoryProvider.TokenFileName);
+            if (File.Exists(tokenPath))
+            {
+                string token = File.ReadAllLines(tokenPath).FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))?.Trim() ?? "";
+                if (token.Length > 0) return true;
+            }
+            return File.Exists(Path.Combine(DirectoryPath, "uhp-advisories.json"));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void DiscardCachedIssueListWithoutSource()
+    {
+        if (AdvisoryIssueSourceConfigured()) return;
+        lock (Gate)
+        {
+            _stored.IssueListRetrieved = false;
+            _stored.RetrievedAt = null;
+            _stored.Advisories = new List<UpdateAdvisory>();
+        }
+    }
+
+    private static (bool Retrieved, List<UpdateAdvisory> Advisories) ReadLocalFile()
     {
         try
         {
             string path = Path.Combine(DirectoryPath, "uhp-advisories.json");
-            if (!File.Exists(path)) return new List<UpdateAdvisory>();
+            if (!File.Exists(path)) return (false, new List<UpdateAdvisory>());
             var items = JsonSerializer.Deserialize<List<UpdateAdvisory>>(File.ReadAllText(path), Json) ?? new List<UpdateAdvisory>();
-            return items.Select(item => AdvisoryContentGuard.Sanitize(new UpdateAdvisory
+            var advisories = items.Select(item => AdvisoryContentGuard.Sanitize(new UpdateAdvisory
             {
                 Id = item.Id,
                 Title = item.Title,
@@ -308,11 +353,12 @@ internal static class UpdateHealthMonitor
                 RestartRequired = item.RestartRequired,
                 Origin = InformationOrigin.AdministratorSupplied
             })).ToList();
+            return (true, advisories);
         }
         catch (Exception ex)
         {
             UpdateHealthAuditLogger.Write("LocalFile", "Unreadable", ex.Message);
-            return new List<UpdateAdvisory>();
+            return (false, new List<UpdateAdvisory>());
         }
     }
 
