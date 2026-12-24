@@ -18,6 +18,6 @@ If a signature is present, it must be valid and from the expected publisher iden
 
 `OemPackageDownload` checks Authenticode after an OEM package download. Readme text files are not treated as installers.
 
-- Unsigned OEM packages may still be saved.
-- A signature that is present must be valid and from an allowlisted publisher identity for that catalog (Lenovo, Dell, or HP), or from Microsoft / Microsoft Windows Hardware Compatibility Publisher. A signer whose name only contains `Dell` is not accepted as Dell.
-- A package that fails a present signature check is deleted and is not offered for install. The same check runs again before an OEM installer is started.
+- An OEM package is accepted only when it has a valid Authenticode signature from an allowlisted publisher identity for that catalog (Lenovo, Dell, or HP), or from Microsoft / Microsoft Windows Hardware Compatibility Publisher. Matching is exact after whitespace and case normalization. A signer whose name only contains `Dell` is not accepted as Dell.
+- An unsigned OEM package is rejected, deleted, and not offered for install.
+- A package with an invalid signature, or a signature from another publisher, is deleted and is not offered for install. The same check runs again before an OEM installer is started.

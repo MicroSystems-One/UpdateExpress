@@ -472,10 +472,14 @@ internal sealed class TrayAgent : IDisposable
         try { _dispatcher.BeginInvoke(new Action(() =>
         {
             if (_disposed) return;
-            _tray.BalloonTipTitle = UiPrompt.NoticeCaption("Windows Update Express – nye oppdateringer");
-            _tray.BalloonTipText = $"{fresh} nye oppdateringer registrert ({total} totalt). Åpne Windows Update Express for å vurdere dem.";
-            _tray.BalloonTipIcon = ToolTipIcon.Info;
-            _tray.ShowBalloonTip(8000);
+            bool norwegian = AppLanguage.IsNorwegian;
+            string title = norwegian
+                ? "Windows Update Express – nye oppdateringer"
+                : "Windows Update Express – new updates";
+            string text = norwegian
+                ? $"{fresh} nye oppdateringer registrert ({total} totalt). Åpne Windows Update Express for å vurdere dem."
+                : $"{fresh} new updates registered ({total} total). Open Windows Update Express to review them.";
+            ShowAppBalloon(title, text, ToolTipIcon.Info);
         })); }
         catch (Exception ex) { AgentLog.Write("Cannot show update notification: " + ex.Message); }
     }

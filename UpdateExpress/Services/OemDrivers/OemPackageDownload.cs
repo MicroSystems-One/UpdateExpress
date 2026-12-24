@@ -129,15 +129,15 @@ internal static class OemPackageDownload
     }
 
     /// <summary>
-    /// An unsigned OEM package may still be saved. A signature that is present must be
-    /// valid and from the expected publisher, or the file is deleted and not offered.
+    /// An OEM package must have a valid Authenticode signature from the expected publisher.
+    /// An unsigned package, or a signature that fails that check, is deleted and not offered.
     /// </summary>
     internal static void VerifyPackageSignature(string path, string? oemBrand, string? url)
     {
         var decision = PackageAuthenticode.Evaluate(
             path,
             PackageAuthenticode.OemPublishers(oemBrand, url),
-            allowUnsigned: true);
+            allowUnsigned: false);
         if (decision.Accepted) return;
         TryDelete(path);
         throw new InvalidOperationException(

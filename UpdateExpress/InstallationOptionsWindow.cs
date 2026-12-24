@@ -37,6 +37,7 @@ public sealed class InstallationOptionsWindow : Window
     private readonly System.Windows.Controls.CheckBox _taskbar = new() { IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
     private readonly System.Windows.Controls.CheckBox _agent = new() { IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
     private readonly System.Windows.Controls.CheckBox _service = new() { IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
+    private readonly System.Windows.Controls.CheckBox _noUserWindowsUpdates = new() { IsChecked = false, Margin = new Thickness(0, 8, 0, 4) };
     private readonly TextBlock _serviceHint = new()
     {
         TextWrapping = TextWrapping.Wrap,
@@ -94,6 +95,7 @@ public sealed class InstallationOptionsWindow : Window
     public bool TaskbarPin => _taskbar.IsChecked == true;
     public bool BackgroundAgent => _agent.IsChecked == true;
     public bool InstallWindowsService => _service.IsChecked == true;
+    public bool InstallWindowsUpdatesWhenNoUserLoggedOn => _noUserWindowsUpdates.IsChecked == true;
     public string SetupProfile => _profile;
     public int ActiveHoursStart { get; private set; } = 8;
     public int ActiveHoursEnd { get; private set; } = 16;
@@ -301,6 +303,7 @@ public sealed class InstallationOptionsWindow : Window
         _rebootConfirm.Content = AppLanguage.ForLanguage("Ask me before restarting", _norwegian ? "no" : "en");
         _rebootOutside.Content = AppLanguage.ForLanguage("Restart automatically outside active hours", _norwegian ? "no" : "en");
         _rebootOff.Content = AppLanguage.ForLanguage("I'll restart myself", _norwegian ? "no" : "en");
+        _noUserWindowsUpdates.Content = AppLanguage.ForLanguage("Install Windows updates when no user is logged on", _norwegian ? "no" : "en");
     }
 
     private void ShowPage(int page)
@@ -398,6 +401,9 @@ public sealed class InstallationOptionsWindow : Window
                 _pageHost.Children.Add(_agent);
                 _pageHost.Children.Add(_service);
                 _pageHost.Children.Add(_serviceHint);
+                _pageHost.Children.Add(_noUserWindowsUpdates);
+                _pageHost.Children.Add(Hint(
+                    AppLanguage.ForLanguage("Off by default. When on, the Windows service may install Windows updates the saved policy already allows while no user is logged on. Drivers and WinGet packages still wait for a signed-in user.", _norwegian ? "no" : "en")));
                 _pageHost.Children.Add(Hint(
                     AppLanguage.ForLanguage("Existing Update Express shortcuts are replaced (not duplicated) so the icon and path always point at the current install folder.", _norwegian ? "no" : "en")));
                 _pageHost.Children.Add(Hint(
@@ -436,6 +442,7 @@ public sealed class InstallationOptionsWindow : Window
         Detach(_agent);
         Detach(_service);
         Detach(_serviceHint);
+        Detach(_noUserWindowsUpdates);
     }
 
     private static void Detach(FrameworkElement? element)
@@ -577,6 +584,7 @@ public sealed class InstallationOptionsWindow : Window
         _taskbar.IsChecked = true;
         _agent.IsChecked = true;
         _service.IsChecked = true;
+        _noUserWindowsUpdates.IsChecked = false;
 
         if (_server)
         {
@@ -619,6 +627,7 @@ public sealed class InstallationOptionsWindow : Window
         _rebootConfirm.IsChecked = _rebootChoice == "confirm";
         _rebootOutside.IsChecked = _rebootChoice == "outsideActiveHours";
         _rebootOff.IsChecked = _rebootChoice == "off";
+        _noUserWindowsUpdates.IsChecked = policy.InstallWindowsUpdatesWhenNoUserLoggedOn;
     }
 
     private void ApplyProfileDefaultsToFields(string profile)

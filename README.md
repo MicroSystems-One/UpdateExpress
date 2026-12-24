@@ -20,7 +20,9 @@ Output: `Publisert\UpdateExpress_v0.7.3.8.exe`
 
 After publish, `BYGG-EXE.cmd` calls `tools\Sign-Release.ps1`. Until a code-signing identity is configured, that step **dry-runs** (exit 0) and leaves the EXE unsigned. To enable signing later, set `UE_SIGN_MODE=azure` or `signtool` plus the documented env vars (no secrets in git). Sample Azure metadata: `tools\azure-signing.metadata.sample.json`.
 
-Self-update still accepts today's unsigned channel after the SHA-256 check, and records that the file is unsigned. If a downloaded Update Express package or OEM package has an Authenticode signature, that signature must be valid and from the expected publisher. An OEM package that fails a present signature check is not offered for install. See [`docs/download-signatures.md`](docs/download-signatures.md).
+Self-update still accepts today's unsigned channel after the SHA-256 check, and records that the file is unsigned. If a downloaded Update Express package has an Authenticode signature, that signature must be valid and from the expected publisher. An OEM package is offered only when it has a valid Authenticode signature from the expected publisher. An unsigned OEM package is rejected and is not offered for install. See [`docs/download-signatures.md`](docs/download-signatures.md).
+
+Unattended install from the saved Maintenance and Settings choices: [`docs/unattended-install-script.md`](docs/unattended-install-script.md). Windows updates while no user is logged on: [`docs/windows-updates-no-user.md`](docs/windows-updates-no-user.md).
 
 ## Update channel
 
@@ -42,3 +44,5 @@ Release EXE assets are published as GitHub Releases on this same repository.
 - Windows Update repair levels: [`docs/windows-update-repair.md`](docs/windows-update-repair.md).
 - Optional updates: [`docs/optional-updates.md`](docs/optional-updates.md).
 - History PDF: [`docs/history-pdf.md`](docs/history-pdf.md).
+- Unattended install script: [`docs/unattended-install-script.md`](docs/unattended-install-script.md).
+- Windows updates when no user is logged on: [`docs/windows-updates-no-user.md`](docs/windows-updates-no-user.md).

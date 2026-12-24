@@ -233,6 +233,9 @@ internal static class UiStrings
         ["Windows Update discovery interval"] = "Oppdagelsesintervall for Windows Update",
         ["Background agent diagnostics"] = "Diagnose for bakgrunnsagenten",
         ["Save changes"] = "Lagre endringer",
+        ["Unattended script"] = "Skript for stille installasjon",
+        ["Install Windows updates when no user is logged on"] = "Installer Windows-oppdateringer når ingen bruker er pålogget",
+        ["Windows updates when no user is logged on information"] = "Informasjon om Windows-oppdateringer når ingen bruker er pålogget",
         ["Cancel changes"] = "Avbryt endringer",
         ["Restore defaults"] = "Gjenopprett standard",
         ["Review profile"] = "Se over profil",
@@ -736,6 +739,7 @@ internal static class UiStrings
         ["Pin to taskbar (replace existing pin if present)"] = "Fest til oppgavelinjen (erstatt eksisterende)",
         ["Enable background monitoring at sign-in (current user)"] = "Aktiver bakgrunnsovervåking ved innlogging (gjeldende bruker)",
         ["Install as Windows service (machine / LocalSystem)"] = "Installer som Windows-tjeneste (maskin / LocalSystem)",
+        ["Off by default. When on, the Windows service may install Windows updates the saved policy already allows while no user is logged on. Drivers and WinGet packages still wait for a signed-in user."] = "Av som standard. Når den er på, kan Windows-tjenesten installere Windows-oppdateringer som den lagrede policyen allerede tillater mens ingen bruker er pålogget. Drivere og WinGet-pakker venter fortsatt på en pålogget bruker.",
         ["The “Update Express” service (internal name MicroSystemsUpdateExpress) runs background automation with system rights. UI and prompts stay in the user session via the tray agent. Explicit consent required."] = "Tjenesten «Update Express» (internt MicroSystemsUpdateExpress) kjører bakgrunnsautomatisering med systemrettigheter. UI og spørsmål forblir i brukersesjonen via bakgrunnsagenten. Eksplisitt samtykke kreves.",
         ["I'll restart myself"] = "Jeg starter på nytt selv",
         ["Repair Update Express"] = "Reparer Update Express",
@@ -1896,5 +1900,7 @@ internal static class UiStrings
         ["Usage is {0}. Sustained high usage is a warning, not a hardware failure."] = "Bruken er {0}. Vedvarende høy bruk er en advarsel, ikke en maskinvarefeil.",
         ["Close unused programs if this usage continues."] = "Lukk ubrukte programmer hvis denne bruken fortsetter.",
         ["Low disk space can be why updates are not installed. Free space on the system disk, then install the pending updates."] = "Lite diskplass kan være grunnen til at oppdateringer ikke er installert. Frigjør plass på systemdisken, og installer deretter de ventende oppdateringene.",
+        ["Windows Update Express – new updates"] = "Windows Update Express – nye oppdateringer",
+        ["{0} new updates registered ({1} total). Open Windows Update Express to review them."] = "{0} nye oppdateringer registrert ({1} totalt). Åpne Windows Update Express for å vurdere dem.",
     };
 }

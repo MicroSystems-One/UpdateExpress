@@ -1263,6 +1263,8 @@ public partial class MainWindow : Window
         }
 
         _policy.WindowsAutomation.Enabled = WindowsAutomationEnabled.IsChecked == true;
+        if (InstallWindowsUpdatesWhenNoUserLoggedOn is not null)
+            _policy.InstallWindowsUpdatesWhenNoUserLoggedOn = InstallWindowsUpdatesWhenNoUserLoggedOn.IsChecked == true;
         _policy.WindowsAutomation.Defender.Enabled = DefenderAutoEnabled.IsChecked == true;
         _policy.WindowsAutomation.Defender.IntervalMinutes = defenderMinutes;
         _policy.WindowsAutomation.Defender.Mode = "autoInstall";
@@ -1333,6 +1335,8 @@ public partial class MainWindow : Window
             _policy.Normalize();
             var wa = _policy.WindowsAutomation;
             WindowsAutomationEnabled.IsChecked = wa.Enabled;
+            if (InstallWindowsUpdatesWhenNoUserLoggedOn is not null)
+                InstallWindowsUpdatesWhenNoUserLoggedOn.IsChecked = _policy.InstallWindowsUpdatesWhenNoUserLoggedOn;
             DefenderAutoEnabled.IsChecked = wa.Defender.Enabled;
             DefenderIntervalMinutes.Text = wa.Defender.IntervalMinutes.ToString();
             CriticalAutoEnabled.IsChecked = wa.Critical.Enabled;
