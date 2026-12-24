@@ -24,7 +24,7 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
     private readonly TextBlock _pacCaption = new() { Text = AppLanguage.T("PAC script URL (HTTP/HTTPS)") };
     private readonly TextBlock _help = new()
     {
-        Text = AppLanguage.T("Manual HTTP proxy and PAC are used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. When PAC is enabled, the connection test downloads and runs the PAC script."),
+        Text = AppLanguage.T("The saved profile is only for this app's connection test. The test result is not a verdict for Windows Update or WinGet. Saving does not change Windows, Windows Update, WinGet, or the system proxy. When PAC is enabled, the connection test downloads and runs the PAC script."),
         Margin = new Thickness(0, 0, 0, 12)
     };
     private readonly TextBlock _reportCaption = new() { Text = AppLanguage.T("Current Windows configuration (read only)"), Margin = new Thickness(0, 0, 0, 8) };
@@ -137,7 +137,7 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
                 return;
             }
             var result = await ProxyConnectionTester.RunAsync(manual, server, pacEnabled, pacUrl);
-            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.Tf("Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThis tests Windows Update Express HTTP connectivity only, not WUA or WinGet.", result.Route, result.StatusCode, result.ReasonPhrase, result.Target), AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.Tf("Route: {0}\nHTTP status: {1} {2}\nTarget: {3}\n\nThe saved profile is only for this app's connection test. This result is not a verdict for Windows Update or WinGet.", result.Route, result.StatusCode, result.ReasonPhrase, result.Target), AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Connection test failed: ") + ex.Message, AppLanguage.T("Proxy connection test"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { button.Content = previous; button.IsEnabled = true; }
@@ -161,7 +161,7 @@ public sealed class ProxySettingsView : System.Windows.Controls.UserControl
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
             var profile = new ProxyProfile(manual, server, _pacEnabled.IsChecked == true, pac);
             File.WriteAllText(ConfigPath, JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true }));
-            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Proxy profile saved. Windows system settings were not changed. Manual proxy and PAC are available for the connection test only. Windows Update and WinGet are unchanged."), AppLanguage.T("Proxy settings"), MessageBoxButton.OK, MessageBoxImage.Information);
+            UiPrompt.Show(ShellHost.OwnerOf(this), AppLanguage.T("Proxy profile saved. The saved profile is only for this app's connection test. Windows, Windows Update, WinGet, and the system proxy were not changed."), AppLanguage.T("Proxy settings"), MessageBoxButton.OK, MessageBoxImage.Information);
             // Stay on the proxy page after a successful save.
         }
         catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, AppLanguage.T("Unable to save proxy profile"), MessageBoxButton.OK, MessageBoxImage.Error); }

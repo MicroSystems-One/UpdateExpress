@@ -56,6 +56,43 @@ public static class HistoryPdfReport
 
     private readonly record struct PdfLine(string Text, bool Bold);
 
+    /// <summary>
+    /// History has no fresh update search. The closing lines therefore never claim
+    /// that the computer is up to date.
+    /// </summary>
+    internal static (string Headline, string Detail) ClosingLines(int eventCount, int failed, string closed)
+    {
+        if (eventCount == 0)
+        {
+            return (
+                "This report does not confirm that this computer is up to date.",
+                $"Report closed {closed}. No history events were included. A fresh update search is required before saying the computer is current.");
+        }
+        if (failed == 0)
+        {
+            return (
+                "This history report does not confirm that this computer is up to date.",
+                $"Report closed {closed}. No failed events in this history. A fresh update search is required before saying the computer is current.");
+        }
+        return (
+            "This computer is not confirmed up to date.",
+            $"Report closed {closed}. Failed events in this history: {failed}.");
+    }
+
+    /// <summary>
+    /// Closing headline and detail, wrapped for 11-point Helvetica-Bold.
+    /// </summary>
+    internal static IReadOnlyList<string> ClosingPdfLines(int eventCount, int failed, string closed)
+    {
+        var closing = ClosingLines(eventCount, failed, closed);
+        return Wrap(closing.Headline, ClosingWrapWidth)
+            .Concat(Wrap(closing.Detail, ClosingWrapWidth))
+            .ToList();
+    }
+
+    /// <summary>11-point bold needs a shorter line than the 9-point body text.</summary>
+    internal const int ClosingWrapWidth = 72;
+
     public static void Write(string filename, IReadOnlyList<UpdateEntry> entries, string scope)
     {
         const int maxLines = 53;
@@ -94,24 +131,13 @@ public static class HistoryPdfReport
         }
         int failed = entries.Count(e => e.IsHistoryFailed);
         string closed = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss zzz");
-        if (lines.Count > 0 && lines.Count + 3 > maxLines)
+        var closingLines = ClosingPdfLines(entries.Count, failed, closed);
+        int neededClosing = 1 + closingLines.Count;
+        if (lines.Count > 0 && lines.Count + neededClosing > maxLines)
         { pages.Add(lines); lines = new List<PdfLine>(); }
         Add("");
-        if (entries.Count == 0)
-        {
-            Add("This report does not confirm that this computer is up to date.", true);
-            Add($"Report closed {closed}. No history events were included.", true);
-        }
-        else if (failed == 0)
-        {
-            Add("This computer is up to date.", true);
-            Add($"Report closed {closed}. No failed events in this history.", true);
-        }
-        else
-        {
-            Add("This computer is not confirmed up to date.", true);
-            Add($"Report closed {closed}. Failed events in this history: {failed}.", true);
-        }
+        foreach (var line in closingLines)
+            Add(line, true);
         if (lines.Count > 0) pages.Add(lines);
         if (pages.Count == 0) pages.Add(new List<PdfLine> { new("No history events.", false) });
 

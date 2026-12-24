@@ -610,7 +610,8 @@ public partial class MainWindow : Window
                 {
                     ShowOemTransferProgress(
                         entry.DisplayTitle, oemIndex, Math.Max(1, oemCount), downloaded, total, norwegian);
-                })).ConfigureAwait(true);
+                }),
+                oemBrand: brand).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -738,6 +739,21 @@ public partial class MainWindow : Window
         UpdateEntry? startedRow = null;
         try
         {
+            try
+            {
+                string brand = entry.Source.StartsWith("OEM / ", StringComparison.OrdinalIgnoreCase)
+                    ? entry.Source["OEM / ".Length..].Trim()
+                    : "OEM";
+                OemPackageDownload.VerifyPackageSignature(path, brand, entry.ExternalUrl);
+            }
+            catch (Exception signatureEx)
+            {
+                ActivityLog.TryWrite("OemInstall", "SignatureRejected", new { Title = entry.DisplayTitle, Path = path, Exception = signatureEx.Message });
+                if (!quiet)
+                    UiPrompt.Show(this, signatureEx.Message, Ui("OEM install"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+
             var start = new ProcessStartInfo(path) { UseShellExecute = true };
             using var process = Process.Start(start);
             if (process is null)

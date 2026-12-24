@@ -115,14 +115,44 @@ internal static class WindowsUpdateFixService
 {
     private static readonly string[] UpdateServices = ["wuauserv", "bits", "cryptsvc", "msiserver"];
 
+    internal static bool RenamesUpdateCache(WindowsUpdateFixLevel level) =>
+        level >= WindowsUpdateFixLevel.Medium;
+
+    internal static IReadOnlyList<string> PlannedSteps(WindowsUpdateFixLevel level)
+    {
+        var steps = new List<string> { "Check disk space" };
+        if (level == WindowsUpdateFixLevel.Quick)
+        {
+            steps.Add("Start Windows Update services");
+            steps.Add("Trigger Windows Update detection");
+            steps.Add("Check for updates");
+            return steps;
+        }
+
+        steps.Add("SFC /scannow");
+        steps.Add("Save Windows Update history");
+        steps.Add("Stop Windows Update services");
+        steps.Add("Rename SoftwareDistribution");
+        steps.Add("Rename catroot2");
+        steps.Add("Start Windows Update services");
+        steps.Add("Trigger Windows Update detection");
+        if (level >= WindowsUpdateFixLevel.Deep)
+        {
+            steps.Add("DISM /RestoreHealth");
+            steps.Add("SFC /scannow after DISM");
+        }
+        steps.Add("Check for updates");
+        return steps;
+    }
+
     internal static string Describe(WindowsUpdateFixLevel level) => level switch
     {
         WindowsUpdateFixLevel.Quick =>
-            "Check free space on the Windows drive, run SFC /scannow, then save Windows Update history, reset the update cache, and scan for updates (can take 15–45 minutes).",
+            "Check free space on the Windows drive, start Windows Update services, trigger detection, and scan for updates. This does not rename SoftwareDistribution or catroot2.",
         WindowsUpdateFixLevel.Medium =>
-            "Same steps as Quick: disk space check, SFC /scannow, then the Windows Update cache reset (can take 15–45 minutes).",
+            "Check disk space, run SFC /scannow, save history, then rename SoftwareDistribution and catroot2 and scan for updates (can take 15–45 minutes).",
         WindowsUpdateFixLevel.Deep =>
-            "Quick fix, then DISM /RestoreHealth. This might get stuck sometimes. Just wait for it to finish. If RestoreHealth fails, you can point to sources\\install.esd from matching Windows installation media and Deep fix continues from there. If the first SFC could not repair every file, SFC runs once more after DISM (can take 30–90+ minutes).",
+            "Medium fix, including the SoftwareDistribution and catroot2 rename, then DISM /RestoreHealth. This might get stuck sometimes. Just wait for it to finish. If RestoreHealth fails, you can point to sources\\install.esd from matching Windows installation media and Deep fix continues from there. If the first SFC could not repair every file, SFC runs once more after DISM (can take 30–90+ minutes).",
         _ => ""
     };
 
@@ -184,78 +214,81 @@ internal static class WindowsUpdateFixService
             return (ok, ok ? 0 : 1, detail, ok ? null : "Low free space can block cumulative and feature updates. Free at least 10–20 GB on the Windows drive.");
         }).ConfigureAwait(false);
 
-        // SFC before the cache reset, so broken system files are visible before Windows Update is changed.
-        // A failed scan does not stop the later steps.
+        // SFC and the cache rename belong to Medium and Deep. Quick leaves SoftwareDistribution
+        // and catroot2 in place. A failed SFC scan does not stop the later steps.
         int sfcCode = 0;
         string sfcOutput = "";
-        await Add("SFC /scannow", async () =>
+        if (RenamesUpdateCache(level))
         {
-            var sfc = Path.Combine(Environment.SystemDirectory, "sfc.exe");
-            var (code, output) = await RunProcessAsync(sfc, "/scannow", cancellationToken, progress).ConfigureAwait(false);
-            sfcCode = code;
-            sfcOutput = output;
-            bool ok = code == 0;
-            return (ok, code, output, ok ? null : "SFC reported a non-zero exit code.");
-        }).ConfigureAwait(false);
-
-        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        string windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        string softDist = Path.Combine(windir, "SoftwareDistribution");
-        string softDistBak = Path.Combine(windir, "SoftwareDistribution.bak-" + stamp);
-        string catroot2 = Path.Combine(windir, "System32", "catroot2");
-        string catroot2Bak = Path.Combine(windir, "System32", "catroot2.bak-" + stamp);
-
-        await Add("Save Windows Update history", async () =>
-        {
-            List<UpdateEntry> live;
-            try
+            await Add("SFC /scannow", async () =>
             {
-                live = await WindowsUpdateReader.RunStaAsync(WindowsUpdateReader.History).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                if (fixTarget != null)
-                    HistoryArchive.Remember(Array.Empty<UpdateEntry>(), fixTarget);
-                return (false, -1, "", ex.Message);
-            }
-            int count = HistoryArchive.Remember(live, fixTarget);
-            return (true, 0, count + " history events saved in Update Express.", (string?)null);
-        }).ConfigureAwait(false);
+                var sfc = Path.Combine(Environment.SystemDirectory, "sfc.exe");
+                var (code, output) = await RunProcessAsync(sfc, "/scannow", cancellationToken, progress).ConfigureAwait(false);
+                sfcCode = code;
+                sfcOutput = output;
+                bool ok = code == 0;
+                return (ok, code, output, ok ? null : "SFC reported a non-zero exit code.");
+            }).ConfigureAwait(false);
 
-        await Add("Stop Windows Update services", async () =>
-        {
-            var log = new StringBuilder();
-            foreach (var svc in UpdateServices)
-            {
-                var (code, output) = await RunCmdAsync($"net stop {svc} /y", cancellationToken).ConfigureAwait(false);
-                log.AppendLine($"net stop {svc} /y → exit {code}");
-                log.AppendLine(output);
-                // 2 = service not started; treat as acceptable for Quick fix
-            }
-            return (true, 0, log.ToString(), null);
-        }).ConfigureAwait(false);
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            string windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string softDist = Path.Combine(windir, "SoftwareDistribution");
+            string softDistBak = Path.Combine(windir, "SoftwareDistribution.bak-" + stamp);
+            string catroot2 = Path.Combine(windir, "System32", "catroot2");
+            string catroot2Bak = Path.Combine(windir, "System32", "catroot2.bak-" + stamp);
 
-        await Add("Rename SoftwareDistribution", async () =>
-        {
-            await Task.Yield();
-            if (!Directory.Exists(softDist))
+            await Add("Save Windows Update history", async () =>
             {
+                List<UpdateEntry> live;
+                try
+                {
+                    live = await WindowsUpdateReader.RunStaAsync(WindowsUpdateReader.History).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    if (fixTarget != null)
+                        HistoryArchive.Remember(Array.Empty<UpdateEntry>(), fixTarget);
+                    return (false, -1, "", ex.Message);
+                }
+                int count = HistoryArchive.Remember(live, fixTarget);
+                return (true, 0, count + " history events saved in Update Express.", (string?)null);
+            }).ConfigureAwait(false);
+
+            await Add("Stop Windows Update services", async () =>
+            {
+                var log = new StringBuilder();
+                foreach (var svc in UpdateServices)
+                {
+                    var (code, output) = await RunCmdAsync($"net stop {svc} /y", cancellationToken).ConfigureAwait(false);
+                    log.AppendLine($"net stop {svc} /y → exit {code}");
+                    log.AppendLine(output);
+                    // 2 = service not started; treat as acceptable
+                }
+                return (true, 0, log.ToString(), null);
+            }).ConfigureAwait(false);
+
+            await Add("Rename SoftwareDistribution", async () =>
+            {
+                await Task.Yield();
+                if (!Directory.Exists(softDist))
+                {
+                    HistoryArchive.BeginFix();
+                    return (true, 0, "Folder not present (skipped).", null);
+                }
+                Directory.Move(softDist, softDistBak);
                 HistoryArchive.BeginFix();
-                return (true, 0, "Folder not present (skipped).", null);
-            }
-            Directory.Move(softDist, softDistBak);
-            HistoryArchive.BeginFix();
-            return (true, 0, $"Renamed to {softDistBak}", null);
-        }).ConfigureAwait(false);
+                return (true, 0, $"Renamed to {softDistBak}", null);
+            }).ConfigureAwait(false);
 
-        await Add("Rename catroot2", async () =>
-        {
-            await Task.Yield();
-            if (!Directory.Exists(catroot2))
-                return (true, 0, "Folder not present (skipped).", null);
-            Directory.Move(catroot2, catroot2Bak);
-            return (true, 0, $"Renamed to {catroot2Bak}", null);
-        }).ConfigureAwait(false);
+            await Add("Rename catroot2", async () =>
+            {
+                await Task.Yield();
+                if (!Directory.Exists(catroot2))
+                    return (true, 0, "Folder not present (skipped).", null);
+                Directory.Move(catroot2, catroot2Bak);
+                return (true, 0, $"Renamed to {catroot2Bak}", null);
+            }).ConfigureAwait(false);
+        }
 
         await Add("Start Windows Update services", async () =>
         {

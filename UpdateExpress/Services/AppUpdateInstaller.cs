@@ -47,6 +47,8 @@ internal static class AppUpdateInstaller
             VerifySha256(packagePath, offer.Sha256!);
             progress?.Invoke("Verifying package version…");
             VerifyPackageVersion(packagePath, offer.InstalledVersion, offer.AvailableVersion!);
+            progress?.Invoke("Checking Authenticode…");
+            VerifyAuthenticode(packagePath);
         }
         catch
         {
@@ -56,7 +58,8 @@ internal static class AppUpdateInstaller
 
         // From here the maintenance helper owns the package path; do not delete on launch errors.
         progress?.Invoke("Preparing replacement…");
-        AgentLog.WriteInstall($"App update package verified: path={packagePath}; version={offer.AvailableVersion}; sha256={offer.Sha256}");
+        var signature = PackageAuthenticode.Evaluate(packagePath, PackageAuthenticode.SelfUpdatePublishers, allowUnsigned: true);
+        AgentLog.WriteInstall($"App update package verified: path={packagePath}; version={offer.AvailableVersion}; sha256={offer.Sha256}; authenticode={(signature.Unsigned ? "unsigned" : "signed")}; {signature.Detail}");
         InstallationManager.LaunchSelfUpdate(packagePath);
     }
 
@@ -95,6 +98,20 @@ internal static class AppUpdateInstaller
         string actual = Convert.ToHexString(hash).ToLowerInvariant();
         if (!string.Equals(actual, normalizedExpected, StringComparison.Ordinal))
             throw new InvalidOperationException("SHA-256 mismatch. The downloaded package was rejected.");
+    }
+
+    /// <summary>
+    /// Today's update channel is still unsigned, so an unsigned package keeps the SHA-256
+    /// check and is recorded as unsigned. A signature that is present must be valid and
+    /// from the expected publisher.
+    /// </summary>
+    internal static void VerifyAuthenticode(string packagePath)
+    {
+        var decision = PackageAuthenticode.Evaluate(packagePath, PackageAuthenticode.SelfUpdatePublishers, allowUnsigned: true);
+        if (!decision.Accepted)
+            throw new InvalidOperationException("The downloaded Update Express package failed Authenticode verification. " + decision.Detail);
+        if (decision.Unsigned)
+            AgentLog.WriteInstall("App update package is unsigned. SHA-256 matched the channel. Authenticode was not present.");
     }
 
     internal static void VerifyPackageVersion(string packagePath, string installedVersion, string expectedVersion)

@@ -55,11 +55,12 @@ public class PacProxyResolverTests
     public void Norwegian_copy_covers_pac_execution()
     {
         Assert.Equal(
-            "Manuell HTTP-proxy og PAC brukes bare av tilkoblingstesten. Windows Update, WinGet og Windows-systeminnstillinger endres ikke. Når PAC er aktivert, laster tilkoblingstesten ned PAC-skriptet og kjører det.",
-            UiStrings.Norwegian["Manual HTTP proxy and PAC are used by the connection test only. Windows Update, WinGet and Windows system settings remain unchanged. When PAC is enabled, the connection test downloads and runs the PAC script."]);
+            "Den lagrede profilen gjelder bare denne appens tilkoblingstest. Testresultatet er ikke en vurdering av Windows Update eller WinGet. Lagring endrer ikke Windows, Windows Update, WinGet eller systemproxyen. Når PAC er aktivert, laster tilkoblingstesten ned PAC-skriptet og kjører det.",
+            UiStrings.Norwegian["The saved profile is only for this app's connection test. The test result is not a verdict for Windows Update or WinGet. Saving does not change Windows, Windows Update, WinGet, or the system proxy. When PAC is enabled, the connection test downloads and runs the PAC script."]);
         Assert.Equal(
-            "Proxy-profil lagret. Windows-systeminnstillinger ble ikke endret. Manuell proxy og PAC gjelder bare tilkoblingstesten. Windows Update og WinGet er uendret.",
-            UiStrings.Norwegian["Proxy profile saved. Windows system settings were not changed. Manual proxy and PAC are available for the connection test only. Windows Update and WinGet are unchanged."]);
+            "Proxy-profil lagret. Den lagrede profilen gjelder bare denne appens tilkoblingstest. Windows, Windows Update, WinGet og systemproxyen ble ikke endret.",
+            UiStrings.Norwegian["Proxy profile saved. The saved profile is only for this app's connection test. Windows, Windows Update, WinGet, and the system proxy were not changed."]);
+        Assert.Contains("not a verdict for Windows Update or WinGet", File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "ProxySettingsView.cs")));
         Assert.Equal("Kunne ikke kjøre PAC-skript: ", UiStrings.Norwegian["Unable to run PAC script: "]);
         Assert.Equal("PAC-skriptet kunne ikke lastes ned.", UiStrings.Norwegian["The PAC script could not be downloaded."]);
         Assert.DoesNotContain(

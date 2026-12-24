@@ -76,9 +76,18 @@ public partial class MainWindow
         if (UhpSummaryText is not null)
         {
             string when = report.LastSuccessfulCheck?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "—";
-            UhpSummaryText.Text = norwegian
-                ? $"Overvåkede oppdateringer: {report.MonitoredUpdates}   Aktuelle saker: {report.ApplicableIssues}   Mulige saker: {report.PotentialIssues}   Feilrettinger: {report.ResolutionsAvailable}   Sist sjekket: {when}   Kilde: {report.HeaderStatus}"
-                : $"Monitored updates: {report.MonitoredUpdates}   Applicable issues: {report.ApplicableIssues}   Possible issues: {report.PotentialIssues}   Resolutions: {report.ResolutionsAvailable}   Last check: {when}   Source: {report.HeaderStatus}";
+            if (!report.Source.IssueListRetrieved || report.Freshness != AdvisoryFreshness.Fresh)
+            {
+                UhpSummaryText.Text = norwegian
+                    ? $"Ikke kontrollert. {UpdateHealthProtectionService.HonestUnavailableSentence(true)} Kilde: {report.HeaderStatus}"
+                    : $"Not checked. {UpdateHealthProtectionService.HonestUnavailableSentence(false)} Source: {report.HeaderStatus}";
+            }
+            else
+            {
+                UhpSummaryText.Text = norwegian
+                    ? $"Overvåkede oppdateringer: {report.MonitoredUpdates}   Aktuelle saker: {report.ApplicableIssues}   Mulige saker: {report.PotentialIssues}   Feilrettinger: {report.ResolutionsAvailable}   Sist sjekket: {when}   Kilde: {report.HeaderStatus}"
+                    : $"Monitored updates: {report.MonitoredUpdates}   Applicable issues: {report.ApplicableIssues}   Possible issues: {report.PotentialIssues}   Resolutions: {report.ResolutionsAvailable}   Last check: {when}   Source: {report.HeaderStatus}";
+            }
         }
         if (UhpIntervalBox is not null && !UhpIntervalBox.IsKeyboardFocused)
             UhpIntervalBox.Text = UpdateHealthMonitor.IntervalMinutes.ToString();

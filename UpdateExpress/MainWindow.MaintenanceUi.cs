@@ -244,9 +244,18 @@ public partial class MainWindow
         if (UhpProtectionText is null) return;
         var report = UpdateHealthMonitor.Latest;
         string when = report.LastSuccessfulCheck?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "—";
-        UhpProtectionText.Text = no
-            ? $"UHP: {report.HeaderStatus}. Siste sjekk: {when}. Aktuelle saker: {report.ApplicableIssues}. Mulige: {report.PotentialIssues}."
-            : $"UHP: {report.HeaderStatus}. Last check: {when}. Applicable issues: {report.ApplicableIssues}. Possible: {report.PotentialIssues}.";
+        if (!report.Source.IssueListRetrieved || report.Freshness != UpdateExpress.Services.UpdateHealth.AdvisoryFreshness.Fresh)
+        {
+            UhpProtectionText.Text = no
+                ? $"UHP: {report.HeaderStatus}. Ikke kontrollert. Dette betyr ikke at det ikke finnes kjente problemer."
+                : $"UHP: {report.HeaderStatus}. Not checked. This does not mean there are no known issues.";
+        }
+        else
+        {
+            UhpProtectionText.Text = no
+                ? $"UHP: {report.HeaderStatus}. Siste sjekk: {when}. Aktuelle saker: {report.ApplicableIssues}. Mulige: {report.PotentialIssues}."
+                : $"UHP: {report.HeaderStatus}. Last check: {when}. Applicable issues: {report.ApplicableIssues}. Possible: {report.PotentialIssues}.";
+        }
         UhpProtectionText.ToolTip = string.IsNullOrWhiteSpace(report.Source.Detail)
             ? (Ui("Advisories are shown only when an issue list was actually retrieved."))
             : report.Source.Detail;

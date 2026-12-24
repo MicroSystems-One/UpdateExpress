@@ -8,7 +8,7 @@
 
 ## What Update Express does on self-update
 
-1. Downloads the new EXE to `%TEMP%\MicroSystems-UpdateExpress-Update\…` (verify only — **not executed**).
+1. Downloads the new EXE to `%TEMP%\MicroSystems-UpdateExpress-Update\…` (verify only — **not executed**). SHA-256 is checked. Authenticode is checked next: an unsigned channel file is accepted and recorded as unsigned; a signature that is present must be valid and from the expected publisher.
 2. Stages a detached helper named `UpdateExpress-Maintenance.exe` and starts it with `--apply-maintenance upgrade …`.
 3. The helper waits for the UI to exit, then overwrites the installed `UpdateExpress.exe`.
 

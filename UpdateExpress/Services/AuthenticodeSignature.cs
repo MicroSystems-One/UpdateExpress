@@ -9,10 +9,15 @@ namespace UpdateExpress.Services;
 /// The embedded Authenticode signature of a file, as Windows (WinVerifyTrust) judges it, with
 /// the signer and root certificates of the chain Windows built for it.
 /// </summary>
-internal sealed record AuthenticodeSignature(bool Trusted, int TrustError, string SignerName, string SignerOrganization, string RootName, string RootOrganization)
+internal sealed record AuthenticodeSignature(bool Trusted, int TrustError, string SignerName, string SignerOrganization, string RootName, string RootOrganization, bool SignaturePresent = true)
 {
     private const string Microsoft = "Microsoft Corporation";
     private const string MicrosoftRootPrefix = "Microsoft Root Certificate Authority";
+
+    /// <summary>WinVerifyTrust: the file has no Authenticode signature.</summary>
+    internal const int TrustENoSignature = unchecked((int)0x800B0100);
+    /// <summary>WinVerifyTrust: this file type cannot carry an Authenticode signature.</summary>
+    internal const int TrustESubjectFormUnknown = unchecked((int)0x800B0003);
 
     /// <summary>
     /// Trusted by Windows, signed by Microsoft Corporation, and chained to one of Microsoft's
@@ -54,7 +59,11 @@ internal sealed record AuthenticodeSignature(bool Trusted, int TrustError, strin
             Marshal.StructureToPtr(fileInfo, filePtr, false);
             structMarshalled = true;
             int result = WinVerifyTrust(InvalidHandle, ref GenericVerifyV2, ref data);
-            if (result != 0) return new(false, result, "", "", "", "");
+            if (result != 0)
+            {
+                bool present = result != TrustENoSignature && result != TrustESubjectFormUnknown;
+                return new(false, result, "", "", "", "", present);
+            }
 
             var chain = ReadSignerChain(data.hWVTStateData);
             try
