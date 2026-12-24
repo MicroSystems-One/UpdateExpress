@@ -79,6 +79,20 @@ public static class HistoryPdfReport
             $"Report closed {closed}. Failed events in this history: {failed}.");
     }
 
+    /// <summary>
+    /// Closing headline and detail, wrapped for 11-point Helvetica-Bold.
+    /// </summary>
+    internal static IReadOnlyList<string> ClosingPdfLines(int eventCount, int failed, string closed)
+    {
+        var closing = ClosingLines(eventCount, failed, closed);
+        return Wrap(closing.Headline, ClosingWrapWidth)
+            .Concat(Wrap(closing.Detail, ClosingWrapWidth))
+            .ToList();
+    }
+
+    /// <summary>11-point bold needs a shorter line than the 9-point body text.</summary>
+    internal const int ClosingWrapWidth = 72;
+
     public static void Write(string filename, IReadOnlyList<UpdateEntry> entries, string scope)
     {
         const int maxLines = 53;
@@ -117,12 +131,13 @@ public static class HistoryPdfReport
         }
         int failed = entries.Count(e => e.IsHistoryFailed);
         string closed = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss zzz");
-        if (lines.Count > 0 && lines.Count + 3 > maxLines)
+        var closingLines = ClosingPdfLines(entries.Count, failed, closed);
+        int neededClosing = 1 + closingLines.Count;
+        if (lines.Count > 0 && lines.Count + neededClosing > maxLines)
         { pages.Add(lines); lines = new List<PdfLine>(); }
         Add("");
-        var closing = ClosingLines(entries.Count, failed, closed);
-        Add(closing.Headline, true);
-        Add(closing.Detail, true);
+        foreach (var line in closingLines)
+            Add(line, true);
         if (lines.Count > 0) pages.Add(lines);
         if (pages.Count == 0) pages.Add(new List<PdfLine> { new("No history events.", false) });
 

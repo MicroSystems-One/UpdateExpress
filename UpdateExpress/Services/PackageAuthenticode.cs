@@ -1,16 +1,57 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace UpdateExpress.Services;
 
 /// <summary>
 /// Authenticode policy for downloaded packages. An unsigned file is allowed where the
 /// current channel is still unsigned. A signature that is present must be valid and
-/// from an expected publisher.
+/// from an expected publisher identity.
 /// </summary>
 internal static class PackageAuthenticode
 {
     internal static readonly string[] SelfUpdatePublishers = ["MicroSystems"];
+
+    private static readonly string[] MicrosoftPublishers =
+    [
+        "Microsoft Corporation",
+        "Microsoft Windows",
+        "Microsoft Windows Hardware Compatibility Publisher"
+    ];
+
+    private static readonly string[] LenovoPublishers =
+    [
+        "Lenovo",
+        "Lenovo Group Ltd.",
+        "Lenovo Group Ltd",
+        "Lenovo (United States) Inc.",
+        "Lenovo (United States) Inc",
+        "Lenovo PC HK Limited"
+    ];
+
+    private static readonly string[] DellPublishers =
+    [
+        "Dell Inc.",
+        "Dell Inc",
+        "Dell Technologies Inc.",
+        "Dell Technologies Inc",
+        "Dell Technologies",
+        "Dell Products L.P.",
+        "Dell Products LP"
+    ];
+
+    private static readonly string[] HpPublishers =
+    [
+        "HP Inc.",
+        "HP Inc",
+        "Hewlett-Packard Company",
+        "Hewlett-Packard",
+        "Hewlett Packard Company",
+        "Hewlett Packard",
+        "HP Development Company, L.P.",
+        "HP Development Company LP"
+    ];
 
     internal readonly record struct Decision(bool Accepted, bool Unsigned, string Detail);
 
@@ -37,40 +78,37 @@ internal static class PackageAuthenticode
 
     internal static IReadOnlyList<string> OemPublishers(string? brand, string? url)
     {
-        var publishers = new List<string>
-        {
-            "Microsoft",
-            "Microsoft Corporation",
-            "Microsoft Windows Hardware Compatibility Publisher"
-        };
-        string key = (brand ?? "") + " " + (url ?? "");
-        if (Contains(key, "lenovo"))
-            publishers.Add("Lenovo");
-        if (Contains(key, "dell"))
-            publishers.Add("Dell");
-        if (Contains(key, "hewlett") || Contains(key, "hp.com") || Contains(key, "hp ") ||
+        var publishers = new List<string>(MicrosoftPublishers);
+        string key = ((brand ?? "") + " " + (url ?? "")).ToLowerInvariant();
+        if (key.Contains("lenovo", StringComparison.Ordinal))
+            publishers.AddRange(LenovoPublishers);
+        if (key.Contains("dell", StringComparison.Ordinal))
+            publishers.AddRange(DellPublishers);
+        if (key.Contains("hewlett", StringComparison.Ordinal) ||
+            key.Contains("hp.com", StringComparison.Ordinal) ||
             string.Equals((brand ?? "").Trim(), "HP", StringComparison.OrdinalIgnoreCase))
-        {
-            publishers.Add("HP Inc");
-            publishers.Add("Hewlett-Packard");
-            publishers.Add("Hewlett Packard");
-            publishers.Add("HP Development");
-        }
+            publishers.AddRange(HpPublishers);
         return publishers;
     }
 
     internal static bool PublisherMatches(AuthenticodeSignature signature, IReadOnlyList<string> expectedPublishers)
     {
+        string organization = Normalize(signature.SignerOrganization);
+        string name = Normalize(signature.SignerName);
         foreach (var expected in expectedPublishers)
         {
-            if (string.IsNullOrWhiteSpace(expected)) continue;
-            if (Contains(signature.SignerOrganization, expected) || Contains(signature.SignerName, expected))
+            string identity = Normalize(expected);
+            if (identity.Length == 0) continue;
+            if (organization == identity || name == identity)
                 return true;
         }
         return false;
     }
 
-    private static bool Contains(string? value, string token) =>
-        !string.IsNullOrWhiteSpace(value) &&
-        value.Contains(token, StringComparison.OrdinalIgnoreCase);
+    internal static string Normalize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "";
+        var parts = value.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return string.Join(' ', parts).ToLowerInvariant();
+    }
 }

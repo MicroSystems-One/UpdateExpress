@@ -90,6 +90,23 @@ public class SevenImprovementsTests
     }
 
     [Fact]
+    public void Publisher_match_requires_an_exact_normalized_identity()
+    {
+        var consulting = new AuthenticodeSignature(true, 0, "MicroSystems Consulting Ltd", "MicroSystems Consulting Ltd", "Root", "Root", SignaturePresent: true);
+        Assert.False(PackageAuthenticode.PublisherMatches(consulting, PackageAuthenticode.SelfUpdatePublishers));
+        Assert.False(PackageAuthenticode.Evaluate(consulting, PackageAuthenticode.SelfUpdatePublishers, allowUnsigned: true).Accepted);
+
+        var microsystems = new AuthenticodeSignature(true, 0, "  microsystems  ", "MicroSystems", "Root", "Root", SignaturePresent: true);
+        Assert.True(PackageAuthenticode.PublisherMatches(microsystems, PackageAuthenticode.SelfUpdatePublishers));
+
+        var dellSubstring = new AuthenticodeSignature(true, 0, "Dell Backup Tools", "NotDell Software LLC", "Root", "Root", SignaturePresent: true);
+        Assert.False(PackageAuthenticode.PublisherMatches(dellSubstring, PackageAuthenticode.OemPublishers("Dell", "https://dl.dell.com/x.exe")));
+
+        var dellExact = new AuthenticodeSignature(true, 0, "Dell Inc.", "Dell Inc.", "Root", "Root", SignaturePresent: true);
+        Assert.True(PackageAuthenticode.PublisherMatches(dellExact, PackageAuthenticode.OemPublishers("Dell", "https://dl.dell.com/x.exe")));
+    }
+
+    [Fact]
     public void Proxy_copy_says_the_saved_profile_is_only_for_this_apps_connection_test()
     {
         const string english = "The saved profile is only for this app's connection test. The test result is not a verdict for Windows Update or WinGet. Saving does not change Windows, Windows Update, WinGet, or the system proxy. When PAC is enabled, the connection test downloads and runs the PAC script.";
@@ -137,11 +154,27 @@ public class SevenImprovementsTests
             string pdf = File.ReadAllText(path);
             Assert.DoesNotContain("This computer is up to date.", pdf);
             Assert.Contains("does not confirm that this computer is up to date", pdf);
+            Assert.Contains("fresh update search", pdf);
         }
         finally
         {
             try { File.Delete(path); } catch { }
         }
+    }
+
+    [Fact]
+    public void History_pdf_closing_detail_is_wrapped_and_keeps_the_fresh_search_rule()
+    {
+        var wrapped = HistoryPdfReport.ClosingPdfLines(4, 0, "2026-12-24 12:00:00 +01:00");
+        Assert.True(wrapped.Count >= 3);
+        Assert.All(wrapped, line => Assert.True(line.Length <= HistoryPdfReport.ClosingWrapWidth, line));
+        Assert.Contains("does not confirm that this computer is up to date", string.Join(" ", wrapped));
+        Assert.Contains("fresh update search is required", string.Join(" ", wrapped));
+        Assert.DoesNotContain(wrapped, line => line.Contains("This computer is up to date.", StringComparison.Ordinal));
+
+        var empty = HistoryPdfReport.ClosingPdfLines(0, 0, "2026-12-24 12:00:00 +01:00");
+        Assert.All(empty, line => Assert.True(line.Length <= HistoryPdfReport.ClosingWrapWidth, line));
+        Assert.Contains("fresh update search is required", string.Join(" ", empty));
     }
 
     [Fact]
