@@ -32,6 +32,12 @@ internal sealed class PendingRebootState
     /// countdown at <see cref="EarliestRebootAt"/>.
     /// </summary>
     public DateTime? RestartAt { get; set; }
+    /// <summary>
+    /// Set when an unattended no-user install deferred the restart until outside active hours.
+    /// The session-0 service may perform that restart later only while the saved choice is on
+    /// and nobody is logged on.
+    /// </summary>
+    public bool Unattended { get; set; }
 }
 
 /// <summary>
@@ -148,7 +154,8 @@ internal static class RebootCoordinator
         DateTime earliest,
         string reason,
         DateTime? restartAt = null,
-        bool log = true)
+        bool log = true,
+        bool unattended = false)
     {
         var state = new PendingRebootState
         {
@@ -157,7 +164,8 @@ internal static class RebootCoordinator
             Reason = reason,
             Source = source,
             Cancelled = false,
-            RestartAt = restartAt
+            RestartAt = restartAt,
+            Unattended = unattended
         };
         try
         {
@@ -303,7 +311,8 @@ internal static class RebootCoordinator
                 pending.Source,
                 slip,
                 (pending.Reason ?? "") + " (waiting for application installs)",
-                pending.RestartAt is null ? null : slip.AddSeconds(seconds));
+                pending.RestartAt is null ? null : slip.AddSeconds(seconds),
+                unattended: pending.Unattended);
             AgentLog.Write($"Deferred {pending.Source} reboot until {slip:O} — applications install queue active.");
             return;
         }
@@ -332,13 +341,21 @@ internal static class RebootCoordinator
             if (IsInsideActiveHours(reboot, DateTime.Now))
             {
                 // Slip to next outside window if clock drifted into active hours.
-                SchedulePending(pending.Source, NextOutsideActiveHours(reboot, DateTime.Now), pending.Reason);
+                SchedulePending(
+                    pending.Source,
+                    NextOutsideActiveHours(reboot, DateTime.Now),
+                    pending.Reason,
+                    unattended: pending.Unattended);
                 return;
             }
 
             if (!allowUiPrompt)
             {
-                // Session-0 service cannot prompt; leave pending for the tray agent.
+                // A normal deferred restart stays for the tray agent. An unattended no-user
+                // restart may run here after active hours, but only while the saved choice
+                // is on and nobody is logged on. Recheck the session immediately before it.
+                if (pending.Unattended && TryStartUnattendedServiceRestart(pending, seconds))
+                    return;
                 return;
             }
 
@@ -356,6 +373,51 @@ internal static class RebootCoordinator
 
         ClearPending();
         StartCountdownReboot(pending.Source, seconds, comment, showUi: false);
+    }
+
+    /// <summary>
+    /// After active hours, the service may finish a restart that an unattended install deferred.
+    /// The saved policy and the logged-on session are loaded again immediately before the restart.
+    /// </summary>
+    internal static bool ServiceMayPerformUnattendedRestart(
+        PendingRebootState pending,
+        UpdatePolicy policy,
+        bool userLoggedOn,
+        DateTime now)
+    {
+        policy.Normalize();
+        if (!pending.Unattended || pending.Cancelled) return false;
+        if (pending.EarliestRebootAt is not DateTime due || now < due) return false;
+        if (!NoUserWindowsUpdateInstaller.MayInstall(policy, userLoggedOn)) return false;
+        var reboot = policy.WindowsAutomation.AutoReboot;
+        if (!reboot.Enabled) return false;
+        if (!string.Equals((reboot.Mode ?? "").Trim(), "outsideActiveHours", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return !IsInsideActiveHours(reboot, now);
+    }
+
+    private static bool TryStartUnattendedServiceRestart(PendingRebootState pending, int seconds)
+    {
+        var policy = UpdatePolicy.Load();
+        policy.Normalize();
+        if (!ServiceMayPerformUnattendedRestart(
+                pending, policy, InteractiveUserSession.AnyUserLoggedOn(), DateTime.Now))
+            return false;
+
+        // Load the policy and the session again immediately before the restart starts.
+        policy = UpdatePolicy.Load();
+        policy.Normalize();
+        if (!ServiceMayPerformUnattendedRestart(
+                pending, policy, InteractiveUserSession.AnyUserLoggedOn(), DateTime.Now))
+            return false;
+
+        ClearPending();
+        StartCountdownReboot(
+            pending.Source,
+            seconds,
+            "Windows Update Express: restart after updates. Save your work.",
+            showUi: false);
+        return true;
     }
 
     /// <summary>

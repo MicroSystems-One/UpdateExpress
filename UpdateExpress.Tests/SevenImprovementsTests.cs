@@ -62,8 +62,10 @@ public class SevenImprovementsTests
         File.WriteAllBytes(path, new byte[2048]);
         try
         {
-            OemPackageDownload.VerifyPackageSignature(path, "Dell", "https://dl.dell.com/folder/package.exe");
-            Assert.True(File.Exists(path));
+            var unsigned = Assert.Throws<InvalidOperationException>(() =>
+                OemPackageDownload.VerifyPackageSignature(path, "Dell", "https://dl.dell.com/folder/package.exe"));
+            Assert.Contains("Authenticode", unsigned.Message);
+            Assert.False(File.Exists(path));
         }
         finally
         {
@@ -73,19 +75,19 @@ public class SevenImprovementsTests
         var failed = PackageAuthenticode.Evaluate(
             new AuthenticodeSignature(false, unchecked((int)0x80096010), "", "", "", "", SignaturePresent: true),
             PackageAuthenticode.OemPublishers("Dell", "https://dl.dell.com/x.exe"),
-            allowUnsigned: true);
+            allowUnsigned: false);
         Assert.False(failed.Accepted);
 
         var wrongPublisher = PackageAuthenticode.Evaluate(
             new AuthenticodeSignature(true, 0, "Other", "Other Vendor", "Root", "Root", SignaturePresent: true),
             PackageAuthenticode.OemPublishers("Lenovo", "https://download.lenovo.com/x.exe"),
-            allowUnsigned: true);
+            allowUnsigned: false);
         Assert.False(wrongPublisher.Accepted);
 
         var dell = PackageAuthenticode.Evaluate(
             new AuthenticodeSignature(true, 0, "Dell Inc", "Dell Inc.", "Root", "Root", SignaturePresent: true),
             PackageAuthenticode.OemPublishers("Dell", "https://dl.dell.com/x.exe"),
-            allowUnsigned: true);
+            allowUnsigned: false);
         Assert.True(dell.Accepted);
     }
 

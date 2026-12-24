@@ -77,6 +77,11 @@ public sealed class UpdatePolicy
     public string InstallTime { get; set; } = "";
     /// <summary>When true, an install clock inside working hours is an explicit choice. Existing schedules are not rewritten.</summary>
     public bool AllowInstallDuringActiveHours { get; set; }
+    /// <summary>
+    /// When true, the Windows service may install Windows updates the existing policy already
+    /// allows while no user is logged on. Off by default. Drivers and WinGet stay with the tray agent.
+    /// </summary>
+    public bool InstallWindowsUpdatesWhenNoUserLoggedOn { get; set; }
 
     private static string PathName => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

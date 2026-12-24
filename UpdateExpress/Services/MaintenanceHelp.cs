@@ -255,6 +255,13 @@ internal static class MaintenanceHelp
             "Diagnostikk for bakgrunnsagent",
             "Skriver ekstra agentaktivitet til den lokale detaljloggen. Vanlige installasjonssteg logges alltid.\n\n" +
             "Eksempel: På — feilsøking av en tapt plan kan inkludere ekstra agentlinjer i detaljloggen. Av — bare vanlig installasjonslogging."),
+        ["noUserWindowsUpdates"] = new(
+            "Windows updates when no user is logged on",
+            "Lets the Windows service install Windows updates that the saved policy already allows while nobody is logged on. Off by default. When it is off, the service still runs Defender and finishes an already confirmed restart, and it does not install Windows updates, drivers, or WinGet packages.\n\n" +
+            "Example: On a server with nobody signed in, critical updates can install at the saved installation time. Drivers and applications still wait for a signed-in user.",
+            "Windows-oppdateringer når ingen bruker er pålogget",
+            "Lar Windows-tjenesten installere Windows-oppdateringer som den lagrede policyen allerede tillater mens ingen er pålogget. Av som standard. Når den er av, kjører tjenesten fortsatt Defender og fullfører en allerede bekreftet omstart, og den installerer ikke Windows-oppdateringer, drivere eller WinGet-pakker.\n\n" +
+            "Eksempel: På en server uten pålogget bruker kan kritiske oppdateringer installeres til lagret installasjonstid. Drivere og programmer venter fortsatt på en pålogget bruker."),
         ["saveChanges"] = new(
             "Save changes",
             "Writes the policy and schedule files with what you see in the form. Existing restart permission is kept as shown.\n\n" +

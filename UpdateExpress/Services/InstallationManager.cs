@@ -93,10 +93,12 @@ internal static class InstallationManager
                 dialog.InstallDaysMask,
                 dialog.InstallTime,
                 dialog.RebootChoice,
-                mirrorMachine: allUsers || dialog.InstallWindowsService);
+                mirrorMachine: allUsers || dialog.InstallWindowsService,
+                installWindowsUpdatesWhenNoUserLoggedOn: dialog.InstallWindowsUpdatesWhenNoUserLoggedOn);
             AgentLog.WriteInstall(
                 $"Install options saved: profile={dialog.SetupProfile}; hours={dialog.ActiveHoursStart}-{dialog.ActiveHoursEnd}; " +
-                $"days={dialog.InstallDaysMask}; time={dialog.InstallTime}; reboot={dialog.RebootChoice}; service={dialog.InstallWindowsService}; SetupCompleted=true");
+                $"days={dialog.InstallDaysMask}; time={dialog.InstallTime}; reboot={dialog.RebootChoice}; service={dialog.InstallWindowsService}; " +
+                $"noUserWindowsUpdates={dialog.InstallWindowsUpdatesWhenNoUserLoggedOn}; SetupCompleted=true");
             MachineTag.Save(dialog.MachineTagValue);
         }
         catch (Exception ex)

@@ -42,6 +42,19 @@ public partial class MainWindow
 
     private void NavSettings_Click(object sender, RoutedEventArgs e) => ShowShellPage("settings");
 
+    private void UnattendedScript_Click(object sender, RoutedEventArgs e)
+    {
+        var snapshot = UnattendedInstallSnapshot.LoadFromDisk();
+        string script = UnattendedInstallScript.Build(snapshot);
+        bool norwegian = _schedule.Language == "no";
+        string notes = UnattendedInstallScript.WindowNotes(
+            norwegian,
+            WindowsProductType.IsServerOs,
+            snapshot.Policy.WindowsAutomation.AutoReboot.Enabled);
+        var window = new UnattendedScriptWindow(this, script, notes, norwegian);
+        window.ShowDialog();
+    }
+
     private void NavOverview_Click(object sender, RoutedEventArgs e) => ShowShellPage("overview");
 
     private void NavToggle_Click(object sender, RoutedEventArgs e)
@@ -480,6 +493,12 @@ public partial class MainWindow
         // Check for updates belongs only on Oppdateringer — not Helsesjekk status / Complete / Maintenance / Tools.
         if (ScanButton is not null)
             ScanButton.Visibility = _shellPage == "updates" ? Visibility.Visible : Visibility.Collapsed;
+        if (UnattendedScriptButton is not null)
+        {
+            bool showScript = _shellPage is "maintenance" or "settings";
+            UnattendedScriptButton.Visibility = showScript ? Visibility.Visible : Visibility.Collapsed;
+            UnattendedScriptButton.Content = Ui("Unattended script");
+        }
         PlaceInternetStartButton();
         RefreshWindows11AssistantButton();
         RefreshUpdateStatusPanel();

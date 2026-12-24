@@ -30,9 +30,17 @@ Existing installations keep the saved reboot mode. Restore defaults and the heal
 
 Profiles fill the form. They do not save and they do not start an installation.
 
+## Windows updates when no user is logged on
+
+`Install Windows updates when no user is logged on` is a yes/no choice on this page and on the installer options. It is off by default. Both write the same saved policy value. When it is on, the Windows service may install Windows updates that the saved policy already allows while nobody is logged on. When it is off, the service keeps the earlier behavior: it runs Defender and finishes an already confirmed restart, and it does not install Windows updates, drivers, or WinGet packages. Drivers and WinGet packages stay with the signed-in user's background agent. The service checks the saved choice and the logged-on session again immediately before an unattended install and before an unattended restart. A restart deferred until outside active hours can be finished by the service after those hours while the choice is still on and nobody is logged on.
+
+## Unattended install script
+
+One shared button, `Unattended script`, appears on Maintenance and Settings. It reads the saved Maintenance and Settings files and opens a window with a PowerShell script. Unsaved Maintenance edits are not included. The script uses `--apply-maintenance` with `--silent`, then `--finalize-shortcuts`. See [`unattended-install-script.md`](unattended-install-script.md).
+
 ## Notifications
 
-Older `schedule.json` files have no notice flags. Missing flags stay on, so current notices continue, including when the main window is closed. Scheduled maintenance follows the existing reminder switch. Turning a notice off hides that balloon. The test notification still opens the reminder dialog.
+Older `schedule.json` files have no notice flags. Missing flags stay on, so current notices continue, including when the main window is closed. Scheduled maintenance follows the existing reminder switch. Turning a notice off hides that balloon. The tray balloon for new updates follows the language choice and the Available updates notice setting, the same way other balloons go through that filter. The test notification still opens the reminder dialog.
 
 ## Protection
 

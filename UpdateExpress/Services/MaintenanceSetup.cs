@@ -212,7 +212,8 @@ internal static class MaintenanceSetup
         int daysMask,
         string installTime,
         string rebootChoice,
-        bool mirrorMachine = false)
+        bool mirrorMachine = false,
+        bool installWindowsUpdatesWhenNoUserLoggedOn = false)
     {
         var policy = UpdatePolicy.Load();
         policy.Normalize();
@@ -230,6 +231,7 @@ internal static class MaintenanceSetup
                 : "confirm";
         policy.WindowsAutomation.NeverAutoReboot = !policy.WindowsAutomation.AutoReboot.Enabled;
         policy.SetupProfile = (profile ?? "private").Trim().ToLowerInvariant();
+        policy.InstallWindowsUpdatesWhenNoUserLoggedOn = installWindowsUpdatesWhenNoUserLoggedOn;
         policy.SetupCompleted = true;
         policy.Save();
         if (mirrorMachine)

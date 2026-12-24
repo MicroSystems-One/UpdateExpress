@@ -83,6 +83,17 @@ internal sealed class UpdateExpressServiceWorker : BackgroundService
                     {
                         AgentLog.WriteInstall("Service reminder reboot poll failed: " + rex.Message);
                     }
+                    // Off by default. When the saved choice is on, and nobody is logged on,
+                    // install Windows updates the existing policy already allows. Drivers and
+                    // WinGet packages stay with the signed-in user's agent.
+                    if (policy.InstallWindowsUpdatesWhenNoUserLoggedOn)
+                    {
+                        try { await NoUserWindowsUpdateInstaller.RunDueAsync().ConfigureAwait(false); }
+                        catch (Exception wex)
+                        {
+                            AgentLog.WriteInstall("Service Windows Update poll failed: " + wex.Message);
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -97,7 +108,7 @@ internal sealed class UpdateExpressServiceWorker : BackgroundService
             {
                 var pending = RebootCoordinator.LoadPending();
                 if (pending is { Cancelled: false, EarliestRebootAt: DateTime due }
-                    && RebootCoordinator.IsCommitted(pending))
+                    && (RebootCoordinator.IsCommitted(pending) || pending.Unattended))
                 {
                     var until = due - DateTime.Now;
                     if (until <= TimeSpan.Zero) delay = TimeSpan.FromSeconds(15);

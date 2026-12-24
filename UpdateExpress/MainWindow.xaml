@@ -866,6 +866,7 @@
     </StackPanel>
    </StackPanel>
    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+    <Button x:Name="UnattendedScriptButton" Click="UnattendedScript_Click" Visibility="Collapsed" Content="Unattended script" Margin="0,0,6,0" Height="27" MinHeight="27" MaxHeight="27" Padding="10,0" FontSize="14" VerticalAlignment="Center" Cursor="Hand" Focusable="True" AutomationProperties.Name="Unattended script"/>
     <Button x:Name="Windows11AssistantButton" Click="Windows11Assistant_Click" Visibility="Collapsed" Content="Windows 11 Assistant" Margin="0,0,6,0" Height="27" MinHeight="27" MaxHeight="27" Padding="10,0" FontSize="14" VerticalAlignment="Center" Cursor="Hand" Focusable="True" AutomationProperties.Name="Windows 11 Assistant"/>
     <TextBlock x:Name="Windows11AssistantTestMark" Visibility="Collapsed" Text="TEST" FontSize="14" FontWeight="SemiBold" Foreground="#C42B1C" VerticalAlignment="Center" Margin="0,0,6,0"/>
     <!-- OEM support (Lenovo/Dell/HP/…); hidden when manufacturer is unknown/generic. -->
@@ -1340,6 +1341,10 @@
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <CheckBox x:Name="WindowsAutomationEnabled" Style="{StaticResource SwitchCheck}" Content="Enable scheduled maintenance" IsChecked="True" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
             <Button Style="{StaticResource MaintenanceInfoButton}" Tag="scheduledMaintenance" Click="MaintenanceInfo_Click" AutomationProperties.Name="Scheduled maintenance information"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <CheckBox x:Name="InstallWindowsUpdatesWhenNoUserLoggedOn" Style="{StaticResource SwitchCheck}" Content="Install Windows updates when no user is logged on" IsChecked="False" Checked="MaintenanceEdited" Unchecked="MaintenanceEdited"/>
+            <Button Style="{StaticResource MaintenanceInfoButton}" Tag="noUserWindowsUpdates" Click="MaintenanceInfo_Click" AutomationProperties.Name="Windows updates when no user is logged on information"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
             <TextBlock Text="Active working hours" FontSize="14" Foreground="#616161" VerticalAlignment="Center"/>
