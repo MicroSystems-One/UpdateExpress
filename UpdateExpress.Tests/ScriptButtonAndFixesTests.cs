@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -39,6 +41,150 @@ public class ScriptButtonAndFixesTests
         Assert.DoesNotContain("wuauserv", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Unsaved Maintenance edits are not included.", script);
         Assert.Contains("does not change Windows Update policy", script);
+    }
+
+    [Fact]
+    public void Generated_script_keeps_a_path_with_spaces_as_one_argument()
+    {
+        string script = UnattendedInstallScript.Build(SampleSnapshot());
+        Assert.Contains("ConvertTo-UeQuotedArgument $PSCommandPath", script);
+        Assert.Contains("ConvertTo-UeQuotedArgument $ExePath", script);
+        Assert.DoesNotContain("'-File', $PSCommandPath", script);
+        Assert.DoesNotContain("'0', $ExePath,", script);
+
+        string path = @"C:\Program Files\MicroSystems\Update Express\UpdateExpress.exe";
+        string commandPath = @"C:\Users\Public\Update Express install\install.ps1";
+        string temp = Path.Combine(Path.GetTempPath(), "ue-quote-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            string generated = Path.Combine(temp, "generated.ps1");
+            File.WriteAllText(generated, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            string probe = Path.Combine(temp, "probe.ps1");
+            File.WriteAllText(probe, """
+                $ErrorActionPreference = 'Stop'
+                $tokens = $null; $errors = $null
+                $ast = [System.Management.Automation.Language.Parser]::ParseFile('GENERATED', [ref]$tokens, [ref]$errors)
+                if ($errors.Count -gt 0) { throw "The script does not parse: $($errors[0].Message)" }
+                $definition = $ast.Find({ param($n)
+                    $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-UeQuotedArgument' }, $false)
+                if ($null -eq $definition) { throw 'The script has no quoting function.' }
+                . ([scriptblock]::Create($definition.Extent.Text))
+                Add-Type -TypeDefinition @"
+                using System;
+                using System.Runtime.InteropServices;
+                public static class UeArgv {
+                  [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+                  private static extern IntPtr CommandLineToArgvW(string cmd, out int argc);
+                  [DllImport("kernel32.dll")]
+                  private static extern IntPtr LocalFree(IntPtr h);
+                  public static string[] Split(string cmd) {
+                    int argc;
+                    IntPtr ptr = CommandLineToArgvW(cmd, out argc);
+                    if (ptr == IntPtr.Zero) throw new InvalidOperationException("Command line parse failed.");
+                    try {
+                      var args = new string[argc];
+                      for (int i = 0; i < argc; i++)
+                        args[i] = Marshal.PtrToStringUni(Marshal.ReadIntPtr(ptr, i * IntPtr.Size));
+                      return args;
+                    } finally { LocalFree(ptr); }
+                  }
+                }
+                "@
+                $exe = 'EXE_PATH'
+                $scriptPath = 'SCRIPT_PATH'
+                $quotedExe = ConvertTo-UeQuotedArgument $exe
+                $quotedScript = ConvertTo-UeQuotedArgument $scriptPath
+                $install = [UeArgv]::Split(('UpdateExpress.exe --apply-maintenance install 0 ' + $quotedExe + ' machine 1 1 1 1 --silent'))
+                $relaunch = [UeArgv]::Split(('powershell.exe -NoProfile -ExecutionPolicy Bypass -File ' + $quotedScript + ' -ExePath ' + $quotedExe))
+                if ($install.Count -ne 11) { throw "Install argument count was $($install.Count): $($install -join '|')" }
+                if ($install[4] -ne $exe) { throw "Install path was split: $($install -join '|')" }
+                if ($relaunch[5] -ne $scriptPath) { throw "Script path was split: $($relaunch -join '|')" }
+                if ($relaunch[7] -ne $exe) { throw "Relaunch EXE path was split: $($relaunch -join '|')" }
+                Write-Output 'one-argument'
+                """.Replace("GENERATED", generated.Replace("'", "''"))
+                    .Replace("EXE_PATH", path.Replace("'", "''"))
+                    .Replace("SCRIPT_PATH", commandPath.Replace("'", "''")),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            var start = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", probe })
+                start.ArgumentList.Add(argument);
+            using var process = Process.Start(start)!;
+            var error = process.StandardError.ReadToEndAsync();
+            string output = process.StandardOutput.ReadToEnd();
+            Assert.True(process.WaitForExit(60_000), "PowerShell did not finish.");
+            Assert.True(process.ExitCode == 0, $"PowerShell failed ({process.ExitCode}): {error.Result}\n{output}");
+            Assert.Contains("one-argument", output);
+        }
+        finally
+        {
+            try { Directory.Delete(temp, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void No_user_install_rechecks_the_session_before_install_and_before_an_unattended_restart()
+    {
+        string installer = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "NoUserWindowsUpdateInstaller.cs"));
+        int download = installer.IndexOf("WindowsUpdateReader.DownloadSelected", StringComparison.Ordinal);
+        int recheck = installer.IndexOf("ReloadMayContinue(out policy)", download, StringComparison.Ordinal);
+        int install = installer.IndexOf("WindowsUpdateReader.InstallSelected", StringComparison.Ordinal);
+        int arm = installer.IndexOf("ArmRestartWithoutUi(displayName)", StringComparison.Ordinal);
+        Assert.True(download > 0 && recheck > download && install > recheck && arm > install);
+
+        string armBody = installer[installer.IndexOf("internal static void ArmRestartWithoutUi", StringComparison.Ordinal)..];
+        Assert.Contains("ReloadMayContinue(out var policy)", armBody);
+        Assert.Contains("unattended: true", armBody);
+        Assert.Contains("ReloadMayContinue(out policy)", armBody);
+
+        string reboot = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "Services", "RebootCoordinator.cs"));
+        Assert.Contains("ServiceMayPerformUnattendedRestart", reboot);
+        Assert.Contains("InteractiveUserSession.AnyUserLoggedOn()", reboot);
+        Assert.Contains("pending.Unattended", reboot);
+    }
+
+    [Fact]
+    public void Service_may_finish_a_deferred_unattended_restart_only_after_active_hours_when_nobody_is_logged_on()
+    {
+        var policy = new UpdatePolicy
+        {
+            SetupCompleted = true,
+            InstallWindowsUpdatesWhenNoUserLoggedOn = true
+        };
+        policy.WindowsAutomation.Enabled = true;
+        policy.WindowsAutomation.AutoReboot.Enabled = true;
+        policy.WindowsAutomation.AutoReboot.Mode = "outsideActiveHours";
+        policy.WindowsAutomation.AutoReboot.ActiveHoursStart = 7;
+        policy.WindowsAutomation.AutoReboot.ActiveHoursEnd = 18;
+
+        var pending = new PendingRebootState
+        {
+            Unattended = true,
+            Source = "Critical",
+            Reason = "Deferred until outside active hours.",
+            EarliestRebootAt = new DateTime(2026, 12, 24, 18, 0, 0)
+        };
+        var afterHours = new DateTime(2026, 12, 24, 18, 30, 0);
+        var duringHours = new DateTime(2026, 12, 24, 12, 0, 0);
+
+        Assert.True(RebootCoordinator.ServiceMayPerformUnattendedRestart(pending, policy, userLoggedOn: false, afterHours));
+        Assert.False(RebootCoordinator.ServiceMayPerformUnattendedRestart(pending, policy, userLoggedOn: true, afterHours));
+        Assert.False(RebootCoordinator.ServiceMayPerformUnattendedRestart(pending, policy, userLoggedOn: false, duringHours));
+
+        policy.InstallWindowsUpdatesWhenNoUserLoggedOn = false;
+        Assert.False(RebootCoordinator.ServiceMayPerformUnattendedRestart(pending, policy, userLoggedOn: false, afterHours));
+
+        policy.InstallWindowsUpdatesWhenNoUserLoggedOn = true;
+        pending.Unattended = false;
+        Assert.False(RebootCoordinator.ServiceMayPerformUnattendedRestart(pending, policy, userLoggedOn: false, afterHours));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ The script installs Update Express with the existing silent switches:
 1. `--apply-maintenance install … --silent`
 2. `--finalize-shortcuts … --silent`
 
-It then writes this app's own policy and settings from the saved choices.
+It then writes this app's own policy and settings from the saved choices. Paths passed to `Start-Process`, including the installer path and the elevation relaunch, are quoted so a folder name with spaces stays one argument.
 
 ## Installer defaults
 

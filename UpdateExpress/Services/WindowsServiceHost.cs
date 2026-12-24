@@ -108,7 +108,7 @@ internal sealed class UpdateExpressServiceWorker : BackgroundService
             {
                 var pending = RebootCoordinator.LoadPending();
                 if (pending is { Cancelled: false, EarliestRebootAt: DateTime due }
-                    && RebootCoordinator.IsCommitted(pending))
+                    && (RebootCoordinator.IsCommitted(pending) || pending.Unattended))
                 {
                     var until = due - DateTime.Now;
                     if (until <= TimeSpan.Zero) delay = TimeSpan.FromSeconds(15);

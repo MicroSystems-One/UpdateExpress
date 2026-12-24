@@ -32,7 +32,7 @@ Profiles fill the form. They do not save and they do not start an installation.
 
 ## Windows updates when no user is logged on
 
-`Install Windows updates when no user is logged on` is a yes/no choice on this page and on the installer options. It is off by default. Both write the same saved policy value. When it is on, the Windows service may install Windows updates that the saved policy already allows while nobody is logged on. When it is off, the service keeps the earlier behavior: it runs Defender and finishes an already confirmed restart, and it does not install Windows updates, drivers, or WinGet packages. Drivers and WinGet packages stay with the signed-in user's background agent.
+`Install Windows updates when no user is logged on` is a yes/no choice on this page and on the installer options. It is off by default. Both write the same saved policy value. When it is on, the Windows service may install Windows updates that the saved policy already allows while nobody is logged on. When it is off, the service keeps the earlier behavior: it runs Defender and finishes an already confirmed restart, and it does not install Windows updates, drivers, or WinGet packages. Drivers and WinGet packages stay with the signed-in user's background agent. The service checks the saved choice and the logged-on session again immediately before an unattended install and before an unattended restart. A restart deferred until outside active hours can be finished by the service after those hours while the choice is still on and nobody is logged on.
 
 ## Unattended install script
 

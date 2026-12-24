@@ -135,6 +135,18 @@ internal static class NoUserWindowsUpdateInstaller
             AgentLog.WriteInstall($"{displayName} service download failed: " + ex.Message);
         }
 
+        // Scan and download can take a long time. Reload the saved choice and the session
+        // immediately before installation. A sign-in or a turned-off setting stops the install.
+        if (!ReloadMayContinue(out policy))
+        {
+            WindowsAutomationStatus.WriteCategory(
+                category,
+                "Skipped",
+                $"{displayName} install stopped because a user signed in or the saved no-user choice changed.",
+                DateTime.Now.AddMinutes(Math.Max(minInterval, cat.IntervalMinutes)));
+            return;
+        }
+
         List<UpdateEntry> results;
         try
         {
@@ -158,16 +170,36 @@ internal static class NoUserWindowsUpdateInstaller
             DateTime.Now.AddMinutes(Math.Max(minInterval, cat.IntervalMinutes)));
         AgentLog.WriteInstall($"{displayName} service install finished: {ok}/{results.Count}.");
         if (rebootHint)
-            ArmRestartWithoutUi(displayName, policy);
+            ArmRestartWithoutUi(displayName);
+    }
+
+    /// <summary>
+    /// Reload the saved policy and the logged-on session. False when unattended work must stop.
+    /// </summary>
+    internal static bool ReloadMayContinue(out UpdatePolicy policy)
+    {
+        policy = UpdatePolicy.Load();
+        policy.Normalize();
+        bool loggedOn = InteractiveUserSession.AnyUserLoggedOn();
+        if (MayInstall(policy, loggedOn)) return true;
+        AgentLog.WriteInstall(loggedOn
+            ? "Service Windows Update stopped: a user is logged on."
+            : "Service Windows Update stopped: the saved no-user choice is off or maintenance is not ready.");
+        return false;
     }
 
     /// <summary>
     /// Follows the saved restart choice. Confirm mode waits for a later signed-in user.
     /// Automatic restart is not turned on here.
     /// </summary>
-    internal static void ArmRestartWithoutUi(string source, UpdatePolicy policy)
+    internal static void ArmRestartWithoutUi(string source)
     {
-        policy.Normalize();
+        if (!ReloadMayContinue(out var policy))
+        {
+            AgentLog.WriteInstall($"{source}: unattended restart not started; a user is logged on or the saved choice is off.");
+            return;
+        }
+
         var reboot = policy.WindowsAutomation.AutoReboot;
         if (!reboot.Enabled)
         {
@@ -181,10 +213,21 @@ internal static class NoUserWindowsUpdateInstaller
             if (RebootCoordinator.IsInsideActiveHours(reboot, DateTime.Now))
             {
                 var when = RebootCoordinator.NextOutsideActiveHours(reboot, DateTime.Now);
-                RebootCoordinator.SchedulePending(source, when, "Deferred until outside active hours.");
+                RebootCoordinator.SchedulePending(
+                    source,
+                    when,
+                    "Deferred until outside active hours.",
+                    unattended: true);
                 return;
             }
 
+            if (!ReloadMayContinue(out policy))
+            {
+                AgentLog.WriteInstall($"{source}: unattended restart not started; a user is logged on or the saved choice is off.");
+                return;
+            }
+
+            reboot = policy.WindowsAutomation.AutoReboot;
             RebootCoordinator.StartCountdownReboot(
                 source,
                 reboot.CountdownSeconds,

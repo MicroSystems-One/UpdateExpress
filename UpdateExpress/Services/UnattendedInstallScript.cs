@@ -115,9 +115,14 @@ internal static class UnattendedInstallScript
         sb.AppendLine("    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)");
         sb.AppendLine("}");
         sb.AppendLine();
+        sb.AppendLine("function ConvertTo-UeQuotedArgument([string]$Value) {");
+        sb.AppendLine("    if ([string]::IsNullOrEmpty($Value)) { return '\"\"' }");
+        sb.AppendLine("    return '\"' + $Value.Replace('\"', '\\\"') + '\"'");
+        sb.AppendLine("}");
+        sb.AppendLine();
         sb.AppendLine("if (-not (Test-UeAdmin)) {");
-        sb.AppendLine("    $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)");
-        sb.AppendLine("    if ($ExePath) { $relaunch += @('-ExePath', $ExePath) }");
+        sb.AppendLine("    $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-UeQuotedArgument $PSCommandPath))");
+        sb.AppendLine("    if ($ExePath) { $relaunch += @('-ExePath', (ConvertTo-UeQuotedArgument $ExePath)) }");
         sb.AppendLine("    $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $relaunch -Wait -PassThru");
         sb.AppendLine("    if ($null -eq $p) { throw 'Administrator rights are required.' }");
         sb.AppendLine("    exit $p.ExitCode");
@@ -183,7 +188,7 @@ internal static class UnattendedInstallScript
         sb.AppendLine();
         sb.AppendLine("Write-UeAppFiles");
         sb.AppendLine("$env:UE_SILENT = '1'");
-        sb.AppendLine("$installArgs = @('--apply-maintenance', 'install', '0', $ExePath, $Scope, $Desktop, $StartMenu, $Agent, $Taskbar)");
+        sb.AppendLine("$installArgs = @('--apply-maintenance', 'install', '0', (ConvertTo-UeQuotedArgument $ExePath), $Scope, $Desktop, $StartMenu, $Agent, $Taskbar)");
         sb.AppendLine("if ($WindowsService) { $installArgs += '--windows-service' }");
         sb.AppendLine("$installArgs += '--silent'");
         sb.AppendLine("$install = Start-Process -FilePath $ExePath -ArgumentList $installArgs -Wait -PassThru -WindowStyle Hidden");
