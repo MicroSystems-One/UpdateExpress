@@ -12,6 +12,7 @@ namespace UpdateExpress;
 public partial class MainWindow
 {
     private HealthStatusReport? _healthStatusReport;
+    private string? _healthQrPayload;
     private CancellationTokenSource? _healthStatusCts;
     private bool _healthStatusBusy;
     private bool _includeInternetTest;
@@ -402,6 +403,7 @@ public partial class MainWindow
         if (HealthStatusReportBody is not null)
             HealthStatusReportBody.Visibility = Visibility.Visible;
 
+        ApplyHealthQr(snapshot);
         if (HealthStatusReportHeading is not null)
             HealthStatusReportHeading.Text = screen.ReportTitle;
         if (HealthStatusIdentityLine is not null)
@@ -448,6 +450,75 @@ public partial class MainWindow
             HealthStatusPdfButton.IsEnabled = true;
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.IsEnabled = true;
+    }
+
+    private void ApplyHealthQr(HealthAssessmentSnapshot snapshot)
+    {
+        if (HealthStatusQrCaption is not null)
+            HealthStatusQrCaption.Text = Ui("Health report QR");
+        if (HealthStatusQrImage is null) return;
+        try
+        {
+            _healthQrPayload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+            ShowHealthQrImage(HealthStatusQrImage, _healthQrPayload, enlarged: false);
+            HealthStatusQrImage.ToolTip = Ui("Click the QR code to enlarge it for scanning.");
+            if (HealthStatusQrPanel is not null)
+                HealthStatusQrPanel.Visibility = Visibility.Visible;
+        }
+        catch
+        {
+            _healthQrPayload = null;
+            HealthStatusQrImage.Source = null;
+            if (HealthStatusQrPanel is not null)
+                HealthStatusQrPanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ShowHealthQrImage(System.Windows.Controls.Image image, string payload, bool enlarged)
+    {
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(image.IsLoaded ? image : this);
+        int modules = HealthQrCode.Modules(payload).GetLength(0);
+        double maxDip = enlarged
+            ? Math.Max(320, SystemParameters.WorkArea.Width * 0.8)
+            : Math.Max(240, HealthStatusSection?.ActualWidth > 40 ? HealthStatusSection.ActualWidth - 24 : 640);
+        int ppm = HealthQrCode.ChoosePixelsPerModule(
+            modules,
+            dpi.DpiScaleX,
+            maxDip,
+            enlarged ? HealthQrCode.EnlargedPixelsPerModule : HealthQrCode.PreferredPixelsPerModule);
+        var bitmap = HealthQrCode.ToBitmap(payload, ppm, dpi.DpiScaleX);
+        image.Source = bitmap;
+        image.Width = HealthQrCode.DisplayDip(modules, ppm, dpi.DpiScaleX);
+        image.Height = image.Width;
+        image.Stretch = System.Windows.Media.Stretch.None;
+    }
+
+    private void HealthStatusQr_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_healthQrPayload)) return;
+        var image = new System.Windows.Controls.Image
+        {
+            SnapsToDevicePixels = true,
+            UseLayoutRounding = true,
+            Stretch = System.Windows.Media.Stretch.None
+        };
+        System.Windows.Media.RenderOptions.SetBitmapScalingMode(image, System.Windows.Media.BitmapScalingMode.NearestNeighbor);
+        var window = new Window
+        {
+            Title = Ui("Health report QR"),
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize,
+            Background = System.Windows.Media.Brushes.White,
+            Content = new System.Windows.Controls.Border
+            {
+                Padding = new Thickness(16),
+                Child = image
+            }
+        };
+        window.Loaded += (_, _) => ShowHealthQrImage(image, _healthQrPayload, enlarged: true);
+        window.ShowDialog();
     }
 
     private void ApplyInternetSection(HealthScreenPresentation.InternetBlock? internet)
@@ -543,6 +614,8 @@ public partial class MainWindow
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.Content = Ui("Print");
         ApplyInternetHistoryHeaders();
+        if (HealthStatusQrCaption is not null)
+            HealthStatusQrCaption.Text = Ui("Health report QR");
         _healthInternetLiveView?.ApplyLanguage(_schedule.Language == "no");
         if (_healthStatusReport is not null && HealthStatusInternetLiveHost?.Visibility != Visibility.Visible)
             ApplyHealthStatusReport(_healthStatusReport);

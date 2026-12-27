@@ -1,0 +1,211 @@
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using UpdateExpress.Models;
+using UpdateExpress.Services;
+using UpdateExpress.Services.Health;
+using UpdateExpress.Services.Security.Providers;
+using Xunit;
+
+namespace UpdateExpress.Tests;
+
+public class HealthQrPayloadTests
+{
+    [Fact]
+    public void Payload_includes_check_statuses_and_excludes_internet_history()
+    {
+        string historyPath = Path.Combine(Path.GetTempPath(), "ue-health-qr-history-" + Guid.NewGuid().ToString("N") + ".json");
+        NetworkInternetHistoryStore.PathOverride = historyPath;
+        try
+        {
+            File.WriteAllText(historyPath, """
+                [
+                  {
+                    "At": "2026-12-20T10:00:00+01:00",
+                    "DownloadMbps": 999.91,
+                    "UploadMbps": 888.82,
+                    "IdlePingMs": 77.7,
+                    "SharedScore": 12
+                  }
+                ]
+                """);
+
+            var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+            var snapshot = report.Assessment!;
+            string payload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+
+            Assert.StartsWith(HealthQrPayload.Prefix, payload);
+            using var doc = JsonDocument.Parse(payload[HealthQrPayload.Prefix.Length..]);
+            var root = doc.RootElement;
+            Assert.Equal(1, root.GetProperty("v").GetInt32());
+            Assert.Equal(snapshot.ReportId, root.GetProperty("reportId").GetString());
+            Assert.Equal(snapshot.AppVersion, root.GetProperty("appVersion").GetString());
+            Assert.Equal(snapshot.Identity.DeviceName, root.GetProperty("deviceName").GetString());
+
+            var checks = root.GetProperty("checks");
+            Assert.Equal(snapshot.Checks.Count, checks.GetArrayLength());
+            for (int i = 0; i < snapshot.Checks.Count; i++)
+            {
+                Assert.Equal(snapshot.Checks[i].Id, checks[i][0].GetString());
+                Assert.Equal(snapshot.Checks[i].Status.ToString(), checks[i][1].GetString());
+            }
+
+            Assert.DoesNotContain("999.91", payload);
+            Assert.DoesNotContain("888.82", payload);
+            Assert.DoesNotContain("77.7", payload);
+            Assert.DoesNotContain("history", payload, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Last 5", payload, StringComparison.OrdinalIgnoreCase);
+            Assert.True(Encoding.UTF8.GetByteCount(payload) <= HealthQrPayload.ScannableByteLimit
+                || !root.TryGetProperty("internet", out _));
+        }
+        finally
+        {
+            NetworkInternetHistoryStore.PathOverride = null;
+            if (File.Exists(historyPath)) File.Delete(historyPath);
+        }
+    }
+
+    [Fact]
+    public void Payload_omits_device_name_when_identifying_information_is_off()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs() with { DeviceName = "SECRET-PC" });
+        string named = HealthQrPayload.Build(report.Assessment!, includeIdentifyingInformation: true);
+        string hidden = HealthQrPayload.Build(report.Assessment!, includeIdentifyingInformation: false);
+        Assert.Contains("\"deviceName\":\"SECRET-PC\"", named);
+        Assert.DoesNotContain("SECRET-PC", hidden);
+        Assert.DoesNotContain("deviceName", hidden);
+    }
+
+    [Fact]
+    public void Payload_includes_latest_internet_measurements_when_they_fit()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        var snapshot = report.Assessment!;
+        Assert.NotNull(snapshot.Internet);
+        string withInternet = HealthQrPayload.Serialize(snapshot, true, includeInternet: true);
+        string withoutInternet = HealthQrPayload.Serialize(snapshot, true, includeInternet: false);
+        string built = HealthQrPayload.Build(snapshot, true);
+
+        Assert.True(Encoding.UTF8.GetByteCount(withInternet) <= HealthQrPayload.ScannableByteLimit,
+            "Typical internet payload is " + Encoding.UTF8.GetByteCount(withInternet) + " bytes.");
+        Assert.Equal(withInternet, built);
+        using var doc = JsonDocument.Parse(withInternet[HealthQrPayload.Prefix.Length..]);
+        var internet = doc.RootElement.GetProperty("internet");
+        Assert.Equal(snapshot.Internet!.Assessment.Score, internet.GetProperty("score").GetInt32());
+        Assert.Equal(snapshot.Internet.Assessment.DownloadMbps, internet.GetProperty("downloadMbps").GetDouble());
+        Assert.Equal(snapshot.Internet.Assessment.UploadMbps, internet.GetProperty("uploadMbps").GetDouble());
+        Assert.True(Encoding.UTF8.GetByteCount(withoutInternet) < Encoding.UTF8.GetByteCount(withInternet));
+    }
+
+    [Fact]
+    public void Finished_report_and_pdf_show_the_qr_at_the_top()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        int body = xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal);
+        int qr = xaml.IndexOf("x:Name=\"HealthStatusQrImage\"", StringComparison.Ordinal);
+        int heading = xaml.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
+        Assert.True(body >= 0 && qr > body && heading > qr);
+
+        string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
+        Assert.Contains("HealthQrPayload.Build", ui);
+        Assert.Contains("includeIdentifyingInformation: true", ui);
+        Assert.Contains("ChoosePixelsPerModule", ui);
+        Assert.DoesNotContain("Width=\"132\"", xaml);
+        Assert.DoesNotContain("HealthStatusQrImage\" Width=\"132\"", xaml);
+
+        string pdf = File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs"));
+        int summary = pdf.IndexOf("private static void DrawSummary(", StringComparison.Ordinal);
+        int drawQr = pdf.IndexOf("DrawHealthQr(", StringComparison.Ordinal);
+        int title = pdf.IndexOf("TextAt(page, Margin, page.Y, bold, 22, Text, screen.ReportTitle);", StringComparison.Ordinal);
+        Assert.True(summary >= 0 && drawQr > summary && title > drawQr);
+        Assert.Contains("options.IncludeIdentifyingInformation", pdf);
+
+        Assert.Equal("QR-kode for helserapport", UiStrings.Norwegian["Health report QR"]);
+        Assert.Equal("Health report QR", AppLanguage.ForLanguage("Health report QR", "en"));
+        Assert.True(File.Exists(Path.Combine(root, "docs", "health-qr.md")));
+    }
+
+    [Fact]
+    public void Qr_modules_encode_the_payload()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs());
+        string payload = HealthQrPayload.Build(report.Assessment!, true);
+        var modules = HealthQrCode.Modules(payload);
+        Assert.True(modules.GetLength(0) >= 21 + HealthQrCode.QuietZone * 2);
+        Assert.False(modules[0, 0]);
+        Assert.True(modules[HealthQrCode.QuietZone, HealthQrCode.QuietZone]);
+    }
+
+    [Fact]
+    public void Display_size_keeps_whole_physical_pixels_per_module()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        string payload = HealthQrPayload.Build(report.Assessment!, true);
+        int modules = HealthQrCode.Modules(payload).GetLength(0);
+        Assert.True(modules > 132, "A finished health-report QR is wider than the old 132-pixel image.");
+
+        foreach (double dpi in new[] { 1.0, 1.25, 1.5, 2.0 })
+        {
+            int ppm = HealthQrCode.ChoosePixelsPerModule(modules, dpi, maxDipWidth: 640);
+            Assert.True(ppm >= HealthQrCode.MinimumPixelsPerModule);
+            int physical = HealthQrCode.DisplayPhysicalPixels(modules, ppm);
+            Assert.Equal(modules * ppm, physical);
+            Assert.True(physical >= modules);
+            double dip = HealthQrCode.DisplayDip(modules, ppm, dpi);
+            Assert.Equal(physical, (int)Math.Round(dip * dpi));
+        }
+
+        int cramped = HealthQrCode.ChoosePixelsPerModule(modules, 1.0, maxDipWidth: 132);
+        Assert.Equal(HealthQrCode.MinimumPixelsPerModule, cramped);
+        Assert.Equal(modules, HealthQrCode.DisplayPhysicalPixels(modules, cramped));
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "UpdateExpress", "MainWindow.xaml")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("UpdateExpress repo root");
+    }
+
+    private static HealthStatusInputs HealthyInputs(
+        bool includeInternet = false,
+        NetworkInternetResult? internet = null) =>
+        new(
+            DeviceName: "PC",
+            LocalIp: "10.0.0.2",
+            WanIp: "203.0.113.1",
+            Defender: new DefenderState("green", "Updated", "ok", DateTime.Now, DateTime.Now, "1.2.3"),
+            FirewallProfiles: new Dictionary<string, bool?> { ["Domain"] = true, ["Private"] = true, ["Public"] = true },
+            PendingUpdates: Array.Empty<UpdateEntry>(),
+            ApplicationUpdateCount: 0,
+            Drives: new[]
+            {
+                new DriveHealthInfo { DiskNumber = 0, Model = "Disk0", Level = DriveHealthLevel.Good, HealthStatus = "Healthy", SmartStatusAvailable = true }
+            },
+            InternetOk: true,
+            InternetDetail: "ok",
+            OsSupport: new WindowsSupportReader.Result("Windows 11", "24H2", "supported", "ok"),
+            Windows11: null,
+            WindowsInventoryKnown: true,
+            ApplicationInventoryKnown: true,
+            InternetTestResult: internet,
+            InternetEmployeeCount: 1,
+            IncludeInternetTest: includeInternet);
+
+    private static NetworkInternetResult FastInternet()
+    {
+        var samples = new[]
+        {
+            new NetworkStabilitySample(NetworkStabilityPhase.IdlePing, true, 12),
+            new NetworkStabilitySample(NetworkStabilityPhase.DownloadLoad, true, 18),
+            new NetworkStabilitySample(NetworkStabilityPhase.UploadLoad, true, 16)
+        };
+        return NetworkInternetTest.Compose(samples, 200, 80, 1000, 1000);
+    }
+}

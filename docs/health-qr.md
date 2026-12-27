@@ -1,0 +1,69 @@
+# Health report QR payload
+
+The finished health report shows one QR code at the top of the in-app Helsesjekk view and on page 1 of the PDF preview and the saved PDF. The code carries a compact snapshot of scores and check statuses so another app, such as Time Manager, can read the same report.
+
+The payload is not a URL. It is a versioned text string: the prefix `UEHR1:` followed by compact JSON with no extra spaces.
+
+Health checks stay read-only. The QR is built from the same `HealthAssessmentSnapshot` as the report. The stored list of earlier internet measurements is not included.
+
+## Identifying information
+
+The in-app report includes the device name, and the in-app QR includes `deviceName`.
+
+A PDF follows the **Identifying information** choice in the generate dialog. When that choice is off, `deviceName` is omitted. Network addresses are never placed in the QR.
+
+## Size rule
+
+The encoder uses QR error correction M. A single QR holds at most 2331 UTF-8 bytes at version 40.
+
+The payload always keeps scores and check statuses. When an internet test is on the report, the latest test is added only if the full string still fits in 2331 bytes. If those internet details would push the payload past that limit, they are omitted. Earlier measurements are never added.
+
+The in-app QR is drawn from the generated matrix at a whole number of physical pixels per module, at least 1 and preferably 3. The image is not forced into a fixed 132-pixel square. Click the code to open an enlarged scan view.
+
+## Fields
+
+| Field | Type | Meaning |
+|---|---|---|
+| prefix | text | Always `UEHR1:`. The JSON object follows immediately. |
+| `v` | integer | Format version. Current value `1`. |
+| `reportId` | string | Report id, for example `HR2-20261223-151311`. |
+| `generatedAt` | string | Local report time, `yyyy-MM-ddTHH:mm:ss`. |
+| `appVersion` | string | Update Express version that built the report. |
+| `deviceName` | string | Present only when the report includes identifying information. |
+| `systemHealthScore` | integer or null | System Health Score, 0–100, or null when not calculated. |
+| `coveragePercent` | integer | Health Check Coverage, rounded to a whole percent as shown on the report. |
+| `completedCount` | integer | Completed relevant checks. |
+| `relevantCount` | integer | Relevant checks. |
+| `overallStatus` | string | `HealthOverallStatus` name: `NotCalculated`, `CheckIncomplete`, `Optimal`, `Good`, `FollowUp`, `ActionRequired`, `Critical`. |
+| `categories` | array | Category scores in report order. |
+| `categories[].id` | string | `Security`, `WindowsUpdates`, `Hardware`, `ApplicationUpdates`, `DriversFirmware`. |
+| `categories[].score` | integer or null | Category score, or null when not calculated. |
+| `checks` | array | One pair per check on this report: `[id, status]`. |
+| `checks[][0]` | string | Stable check id, for example `sec-antivirus`. |
+| `checks[][1]` | string | `HealthCheckStatus` name: `Healthy`, `Warning`, `Critical`, `NotChecked`, `NotAvailable`, `NotApplicable`, `Information`. |
+| `internet` | object | Present only when this report includes an internet test and the details still fit. |
+| `internet.score` | integer | Current Internet Performance Score. |
+| `internet.status` | string | English status key already used by the internet assessment. |
+| `internet.downloadMbps` | number or null | Current download measurement. |
+| `internet.uploadMbps` | number or null | Current upload measurement. |
+| `internet.idlePingMs` | number or null | Response time without load. |
+| `internet.downloadLatencyMs` | number or null | Response time during download. |
+| `internet.uploadLatencyMs` | number or null | Response time during upload. |
+| `internet.jitterMs` | number or null | Variation in response time. |
+| `internet.lossPercent` | number or null | Packet loss. |
+| `internet.disconnectCount` | integer | Connection interruptions on the current test. |
+| `internet.spikeCount` | integer | Delay spikes on the current test. |
+| `internet.employeeCount` | integer | Users sharing this network for the current test. |
+| `internet.measuredAt` | string | Time of the current internet test, `yyyy-MM-ddTHH:mm:ss`. |
+
+The payload does not include measured values, descriptions, or recommendations for every check. It does not include the last 5 internet measurements.
+
+PDF section choices can remove checks from the snapshot. The QR lists the checks that remain on that report.
+
+## Example
+
+```
+UEHR1:{"v":1,"reportId":"HR2-20261223-151311","generatedAt":"2026-12-23T15:13:11","appVersion":"0.7.3.9","deviceName":"WINDOWS11-VM-01","systemHealthScore":99,"coveragePercent":70,"completedCount":14,"relevantCount":22,"overallStatus":"CheckIncomplete","categories":[{"id":"Security","score":98},{"id":"WindowsUpdates","score":null},{"id":"Hardware","score":100},{"id":"ApplicationUpdates","score":100},{"id":"DriversFirmware","score":null}],"checks":[["sec-antivirus","Healthy"],["firewall","Healthy"],["windows-updates","NotChecked"]],"internet":{"score":89,"status":"Good for shared use","downloadMbps":126.24,"uploadMbps":136.02,"idlePingMs":5.4,"downloadLatencyMs":27,"uploadLatencyMs":33,"jitterMs":12.4,"lossPercent":0,"disconnectCount":0,"spikeCount":22,"employeeCount":1,"measuredAt":"2026-12-23T15:12:40"}}
+```
+
+An anonymized PDF uses the same JSON without `deviceName`.

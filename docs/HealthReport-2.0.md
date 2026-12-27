@@ -39,6 +39,8 @@ Both reports use the same snapshot. A new internet speed test starts only when t
 
 The PDF embeds Inter with Identity-H so Norwegian letters and symbols such as ≥, ≤ and ° are preserved. The footer names MicroSystems, the report time, the UpdateExpress version, the report ID, and the page number. The report is a diagnostic snapshot. It is not a security certification.
 
+The finished in-app report and page 1 of the PDF show a QR code. The payload format is in [`docs/health-qr.md`](health-qr.md).
+
 ## Privacy
 
 An anonymized report replaces the device name and removes local and public IP addresses from the snapshot used for the PDF, including the header. User name and domain are not added by the report generator. PDF generation does not upload the report.
