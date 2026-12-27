@@ -1027,7 +1027,8 @@ internal static class HealthAssessmentService
                 drive.PowerOnHours,
                 drive.ReadErrors,
                 isVirtual,
-                drive.DriveLetters.Contains("C", StringComparison.OrdinalIgnoreCase)));
+                drive.DriveLetters.Contains("C", StringComparison.OrdinalIgnoreCase),
+                drive.BusType));
         }
 
         if (storage.Count == 0)

@@ -73,9 +73,14 @@ public class HealthQrPayloadTests
         string named = HealthQrPayload.Build(report.Assessment!, includeIdentifyingInformation: true);
         string hidden = HealthQrPayload.Build(report.Assessment!, includeIdentifyingInformation: false);
         Assert.Contains("\"deviceName\":\"SECRET-PC\"", named);
+        Assert.Contains("\"ipAddress\":\"10.0.0.2\"", named);
         Assert.DoesNotContain("SECRET-PC", hidden);
         Assert.DoesNotContain("deviceName", hidden);
         Assert.DoesNotContain("serialNumber", hidden);
+        Assert.DoesNotContain("ipAddress", hidden);
+        Assert.DoesNotContain("10.0.0.2", hidden);
+        Assert.DoesNotContain("manufacturer", hidden);
+        Assert.DoesNotContain("productNumber", hidden);
     }
 
     [Fact]
@@ -101,12 +106,18 @@ public class HealthQrPayloadTests
         Assert.DoesNotContain("SN-TEST-001", hidden);
         Assert.DoesNotContain("serialNumber", hidden);
         Assert.DoesNotContain("SECRET-PC", hidden);
+        Assert.DoesNotContain("manufacturer", hidden);
+        Assert.DoesNotContain("productNumber", hidden);
+        Assert.DoesNotContain("ipAddress", hidden);
+        Assert.DoesNotContain("Lenovo", hidden);
 
         var redacted = HealthReportPrivacy.Apply(snapshot, new HealthReportOptions { IncludeIdentifyingInformation = false });
         string anonymized = HealthQrPayload.Build(redacted, includeIdentifyingInformation: false);
         Assert.DoesNotContain("SN-TEST-001", anonymized);
         Assert.DoesNotContain("serialNumber", anonymized);
         Assert.DoesNotContain("deviceName", anonymized);
+        Assert.DoesNotContain("manufacturer", anonymized);
+        Assert.DoesNotContain("ipAddress", anonymized);
     }
 
     [Fact]
@@ -135,6 +146,135 @@ public class HealthQrPayloadTests
         string blankPayload = HealthQrPayload.Build(blank.Assessment!, includeIdentifyingInformation: true);
         Assert.DoesNotContain("serialNumber", blankPayload);
         Assert.DoesNotContain("\"serialNumber\":\"OFFICE-PC\"", blankPayload);
+    }
+
+    [Fact]
+    public void Payload_includes_identity_os_and_measured_values_when_the_report_has_them()
+    {
+        var yesterday = DateTime.Now.Date.AddDays(-1).AddHours(6);
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with
+            {
+                DeviceName = "OFFICE-PC",
+                LocalIp = "192.168.10.20",
+                OsSupport = new WindowsSupportReader.Result("Windows Server 2022 Standard", "21H2", "supported", "ok"),
+                Defender = new DefenderState("green", "Updated", "ok", DateTime.Now, yesterday, "1.2.3"),
+                Drives = new[]
+                {
+                    new DriveHealthInfo
+                    {
+                        DiskNumber = 0,
+                        Model = "RAID Disk",
+                        DriveLetters = "C:",
+                        Level = DriveHealthLevel.Good,
+                        HealthStatus = "Healthy",
+                        SmartStatusAvailable = true,
+                        SizeBytes = 1000,
+                        BusType = "RAID",
+                        MediaType = "SSD",
+                        TemperatureC = 41
+                    }
+                }
+            },
+            Machine = new MachineIdentityReader.Identity("Lenovo", "ThinkPad T14", "21HM", "SN-QR-9", "OFFICE-PC"),
+            CollectedExtended = true,
+            VirtualMachine = new VirtualMachineInfo(false, "", "Lenovo", "physical"),
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", 1000, 460) },
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                CpuUsagePercent = 17,
+                MemoryInstalledBytes = 1000,
+                MemoryUsedBytes = 390,
+                ThermalZones = new[] { new PcHardwareReader.ThermalZone("CPU", 42) },
+                GpuAdapters = new[] { new PcHardwareReader.GpuAdapter("GPU", 51) },
+                Firmware = new[]
+                {
+                    new PcHardwareReader.FirmwareItem("bios", "Lenovo", "N3MET32W", "2024-01-01"),
+                    new PcHardwareReader.FirmwareItem("disk", "RAID Disk", "1.0", "RAID · SSD")
+                },
+                Drives = new[] { new PcHardwareReader.DriveUse("C:", 1000, 540) }
+            }
+        });
+        var snapshot = report.Assessment!;
+        string payload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+        using var doc = JsonDocument.Parse(payload[HealthQrPayload.Prefix.Length..]);
+        var root = doc.RootElement;
+
+        Assert.Equal("OFFICE-PC", root.GetProperty("deviceName").GetString());
+        Assert.Equal("SN-QR-9", root.GetProperty("serialNumber").GetString());
+        Assert.Equal("Lenovo", root.GetProperty("manufacturer").GetString());
+        Assert.Equal("21HM", root.GetProperty("productNumber").GetString());
+        Assert.Equal("ThinkPad T14", root.GetProperty("model").GetString());
+        Assert.Equal("192.168.10.20", root.GetProperty("ipAddress").GetString());
+        Assert.Equal("Windows Server 2022 Standard", root.GetProperty("operatingSystem").GetString());
+        Assert.True(root.GetProperty("windowsServer").GetBoolean());
+        Assert.Equal("N3MET32W", root.GetProperty("biosVersion").GetString());
+        Assert.True(root.GetProperty("raidFound").GetBoolean());
+        Assert.Equal(42, root.GetProperty("cpuTempC").GetDouble());
+        Assert.Equal(51, root.GetProperty("gpuTempC").GetDouble());
+        Assert.Equal(41, root.GetProperty("diskTempC").GetDouble());
+        Assert.Equal(17, root.GetProperty("cpuUsagePercent").GetDouble());
+        Assert.Equal(39, root.GetProperty("memoryUsagePercent").GetDouble());
+        Assert.Equal(54, root.GetProperty("diskUsagePercent").GetDouble());
+        Assert.Equal(46, root.GetProperty("diskFreePercent").GetDouble());
+        Assert.Equal("Up to date", root.GetProperty("windowsUpdateResult").GetString());
+        Assert.Equal("Up to date", root.GetProperty("driverFirmwareResult").GetString());
+        Assert.Equal("Microsoft Defender Antivirus", root.GetProperty("antivirusProduct").GetString());
+        Assert.False(root.GetProperty("antivirusUpdatedToday").GetBoolean());
+        Assert.Equal(yesterday.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), root.GetProperty("antivirusUpdatedAt").GetString());
+        Assert.Equal("On", root.GetProperty("firewallStatus").GetString());
+        Assert.Equal(2, root.GetProperty("checks")[0].GetArrayLength());
+        Assert.True(Encoding.UTF8.GetByteCount(payload) <= HealthQrPayload.ScannableByteLimit);
+
+        string hidden = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: false);
+        Assert.DoesNotContain("OFFICE-PC", hidden);
+        Assert.DoesNotContain("SN-QR-9", hidden);
+        Assert.DoesNotContain("Lenovo", hidden);
+        Assert.DoesNotContain("21HM", hidden);
+        Assert.DoesNotContain("ThinkPad T14", hidden);
+        Assert.DoesNotContain("192.168.10.20", hidden);
+        Assert.Contains("\"operatingSystem\":\"Windows Server 2022 Standard\"", hidden);
+        Assert.Contains("\"windowsServer\":true", hidden);
+        Assert.Contains("\"biosVersion\":\"N3MET32W\"", hidden);
+        Assert.Contains("\"firewallStatus\":\"On\"", hidden);
+        Assert.DoesNotContain("wanIp", hidden, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("203.0.113.1", hidden);
+    }
+
+    [Fact]
+    public void Payload_marks_a_windows_client_and_omits_empty_optional_values()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs() with { DeviceName = "CLIENT-PC" });
+        string payload = HealthQrPayload.Build(report.Assessment!, includeIdentifyingInformation: true);
+        using var doc = JsonDocument.Parse(payload[HealthQrPayload.Prefix.Length..]);
+        var root = doc.RootElement;
+        Assert.Equal("Windows 11", root.GetProperty("operatingSystem").GetString());
+        Assert.False(root.GetProperty("windowsServer").GetBoolean());
+        Assert.Equal("On", root.GetProperty("firewallStatus").GetString());
+        Assert.Equal("Up to date", root.GetProperty("windowsUpdateResult").GetString());
+        Assert.False(root.TryGetProperty("cpuTempC", out _));
+        Assert.False(root.TryGetProperty("biosVersion", out _));
+        Assert.False(root.TryGetProperty("antivirusUpdatedAt", out _));
+        Assert.DoesNotContain("\"manufacturer\":\"\"", payload);
+        Assert.DoesNotContain("history", payload, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Docs_list_the_new_qr_keys()
+    {
+        string docs = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "health-qr.md"));
+        foreach (string key in new[]
+        {
+            "manufacturer", "productNumber", "model", "ipAddress", "operatingSystem", "windowsServer",
+            "biosVersion", "raidFound", "cpuTempC", "gpuTempC", "diskTempC", "cpuUsagePercent",
+            "memoryUsagePercent", "diskUsagePercent", "diskFreePercent", "windowsUpdateResult",
+            "driverFirmwareResult", "antivirusProduct", "antivirusUpdatedToday", "antivirusUpdatedAt",
+            "firewallStatus"
+        })
+            Assert.Contains("`" + key + "`", docs);
+        Assert.DoesNotContain("Network addresses are never placed in the QR", docs);
+        Assert.Contains("`ipAddress`", docs);
     }
 
     [Fact]
