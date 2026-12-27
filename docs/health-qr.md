@@ -10,9 +10,9 @@ Health checks stay read-only. The QR is built from the same `HealthAssessmentSna
 
 ## Identifying information
 
-The in-app report includes the device name, and the in-app QR includes `deviceName`.
+The in-app report includes the device name and the machine serial number, and the in-app QR includes `deviceName` and `serialNumber` when those values are present.
 
-A PDF follows the **Identifying information** choice in the generate dialog. When that choice is off, `deviceName` is omitted. Network addresses are never placed in the QR.
+A PDF follows the **Identifying information** choice in the generate dialog. When that choice is off, `deviceName` and `serialNumber` are omitted. Network addresses are never placed in the QR. When the serial is empty, `serialNumber` is omitted. The Windows device name is not written in `serialNumber`.
 
 ## Size rule
 
@@ -32,6 +32,7 @@ When the in-app QR is visible, it is drawn from the generated matrix at a whole 
 | `generatedAt` | string | Local report time, `yyyy-MM-ddTHH:mm:ss`. |
 | `appVersion` | string | Update Express version that built the report. |
 | `deviceName` | string | Present only when the report includes identifying information. |
+| `serialNumber` | string | Machine serial from `HealthMachineIdentity.SerialNumber`. Present only when the report includes identifying information and the serial is not empty. |
 | `systemHealthScore` | integer or null | System Health Score, 0–100, or null when not calculated. |
 | `coveragePercent` | integer | Health Check Coverage, rounded to a whole percent as shown on the report. |
 | `completedCount` | integer | Completed relevant checks. |
@@ -65,7 +66,7 @@ PDF section choices can remove checks from the snapshot. The QR lists the checks
 ## Example
 
 ```
-UEHR1:{"v":1,"reportId":"HR2-20261223-151311","generatedAt":"2026-12-23T15:13:11","appVersion":"0.7.3.9","deviceName":"WINDOWS11-VM-01","systemHealthScore":99,"coveragePercent":70,"completedCount":14,"relevantCount":22,"overallStatus":"CheckIncomplete","categories":[{"id":"Security","score":98},{"id":"WindowsUpdates","score":null},{"id":"Hardware","score":100},{"id":"ApplicationUpdates","score":100},{"id":"DriversFirmware","score":null}],"checks":[["sec-antivirus","Healthy"],["firewall","Healthy"],["windows-updates","NotChecked"]],"internet":{"score":89,"status":"Good for shared use","downloadMbps":126.24,"uploadMbps":136.02,"idlePingMs":5.4,"downloadLatencyMs":27,"uploadLatencyMs":33,"jitterMs":12.4,"lossPercent":0,"disconnectCount":0,"spikeCount":22,"employeeCount":1,"measuredAt":"2026-12-23T15:12:40"}}
+UEHR1:{"v":1,"reportId":"HR2-20261223-151311","generatedAt":"2026-12-23T15:13:11","appVersion":"0.7.3.9","deviceName":"WINDOWS11-VM-01","serialNumber":"PF3ABC12","systemHealthScore":99,"coveragePercent":70,"completedCount":14,"relevantCount":22,"overallStatus":"CheckIncomplete","categories":[{"id":"Security","score":98},{"id":"WindowsUpdates","score":null},{"id":"Hardware","score":100},{"id":"ApplicationUpdates","score":100},{"id":"DriversFirmware","score":null}],"checks":[["sec-antivirus","Healthy"],["firewall","Healthy"],["windows-updates","NotChecked"]],"internet":{"score":89,"status":"Good for shared use","downloadMbps":126.24,"uploadMbps":136.02,"idlePingMs":5.4,"downloadLatencyMs":27,"uploadLatencyMs":33,"jitterMs":12.4,"lossPercent":0,"disconnectCount":0,"spikeCount":22,"employeeCount":1,"measuredAt":"2026-12-23T15:12:40"}}
 ```
 
-An anonymized PDF uses the same JSON without `deviceName`.
+An anonymized PDF uses the same JSON without `deviceName` and without `serialNumber`. When the machine serial is empty, the identified payload also omits `serialNumber`.

@@ -42,6 +42,10 @@ internal static class HealthQrPayload
                 string device = snapshot.Identity.DeviceName ?? "";
                 if (device.Length > 0 && device != HealthReportPrivacy.Redacted)
                     writer.WriteString("deviceName", device);
+
+                string serial = (snapshot.Identity.SerialNumber ?? "").Trim();
+                if (serial.Length > 0 && serial != HealthReportPrivacy.Redacted)
+                    writer.WriteString("serialNumber", serial);
             }
 
             if (snapshot.Score.SystemHealthScore is int score)
