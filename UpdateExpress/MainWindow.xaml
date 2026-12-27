@@ -1059,6 +1059,7 @@
     <StackPanel>
       <DockPanel Margin="0,0,0,8" LastChildFill="False">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="HealthStatusQrToggleButton" Content="Show QR code" Style="{StaticResource PilotRowButton}" Click="HealthStatusQrToggle_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" Visibility="Collapsed"/>
           <Button x:Name="HealthStatusRefreshButton" Content="Refresh status" Style="{StaticResource PilotRowButton}" Click="HealthStatusRefresh_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0"/>
           <Button x:Name="HealthStatusPdfButton" Content="Save as PDF" Style="{StaticResource PilotRowButton}" Click="HealthStatusPdf_Click" Margin="0,0,8,0" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" IsEnabled="False"/>
           <Button x:Name="HealthStatusPrintButton" Content="Print" Style="{StaticResource PilotRowButton}" Click="HealthStatusPrint_Click" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" IsEnabled="False"/>
@@ -1070,9 +1071,8 @@
       <ContentControl x:Name="HealthStatusInternetLiveHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Margin="0,0,0,8"/>
 
       <StackPanel x:Name="HealthStatusReportBody" Visibility="Collapsed">
-        <StackPanel x:Name="HealthStatusQrHost" Margin="0,0,0,8" HorizontalAlignment="Left">
-          <Button x:Name="HealthStatusQrToggleButton" Content="Show QR code" Style="{StaticResource PilotRowButton}" Click="HealthStatusQrToggle_Click" Height="27" MinHeight="27" MaxHeight="27" Padding="12,0" HorizontalAlignment="Left"/>
-          <StackPanel x:Name="HealthStatusQrPanel" Margin="0,8,0,0" Visibility="Collapsed">
+        <StackPanel x:Name="HealthStatusQrHost" Margin="0,0,0,8" HorizontalAlignment="Left" Visibility="Collapsed">
+          <StackPanel x:Name="HealthStatusQrPanel" Visibility="Collapsed">
             <Image x:Name="HealthStatusQrImage" SnapsToDevicePixels="True" UseLayoutRounding="True" Stretch="None" Cursor="Hand" MouseLeftButtonUp="HealthStatusQr_Click" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
             <TextBlock x:Name="HealthStatusQrCaption" Text="Health report QR" FontSize="12" Foreground="#616161" Margin="0,4,0,0"/>
           </StackPanel>

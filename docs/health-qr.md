@@ -2,7 +2,7 @@
 
 The finished health report can show one QR code on the in-app Helsesjekk view and on page 1 of the PDF preview and the saved PDF. The code carries a compact snapshot of scores and check statuses so another app, such as Time Manager, can read the same report.
 
-The in-app QR is closed when the finished report opens. The button **Vis QR-kode** / **Show QR code** shows the code. The same button then reads **Skjul QR-kode** / **Hide QR code** and closes the code again. The page title and info icon stay in place. The PDF QR stays visible on page 1.
+The in-app QR is closed when the finished report opens. On the finished report, **Vis QR-kode** / **Show QR code** sits on the top action row, immediately to the left of **Oppdater status** / **Refresh status**. That button shows the code. The same button then reads **Skjul QR-kode** / **Hide QR code** and closes the code again. The page title and info icon stay in place. The PDF QR stays visible on page 1.
 
 The payload is not a URL. It is a versioned text string: the prefix `UEHR1:` followed by compact JSON with no extra spaces.
 

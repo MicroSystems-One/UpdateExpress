@@ -339,6 +339,7 @@ public partial class MainWindow
         }
         if (HealthStatusReportBody is not null)
             HealthStatusReportBody.Visibility = Visibility.Collapsed;
+        ApplyHealthQrVisibility();
 
         _healthInternetLiveView ??= new NetworkInternetView(this);
         _healthInternetLiveView.ApplyLanguage(_schedule.Language == "no");
@@ -487,13 +488,15 @@ public partial class MainWindow
     private void ApplyHealthQrVisibility()
     {
         bool hasQr = !string.IsNullOrEmpty(_healthQrPayload);
+        bool reportShown = HealthStatusReportBody?.Visibility == Visibility.Visible;
+        bool showQr = hasQr && _healthQrVisible && reportShown;
         if (HealthStatusQrHost is not null)
-            HealthStatusQrHost.Visibility = hasQr ? Visibility.Visible : Visibility.Collapsed;
+            HealthStatusQrHost.Visibility = showQr ? Visibility.Visible : Visibility.Collapsed;
         if (HealthStatusQrPanel is not null)
-            HealthStatusQrPanel.Visibility = hasQr && _healthQrVisible ? Visibility.Visible : Visibility.Collapsed;
+            HealthStatusQrPanel.Visibility = showQr ? Visibility.Visible : Visibility.Collapsed;
         if (HealthStatusQrToggleButton is not null)
         {
-            HealthStatusQrToggleButton.Visibility = hasQr ? Visibility.Visible : Visibility.Collapsed;
+            HealthStatusQrToggleButton.Visibility = hasQr && reportShown ? Visibility.Visible : Visibility.Collapsed;
             HealthStatusQrToggleButton.Content = Ui(HealthQrView.ButtonKey(_healthQrVisible));
         }
     }
