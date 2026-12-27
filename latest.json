@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-27T18:27:51Z",
-    "sha256":  "b7cf287a2dc269f0068d75f57548fd3485e396e95057658be99463f891cbaf68",
-    "releaseNotes":  "Add a QR code to the finished health report. PR #264. Tip 462548c298a00a86f0fcf2e7a62854c9eb1cd993. Keep 0.7.3.9 and 0.7.3.8 for rollback.",
-    "version":  "0.7.3.10",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.10/UpdateExpress_v0.7.3.10.exe"
+    "publishedAt":  "2026-12-27T19:40:26Z",
+    "sha256":  "1990d20cdfde0b91a0caee2fe50a968ac442827c593ade96241d3537bd7678dc",
+    "releaseNotes":  "The in-app QR starts closed behind Vis QR-kode. The QR includes the serial number when identifying information is on. PR #265 and PR #266. Tip 9c369975148c7a7c1ca58d8e7e917768649f0698. Keep 0.7.3.10 and 0.7.3.9 for rollback.",
+    "version":  "0.7.3.11",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.11/UpdateExpress_v0.7.3.11.exe"
 }
