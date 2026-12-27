@@ -197,7 +197,8 @@ internal sealed record HealthStorageDevice(
     int? PowerOnHours,
     long? MediaErrors,
     bool IsVirtual,
-    bool IsSystemDisk);
+    bool IsSystemDisk,
+    string BusType = "");
 
 internal sealed record HealthBatteryInfo(
     bool Present,
