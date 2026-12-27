@@ -2,7 +2,7 @@
 
 The finished health report can show one QR code on the in-app Helsesjekk view and on page 1 of the PDF preview and the saved PDF. The code carries a compact snapshot of scores, check statuses, and selected identity and measured values so another app, such as Time Manager, can read the same report.
 
-The in-app QR is closed when the finished report opens. On the finished report, **Vis QR-kode** / **Show QR code** sits on the top action row, immediately to the left of **Oppdater status** / **Refresh status**. That button shows the code. The same button then reads **Skjul QR-kode** / **Hide QR code** and closes the code again. The page title and info icon stay in place. The PDF QR stays visible on page 1.
+The in-app QR is closed when the finished report opens. On the finished report, **Vis QR-kode** / **Show QR code** sits on the top action row, immediately to the left of **Oppdater status** / **Refresh status**. That button shows the code. The same button then reads **Skjul QR-kode** / **Hide QR code** and closes the code again. The page title and info icon stay in place. The PDF QR stays visible on page 1. The action row with **Vis QR-kode** / **Show QR code**, **Oppdater status** / **Refresh status**, **Lagre som PDF** / **Save as PDF**, and **Skriv ut** / **Print** stays in place.
 
 The payload is not a URL. It is a versioned text string: the prefix `UEHR1:` followed by compact JSON with no extra spaces.
 
@@ -31,7 +31,7 @@ The encoder uses QR error correction M. A single QR holds at most 2331 UTF-8 byt
 
 The payload always keeps scores and check statuses. When an internet test is on the report, the latest test is added only if the full string still fits in 2331 bytes. If those internet details would push the payload past that limit, they are omitted. Earlier measurements are never added.
 
-When the in-app QR is visible, it is drawn from the generated matrix at a whole number of physical pixels per module, at least 1 and preferably 3. The image is not forced into a fixed 132-pixel square. Click the visible code to open an enlarged scan view.
+When the in-app QR is visible, it is drawn from the generated matrix at a whole number of physical pixels per module, at least 1 and preferably 2, and no wider than 400 DIP. The quiet zone stays 4 modules. The image is not forced into a fixed 132-pixel square. Click the visible code to open an enlarged scan view. The payload format and keys are unchanged. The PDF QR stays 88 points on page 1.
 
 ## Fields
 

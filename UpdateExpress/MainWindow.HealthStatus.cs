@@ -505,9 +505,12 @@ public partial class MainWindow
     {
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(image.IsLoaded ? image : this);
         int modules = HealthQrCode.Modules(payload).GetLength(0);
+        double availableDip = HealthStatusSection?.ActualWidth > 40
+            ? HealthStatusSection.ActualWidth - 24
+            : HealthQrCode.OnScreenMaxDip;
         double maxDip = enlarged
             ? Math.Max(320, SystemParameters.WorkArea.Width * 0.8)
-            : Math.Max(240, HealthStatusSection?.ActualWidth > 40 ? HealthStatusSection.ActualWidth - 24 : 640);
+            : Math.Min(HealthQrCode.OnScreenMaxDip, Math.Max(240, availableDip));
         int ppm = HealthQrCode.ChoosePixelsPerModule(
             modules,
             dpi.DpiScaleX,
