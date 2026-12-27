@@ -9,6 +9,9 @@ namespace UpdateExpress.Services.Health;
 internal static class HealthQrCode
 {
     internal const int QuietZone = 4;
+    internal const int PreferredPixelsPerModule = 3;
+    internal const int MinimumPixelsPerModule = 1;
+    internal const int EnlargedPixelsPerModule = 4;
 
     internal static bool[,] Modules(string payload)
     {
@@ -50,13 +53,47 @@ internal static class HealthQrCode
         return false;
     }
 
-    internal static BitmapSource ToBitmap(string payload, int pixelsPerModule = 4)
+    /// <summary>
+    /// Whole physical pixels per module. Never drops below one pixel per module,
+    /// so a large matrix is not nearest-neighbor downscaled into missing rows.
+    /// </summary>
+    internal static int ChoosePixelsPerModule(
+        int moduleCount,
+        double dpiScale,
+        double maxDipWidth,
+        int preferredPixelsPerModule = PreferredPixelsPerModule)
+    {
+        int modules = Math.Max(1, moduleCount);
+        double scale = dpiScale > 0 ? dpiScale : 1;
+        double limit = maxDipWidth > 0 ? maxDipWidth : double.PositiveInfinity;
+        int start = Math.Max(MinimumPixelsPerModule, preferredPixelsPerModule);
+        for (int ppm = start; ppm >= MinimumPixelsPerModule; ppm--)
+        {
+            double dip = modules * ppm / scale;
+            if (dip <= limit || ppm == MinimumPixelsPerModule)
+                return ppm;
+        }
+        return MinimumPixelsPerModule;
+    }
+
+    internal static double DisplayDip(int moduleCount, int pixelsPerModule, double dpiScale)
+    {
+        double scale = dpiScale > 0 ? dpiScale : 1;
+        int ppm = Math.Max(MinimumPixelsPerModule, pixelsPerModule);
+        return Math.Max(1, moduleCount) * ppm / scale;
+    }
+
+    internal static int DisplayPhysicalPixels(int moduleCount, int pixelsPerModule) =>
+        Math.Max(1, moduleCount) * Math.Max(MinimumPixelsPerModule, pixelsPerModule);
+
+    internal static BitmapSource ToBitmap(string payload, int pixelsPerModule = PreferredPixelsPerModule, double dpiScale = 1)
     {
         var modules = Modules(payload);
         int size = modules.GetLength(0);
-        int pixels = Math.Max(1, pixelsPerModule);
+        int pixels = Math.Max(MinimumPixelsPerModule, pixelsPerModule);
         int width = size * pixels;
-        var bitmap = new WriteableBitmap(width, width, 96, 96, PixelFormats.Bgra32, null);
+        double dpi = 96 * (dpiScale > 0 ? dpiScale : 1);
+        var bitmap = new WriteableBitmap(width, width, dpi, dpi, PixelFormats.Bgra32, null);
         int stride = width * 4;
         var buffer = new byte[stride * width];
         for (int y = 0; y < size; y++)

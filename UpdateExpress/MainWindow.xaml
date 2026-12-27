@@ -1071,7 +1071,7 @@
 
       <StackPanel x:Name="HealthStatusReportBody" Visibility="Collapsed">
         <StackPanel x:Name="HealthStatusQrPanel" Margin="0,0,0,8" HorizontalAlignment="Left">
-          <Image x:Name="HealthStatusQrImage" Width="132" Height="132" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+          <Image x:Name="HealthStatusQrImage" SnapsToDevicePixels="True" UseLayoutRounding="True" Stretch="None" Cursor="Hand" MouseLeftButtonUp="HealthStatusQr_Click" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
           <TextBlock x:Name="HealthStatusQrCaption" Text="Health report QR" FontSize="12" Foreground="#616161" Margin="0,4,0,0"/>
         </StackPanel>
         <TextBlock x:Name="HealthStatusReportHeading" Text="Health Report" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,1"/>

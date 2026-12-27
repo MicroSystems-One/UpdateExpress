@@ -18,6 +18,8 @@ The encoder uses QR error correction M. A single QR holds at most 2331 UTF-8 byt
 
 The payload always keeps scores and check statuses. When an internet test is on the report, the latest test is added only if the full string still fits in 2331 bytes. If those internet details would push the payload past that limit, they are omitted. Earlier measurements are never added.
 
+The in-app QR is drawn from the generated matrix at a whole number of physical pixels per module, at least 1 and preferably 3. The image is not forced into a fixed 132-pixel square. Click the code to open an enlarged scan view.
+
 ## Fields
 
 | Field | Type | Meaning |

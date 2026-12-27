@@ -110,6 +110,9 @@ public class HealthQrPayloadTests
         string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
         Assert.Contains("HealthQrPayload.Build", ui);
         Assert.Contains("includeIdentifyingInformation: true", ui);
+        Assert.Contains("ChoosePixelsPerModule", ui);
+        Assert.DoesNotContain("Width=\"132\"", xaml);
+        Assert.DoesNotContain("HealthStatusQrImage\" Width=\"132\"", xaml);
 
         string pdf = File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs"));
         int summary = pdf.IndexOf("private static void DrawSummary(", StringComparison.Ordinal);
@@ -132,6 +135,30 @@ public class HealthQrPayloadTests
         Assert.True(modules.GetLength(0) >= 21 + HealthQrCode.QuietZone * 2);
         Assert.False(modules[0, 0]);
         Assert.True(modules[HealthQrCode.QuietZone, HealthQrCode.QuietZone]);
+    }
+
+    [Fact]
+    public void Display_size_keeps_whole_physical_pixels_per_module()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        string payload = HealthQrPayload.Build(report.Assessment!, true);
+        int modules = HealthQrCode.Modules(payload).GetLength(0);
+        Assert.True(modules > 132, "A finished health-report QR is wider than the old 132-pixel image.");
+
+        foreach (double dpi in new[] { 1.0, 1.25, 1.5, 2.0 })
+        {
+            int ppm = HealthQrCode.ChoosePixelsPerModule(modules, dpi, maxDipWidth: 640);
+            Assert.True(ppm >= HealthQrCode.MinimumPixelsPerModule);
+            int physical = HealthQrCode.DisplayPhysicalPixels(modules, ppm);
+            Assert.Equal(modules * ppm, physical);
+            Assert.True(physical >= modules);
+            double dip = HealthQrCode.DisplayDip(modules, ppm, dpi);
+            Assert.Equal(physical, (int)Math.Round(dip * dpi));
+        }
+
+        int cramped = HealthQrCode.ChoosePixelsPerModule(modules, 1.0, maxDipWidth: 132);
+        Assert.Equal(HealthQrCode.MinimumPixelsPerModule, cramped);
+        Assert.Equal(modules, HealthQrCode.DisplayPhysicalPixels(modules, cramped));
     }
 
     private static string RepoRoot()
