@@ -1568,6 +1568,7 @@ internal static class UiStrings
 
         // Health Report 2.0
         ["Health Report"] = "Helserapport",
+        ["Health report QR"] = "QR-kode for helserapport",
         ["Generate health report"] = "Generer helserapport",
         ["Report type"] = "Rapporttype",
         ["Standard Health Report"] = "Standard helserapport",

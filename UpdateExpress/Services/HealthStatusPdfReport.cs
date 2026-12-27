@@ -166,9 +166,13 @@ internal static class HealthStatusPdfReport
         Action<float> Ensure)
     {
         var page = pages[^1];
+        const float qrSize = 88f;
+        float qrTop = page.Y + 10f;
+        DrawHealthQr(page, RightEdge - qrSize, qrTop - qrSize, qrSize, snapshot, options);
+        float headerWidth = ContentWidth - qrSize - 10f;
         TextAt(page, Margin, page.Y, bold, 22, Text, screen.ReportTitle);
         page.Y -= 16;
-        foreach (var line in regular.Wrap(screen.IdentityLine, 9, ContentWidth))
+        foreach (var line in regular.Wrap(screen.IdentityLine, 9, headerWidth))
         {
             TextAt(page, Margin, page.Y, regular, 9, Neutral, line);
             page.Y -= 12;
@@ -176,11 +180,14 @@ internal static class HealthStatusPdfReport
         page.Y -= 2;
         if (options.Kind == HealthReportKind.Standard && options.IncludeSystemInformation)
         {
-            DrawIdentityPair(pages, snapshot, T, regular, Ensure);
+            DrawIdentityPair(pages, snapshot, T, regular, Ensure, RightEdge - qrSize - 8f);
             page = pages[^1];
         }
         TextAt(page, Margin, page.Y, bold, 11, Rgb.FromHex(screen.OverallColorHex), screen.OverallStatus);
         page.Y -= 22;
+        float qrBottom = qrTop - qrSize;
+        if (page.Y > qrBottom - 6f)
+            page.Y = qrBottom - 6f;
 
         float ringY = page.Y - 52;
         DrawRing(page, Margin + 70, ringY, 40, screen.ScoreRing.Value, screen.ScoreRing.Label,
@@ -237,15 +244,17 @@ internal static class HealthStatusPdfReport
         HealthAssessmentSnapshot snapshot,
         Func<string, string> T,
         PdfUnicodeFont regular,
-        Action<float> Ensure)
+        Action<float> Ensure,
+        float rightEdge = RightEdge)
     {
         void Line(string label, string value)
         {
             Ensure(13);
             var page = pages[^1];
             TextAt(page, Margin, page.Y, regular, 9, Neutral, T(label));
-            var shown = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - 200);
-            TextRight(page, RightEdge, page.Y, regular, 9, Text, shown.FirstOrDefault() ?? "—");
+            float valueWidth = Math.Max(80f, rightEdge - Margin - 200f);
+            var shown = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, valueWidth);
+            TextRight(page, rightEdge, page.Y, regular, 9, Text, shown.FirstOrDefault() ?? "—");
             page.Y -= 12;
         }
 
@@ -708,6 +717,31 @@ internal static class HealthStatusPdfReport
             cx - c, cy + r, cx - r, cy + c, cx - r, cy,
             cx - r, cy - c, cx - c, cy - r, cx, cy - r,
             cx + c, cy - r, cx + r, cy - c, cx + r, cy);
+    }
+
+    private static void DrawHealthQr(
+        PageBuilder page,
+        float x,
+        float y,
+        float size,
+        HealthAssessmentSnapshot snapshot,
+        HealthReportOptions options)
+    {
+        string payload = HealthQrPayload.Build(snapshot, options.IncludeIdentifyingInformation);
+        var modules = HealthQrCode.Modules(payload);
+        int count = modules.GetLength(0);
+        float module = size / count;
+        FillRect(page, x, y, size, size, Page);
+        for (int row = 0; row < count; row++)
+        {
+            for (int col = 0; col < count; col++)
+            {
+                if (!modules[row, col]) continue;
+                float mx = x + col * module;
+                float my = y + (count - 1 - row) * module;
+                FillRect(page, mx, my, module, module, Text);
+            }
+        }
     }
 
     private static void FillRect(PageBuilder page, float x, float y, float w, float h, Rgb color) =>

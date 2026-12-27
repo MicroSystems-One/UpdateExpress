@@ -402,6 +402,7 @@ public partial class MainWindow
         if (HealthStatusReportBody is not null)
             HealthStatusReportBody.Visibility = Visibility.Visible;
 
+        ApplyHealthQr(snapshot);
         if (HealthStatusReportHeading is not null)
             HealthStatusReportHeading.Text = screen.ReportTitle;
         if (HealthStatusIdentityLine is not null)
@@ -448,6 +449,26 @@ public partial class MainWindow
             HealthStatusPdfButton.IsEnabled = true;
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.IsEnabled = true;
+    }
+
+    private void ApplyHealthQr(HealthAssessmentSnapshot snapshot)
+    {
+        if (HealthStatusQrCaption is not null)
+            HealthStatusQrCaption.Text = Ui("Health report QR");
+        if (HealthStatusQrImage is null) return;
+        try
+        {
+            string payload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+            HealthStatusQrImage.Source = HealthQrCode.ToBitmap(payload);
+            if (HealthStatusQrPanel is not null)
+                HealthStatusQrPanel.Visibility = Visibility.Visible;
+        }
+        catch
+        {
+            HealthStatusQrImage.Source = null;
+            if (HealthStatusQrPanel is not null)
+                HealthStatusQrPanel.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void ApplyInternetSection(HealthScreenPresentation.InternetBlock? internet)
@@ -543,6 +564,8 @@ public partial class MainWindow
         if (HealthStatusPrintButton is not null)
             HealthStatusPrintButton.Content = Ui("Print");
         ApplyInternetHistoryHeaders();
+        if (HealthStatusQrCaption is not null)
+            HealthStatusQrCaption.Text = Ui("Health report QR");
         _healthInternetLiveView?.ApplyLanguage(_schedule.Language == "no");
         if (_healthStatusReport is not null && HealthStatusInternetLiveHost?.Visibility != Visibility.Visible)
             ApplyHealthStatusReport(_healthStatusReport);

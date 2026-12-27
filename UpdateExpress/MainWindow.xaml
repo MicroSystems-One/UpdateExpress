@@ -1070,6 +1070,10 @@
       <ContentControl x:Name="HealthStatusInternetLiveHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Margin="0,0,0,8"/>
 
       <StackPanel x:Name="HealthStatusReportBody" Visibility="Collapsed">
+        <StackPanel x:Name="HealthStatusQrPanel" Margin="0,0,0,8" HorizontalAlignment="Left">
+          <Image x:Name="HealthStatusQrImage" Width="132" Height="132" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+          <TextBlock x:Name="HealthStatusQrCaption" Text="Health report QR" FontSize="12" Foreground="#616161" Margin="0,4,0,0"/>
+        </StackPanel>
         <TextBlock x:Name="HealthStatusReportHeading" Text="Health Report" FontSize="18" FontWeight="SemiBold" Foreground="#242424" Margin="0,0,0,1"/>
         <TextBlock x:Name="HealthStatusIdentityLine" Text="" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,0,0,1"/>
         <TextBlock x:Name="HealthStatusOverallText" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#CA5010" Margin="0,0,0,4"/>
