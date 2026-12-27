@@ -171,11 +171,17 @@ public class HealthQrPayloadTests
     {
         string root = RepoRoot();
         string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
-        int body = xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal);
+        int section = xaml.IndexOf("x:Name=\"HealthStatusSection\"", StringComparison.Ordinal);
         int toggle = xaml.IndexOf("x:Name=\"HealthStatusQrToggleButton\"", StringComparison.Ordinal);
+        int refresh = xaml.IndexOf("x:Name=\"HealthStatusRefreshButton\"", StringComparison.Ordinal);
+        int pdfButton = xaml.IndexOf("x:Name=\"HealthStatusPdfButton\"", StringComparison.Ordinal);
+        int printButton = xaml.IndexOf("x:Name=\"HealthStatusPrintButton\"", StringComparison.Ordinal);
+        int body = xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal);
         int qr = xaml.IndexOf("x:Name=\"HealthStatusQrImage\"", StringComparison.Ordinal);
         int heading = xaml.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
-        Assert.True(body >= 0 && toggle > body && qr > toggle && heading > qr);
+        Assert.True(section >= 0 && toggle > section && toggle < refresh);
+        Assert.True(refresh < pdfButton && pdfButton < printButton && printButton < body);
+        Assert.True(body < qr && qr < heading);
 
         string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
         Assert.Contains("HealthQrPayload.Build", ui);
@@ -217,14 +223,19 @@ public class HealthQrPayloadTests
         Assert.Contains("x:Name=\"HealthStatusQrToggleButton\"", xaml);
         Assert.Contains("Content=\"Show QR code\"", xaml);
         Assert.Contains("Click=\"HealthStatusQrToggle_Click\"", xaml);
-        Assert.Contains("x:Name=\"HealthStatusQrPanel\" Margin=\"0,8,0,0\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("x:Name=\"HealthStatusQrPanel\" Visibility=\"Collapsed\"", xaml);
         Assert.Contains("MouseLeftButtonUp=\"HealthStatusQr_Click\"", xaml);
         Assert.Contains("x:Name=\"ShellPageTitle\"", xaml);
         Assert.Contains("x:Name=\"ProductOverviewInfo\"", xaml);
-        Assert.DoesNotContain("Health report QR</TextBlock>", xaml.Substring(
-            xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal),
-            xaml.IndexOf("x:Name=\"HealthStatusQrToggleButton\"", StringComparison.Ordinal)
-                - xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal)));
+        int body = xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal);
+        int heading = xaml.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
+        Assert.True(body >= 0 && heading > body);
+        Assert.DoesNotContain("Health report QR</TextBlock>", xaml[body..heading]);
+        int actionRow = xaml.IndexOf("<StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\">", StringComparison.Ordinal);
+        int refresh = xaml.IndexOf("x:Name=\"HealthStatusRefreshButton\"", StringComparison.Ordinal);
+        int toggle = xaml.IndexOf("x:Name=\"HealthStatusQrToggleButton\"", StringComparison.Ordinal);
+        Assert.True(actionRow >= 0 && toggle > actionRow && toggle < refresh);
+        Assert.True(toggle < body);
 
         string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
         Assert.Contains("HealthQrView.ClosedByDefault", ui);
@@ -239,6 +250,46 @@ public class HealthQrPayloadTests
         Assert.Contains("Skjul QR-kode", docs);
         Assert.Contains("Hide QR code", docs);
         Assert.Contains("closed when the finished report opens", docs);
+        Assert.Contains("immediately to the left of", docs);
+        Assert.Contains("Oppdater status", docs);
+        Assert.Contains("Refresh status", docs);
+    }
+
+    [Fact]
+    public void Qr_toggle_sits_on_the_top_action_row_left_of_refresh_status()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        int section = xaml.IndexOf("x:Name=\"HealthStatusSection\"", StringComparison.Ordinal);
+        int complete = xaml.IndexOf("x:Name=\"CompleteUpdateSection\"", StringComparison.Ordinal);
+        Assert.True(section >= 0 && complete > section);
+        string page = xaml[section..complete];
+
+        int actionRow = page.IndexOf("<StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\">", StringComparison.Ordinal);
+        int actionRowEnd = page.IndexOf("</StackPanel>", actionRow, StringComparison.Ordinal);
+        Assert.True(actionRow >= 0 && actionRowEnd > actionRow);
+        string buttons = page[actionRow..actionRowEnd];
+        int toggle = buttons.IndexOf("x:Name=\"HealthStatusQrToggleButton\"", StringComparison.Ordinal);
+        int refresh = buttons.IndexOf("x:Name=\"HealthStatusRefreshButton\"", StringComparison.Ordinal);
+        int pdf = buttons.IndexOf("x:Name=\"HealthStatusPdfButton\"", StringComparison.Ordinal);
+        int print = buttons.IndexOf("x:Name=\"HealthStatusPrintButton\"", StringComparison.Ordinal);
+        Assert.True(toggle >= 0 && refresh > toggle && pdf > refresh && print > pdf);
+        Assert.Contains("Visibility=\"Collapsed\"", buttons[toggle..refresh]);
+
+        int body = page.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal);
+        int qrHost = page.IndexOf("x:Name=\"HealthStatusQrHost\"", StringComparison.Ordinal);
+        int qr = page.IndexOf("x:Name=\"HealthStatusQrImage\"", StringComparison.Ordinal);
+        int heading = page.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
+        Assert.True(body >= 0 && qrHost > body && qr > qrHost && heading > qr);
+        Assert.DoesNotContain("x:Name=\"HealthStatusQrToggleButton\"", page[body..]);
+
+        string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
+        Assert.Contains("HealthStatusQrToggleButton.Visibility = hasQr && reportShown", ui);
+        Assert.Contains("ApplyHealthQrVisibility()", ui);
+
+        string reportDocs = File.ReadAllText(Path.Combine(root, "docs", "HealthReport-2.0.md"));
+        Assert.Contains("immediately to the left of", reportDocs);
+        Assert.Contains("Oppdater status", reportDocs);
     }
 
     [Fact]
