@@ -41,6 +41,7 @@ public class HealthQrPayloadTests
             Assert.Equal(snapshot.ReportId, root.GetProperty("reportId").GetString());
             Assert.Equal(snapshot.AppVersion, root.GetProperty("appVersion").GetString());
             Assert.Equal(snapshot.Identity.DeviceName, root.GetProperty("deviceName").GetString());
+            Assert.False(root.TryGetProperty("serialNumber", out _));
 
             var checks = root.GetProperty("checks");
             Assert.Equal(snapshot.Checks.Count, checks.GetArrayLength());
@@ -74,12 +75,76 @@ public class HealthQrPayloadTests
         Assert.Contains("\"deviceName\":\"SECRET-PC\"", named);
         Assert.DoesNotContain("SECRET-PC", hidden);
         Assert.DoesNotContain("deviceName", hidden);
+        Assert.DoesNotContain("serialNumber", hidden);
+    }
+
+    [Fact]
+    public void Payload_includes_serial_number_only_with_identifying_information()
+    {
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { DeviceName = "SECRET-PC" },
+            Machine = new MachineIdentityReader.Identity("Lenovo", "ThinkPad", "123", "SN-TEST-001", "SECRET-PC")
+        });
+        var snapshot = report.Assessment!;
+        Assert.Equal("SN-TEST-001", snapshot.Identity.SerialNumber);
+
+        string named = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+        using (var doc = JsonDocument.Parse(named[HealthQrPayload.Prefix.Length..]))
+        {
+            var root = doc.RootElement;
+            Assert.Equal("SECRET-PC", root.GetProperty("deviceName").GetString());
+            Assert.Equal("SN-TEST-001", root.GetProperty("serialNumber").GetString());
+        }
+
+        string hidden = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: false);
+        Assert.DoesNotContain("SN-TEST-001", hidden);
+        Assert.DoesNotContain("serialNumber", hidden);
+        Assert.DoesNotContain("SECRET-PC", hidden);
+
+        var redacted = HealthReportPrivacy.Apply(snapshot, new HealthReportOptions { IncludeIdentifyingInformation = false });
+        string anonymized = HealthQrPayload.Build(redacted, includeIdentifyingInformation: false);
+        Assert.DoesNotContain("SN-TEST-001", anonymized);
+        Assert.DoesNotContain("serialNumber", anonymized);
+        Assert.DoesNotContain("deviceName", anonymized);
+    }
+
+    [Fact]
+    public void Payload_omits_empty_serial_and_does_not_use_the_device_name()
+    {
+        var empty = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { DeviceName = "WINDOWS11-VM-01" },
+            Machine = new MachineIdentityReader.Identity("Qemu", "Standard PC", "—", "—", "WINDOWS11-VM-01")
+        });
+        Assert.Equal("—", empty.Assessment!.Identity.SerialNumber);
+        string emptyPayload = HealthQrPayload.Build(empty.Assessment, includeIdentifyingInformation: true);
+        using (var doc = JsonDocument.Parse(emptyPayload[HealthQrPayload.Prefix.Length..]))
+        {
+            var root = doc.RootElement;
+            Assert.Equal("WINDOWS11-VM-01", root.GetProperty("deviceName").GetString());
+            Assert.False(root.TryGetProperty("serialNumber", out _));
+        }
+        Assert.DoesNotContain("\"serialNumber\":\"WINDOWS11-VM-01\"", emptyPayload);
+
+        var blank = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { DeviceName = "OFFICE-PC" },
+            Machine = new MachineIdentityReader.Identity("Lenovo", "ThinkPad", "123", "  ", "OFFICE-PC")
+        });
+        string blankPayload = HealthQrPayload.Build(blank.Assessment!, includeIdentifyingInformation: true);
+        Assert.DoesNotContain("serialNumber", blankPayload);
+        Assert.DoesNotContain("\"serialNumber\":\"OFFICE-PC\"", blankPayload);
     }
 
     [Fact]
     public void Payload_includes_latest_internet_measurements_when_they_fit()
     {
-        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()));
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs(includeInternet: true, internet: FastInternet()) with { DeviceName = "WINDOWS11-VM-01" },
+            Machine = new MachineIdentityReader.Identity("Lenovo", "ThinkPad", "123", "PF3ABC12", "WINDOWS11-VM-01")
+        });
         var snapshot = report.Assessment!;
         Assert.NotNull(snapshot.Internet);
         string withInternet = HealthQrPayload.Serialize(snapshot, true, includeInternet: true);
@@ -91,6 +156,10 @@ public class HealthQrPayloadTests
         Assert.Equal(withInternet, built);
         using var doc = JsonDocument.Parse(withInternet[HealthQrPayload.Prefix.Length..]);
         var internet = doc.RootElement.GetProperty("internet");
+        Assert.Equal("PF3ABC12", doc.RootElement.GetProperty("serialNumber").GetString());
+        Assert.True(doc.RootElement.TryGetProperty("systemHealthScore", out _));
+        Assert.True(doc.RootElement.TryGetProperty("overallStatus", out _));
+        Assert.True(doc.RootElement.TryGetProperty("checks", out _));
         Assert.Equal(snapshot.Internet!.Assessment.Score, internet.GetProperty("score").GetInt32());
         Assert.Equal(snapshot.Internet.Assessment.DownloadMbps, internet.GetProperty("downloadMbps").GetDouble());
         Assert.Equal(snapshot.Internet.Assessment.UploadMbps, internet.GetProperty("uploadMbps").GetDouble());
