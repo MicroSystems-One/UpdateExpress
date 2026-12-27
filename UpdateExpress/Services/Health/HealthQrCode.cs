@@ -9,9 +9,12 @@ namespace UpdateExpress.Services.Health;
 internal static class HealthQrCode
 {
     internal const int QuietZone = 4;
-    internal const int PreferredPixelsPerModule = 3;
+    /// <summary>On-screen size. Whole physical pixels per module; 2 is enough for Time Manager when the quiet zone stays intact.</summary>
+    internal const int PreferredPixelsPerModule = 2;
     internal const int MinimumPixelsPerModule = 1;
     internal const int EnlargedPixelsPerModule = 4;
+    /// <summary>On-screen width cap in DIP. Fits 2 pixels per module for a version-40 code at 100% DPI.</summary>
+    internal const double OnScreenMaxDip = 400;
 
     internal static bool[,] Modules(string payload)
     {

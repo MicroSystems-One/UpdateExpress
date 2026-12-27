@@ -372,6 +372,9 @@ public class HealthQrPayloadTests
         Assert.Contains("HealthQrPayload.Build", ui);
         Assert.Contains("includeIdentifyingInformation: true", ui);
         Assert.Contains("ChoosePixelsPerModule", ui);
+        Assert.Contains("OnScreenMaxDip", ui);
+        Assert.Equal(2, HealthQrCode.PreferredPixelsPerModule);
+        Assert.Equal(4, HealthQrCode.QuietZone);
         Assert.DoesNotContain("Width=\"132\"", xaml);
         Assert.DoesNotContain("HealthStatusQrImage\" Width=\"132\"", xaml);
 
@@ -438,6 +441,9 @@ public class HealthQrPayloadTests
         Assert.Contains("immediately to the left of", docs);
         Assert.Contains("Oppdater status", docs);
         Assert.Contains("Refresh status", docs);
+        Assert.Contains("preferably 2", docs);
+        Assert.Contains("400 DIP", docs);
+        Assert.Contains("quiet zone stays 4 modules", docs);
     }
 
     [Fact]
@@ -498,18 +504,81 @@ public class HealthQrPayloadTests
 
         foreach (double dpi in new[] { 1.0, 1.25, 1.5, 2.0 })
         {
-            int ppm = HealthQrCode.ChoosePixelsPerModule(modules, dpi, maxDipWidth: 640);
+            int ppm = HealthQrCode.ChoosePixelsPerModule(
+                modules,
+                dpi,
+                HealthQrCode.OnScreenMaxDip,
+                HealthQrCode.PreferredPixelsPerModule);
             Assert.True(ppm >= HealthQrCode.MinimumPixelsPerModule);
             int physical = HealthQrCode.DisplayPhysicalPixels(modules, ppm);
             Assert.Equal(modules * ppm, physical);
             Assert.True(physical >= modules);
             double dip = HealthQrCode.DisplayDip(modules, ppm, dpi);
             Assert.Equal(physical, (int)Math.Round(dip * dpi));
+            Assert.True(dip <= HealthQrCode.OnScreenMaxDip || ppm == HealthQrCode.MinimumPixelsPerModule);
         }
+
+        int onScreen = HealthQrCode.ChoosePixelsPerModule(
+            modules,
+            1.0,
+            HealthQrCode.OnScreenMaxDip,
+            HealthQrCode.PreferredPixelsPerModule);
+        Assert.Equal(HealthQrCode.PreferredPixelsPerModule, onScreen);
+        Assert.True(HealthQrCode.DisplayDip(modules, onScreen, 1.0) <= HealthQrCode.OnScreenMaxDip);
+        Assert.True(
+            HealthQrCode.DisplayPhysicalPixels(modules, onScreen)
+            < HealthQrCode.DisplayPhysicalPixels(modules, 3),
+            "The on-screen QR is smaller than the previous 3 pixels per module size.");
 
         int cramped = HealthQrCode.ChoosePixelsPerModule(modules, 1.0, maxDipWidth: 132);
         Assert.Equal(HealthQrCode.MinimumPixelsPerModule, cramped);
         Assert.Equal(modules, HealthQrCode.DisplayPhysicalPixels(modules, cramped));
+    }
+
+    [Fact]
+    public void Smaller_on_screen_qr_keeps_the_same_payload_and_quiet_zone()
+    {
+        var report = HealthStatusAssessor.Build(HealthyInputs(includeInternet: true, internet: FastInternet()) with
+        {
+            DeviceName = "WINDOWS11-VM-01"
+        });
+        var snapshot = report.Assessment!;
+        string payload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+        string again = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+        Assert.Equal(payload, again);
+        Assert.StartsWith(HealthQrPayload.Prefix, payload);
+        using var doc = JsonDocument.Parse(payload[HealthQrPayload.Prefix.Length..]);
+        var root = doc.RootElement;
+        Assert.Equal(HealthQrPayload.FormatVersion, root.GetProperty("v").GetInt32());
+        Assert.Equal(snapshot.ReportId, root.GetProperty("reportId").GetString());
+        Assert.Equal("WINDOWS11-VM-01", root.GetProperty("deviceName").GetString());
+        Assert.True(root.TryGetProperty("systemHealthScore", out _));
+        Assert.True(root.TryGetProperty("overallStatus", out _));
+        Assert.Equal(snapshot.Checks.Count, root.GetProperty("checks").GetArrayLength());
+        Assert.True(root.TryGetProperty("internet", out _));
+
+        var modules = HealthQrCode.Modules(payload);
+        int size = modules.GetLength(0);
+        Assert.Equal(4, HealthQrCode.QuietZone);
+        Assert.True(size >= 21 + HealthQrCode.QuietZone * 2);
+        for (int i = 0; i < HealthQrCode.QuietZone; i++)
+        {
+            for (int n = 0; n < size; n++)
+            {
+                Assert.False(modules[i, n]);
+                Assert.False(modules[size - 1 - i, n]);
+                Assert.False(modules[n, i]);
+                Assert.False(modules[n, size - 1 - i]);
+            }
+        }
+
+        var sameModules = HealthQrCode.Modules(payload);
+        Assert.Equal(size, sameModules.GetLength(0));
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+                Assert.Equal(modules[y, x], sameModules[y, x]);
+        }
     }
 
     private static string RepoRoot()
