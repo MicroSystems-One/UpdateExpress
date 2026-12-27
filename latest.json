@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-24T15:54:24Z",
-    "sha256":  "6c8263f3791daed2af71fe0cb270b955dbe41c976da8d30bfb454df5ace8f4eb",
-    "releaseNotes":  "Unattended install script, no-user Windows updates, tray language, and OEM signature gate. PR #263. Tip a8dfcc88cd012569cd7a0da7cce3627baf02e9b5. Keep 0.7.3.8 and 0.7.3.7 for rollback.",
-    "version":  "0.7.3.9",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.9/UpdateExpress_v0.7.3.9.exe"
+    "publishedAt":  "2026-12-27T18:27:51Z",
+    "sha256":  "b7cf287a2dc269f0068d75f57548fd3485e396e95057658be99463f891cbaf68",
+    "releaseNotes":  "Add a QR code to the finished health report. PR #264. Tip 462548c298a00a86f0fcf2e7a62854c9eb1cd993. Keep 0.7.3.9 and 0.7.3.8 for rollback.",
+    "version":  "0.7.3.10",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.10/UpdateExpress_v0.7.3.10.exe"
 }
