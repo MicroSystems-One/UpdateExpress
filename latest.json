@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-27T21:27:05Z",
-    "sha256":  "1415c040a11d5022055721df9ca16af5ca1ec7091a8104fb1c896a995deb7a15",
-    "releaseNotes":  "The health-report QR now includes manufacturer, product number, model, local IP, operating system, server or PC, BIOS, RAID, temperatures, usage, update results, antivirus, and firewall. Identifying fields, including local IP, stay behind the identifying-information choice. Disk percentages are the C: system volume. PR #268. Tip d4eca1292b4231fbea186cb4531ab4ddfd436b5c. Keep 0.7.3.12 and 0.7.3.11 for rollback.",
-    "version":  "0.7.3.13",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.13/UpdateExpress_v0.7.3.13.exe"
+    "publishedAt":  "2026-12-27T22:10:02Z",
+    "sha256":  "7a1031a3e1411420f4bffe1ce869d80ae25053feae4a289176f91fd3365fc084",
+    "releaseNotes":  "The health-report QR is smaller on screen (2 pixels per module, capped), while the payload, quiet zone, click-to-enlarge view, and PDF QR are unchanged. PR #269. Tip 11c2608d4a8dd7ca041b854aaef565dad51df510. Keep 0.7.3.13 and 0.7.3.12 for rollback.",
+    "version":  "0.7.3.14",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.14/UpdateExpress_v0.7.3.14.exe"
 }
