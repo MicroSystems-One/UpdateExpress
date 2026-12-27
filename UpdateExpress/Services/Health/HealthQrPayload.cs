@@ -116,8 +116,8 @@ internal static class HealthQrPayload
         WriteOptionalNumber(writer, "diskTempC", DiskTemperature(hardware) ?? CheckCelsius(snapshot, "disk"));
         WriteOptionalNumber(writer, "cpuUsagePercent", hardware?.CpuUsagePercent ?? CheckPercent(snapshot, "hw-cpu-usage"));
         WriteOptionalNumber(writer, "memoryUsagePercent", MemoryUsagePercent(hardware) ?? CheckPercent(snapshot, "hw-memory-usage"));
-        WriteOptionalNumber(writer, "diskUsagePercent", DiskUsagePercent(hardware) ?? CheckPercent(snapshot, "hw-disk-usage"));
-        WriteOptionalNumber(writer, "diskFreePercent", DiskFreePercent(hardware) ?? CheckPercent(snapshot, "hw-disk-space") ?? CheckPercent(snapshot, "hw-disk-capacity"));
+        WriteOptionalNumber(writer, "diskUsagePercent", DiskUsagePercent(snapshot));
+        WriteOptionalNumber(writer, "diskFreePercent", DiskFreePercent(snapshot));
         WriteOptionalString(writer, "windowsUpdateResult", CheckMeasured(snapshot, "windows-updates"));
         WriteOptionalString(writer, "driverFirmwareResult", CheckMeasured(snapshot, "driver-updates"));
     }
@@ -244,25 +244,27 @@ internal static class HealthQrPayload
         return null;
     }
 
-    private static HealthStorageDevice? SystemDisk(HealthHardwareSnapshot? hardware)
+    /// <summary>
+    /// System-volume usage from DriveInfo. Physical-disk totals on the hardware snapshot
+    /// mix disk size with volume free space and are not used here.
+    /// </summary>
+    private static double? DiskUsagePercent(HealthAssessmentSnapshot snapshot)
     {
-        if (hardware?.Storage is not { Count: > 0 } storage)
-            return null;
-        return storage.FirstOrDefault(d => d.IsSystemDisk) ?? storage[0];
+        if (SystemVolume(snapshot.HardwareReading) is { TotalBytes: > 0 } volume)
+            return volume.UsedBytes * 100.0 / volume.TotalBytes;
+        return CheckPercent(snapshot, "hw-disk-usage");
     }
 
-    private static double? DiskUsagePercent(HealthHardwareSnapshot? hardware)
+    private static double? DiskFreePercent(HealthAssessmentSnapshot snapshot)
     {
-        var disk = SystemDisk(hardware);
-        if (disk is { TotalBytes: > 0, UsedBytes: long used })
-            return used * 100.0 / disk.TotalBytes;
-        if (disk?.FreePercent is double free)
-            return 100.0 - free;
-        return null;
+        if (SystemVolume(snapshot.HardwareReading) is { TotalBytes: > 0 } volume)
+            return Math.Max(0, volume.TotalBytes - volume.UsedBytes) * 100.0 / volume.TotalBytes;
+        return CheckPercent(snapshot, "hw-disk-space");
     }
 
-    private static double? DiskFreePercent(HealthHardwareSnapshot? hardware) =>
-        SystemDisk(hardware)?.FreePercent;
+    private static PcHardwareReader.DriveUse? SystemVolume(PcHardwareReader.Snapshot? hardware) =>
+        hardware?.Drives.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase))
+        ?? hardware?.Drives.FirstOrDefault();
 
     private static string? CheckMeasured(HealthAssessmentSnapshot snapshot, string id)
     {

@@ -62,8 +62,8 @@ When the in-app QR is visible, it is drawn from the generated matrix at a whole 
 | `diskTempC` | number | Highest reported disk temperature in °C. |
 | `cpuUsagePercent` | number | CPU usage percent. |
 | `memoryUsagePercent` | number | Memory usage percent. |
-| `diskUsagePercent` | number | System disk usage percent. |
-| `diskFreePercent` | number | System disk free space percent. |
+| `diskUsagePercent` | number | System volume usage percent, from the C: volume reading or the `hw-disk-usage` measured value. |
+| `diskFreePercent` | number | System volume free space percent, from the C: volume reading or the `hw-disk-space` measured value. |
 | `windowsUpdateResult` | string | Measured Windows Update result, for example `Up to date`, `Updates available`, `Critical updates missing`, `Not checked`. |
 | `driverFirmwareResult` | string | Measured driver and firmware update result from the `driver-updates` check. The health report has one combined driver and firmware result, not a separate firmware-only result. |
 | `antivirusProduct` | string | Antivirus product name from the security snapshot, or from the antivirus check when that measured value is a product name. |

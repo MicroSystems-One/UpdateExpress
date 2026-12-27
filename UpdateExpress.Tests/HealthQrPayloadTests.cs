@@ -243,6 +243,51 @@ public class HealthQrPayloadTests
     }
 
     [Fact]
+    public void Payload_disk_percents_use_the_system_volume_when_the_physical_disk_is_larger()
+    {
+        const long physicalBytes = 1_000_000_000_000;
+        const long volumeBytes = 200_000_000_000;
+        const long freeBytes = 100_000_000_000;
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with
+            {
+                Drives = new[]
+                {
+                    new DriveHealthInfo
+                    {
+                        DiskNumber = 0,
+                        Model = "Disk0",
+                        DriveLetters = "C:",
+                        Level = DriveHealthLevel.Good,
+                        HealthStatus = "Healthy",
+                        SmartStatusAvailable = true,
+                        SizeBytes = physicalBytes
+                    }
+                }
+            },
+            CollectedExtended = true,
+            DiskSpace = new[] { new HealthDiskSpaceReading("C:", volumeBytes, freeBytes) },
+            Hardware = new PcHardwareReader.Snapshot
+            {
+                Drives = new[] { new PcHardwareReader.DriveUse("C:", volumeBytes, volumeBytes - freeBytes) }
+            }
+        });
+        var snapshot = report.Assessment!;
+        var system = snapshot.Hardware!.Storage.Single(d => d.IsSystemDisk);
+        Assert.Equal(physicalBytes, system.TotalBytes);
+        Assert.Equal(freeBytes, system.FreeBytes);
+
+        string payload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+        using var doc = JsonDocument.Parse(payload[HealthQrPayload.Prefix.Length..]);
+        var root = doc.RootElement;
+        Assert.Equal(50, root.GetProperty("diskUsagePercent").GetDouble());
+        Assert.Equal(50, root.GetProperty("diskFreePercent").GetDouble());
+        Assert.NotEqual(90, root.GetProperty("diskUsagePercent").GetDouble());
+        Assert.NotEqual(10, root.GetProperty("diskFreePercent").GetDouble());
+    }
+
+    [Fact]
     public void Payload_marks_a_windows_client_and_omits_empty_optional_values()
     {
         var report = HealthStatusAssessor.Build(HealthyInputs() with { DeviceName = "CLIENT-PC" });
