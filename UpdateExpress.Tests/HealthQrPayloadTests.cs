@@ -103,9 +103,10 @@ public class HealthQrPayloadTests
         string root = RepoRoot();
         string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
         int body = xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal);
+        int toggle = xaml.IndexOf("x:Name=\"HealthStatusQrToggleButton\"", StringComparison.Ordinal);
         int qr = xaml.IndexOf("x:Name=\"HealthStatusQrImage\"", StringComparison.Ordinal);
         int heading = xaml.IndexOf("x:Name=\"HealthStatusReportHeading\"", StringComparison.Ordinal);
-        Assert.True(body >= 0 && qr > body && heading > qr);
+        Assert.True(body >= 0 && toggle > body && qr > toggle && heading > qr);
 
         string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
         Assert.Contains("HealthQrPayload.Build", ui);
@@ -124,6 +125,51 @@ public class HealthQrPayloadTests
         Assert.Equal("QR-kode for helserapport", UiStrings.Norwegian["Health report QR"]);
         Assert.Equal("Health report QR", AppLanguage.ForLanguage("Health report QR", "en"));
         Assert.True(File.Exists(Path.Combine(root, "docs", "health-qr.md")));
+    }
+
+    [Fact]
+    public void In_app_qr_starts_closed_and_the_same_button_toggles_it()
+    {
+        Assert.True(HealthQrView.ClosedByDefault);
+        Assert.True(HealthQrView.Toggle(false));
+        Assert.False(HealthQrView.Toggle(true));
+        Assert.Equal(HealthQrView.ShowButtonKey, HealthQrView.ButtonKey(false));
+        Assert.Equal(HealthQrView.HideButtonKey, HealthQrView.ButtonKey(true));
+
+        Assert.Equal("Vis QR-kode", UiStrings.Norwegian[HealthQrView.ShowButtonKey]);
+        Assert.Equal("Skjul QR-kode", UiStrings.Norwegian[HealthQrView.HideButtonKey]);
+        Assert.Equal("Show QR code", AppLanguage.ForLanguage(HealthQrView.ShowButtonKey, "en"));
+        Assert.Equal("Hide QR code", AppLanguage.ForLanguage(HealthQrView.HideButtonKey, "en"));
+        Assert.Equal("Vis QR-kode", AppLanguage.ForLanguage(HealthQrView.ShowButtonKey, "no"));
+        Assert.Equal("Skjul QR-kode", AppLanguage.ForLanguage(HealthQrView.HideButtonKey, "no"));
+
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"HealthStatusQrToggleButton\"", xaml);
+        Assert.Contains("Content=\"Show QR code\"", xaml);
+        Assert.Contains("Click=\"HealthStatusQrToggle_Click\"", xaml);
+        Assert.Contains("x:Name=\"HealthStatusQrPanel\" Margin=\"0,8,0,0\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("MouseLeftButtonUp=\"HealthStatusQr_Click\"", xaml);
+        Assert.Contains("x:Name=\"ShellPageTitle\"", xaml);
+        Assert.Contains("x:Name=\"ProductOverviewInfo\"", xaml);
+        Assert.DoesNotContain("Health report QR</TextBlock>", xaml.Substring(
+            xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal),
+            xaml.IndexOf("x:Name=\"HealthStatusQrToggleButton\"", StringComparison.Ordinal)
+                - xaml.IndexOf("x:Name=\"HealthStatusReportBody\"", StringComparison.Ordinal)));
+
+        string ui = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.HealthStatus.cs"));
+        Assert.Contains("HealthQrView.ClosedByDefault", ui);
+        Assert.Contains("HealthStatusQrToggle_Click", ui);
+        Assert.Contains("HealthQrView.Toggle", ui);
+        Assert.Contains("HealthStatusQr_Click", ui);
+        Assert.Contains("ChoosePixelsPerModule", ui);
+
+        string docs = File.ReadAllText(Path.Combine(root, "docs", "health-qr.md"));
+        Assert.Contains("Vis QR-kode", docs);
+        Assert.Contains("Show QR code", docs);
+        Assert.Contains("Skjul QR-kode", docs);
+        Assert.Contains("Hide QR code", docs);
+        Assert.Contains("closed when the finished report opens", docs);
     }
 
     [Fact]

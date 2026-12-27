@@ -13,6 +13,7 @@ public partial class MainWindow
 {
     private HealthStatusReport? _healthStatusReport;
     private string? _healthQrPayload;
+    private bool _healthQrVisible;
     private CancellationTokenSource? _healthStatusCts;
     private bool _healthStatusBusy;
     private bool _includeInternetTest;
@@ -456,21 +457,44 @@ public partial class MainWindow
     {
         if (HealthStatusQrCaption is not null)
             HealthStatusQrCaption.Text = Ui("Health report QR");
+        _healthQrVisible = !HealthQrView.ClosedByDefault;
         if (HealthStatusQrImage is null) return;
         try
         {
             _healthQrPayload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
             ShowHealthQrImage(HealthStatusQrImage, _healthQrPayload, enlarged: false);
             HealthStatusQrImage.ToolTip = Ui("Click the QR code to enlarge it for scanning.");
-            if (HealthStatusQrPanel is not null)
-                HealthStatusQrPanel.Visibility = Visibility.Visible;
+            ApplyHealthQrVisibility();
         }
         catch
         {
             _healthQrPayload = null;
+            _healthQrVisible = false;
             HealthStatusQrImage.Source = null;
-            if (HealthStatusQrPanel is not null)
-                HealthStatusQrPanel.Visibility = Visibility.Collapsed;
+            ApplyHealthQrVisibility();
+        }
+    }
+
+    private void HealthStatusQrToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_healthQrPayload)) return;
+        _healthQrVisible = HealthQrView.Toggle(_healthQrVisible);
+        ApplyHealthQrVisibility();
+        if (_healthQrVisible && HealthStatusQrImage is not null)
+            ShowHealthQrImage(HealthStatusQrImage, _healthQrPayload, enlarged: false);
+    }
+
+    private void ApplyHealthQrVisibility()
+    {
+        bool hasQr = !string.IsNullOrEmpty(_healthQrPayload);
+        if (HealthStatusQrHost is not null)
+            HealthStatusQrHost.Visibility = hasQr ? Visibility.Visible : Visibility.Collapsed;
+        if (HealthStatusQrPanel is not null)
+            HealthStatusQrPanel.Visibility = hasQr && _healthQrVisible ? Visibility.Visible : Visibility.Collapsed;
+        if (HealthStatusQrToggleButton is not null)
+        {
+            HealthStatusQrToggleButton.Visibility = hasQr ? Visibility.Visible : Visibility.Collapsed;
+            HealthStatusQrToggleButton.Content = Ui(HealthQrView.ButtonKey(_healthQrVisible));
         }
     }
 
@@ -616,6 +640,8 @@ public partial class MainWindow
         ApplyInternetHistoryHeaders();
         if (HealthStatusQrCaption is not null)
             HealthStatusQrCaption.Text = Ui("Health report QR");
+        if (HealthStatusQrToggleButton is not null)
+            HealthStatusQrToggleButton.Content = Ui(HealthQrView.ButtonKey(_healthQrVisible));
         _healthInternetLiveView?.ApplyLanguage(_schedule.Language == "no");
         if (_healthStatusReport is not null && HealthStatusInternetLiveHost?.Visibility != Visibility.Visible)
             ApplyHealthStatusReport(_healthStatusReport);

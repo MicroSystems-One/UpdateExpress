@@ -1,6 +1,8 @@
 # Health report QR payload
 
-The finished health report shows one QR code at the top of the in-app Helsesjekk view and on page 1 of the PDF preview and the saved PDF. The code carries a compact snapshot of scores and check statuses so another app, such as Time Manager, can read the same report.
+The finished health report can show one QR code on the in-app Helsesjekk view and on page 1 of the PDF preview and the saved PDF. The code carries a compact snapshot of scores and check statuses so another app, such as Time Manager, can read the same report.
+
+The in-app QR is closed when the finished report opens. The button **Vis QR-kode** / **Show QR code** shows the code. The same button then reads **Skjul QR-kode** / **Hide QR code** and closes the code again. The page title and info icon stay in place. The PDF QR stays visible on page 1.
 
 The payload is not a URL. It is a versioned text string: the prefix `UEHR1:` followed by compact JSON with no extra spaces.
 
@@ -18,7 +20,7 @@ The encoder uses QR error correction M. A single QR holds at most 2331 UTF-8 byt
 
 The payload always keeps scores and check statuses. When an internet test is on the report, the latest test is added only if the full string still fits in 2331 bytes. If those internet details would push the payload past that limit, they are omitted. Earlier measurements are never added.
 
-The in-app QR is drawn from the generated matrix at a whole number of physical pixels per module, at least 1 and preferably 3. The image is not forced into a fixed 132-pixel square. Click the code to open an enlarged scan view.
+When the in-app QR is visible, it is drawn from the generated matrix at a whole number of physical pixels per module, at least 1 and preferably 3. The image is not forced into a fixed 132-pixel square. Click the visible code to open an enlarged scan view.
 
 ## Fields
 
