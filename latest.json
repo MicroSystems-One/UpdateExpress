@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-27T19:40:26Z",
-    "sha256":  "1990d20cdfde0b91a0caee2fe50a968ac442827c593ade96241d3537bd7678dc",
-    "releaseNotes":  "The in-app QR starts closed behind Vis QR-kode. The QR includes the serial number when identifying information is on. PR #265 and PR #266. Tip 9c369975148c7a7c1ca58d8e7e917768649f0698. Keep 0.7.3.10 and 0.7.3.9 for rollback.",
-    "version":  "0.7.3.11",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.11/UpdateExpress_v0.7.3.11.exe"
+    "publishedAt":  "2026-12-27T20:21:35Z",
+    "sha256":  "371e981628100a2c3e26e2d9e1bedaee5ed0759f42cdfb85521bfca4e4afcdf59",
+    "releaseNotes":  "Vis QR-kode / Skjul QR-kode now sits on the top action row, immediately left of Oppdater status. PR #267. Tip d54a51ce151137fb74a27b9b4eb3f81311ac9c03. Keep 0.7.3.11 and 0.7.3.10 for rollback.",
+    "version":  "0.7.3.12",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.12/UpdateExpress_v0.7.3.12.exe"
 }
