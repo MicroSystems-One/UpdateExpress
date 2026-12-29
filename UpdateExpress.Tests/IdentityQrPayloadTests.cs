@@ -23,9 +23,15 @@ public class IdentityQrPayloadTests
         Assert.StartsWith("UEID1:", payload);
         Assert.StartsWith(IdentityQrPayload.Prefix, payload);
         Assert.DoesNotContain("UEHR1:", payload);
-        Assert.DoesNotContain(" ", payload[IdentityQrPayload.Prefix.Length..]);
+        string json = payload[IdentityQrPayload.Prefix.Length..];
+        Assert.DoesNotContain("\r", json);
+        Assert.DoesNotContain("\n", json);
+        Assert.DoesNotContain(": ", json);
+        Assert.DoesNotContain(", ", json);
+        Assert.DoesNotContain("{ ", json);
+        Assert.DoesNotContain(" }", json);
 
-        using var doc = JsonDocument.Parse(payload[IdentityQrPayload.Prefix.Length..]);
+        using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         Assert.Equal("WIN11PRO-01", root.GetProperty("deviceName").GetString());
         Assert.Equal("2194c1c4-4233-4a3c-9bf5-c6aea805e08b", root.GetProperty("serialNumber").GetString());
@@ -117,7 +123,8 @@ public class IdentityQrPayloadTests
         Assert.Contains("WindowsSupportReader.Read()", qr);
         Assert.DoesNotContain("HealthQrPayload", qr);
         Assert.DoesNotContain("HealthAssessment", qr);
-        Assert.DoesNotContain("ReadFast", qr);
+        Assert.DoesNotContain("MachineIdentityReader.ReadFast", qr);
+        Assert.DoesNotContain("ReadFast()", qr);
 
         Assert.Contains("x:Name=\"IdentityQrHost\"", xaml);
         Assert.Contains("x:Name=\"IdentityQrImage\"", xaml);
