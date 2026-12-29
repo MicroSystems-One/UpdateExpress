@@ -313,6 +313,27 @@ public class WingetUpgradeFailureTests
         Assert.Equal("Failed (exit " + WingetReader.ExitInstallFailed + ")", state);
         Assert.DoesNotContain("Failed (Store source)", state);
         Assert.Contains("Installer failed with exit code: 1603", tip);
+        Assert.Contains("Failed when searching source: msstore", tip);
         Assert.Null(notice);
+        // Help steps follow the classified installer failure, not the earlier Store diagnostic still in the tip.
+        Assert.False(WingetReader.IsMsStoreSourceFailurePresentation(state, tip));
+    }
+
+    [Fact]
+    public void Store_source_failure_help_steps_follow_the_classified_store_state()
+    {
+        string output =
+            "Failed when searching source: msstore\r\n" +
+            "An unexpected error occurred while executing the command:\r\n" +
+            "0x8a15003b : Rest API internal error\r\n";
+        var (state, tip, _) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitRestApiInternalError, "Microsoft Outlook for Windows", norwegian: false, output);
+
+        Assert.Equal("Failed (Store source)", state);
+        Assert.True(WingetReader.IsMsStoreSourceFailurePresentation(state, tip));
+        Assert.Contains("Repair the Microsoft Store source", WingetReader.MsStoreSourceFailureSteps(norwegian: false));
+        Assert.False(WingetReader.IsMsStoreSourceFailurePresentation(
+            "Failed (exit " + WingetReader.ExitInstallFailed + ")",
+            tip));
     }
 }

@@ -225,17 +225,32 @@ public static class WingetReader
     public static bool ShouldRetryUpgradeFromCommunitySource(int exitCode, string? output, string? listedSource) =>
         IsCommunityWingetSource(listedSource) && IsMsStoreSourceSearchFailure(exitCode, output);
 
-    /// <summary>True when a stored failure pane is the Microsoft Store source search failure.</summary>
+    /// <summary>
+    /// True when the classified failure is the Microsoft Store source search failure.
+    /// Combined diagnostics may still contain an earlier msstore error after a later
+    /// community-source retry fails for another reason, so the classified state wins.
+    /// </summary>
     public static bool IsMsStoreSourceFailurePresentation(string? state, string? tip)
     {
-        string text = (state ?? "") + "\n" + (tip ?? "");
-        return text.Contains("0x8A15003B", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("-1978335173", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("Failed when searching source: msstore", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("Microsoft Store source failed", StringComparison.OrdinalIgnoreCase)
+        if (IsClassifiedMsStoreSourceFailure(state))
+            return true;
+        // A named non-Store status means the help steps follow that final classification.
+        if (!string.IsNullOrWhiteSpace(state))
+            return false;
+        string text = tip ?? "";
+        return text.Contains("Microsoft Store source failed", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Microsoft Store-kilden feilet", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Failed (Store source)", StringComparison.OrdinalIgnoreCase)
             || text.Contains("Feilet (Store-kilde)", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsClassifiedMsStoreSourceFailure(string? state)
+    {
+        if (string.IsNullOrWhiteSpace(state)) return false;
+        return state.Contains("Failed (Store source)", StringComparison.OrdinalIgnoreCase)
+            || state.Contains("Feilet (Store-kilde)", StringComparison.OrdinalIgnoreCase)
+            || state.Contains("-1978335173", StringComparison.OrdinalIgnoreCase)
+            || state.Contains("0x8A15003B", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static string MsStoreSourceFailureSteps(bool norwegian) =>
