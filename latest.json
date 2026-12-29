@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-29T13:11:11Z",
-    "sha256":  "f084c4da1ad7de6ea7beef065cfe273f152efd61ed9ad58c07b32e6b11fac96b",
-    "releaseNotes":  "Forsiden viser en identitets-QR (UEID1) uavhengig av helsesjekken. QR-koden er fjernet fra helsesjekk-PDF-en. PDF-kapitler holdes sammen, eller fortsetter bare inne i samme kapittel. PR #272. Tip 1b8a30d6d9b2fa2bb2e79bf1c49fd9bbcde6b93c. Keep 0.7.3.15 and 0.7.3.14 for rollback.",
-    "version":  "0.7.3.16",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.16/UpdateExpress_v0.7.3.16.exe"
+    "publishedAt":  "2026-12-29T14:27:58Z",
+    "sha256":  "81e93841a71654cbb836aa7a00cd3ae7158271885342a6c2914517bf46cce571",
+    "releaseNotes":  "Når en oppdaget virtuell maskin mangler et ekte firmware-serienummer, bruker Update Express den stabile SMBIOS-UUID-en som serienummer på oversikten og i begge QR-kodene. Et ekte serienummer beholdes. En fysisk PC uten serienummer forblir tom. PR #273. Tip ac90bc7c15441bfe9bf26e0b55eeb5396e8a8549. Keep 0.7.3.16 and 0.7.3.15 for rollback.",
+    "version":  "0.7.3.17",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.17/UpdateExpress_v0.7.3.17.exe"
 }
