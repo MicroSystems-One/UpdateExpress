@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-29T11:11:33Z",
-    "sha256":  "11205e0646e013d49f394e84ab0129201e32cdb3aaa7b8ea690e562a9c0cc426",
-    "releaseNotes":  "Helsesjekken tar med BIOS-serienummeret fra oversikten i QR-koden, slik at Time Manager kan lese serienummeret. Installasjonsbehandleren sier fra når Microsoft Store-kilden feiler, og prøver fellesskapspakker fra winget på nytt uten den kilden. PR #270. PR #271. Tip 7a2e78d9958a6b5dfa5a1be05077ece209605365. Keep 0.7.3.14 and 0.7.3.13 for rollback.",
-    "version":  "0.7.3.15",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.15/UpdateExpress_v0.7.3.15.exe"
+    "publishedAt":  "2026-12-29T13:11:11Z",
+    "sha256":  "f084c4da1ad7de6ea7beef065cfe273f152efd61ed9ad58c07b32e6b11fac96b",
+    "releaseNotes":  "Forsiden viser en identitets-QR (UEID1) uavhengig av helsesjekken. QR-koden er fjernet fra helsesjekk-PDF-en. PDF-kapitler holdes sammen, eller fortsetter bare inne i samme kapittel. PR #272. Tip 1b8a30d6d9b2fa2bb2e79bf1c49fd9bbcde6b93c. Keep 0.7.3.15 and 0.7.3.14 for rollback.",
+    "version":  "0.7.3.16",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.16/UpdateExpress_v0.7.3.16.exe"
 }
