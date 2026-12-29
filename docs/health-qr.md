@@ -12,7 +12,7 @@ Health checks stay read-only. The QR is built from the same `HealthAssessmentSna
 
 ## Identifying information
 
-The health check reads the same firmware identity as the overview, including the machine serial, product number, and model. The in-app QR includes identifying fields when those values are present. The finished health-report screen lists the device name, manufacturer, and model. The overview and This PC show the serial.
+The health check reads the same firmware identity as the overview, including the machine serial, product number, and model. On a detected virtual machine with no firmware serial, that serial field is the stable SMBIOS UUID. The in-app QR includes identifying fields when those values are present. The finished health-report screen lists the device name, manufacturer, and model. The overview and This PC show the serial.
 
 A PDF follows the **Identifying information** choice in the generate dialog. When that choice is off, these keys are omitted:
 
@@ -45,7 +45,7 @@ When the in-app QR is visible, it is drawn from the generated matrix at a whole 
 | `generatedAt` | string | Local report time, `yyyy-MM-ddTHH:mm:ss`. |
 | `appVersion` | string | Update Express version that built the report. |
 | `deviceName` | string | Present only when the report includes identifying information. |
-| `serialNumber` | string | Machine serial from `HealthMachineIdentity.SerialNumber`. Present only when the report includes identifying information and the serial is not empty. |
+| `serialNumber` | string | Machine serial from `HealthMachineIdentity.SerialNumber`. Present only when the report includes identifying information and the serial is not empty. On a detected virtual machine with no firmware serial, this is the SMBIOS UUID. |
 | `manufacturer` | string | `HealthMachineIdentity.Manufacturer`. Present only when the report includes identifying information. |
 | `productNumber` | string | `HealthMachineIdentity.ProductNumber`. Present only when the report includes identifying information. |
 | `model` | string | `HealthMachineIdentity.Model`. Present only when the report includes identifying information. |
