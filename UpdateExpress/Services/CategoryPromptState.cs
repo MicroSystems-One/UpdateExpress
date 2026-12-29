@@ -14,6 +14,8 @@ public sealed class PromptUpdateItem
     public string Priority { get; set; } = "";
     /// <summary>WUA driver hardware ID when Category is drivers; unused otherwise.</summary>
     public string HardwareId { get; set; } = "";
+    /// <summary>WinGet package source from the scan, such as winget or msstore. Empty for Windows updates and older prompts.</summary>
+    public string Source { get; set; } = "";
 }
 
 /// <summary>Persisted download+prompt queue for an automation category (critical/general/drivers/applications).</summary>

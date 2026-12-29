@@ -102,6 +102,11 @@ public partial class InstallStatusHelpWindow : Window
             return AppLanguage.ForLanguage("1. Open Microsoft Store and upgrade the app there (often the simplest for Store apps).\n2. Or retry in Update Express — it tries again for your user account, not the whole PC.\n3. Check the Activity Log if you need the technical WinGet output.", language);
         }
 
+        if (winget && WingetReader.IsMsStoreSourceFailurePresentation(item.State, item.Tip))
+        {
+            return WingetReader.MsStoreSourceFailureSteps(norwegian: language == "no");
+        }
+
         if (winget)
         {
             return AppLanguage.ForLanguage("1. Retry the upgrade as administrator.\n2. Uninstall/reinstall the package manually via winget or the vendor installer.\n3. Check the Activity Log for winget output.\n4. If the package is also in the Store, try upgrading there.", language);
