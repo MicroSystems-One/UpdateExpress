@@ -18,6 +18,13 @@ internal static class MachineIdentityReader
         return Present(registry.Manufacturer, registry.Model, registry.Product, registry.Serial);
     }
 
+    /// <summary>
+    /// Identity for the health check and its UEHR1 QR. Same firmware read as the overview
+    /// after the CIM query finishes. ReadFast leaves the serial empty and, on Lenovo,
+    /// can swap the marketing model with the machine-type product number.
+    /// </summary>
+    internal static Identity ReadForHealthCheck() => Read();
+
     internal static Identity Read()
     {
         var registry = ReadRegistry();

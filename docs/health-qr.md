@@ -10,7 +10,7 @@ Health checks stay read-only. The QR is built from the same `HealthAssessmentSna
 
 ## Identifying information
 
-The in-app report includes the device name and the machine serial number, and the in-app QR includes identifying fields when those values are present.
+The health check reads the same firmware identity as the overview, including the machine serial, product number, and model. The in-app QR includes identifying fields when those values are present. The finished health-report screen lists the device name, manufacturer, and model. The overview and This PC show the serial.
 
 A PDF follows the **Identifying information** choice in the generate dialog. When that choice is off, these keys are omitted:
 
