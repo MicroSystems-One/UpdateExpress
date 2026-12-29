@@ -183,5 +183,157 @@ public class WingetUpgradeFailureTests
         var user = WingetReader.BuildUpgradeArguments("Microsoft.WindowsTerminal", machineScope: false, passMsiAllUsers: false);
         Assert.DoesNotContain("--scope", user);
         Assert.Contains("Microsoft.WindowsTerminal", user);
+        Assert.DoesNotContain("--source", machine);
+    }
+
+    [Fact]
+    public void Scan_table_keeps_the_winget_and_msstore_sources()
+    {
+        string table =
+            "Name                                                           Id                                  Version         Available       Source\r\n" +
+            "----------------------------------------------------------------------------------------------------------------------------------------\r\n" +
+            "Microsoft Visual C++ v14 Redistributable (x64) - 14.50.35719     Microsoft.VCRedist.2015+.x64        14.50.35719.0   14.51.36247.0    winget\r\n" +
+            "Microsoft Outlook for Windows                                  9NRX63209R7B                        1.2025.100.0    1.2026.200.0     msstore\r\n";
+
+        var updates = WingetReader.ParseTable(table);
+
+        Assert.Equal(2, updates.Count);
+        Assert.Equal("Microsoft.VCRedist.2015+.x64", updates[0].Id);
+        Assert.Equal("winget", updates[0].Source);
+        Assert.Equal("9NRX63209R7B", updates[1].Id);
+        Assert.Equal("msstore", updates[1].Source);
+        Assert.Contains(updates, u => u.Name.Contains("Outlook for Windows", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Msstore_search_failure_names_the_store_source_and_rejects_admin_or_uninstall_first()
+    {
+        string output =
+            "Failed when searching source: msstore\r\n" +
+            "An unexpected error occurred while executing the command:\r\n" +
+            "0x8a15003b : Rest API internal error\r\n";
+
+        var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitRestApiInternalError,
+            "Microsoft Visual C++ v14 Redistributable (x64) - 14.50.35719",
+            norwegian: false,
+            output);
+
+        Assert.Equal("Failed (Store source)", state);
+        Assert.Contains("Microsoft Store source failed", tip);
+        Assert.Contains("wrong first step", tip);
+        Assert.Contains("administrator", tip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("uninstall", tip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Failed when searching source: msstore", tip);
+        Assert.Contains("0x8A15003B", tip);
+        Assert.DoesNotContain("Retry the upgrade as administrator", tip);
+        Assert.Contains("Microsoft Store source failed", notice);
+        Assert.True(WingetReader.IsMsStoreSourceFailurePresentation(state, tip));
+
+        string steps = WingetReader.MsStoreSourceFailureSteps(norwegian: false);
+        Assert.Contains("wrong first step", steps);
+        Assert.Contains("administrator", steps, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("uninstall", steps, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Retry the upgrade as administrator.", steps);
+
+        var (stateNo, tipNo, _) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitRestApiInternalError,
+            "Microsoft Outlook for Windows",
+            norwegian: true,
+            output);
+        Assert.Equal("Feilet (Store-kilde)", stateNo);
+        Assert.Contains("Microsoft Store-kilden feilet", tipNo);
+        Assert.Contains("feil første steg", tipNo);
+        Assert.Contains("Outlook for Windows", tipNo);
+    }
+
+    [Fact]
+    public void Community_source_retries_with_winget_after_msstore_search_failure()
+    {
+        string output =
+            "Failed when searching source: msstore\r\n" +
+            "An unexpected error occurred while executing the command:\r\n" +
+            "0x8a15003b : Rest API internal error\r\n";
+
+        Assert.True(WingetReader.IsMsStoreSourceSearchFailure(WingetReader.ExitRestApiInternalError, output));
+        Assert.True(WingetReader.IsMsStoreSourceSearchFailure(1, output));
+        Assert.True(WingetReader.ShouldRetryUpgradeFromCommunitySource(
+            WingetReader.ExitRestApiInternalError, output, "winget"));
+        Assert.True(WingetReader.ShouldRetryUpgradeFromCommunitySource(1, output, "WinGet"));
+
+        var retry = WingetReader.BuildUpgradeArguments(
+            "Microsoft.VCRedist.2015+.x64", machineScope: true, passMsiAllUsers: false, source: WingetReader.CommunityWingetSource);
+        Assert.Contains("--source", retry);
+        Assert.Contains("winget", retry);
+        Assert.Contains("Microsoft.VCRedist.2015+.x64", retry);
+
+        string elevated = WingetReader.BuildElevatedUpgradeArguments(
+            @"C:\Users\DEV\AppData\Local\Microsoft\WindowsApps\winget.exe",
+            "Microsoft.VCRedist.2015+.x64",
+            @"C:\Users\DEV\AppData\Local\Temp\UpdateExpress-winget-test.log",
+            passMsiAllUsers: false,
+            source: WingetReader.CommunityWingetSource);
+        Assert.Contains("--source winget", elevated);
+    }
+
+    [Fact]
+    public void Store_only_package_does_not_retry_from_the_community_source()
+    {
+        string output =
+            "Failed when searching source: msstore\r\n" +
+            "An unexpected error occurred while executing the command:\r\n" +
+            "0x8a15003b : Rest API internal error\r\n";
+
+        Assert.False(WingetReader.ShouldRetryUpgradeFromCommunitySource(
+            WingetReader.ExitRestApiInternalError, output, "msstore"));
+        Assert.False(WingetReader.ShouldRetryUpgradeFromCommunitySource(
+            WingetReader.ExitRestApiInternalError, output, listedSource: null));
+        Assert.False(WingetReader.ShouldRetryUpgradeFromCommunitySource(
+            WingetReader.ExitInstallFailed, "Installer failed with exit code: 1603", "winget"));
+
+        var unscoped = WingetReader.BuildUpgradeArguments(
+            "9NRX63209R7B", machineScope: true, passMsiAllUsers: false);
+        Assert.DoesNotContain("--source", unscoped);
+    }
+
+    [Fact]
+    public void Later_installer_failure_is_not_labelled_store_source_from_earlier_msstore_text()
+    {
+        string first = "Failed when searching source: msstore\r\n0x8a15003b : Rest API internal error";
+        string retryFailure = "Installer failed with exit code: 1603";
+        string combined = first + "\r\n" + retryFailure;
+
+        var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitInstallFailed,
+            "Microsoft Visual C++ v14 Redistributable (x64)",
+            norwegian: false,
+            combined,
+            classificationOutput: retryFailure);
+
+        Assert.Equal("Failed (exit " + WingetReader.ExitInstallFailed + ")", state);
+        Assert.DoesNotContain("Failed (Store source)", state);
+        Assert.Contains("Installer failed with exit code: 1603", tip);
+        Assert.Contains("Failed when searching source: msstore", tip);
+        Assert.Null(notice);
+        // Help steps follow the classified installer failure, not the earlier Store diagnostic still in the tip.
+        Assert.False(WingetReader.IsMsStoreSourceFailurePresentation(state, tip));
+    }
+
+    [Fact]
+    public void Store_source_failure_help_steps_follow_the_classified_store_state()
+    {
+        string output =
+            "Failed when searching source: msstore\r\n" +
+            "An unexpected error occurred while executing the command:\r\n" +
+            "0x8a15003b : Rest API internal error\r\n";
+        var (state, tip, _) = WingetReader.DescribeUpgradeFailure(
+            WingetReader.ExitRestApiInternalError, "Microsoft Outlook for Windows", norwegian: false, output);
+
+        Assert.Equal("Failed (Store source)", state);
+        Assert.True(WingetReader.IsMsStoreSourceFailurePresentation(state, tip));
+        Assert.Contains("Repair the Microsoft Store source", WingetReader.MsStoreSourceFailureSteps(norwegian: false));
+        Assert.False(WingetReader.IsMsStoreSourceFailurePresentation(
+            "Failed (exit " + WingetReader.ExitInstallFailed + ")",
+            tip));
     }
 }

@@ -1159,7 +1159,8 @@ public partial class MainWindow : Window
                         timeout.Token,
                         beforeElevatedRetry: () => ScanProgressText.Text = norwegian
                             ? name + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
-                            : name + " is installed for all users. Approve administrator access to update that copy…");
+                            : name + " is installed for all users. Approve administrator access to update that copy…",
+                        listedSource: app.Source);
                     code = upgraded.ExitCode;
                     output = upgraded.Output;
                     classificationOutput = upgraded.OutputForClassification;
@@ -4698,7 +4699,8 @@ public partial class MainWindow : Window
                         timeout.Token,
                         beforeElevatedRetry: () => manager.SetStage(norwegian
                             ? name + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
-                            : name + " is installed for all users. Approve administrator access to update that copy…"));
+                            : name + " is installed for all users. Approve administrator access to update that copy…"),
+                        listedSource: app.Source);
                     code = upgraded.ExitCode;
                     output = upgraded.Output;
                     classificationOutput = upgraded.OutputForClassification;

@@ -718,7 +718,8 @@ internal static class UnattendedUntilClear
                 UpdateId = m.Id,
                 KB = "",
                 Title = $"{m.DisplayName} ({m.Installed} → {m.Available})",
-                Priority = m.Priority
+                Priority = m.Priority,
+                Source = m.Source
             }).ToList()
         };
         prompt.MarkInstalling();

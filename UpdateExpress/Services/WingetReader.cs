@@ -5,9 +5,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UpdateExpress.Models;
 namespace UpdateExpress.Services;
-public sealed class AppUpdate(string name, string id, string installed, string available)
+public sealed class AppUpdate(string name, string id, string installed, string available, string source = "")
 {
  public string Name { get; } = name; public string Id { get; } = id; public string Installed { get; } = installed; public string Available { get; } = available; public bool IsSelected { get; set; }
+ /// <summary>WinGet package source from the scan table, such as winget or msstore. Empty when the scan did not record one.</summary>
+ public string Source { get; } = source ?? "";
  public string KB => "";
  public string VersionSummary => $"{Installed} → {Available}";
  public string VersionDetails => $"Installed: {Installed} | Available: {Available}";
@@ -83,12 +85,13 @@ public static class WingetReader
         string packageId,
         CancellationToken cancellationToken,
         bool machineScope = true,
-        bool passMsiAllUsers = false)
+        bool passMsiAllUsers = false,
+        string? source = null)
     {
         ValidatePackageId(packageId);
         var psi = new ProcessStartInfo("winget") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         // Automated/scheduled installs default to machine scope (all users) — never offer per-user.
-        foreach (var arg in BuildUpgradeArguments(packageId, machineScope, passMsiAllUsers))
+        foreach (var arg in BuildUpgradeArguments(packageId, machineScope, passMsiAllUsers, source))
             psi.ArgumentList.Add(arg);
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("WinGet could not start.");
         var outputTask = proc.StandardOutput.ReadToEndAsync(); var errorTask = proc.StandardError.ReadToEndAsync();
@@ -105,16 +108,45 @@ public static class WingetReader
     public static async Task<WingetUpgradeResult> UpgradeWithAllUsersRetryAsync(
         string packageId,
         CancellationToken cancellationToken,
-        Action? beforeElevatedRetry = null)
+        Action? beforeElevatedRetry = null,
+        string? listedSource = null)
     {
-        var (code, output) = await UpgradeAsync(packageId, cancellationToken, machineScope: true, passMsiAllUsers: false);
+        var first = await UpgradeWithScopeRetriesAsync(
+            packageId, cancellationToken, beforeElevatedRetry, source: null);
+        if (first.ExitCode == 0 || IndicatesOsRebootRequired(first.ExitCode, first.OutputForClassification))
+            return first;
+        // A broken msstore search fails the unscoped upgrade even when the scan listed the
+        // package from the community winget source. Retry that package against winget only.
+        // Store-only packages stay on the original failure until msstore works.
+        if (!ShouldRetryUpgradeFromCommunitySource(first.ExitCode, first.OutputForClassification, listedSource)
+            && !ShouldRetryUpgradeFromCommunitySource(first.ExitCode, first.Output, listedSource))
+            return first;
+
+        var retry = await UpgradeWithScopeRetriesAsync(
+            packageId, cancellationToken, beforeElevatedRetry, CommunityWingetSource);
+        string combined = CombineUpgradeOutput(first.Output, retry.Output);
+        return new WingetUpgradeResult(
+            retry.ExitCode,
+            combined,
+            first.AdminAttempted || retry.AdminAttempted,
+            retry.OutputForClassification);
+    }
+
+    private static async Task<WingetUpgradeResult> UpgradeWithScopeRetriesAsync(
+        string packageId,
+        CancellationToken cancellationToken,
+        Action? beforeElevatedRetry,
+        string? source)
+    {
+        var (code, output) = await UpgradeAsync(
+            packageId, cancellationToken, machineScope: true, passMsiAllUsers: false, source: source);
         string classificationOutput = output;
         // Store/MSIX packages (Windows Terminal and similar) are user-scope only. winget upgrade
         // --scope machine then returns UPDATE_NOT_APPLICABLE even though a scan listed an upgrade.
         if (IsMachineScopeMiss(code, output))
         {
             var (codeUser, outputUser) = await UpgradeAsync(
-                packageId, cancellationToken, machineScope: false, passMsiAllUsers: false);
+                packageId, cancellationToken, machineScope: false, passMsiAllUsers: false, source: source);
             classificationOutput = outputUser;
             output = CombineUpgradeOutput(output, outputUser);
             code = codeUser;
@@ -126,7 +158,7 @@ public static class WingetReader
         if (ElevationHelper.IsElevated)
         {
             var (codeAdmin, outputAdmin) = await UpgradeAsync(
-                packageId, cancellationToken, machineScope: true, passMsiAllUsers: true);
+                packageId, cancellationToken, machineScope: true, passMsiAllUsers: true, source: source);
             string combinedAdmin = string.IsNullOrWhiteSpace(outputAdmin)
                 ? output
                 : output + Environment.NewLine + outputAdmin;
@@ -135,7 +167,7 @@ public static class WingetReader
         }
 
         beforeElevatedRetry?.Invoke();
-        var (code2, output2) = await UpgradeElevatedAsync(packageId, cancellationToken, passMsiAllUsers: true);
+        var (code2, output2) = await UpgradeElevatedAsync(packageId, cancellationToken, passMsiAllUsers: true, source: source);
         if (code2 == 0 || IndicatesOsRebootRequired(code2, output2) || IsAdministratorApprovalCancelled(output2))
             return new WingetUpgradeResult(code2, output2, true, output2);
         string combined = string.IsNullOrWhiteSpace(output2) ? output : output + Environment.NewLine + output2;
@@ -161,8 +193,70 @@ public static class WingetReader
     public const int ExitRebootRequiredWin32 = 3010;
     /// <summary>winget APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_REQUIRED (0x8A150109).</summary>
     public const int ExitInstallRebootRequired = unchecked((int)0x8A150109); // -1978334967
+    /// <summary>winget APPINSTALLER_CLI_ERROR_RESTAPI_INTERNAL_ERROR (0x8A15003B).</summary>
+    public const int ExitRestApiInternalError = unchecked((int)0x8A15003B); // -1978335173
+    /// <summary>Community WinGet source name used when retrying after an msstore search failure.</summary>
+    public const string CommunityWingetSource = "winget";
+    /// <summary>Microsoft Store WinGet source name. Store packages stay listed from this source.</summary>
+    public const string MsStoreSource = "msstore";
 
     public static bool IsInstallTechnologyMismatch(int exitCode) => exitCode == ExitInstallTechnologyMismatch;
+
+    /// <summary>
+    /// True when WinGet failed because the Microsoft Store source search failed.
+    /// Matches exit 0x8A15003B or the CLI text "Failed when searching source: msstore".
+    /// </summary>
+    public static bool IsMsStoreSourceSearchFailure(int exitCode, string? output)
+    {
+        if (exitCode == ExitRestApiInternalError) return true;
+        if (string.IsNullOrWhiteSpace(output)) return false;
+        return output.Contains("Failed when searching source: msstore", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("Failed when searching source; results will not be included: msstore", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>True when the scan listed the package from the community winget source.</summary>
+    public static bool IsCommunityWingetSource(string? source) =>
+        string.Equals(source?.Trim(), CommunityWingetSource, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Retry with --source winget only when the unscoped upgrade hit an msstore search failure
+    /// and the scan listed the package from the community winget source.
+    /// </summary>
+    public static bool ShouldRetryUpgradeFromCommunitySource(int exitCode, string? output, string? listedSource) =>
+        IsCommunityWingetSource(listedSource) && IsMsStoreSourceSearchFailure(exitCode, output);
+
+    /// <summary>
+    /// True when the classified failure is the Microsoft Store source search failure.
+    /// Combined diagnostics may still contain an earlier msstore error after a later
+    /// community-source retry fails for another reason, so the classified state wins.
+    /// </summary>
+    public static bool IsMsStoreSourceFailurePresentation(string? state, string? tip)
+    {
+        if (IsClassifiedMsStoreSourceFailure(state))
+            return true;
+        // A named non-Store status means the help steps follow that final classification.
+        if (!string.IsNullOrWhiteSpace(state))
+            return false;
+        string text = tip ?? "";
+        return text.Contains("Microsoft Store source failed", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("Microsoft Store-kilden feilet", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("Failed (Store source)", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("Feilet (Store-kilde)", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsClassifiedMsStoreSourceFailure(string? state)
+    {
+        if (string.IsNullOrWhiteSpace(state)) return false;
+        return state.Contains("Failed (Store source)", StringComparison.OrdinalIgnoreCase)
+            || state.Contains("Feilet (Store-kilde)", StringComparison.OrdinalIgnoreCase)
+            || state.Contains("-1978335173", StringComparison.OrdinalIgnoreCase)
+            || state.Contains("0x8A15003B", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static string MsStoreSourceFailureSteps(bool norwegian) =>
+        AppLanguage.ForLanguage(
+            "1. Repair the Microsoft Store source: open Microsoft Store, use the real Windows region, then reset WinGet sources if needed.\n2. Retry the upgrade after the Store source works.\n3. Retrying as administrator or uninstalling the package is the wrong first step for this error.\n4. Check the Activity Log for the WinGet output.",
+            norwegian ? "no" : "en");
 
     /// <summary>
     /// True when winget signals an OS restart is required before remaining upgrades can continue.
@@ -240,6 +334,25 @@ public static class WingetReader
             return (state, tip, notice);
         }
 
+        if (IsMsStoreSourceSearchFailure(exitCode, classifyFrom))
+        {
+            string lang = norwegian ? "no" : "en";
+            string state = AppLanguage.ForLanguage("Failed (Store source)", lang);
+            string tip = AppLanguage.ForLanguage(
+                "The Microsoft Store source failed. WinGet could not search the Microsoft Store source. Retrying as administrator or uninstalling the package is the wrong first step.\n\nRepair the Microsoft Store source, then retry. If this package was listed from the winget source, Update Express retries the upgrade with --source winget. Store packages such as Outlook for Windows still need a working Microsoft Store source.",
+                lang);
+            string raw = (classificationOutput ?? output)?.Trim() ?? "";
+            if (raw.Length > 0)
+                tip += "\n\n" + FormatGenericUpgradeFailureTip(exitCode, raw, norwegian);
+            else
+                tip += "\n\n" + FormatGenericUpgradeFailureTip(exitCode, null, norwegian);
+            string notice = AppLanguage.FormatLanguage(
+                "{0}: Microsoft Store source failed — retrying as administrator or uninstalling is the wrong first step.",
+                lang,
+                packageLabel);
+            return (state, tip, notice);
+        }
+
         if (IsMachineScopeMiss(exitCode, classifyFrom))
         {
             string lang = norwegian ? "no" : "en";
@@ -290,16 +403,29 @@ public static class WingetReader
         return header + "\n\n" + output.Trim();
     }
 
-    internal static List<string> BuildUpgradeArguments(string packageId, bool machineScope, bool passMsiAllUsers)
+    internal static List<string> BuildUpgradeArguments(string packageId, bool machineScope, bool passMsiAllUsers, string? source = null)
     {
         ValidatePackageId(packageId);
         var args = new List<string> { "upgrade", "--id", packageId, "--exact", "--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity" };
         if (machineScope)
             args.AddRange(new[] { "--scope", "machine" });
+        string? pinned = NormalizeUpgradeSource(source);
+        if (pinned is not null)
+            args.AddRange(new[] { "--source", pinned });
         // Only after an MSI "already installed for everyone" refusal — some EXE installers reject unknown args.
         if (passMsiAllUsers)
             args.AddRange(new[] { "--custom", MsiAllUsersCustom });
         return args;
+    }
+
+    /// <summary>Accept only the known WinGet source names before they are passed on the command line.</summary>
+    internal static string? NormalizeUpgradeSource(string? source)
+    {
+        if (string.IsNullOrWhiteSpace(source)) return null;
+        string trimmed = source.Trim();
+        if (trimmed.Equals(CommunityWingetSource, StringComparison.OrdinalIgnoreCase)) return CommunityWingetSource;
+        if (trimmed.Equals(MsStoreSource, StringComparison.OrdinalIgnoreCase)) return MsStoreSource;
+        return null;
     }
 
     private static string CombineUpgradeOutput(string first, string second)
@@ -333,27 +459,29 @@ public static class WingetReader
     }
 
     internal static string BuildElevatedUpgradeArguments(
-        string wingetPath, string packageId, string outputPath, bool passMsiAllUsers = true)
+        string wingetPath, string packageId, string outputPath, bool passMsiAllUsers = true, string? source = null)
     {
         ValidatePackageId(packageId);
         if (!IsSafeCmdToken(wingetPath) || !IsSafeCmdToken(outputPath))
             throw new InvalidOperationException("WinGet path cannot be passed to the elevated command.");
         string custom = passMsiAllUsers ? " --custom " + MsiAllUsersCustom : "";
+        string? pinned = NormalizeUpgradeSource(source);
+        string sourceArg = pinned is null ? "" : " --source " + pinned;
         return "/c \"\"" + wingetPath + "\" upgrade --id " + packageId
-            + " --exact --scope machine" + custom
+            + " --exact --scope machine" + sourceArg + custom
             + " --accept-source-agreements --accept-package-agreements --disable-interactivity > \""
             + outputPath + "\" 2>&1\"";
     }
 
     private static async Task<(int ExitCode, string Output)> UpgradeElevatedAsync(
-        string packageId, CancellationToken cancellationToken, bool passMsiAllUsers = true)
+        string packageId, CancellationToken cancellationToken, bool passMsiAllUsers = true, string? source = null)
     {
         ValidatePackageId(packageId);
         string wingetPath = ResolveWingetExecutable();
         string outputPath = Path.Combine(Path.GetTempPath(), "UpdateExpress-winget-" + Guid.NewGuid().ToString("N") + ".log");
         if (!IsSafeCmdToken(outputPath))
             outputPath = Path.Combine(Path.GetTempPath(), "UpdateExpress-winget-upgrade.log");
-        string arguments = BuildElevatedUpgradeArguments(wingetPath, packageId, outputPath, passMsiAllUsers);
+        string arguments = BuildElevatedUpgradeArguments(wingetPath, packageId, outputPath, passMsiAllUsers, source);
         var psi = new ProcessStartInfo(Environment.SystemDirectory + "\\cmd.exe")
         {
             Arguments = arguments,
@@ -450,7 +578,7 @@ public static class WingetReader
             return Encoding.Unicode.GetString(buffer, 0, count);
         return Encoding.UTF8.GetString(buffer, 0, count);
     }
-    private static List<AppUpdate> ParseTable(string output)
+    internal static List<AppUpdate> ParseTable(string output)
     {
         var result = new List<AppUpdate>();
         var lines = output.Replace("\r", "").Split('\n');
@@ -473,8 +601,9 @@ public static class WingetReader
             var package = line[id..Math.Min(version, line.Length)].Trim();
             var installed = line[version..Math.Min(available, line.Length)].Trim();
             var latest = (source > available && line.Length > source ? line[available..source] : line[available..]).Trim();
+            string listedSource = source > available && line.Length > source ? line[source..].Trim() : "";
             if (name.Length == 0 || package.Length == 0 || installed.Length == 0 || latest.Length == 0) continue;
-            result.Add(new(name, package, installed, latest));
+            result.Add(new(name, package, installed, latest, listedSource));
         }
         return result;
     }

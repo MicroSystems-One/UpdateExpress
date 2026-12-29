@@ -37,7 +37,8 @@ internal static class WingetAvailableCache
                     Name = u.Name,
                     Id = u.Id,
                     Installed = u.Installed,
-                    Available = u.Available
+                    Available = u.Available,
+                    Source = u.Source
                 }).ToList()
             };
 
@@ -72,7 +73,7 @@ internal static class WingetAvailableCache
                 .Select(i =>
                 {
                     string id = i.Id!.Trim();
-                    return new AppUpdate(string.IsNullOrWhiteSpace(i.Name) ? id : i.Name.Trim(), id, i.Installed ?? "", i.Available ?? "");
+                    return new AppUpdate(string.IsNullOrWhiteSpace(i.Name) ? id : i.Name.Trim(), id, i.Installed ?? "", i.Available ?? "", i.Source ?? "");
                 })
                 .ToList();
             return true;
@@ -96,5 +97,6 @@ internal static class WingetAvailableCache
         public string? Id { get; set; }
         public string? Installed { get; set; }
         public string? Available { get; set; }
+        public string? Source { get; set; }
     }
 }

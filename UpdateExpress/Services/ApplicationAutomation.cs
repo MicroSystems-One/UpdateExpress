@@ -288,7 +288,8 @@ internal static class ApplicationAutomation
                     UpdateId = m.Id,
                     KB = "",
                     Title = $"{m.DisplayName} ({m.Installed} → {m.Available})",
-                    Priority = m.Priority
+                    Priority = m.Priority,
+                    Source = m.Source
                 }).ToList()
             };
             prompt.Save();
@@ -606,12 +607,15 @@ internal static class ApplicationAutomation
                         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(20));
                         // Automated installs: machine scope (all users). A per-user refusal retries elevated.
                         bool norwegian = AppLanguage.IsNorwegian;
+                        var metaForSource = prompt.Updates.FirstOrDefault(u =>
+                            u.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
                         var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
                             id,
                             timeout.Token,
                             beforeElevatedRetry: () => manager.SetStage(norwegian
                                 ? id + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
-                                : id + " is installed for all users. Approve administrator access to update that copy…")).ConfigureAwait(true);
+                                : id + " is installed for all users. Approve administrator access to update that copy…"),
+                            listedSource: metaForSource?.Source).ConfigureAwait(true);
                         int code = upgraded.ExitCode;
                         string output = upgraded.Output;
                         AgentLog.Write($"Applications install {id}: exit={code}");
