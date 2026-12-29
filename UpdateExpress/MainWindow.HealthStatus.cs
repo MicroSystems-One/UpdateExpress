@@ -171,8 +171,12 @@ public partial class MainWindow
             MachineIdentityReader.Identity identity;
             try
             {
-                identity = MachineIdentityReader.ReadFast();
+                identity = await Task.Run(MachineIdentityReader.ReadForHealthCheck, token).ConfigureAwait(true);
                 deviceName = identity.DeviceName;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
             }
             catch
             {

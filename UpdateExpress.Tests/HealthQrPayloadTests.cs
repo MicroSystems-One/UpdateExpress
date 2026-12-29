@@ -84,6 +84,59 @@ public class HealthQrPayloadTests
     }
 
     [Fact]
+    public void Health_check_identity_keeps_firmware_serial_and_overview_model()
+    {
+        string health = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "MainWindow.HealthStatus.cs"));
+        Assert.Contains("MachineIdentityReader.ReadForHealthCheck", health);
+        Assert.DoesNotContain("MachineIdentityReader.ReadFast", health);
+
+        var fast = MachineIdentityReader.ReadFast();
+        Assert.Equal("—", fast.Serial);
+
+        var overview = MachineIdentityReader.Read();
+        var healthIdentity = MachineIdentityReader.ReadForHealthCheck();
+        Assert.Equal(overview.Serial, healthIdentity.Serial);
+        Assert.Equal(overview.Model, healthIdentity.Model);
+        Assert.Equal(overview.Product, healthIdentity.Product);
+        if (healthIdentity.Serial != "—")
+            Assert.NotEqual(fast.Serial, healthIdentity.Serial);
+
+        var lenovo = new MachineIdentityReader.Identity(
+            "Lenovo", "ThinkPad E14 Gen 3", "20Y700AHMX", "PF3LSREL", "FOROUZAN");
+        Assert.NotEqual(fast.Serial, lenovo.Serial);
+
+        var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { DeviceName = "FOROUZAN", LocalIp = "192.168.1.16" },
+            Machine = lenovo
+        });
+        var snapshot = report.Assessment!;
+        Assert.Equal("PF3LSREL", snapshot.Identity.SerialNumber);
+        Assert.Equal("ThinkPad E14 Gen 3", snapshot.Identity.Model);
+        Assert.Equal("20Y700AHMX", snapshot.Identity.ProductNumber);
+        Assert.Equal("FOROUZAN", snapshot.Identity.DeviceName);
+
+        string payload = HealthQrPayload.Build(snapshot, includeIdentifyingInformation: true);
+        using var doc = JsonDocument.Parse(payload[HealthQrPayload.Prefix.Length..]);
+        var root = doc.RootElement;
+        Assert.Equal("PF3LSREL", root.GetProperty("serialNumber").GetString());
+        Assert.Equal("ThinkPad E14 Gen 3", root.GetProperty("model").GetString());
+        Assert.Equal("20Y700AHMX", root.GetProperty("productNumber").GetString());
+        Assert.Equal("FOROUZAN", root.GetProperty("deviceName").GetString());
+        Assert.NotEqual(root.GetProperty("deviceName").GetString(), root.GetProperty("serialNumber").GetString());
+
+        var emptySerial = HealthStatusAssessor.Build(new HealthAssessmentInputs
+        {
+            Legacy = HealthyInputs() with { DeviceName = "FOROUZAN" },
+            Machine = lenovo with { Serial = fast.Serial }
+        });
+        Assert.Equal("—", emptySerial.Assessment!.Identity.SerialNumber);
+        string emptyPayload = HealthQrPayload.Build(emptySerial.Assessment, includeIdentifyingInformation: true);
+        Assert.DoesNotContain("serialNumber", emptyPayload);
+        Assert.DoesNotContain("\"serialNumber\":\"FOROUZAN\"", emptyPayload);
+    }
+
+    [Fact]
     public void Payload_includes_serial_number_only_with_identifying_information()
     {
         var report = HealthStatusAssessor.Build(new HealthAssessmentInputs
