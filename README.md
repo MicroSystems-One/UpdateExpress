@@ -44,5 +44,7 @@ Release EXE assets are published as GitHub Releases on this same repository.
 - Windows Update repair levels: [`docs/windows-update-repair.md`](docs/windows-update-repair.md).
 - Optional updates: [`docs/optional-updates.md`](docs/optional-updates.md).
 - History PDF: [`docs/history-pdf.md`](docs/history-pdf.md).
+- PC identity QR: [`docs/identity-qr.md`](docs/identity-qr.md).
+- Health report QR: [`docs/health-qr.md`](docs/health-qr.md).
 - Unattended install script: [`docs/unattended-install-script.md`](docs/unattended-install-script.md).
 - Windows updates when no user is logged on: [`docs/windows-updates-no-user.md`](docs/windows-updates-no-user.md).

@@ -49,6 +49,104 @@ internal static class HealthStatusPdfReport
         public float Y { get; set; } = PageHeight - Margin;
     }
 
+    /// <summary>
+    /// A4 layout that keeps a chapter together when it fits on one page. A longer chapter
+    /// may continue on the next page only inside that same chapter, and the title is repeated.
+    /// </summary>
+    private sealed class PdfLayout
+    {
+        public List<PageBuilder> Pages { get; } = new();
+        public PdfUnicodeFont Regular { get; }
+        public PdfUnicodeFont Bold { get; }
+        public string? ChapterTitle { get; private set; }
+        public float ChapterTitleSize { get; private set; } = 16f;
+        private bool _repeatingTitle;
+
+        public const float ContentTop = PageHeight - 44f;
+        public const float ContentBottom = FooterTop + 16f;
+        public const float PageContentHeight = ContentTop - ContentBottom;
+
+        public PdfLayout(PdfUnicodeFont regular, PdfUnicodeFont bold)
+        {
+            Regular = regular;
+            Bold = bold;
+        }
+
+        public PageBuilder Page => Pages[^1];
+
+        public void NewPage()
+        {
+            Pages.Add(new PageBuilder());
+            var page = Pages[^1];
+            FillRect(page, 0, 0, PageWidth, PageHeight, Card);
+            FillRect(page, 0, PageHeight - 28, PageWidth, 28, Light);
+            TextAt(page, Margin, PageHeight - 18, Bold, 9, Blue, "UPDATEEXPRESS  |  HEALTH REPORT");
+            TextAt(page, PageWidth - Margin - Bold.Measure("System Health | Security | Performance", 8), PageHeight - 18,
+                Regular, 8, Neutral, "System Health | Security | Performance");
+            page.Y = ContentTop;
+            if (ChapterTitle is not null && !_repeatingTitle)
+            {
+                _repeatingTitle = true;
+                DrawChapterTitle(ChapterTitle, ChapterTitleSize);
+                _repeatingTitle = false;
+            }
+        }
+
+        public void Ensure(float need)
+        {
+            if (Pages.Count == 0) NewPage();
+            if (Pages[^1].Y - need >= ContentBottom) return;
+            NewPage();
+        }
+
+        public void KeepTogether(float height)
+        {
+            if (Pages.Count == 0) NewPage();
+            EndChapter();
+            if (height <= PageContentHeight && Pages[^1].Y - height < ContentBottom)
+                NewPage();
+        }
+
+        public void BeginChapter(string title, float titleSize, float minContent)
+        {
+            EndChapter();
+            float advance = TitleAdvance(titleSize);
+            Ensure(advance + minContent);
+            ChapterTitle = title;
+            ChapterTitleSize = titleSize;
+            DrawChapterTitle(title, titleSize);
+        }
+
+        public void EndChapter() => ChapterTitle = null;
+
+        public void DrawSentences(string text, PdfUnicodeFont font, float size, Rgb color, float lineHeight, float width = ContentWidth)
+        {
+            foreach (string sentence in PdfSentenceLayout.Split(text))
+            {
+                var lines = font.Wrap(sentence, size, width);
+                if (lines.Count == 0) continue;
+                float need = lines.Count * lineHeight;
+                if (need <= PageContentHeight)
+                    Ensure(need);
+                foreach (string line in lines)
+                {
+                    if (need > PageContentHeight)
+                        Ensure(lineHeight);
+                    TextAt(Page, Margin, Page.Y, font, size, color, line);
+                    Page.Y -= lineHeight;
+                }
+            }
+        }
+
+        private void DrawChapterTitle(string title, float size)
+        {
+            TextAt(Page, Margin, Page.Y, Bold, size, Text, title);
+            Page.Y -= TitleAdvance(size);
+        }
+
+        private static float TitleAdvance(float size) => size >= 16f ? 20f : 14f;
+    }
+
     public static void Write(string filename, HealthStatusReport report, string language) =>
         Write(filename, report, language, new HealthReportOptions
         {
@@ -67,7 +165,8 @@ internal static class HealthStatusPdfReport
     {
         var regular = PdfUnicodeFont.LoadInterRegular();
         var bold = PdfUnicodeFont.LoadInterBold();
-        var pages = new List<PageBuilder>();
+        var layout = new PdfLayout(regular, bold);
+        var pages = layout.Pages;
         var culture = ReportCulture(language);
 
         string T(string key) => AppLanguage.ForLanguage(key, language);
@@ -96,52 +195,33 @@ internal static class HealthStatusPdfReport
             return args is { Length: > 0 } ? Tf(key, args) : T(key);
         }
 
-        void NewPage()
-        {
-            pages.Add(new PageBuilder());
-            var page = pages[^1];
-            FillRect(page, 0, 0, PageWidth, PageHeight, Page);
-            FillRect(page, 0, PageHeight - 28, PageWidth, 28, Light);
-            TextAt(page, Margin, PageHeight - 18, bold, 9, Blue, "UPDATEEXPRESS  |  HEALTH REPORT");
-            TextAt(page, PageWidth - Margin - bold.Measure("System Health | Security | Performance", 8), PageHeight - 18,
-                regular, 8, Neutral, "System Health | Security | Performance");
-            page.Y = PageHeight - 44;
-        }
-
-        void Ensure(float need)
-        {
-            if (pages.Count == 0) NewPage();
-            if (pages[^1].Y - need >= FooterTop + 16) return;
-            NewPage();
-        }
+        void Ensure(float need) => layout.Ensure(need);
 
         var screen = HealthScreenPresentation.Build(snapshot, language);
 
-        NewPage();
-        DrawSummary(pages, snapshot, screen, options, language, culture, T, Tf, F, regular, bold, Ensure);
+        layout.NewPage();
+        DrawSummary(layout, snapshot, screen, options, language, culture, T, Tf, F, regular, bold, Ensure);
 
         if (options.Kind == HealthReportKind.Extended)
         {
-            pages[^1].Y -= 10;
-            Ensure(22);
-            TextAt(pages[^1], Margin, pages[^1].Y, bold, 16, Text, screen.DetailChecksHeading);
-            pages[^1].Y -= 20;
-            DrawCheckTable(pages, screen.DetailChecks, regular, bold, Ensure);
-            pages[^1].Y -= 10;
-            Ensure(22);
-            DrawSystem(pages, snapshot, screen, options, language, culture, T, F, regular, bold, Ensure);
+            layout.Page.Y -= 10;
+            layout.KeepTogether(MeasureCheckChapter(screen.DetailChecks, regular));
+            layout.BeginChapter(screen.DetailChecksHeading, 16, 18);
+            DrawCheckTable(layout, screen.DetailChecks, regular, bold, Ensure);
+            layout.EndChapter();
+            layout.Page.Y -= 10;
+            DrawSystem(layout, snapshot, screen, options, language, culture, T, F, regular, bold, Ensure);
             if (options.IncludeInternetTest && snapshot.Internet is not null && screen.Internet is not null)
             {
-                pages[^1].Y -= 10;
-                Ensure(22);
-                DrawInternet(pages, snapshot, screen.Internet, language, culture, T, Tf, regular, bold, Ensure);
+                layout.Page.Y -= 10;
+                DrawInternet(layout, snapshot, screen.Internet, language, culture, T, Tf, regular, bold, Ensure);
             }
-            DrawHistory(pages, language, culture, T, regular, bold, Ensure);
-            DrawClosing(pages, screen, options, regular, bold, Ensure, includeBrief: true);
+            DrawHistory(layout, language, culture, T, regular, bold, Ensure);
+            DrawClosing(layout, screen, options, regular, bold, Ensure, includeBrief: true);
         }
         else
         {
-            DrawClosing(pages, screen, options, regular, bold, Ensure, includeBrief: false);
+            DrawClosing(layout, screen, options, regular, bold, Ensure, includeBrief: false);
         }
 
         for (int i = 0; i < pages.Count; i++)
@@ -152,7 +232,7 @@ internal static class HealthStatusPdfReport
     }
 
     private static void DrawSummary(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         HealthAssessmentSnapshot snapshot,
         HealthScreenPresentation.Screen screen,
         HealthReportOptions options,
@@ -165,14 +245,9 @@ internal static class HealthStatusPdfReport
         PdfUnicodeFont bold,
         Action<float> Ensure)
     {
-        var page = pages[^1];
-        const float qrSize = 88f;
-        float qrTop = page.Y + 10f;
-        DrawHealthQr(page, RightEdge - qrSize, qrTop - qrSize, qrSize, snapshot, options);
-        float headerWidth = ContentWidth - qrSize - 10f;
-        TextAt(page, Margin, page.Y, bold, 22, Text, screen.ReportTitle);
-        page.Y -= 16;
-        foreach (var line in regular.Wrap(screen.IdentityLine, 9, headerWidth))
+        layout.BeginChapter(screen.ReportTitle, 22, 28);
+        var page = layout.Page;
+        foreach (var line in regular.Wrap(screen.IdentityLine, 9, ContentWidth))
         {
             TextAt(page, Margin, page.Y, regular, 9, Neutral, line);
             page.Y -= 12;
@@ -180,14 +255,11 @@ internal static class HealthStatusPdfReport
         page.Y -= 2;
         if (options.Kind == HealthReportKind.Standard && options.IncludeSystemInformation)
         {
-            DrawIdentityPair(pages, snapshot, T, regular, Ensure, RightEdge - qrSize - 8f);
-            page = pages[^1];
+            DrawIdentityPair(layout, snapshot, T, regular, Ensure, RightEdge);
+            page = layout.Page;
         }
         TextAt(page, Margin, page.Y, bold, 11, Rgb.FromHex(screen.OverallColorHex), screen.OverallStatus);
         page.Y -= 22;
-        float qrBottom = qrTop - qrSize;
-        if (page.Y > qrBottom - 6f)
-            page.Y = qrBottom - 6f;
 
         float ringY = page.Y - 52;
         DrawRing(page, Margin + 70, ringY, 40, screen.ScoreRing.Value, screen.ScoreRing.Label,
@@ -200,39 +272,37 @@ internal static class HealthStatusPdfReport
 
         TextAt(page, Margin, page.Y, regular, 9, Text, screen.CompletedText);
         page.Y -= 13;
-        foreach (var line in regular.Wrap(screen.CountsText, 9, ContentWidth))
-        {
-            TextAt(page, Margin, page.Y, regular, 9, Text, line);
-            page.Y -= 12;
-        }
+        layout.DrawSentences(screen.CountsText, regular, 9, Text, 12);
+        page = layout.Page;
         page.Y -= 6;
 
         foreach (var category in screen.Categories)
         {
             Ensure(14);
-            page = pages[^1];
+            page = layout.Page;
             TextAt(page, Margin, page.Y, regular, 9, Neutral, category.Name);
             TextRight(page, RightEdge, page.Y, bold, 9, Text, category.Score);
             page.Y -= 13;
         }
+        layout.EndChapter();
 
-        DrawReadings(pages, screen, regular, bold, Ensure);
+        DrawReadings(layout, screen, regular, bold, Ensure);
 
-        page.Y -= 6;
-        Ensure(16);
-        page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 12, Text, screen.CompactChecksHeading);
-        page.Y -= 14;
+        layout.Page.Y -= 6;
+        int compactRows = (screen.CompactChecks.Count + 1) / 2;
+        layout.KeepTogether(14 + compactRows * 13);
+        layout.BeginChapter(screen.CompactChecksHeading, 12, 13);
         float columnWidth = ContentWidth / 2 - 10;
         for (int i = 0; i < screen.CompactChecks.Count; i += 2)
         {
             Ensure(13);
-            page = pages[^1];
+            page = layout.Page;
             DrawCompactCheck(page, Margin, page.Y, columnWidth, screen.CompactChecks[i], regular, bold);
             if (i + 1 < screen.CompactChecks.Count)
                 DrawCompactCheck(page, Margin + ContentWidth / 2 + 10, page.Y, columnWidth, screen.CompactChecks[i + 1], regular, bold);
             page.Y -= 13;
         }
+        layout.EndChapter();
     }
 
     /// <summary>
@@ -240,7 +310,7 @@ internal static class HealthStatusPdfReport
     /// so both labels appear on the one-page report.
     /// </summary>
     private static void DrawIdentityPair(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         HealthAssessmentSnapshot snapshot,
         Func<string, string> T,
         PdfUnicodeFont regular,
@@ -250,7 +320,7 @@ internal static class HealthStatusPdfReport
         void Line(string label, string value)
         {
             Ensure(13);
-            var page = pages[^1];
+            var page = layout.Page;
             TextAt(page, Margin, page.Y, regular, 9, Neutral, T(label));
             float valueWidth = Math.Max(80f, rightEdge - Margin - 200f);
             var shown = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, valueWidth);
@@ -260,7 +330,7 @@ internal static class HealthStatusPdfReport
 
         Line("Tags", snapshot.Identity.MachineTag);
         Line("Device name", snapshot.Identity.DeviceName);
-        pages[^1].Y -= 4;
+        layout.Page.Y -= 4;
     }
 
     internal static string ReadingText(HealthCheckResult check, HealthAssessmentSnapshot snapshot, string language) =>
@@ -274,7 +344,7 @@ internal static class HealthStatusPdfReport
     }
 
     private static void DrawReadings(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         HealthScreenPresentation.Screen screen,
         PdfUnicodeFont regular,
         PdfUnicodeFont bold,
@@ -282,10 +352,8 @@ internal static class HealthStatusPdfReport
     {
         if (screen.Readings.Count == 0) return;
 
-        Ensure(16);
-        var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 12, Text, screen.ReadingsHeading);
-        page.Y -= 14;
+        layout.KeepTogether(14 + screen.Readings.Count * 12);
+        layout.BeginChapter(screen.ReadingsHeading, 12, 13);
         const float nameWidth = 150f;
         const float statusWidth = 118f;
         float valueX = Margin + nameWidth;
@@ -293,12 +361,13 @@ internal static class HealthStatusPdfReport
         foreach (var reading in screen.Readings)
         {
             Ensure(13);
-            page = pages[^1];
+            var page = layout.Page;
             TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, reading.Name, 9, nameWidth - 6));
             TextAt(page, valueX, page.Y, regular, 9, Text, Truncate(regular, reading.Value, 9, valueWidth));
             TextRight(page, RightEdge, page.Y, bold, 9, Rgb.FromHex(reading.StatusColorHex), reading.Status);
             page.Y -= 12;
         }
+        layout.EndChapter();
     }
 
     private static void DrawCompactCheck(PageBuilder page, float x, float y, float width,
@@ -320,7 +389,7 @@ internal static class HealthStatusPdfReport
     }
 
     private static void DrawSystem(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         HealthAssessmentSnapshot snapshot,
         HealthScreenPresentation.Screen screen,
         HealthReportOptions options,
@@ -332,24 +401,19 @@ internal static class HealthStatusPdfReport
         PdfUnicodeFont bold,
         Action<float> Ensure)
     {
-        var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 16, Text, screen.SystemHeading);
-        page.Y -= 18;
-
         const float labelWidth = 190f;
         void Row(string label, string value)
         {
-            Ensure(13);
-            page = pages[^1];
+            var lines = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - labelWidth);
+            Ensure(12 * Math.Max(1, lines.Count) + 1);
+            var page = layout.Page;
             string shownLabel = T(label);
             TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, shownLabel, 9, labelWidth - 8));
-            var lines = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - labelWidth);
             TextRight(page, RightEdge, page.Y, regular, 9, Text, lines.FirstOrDefault() ?? "—");
             page.Y -= 12;
             foreach (var extra in lines.Skip(1))
             {
-                Ensure(12);
-                page = pages[^1];
+                page = layout.Page;
                 TextRight(page, RightEdge, page.Y, regular, 9, Text, extra);
                 page.Y -= 12;
             }
@@ -357,26 +421,34 @@ internal static class HealthStatusPdfReport
 
         void DrawField(HealthScreenPresentation.FieldRow field)
         {
-            Ensure(13);
-            page = pages[^1];
-            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, field.Label, 9, labelWidth - 8));
             var lines = regular.Wrap(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value, 9, ContentWidth - labelWidth);
+            float height = 12 * Math.Max(1, lines.Count) + (field.ShowBar ? 14 : 0);
+            Ensure(height + 1);
+            var page = layout.Page;
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, field.Label, 9, labelWidth - 8));
             TextRight(page, RightEdge, page.Y, regular, 9, Text, lines.FirstOrDefault() ?? "—");
             page.Y -= 12;
             foreach (var extra in lines.Skip(1))
             {
-                Ensure(12);
-                page = pages[^1];
+                page = layout.Page;
                 TextRight(page, RightEdge, page.Y, regular, 9, Text, extra);
                 page.Y -= 12;
             }
             if (field.ShowBar)
             {
-                pages[^1].Y -= 2;
-                DrawBar(pages[^1], Margin, pages[^1].Y - 4, ContentWidth, 6, field.BarPercent / 100.0, Rgb.FromHex(field.BarColorHex));
-                pages[^1].Y -= 12;
+                layout.Page.Y -= 2;
+                DrawBar(layout.Page, Margin, layout.Page.Y - 4, ContentWidth, 6, field.BarPercent / 100.0, Rgb.FromHex(field.BarColorHex));
+                layout.Page.Y -= 12;
             }
         }
+
+        int systemRows = 0;
+        if (options.IncludeSystemInformation)
+        {
+            systemRows = 8 + (snapshot.Identity.IsVirtual ? 1 : 0) + (snapshot.Hardware?.Uptime is TimeSpan ? 1 : 0);
+        }
+        layout.KeepTogether(20 + systemRows * 12);
+        layout.BeginChapter(screen.SystemHeading, 16, 13);
 
         if (options.IncludeSystemInformation)
         {
@@ -392,23 +464,23 @@ internal static class HealthStatusPdfReport
             if (snapshot.Hardware?.Uptime is TimeSpan up)
                 Row("Uptime", FormatUptime(up, language));
         }
+        layout.EndChapter();
 
         foreach (var section in screen.SystemSections)
         {
             if (string.IsNullOrWhiteSpace(section.Title))
                 continue;
-            page.Y -= 6;
-            Ensure(16);
-            page = pages[^1];
-            TextAt(page, Margin, page.Y, bold, 12, Text, section.Title);
-            page.Y -= 14;
+            layout.Page.Y -= 6;
+            layout.KeepTogether(14 + section.Fields.Count * 14);
+            layout.BeginChapter(section.Title, 12, 13);
             foreach (var field in section.Fields)
                 DrawField(field);
+            layout.EndChapter();
         }
     }
 
     private static void DrawInternet(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         HealthAssessmentSnapshot snapshot,
         HealthScreenPresentation.InternetBlock internet,
         string language,
@@ -419,43 +491,38 @@ internal static class HealthStatusPdfReport
         PdfUnicodeFont bold,
         Action<float> Ensure)
     {
-        var page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 16, Text, internet.Heading);
-        page.Y -= 28;
+        layout.KeepTogether(MeasureInternetChapter(internet, regular));
+        layout.BeginChapter(internet.Heading, 16, 28);
+        var page = layout.Page;
+        page.Y -= 8;
         TextAt(page, Margin, page.Y, bold, 22, Rgb.FromHex(internet.ScoreColorHex), internet.ScoreText);
         page.Y -= 18;
         TextAt(page, Margin, page.Y, regular, 10, Neutral, internet.StatusText);
         page.Y -= 14;
-        foreach (var line in regular.Wrap(internet.ScoreNote, 9, ContentWidth))
-        {
-            TextAt(page, Margin, page.Y, regular, 9, Neutral, line);
-            page.Y -= 12;
-        }
-        page.Y -= 4;
+        layout.DrawSentences(internet.ScoreNote, regular, 9, Neutral, 12);
+        layout.Page.Y -= 4;
 
         const float labelWidth = 230f;
         foreach (var metric in internet.Metrics)
         {
-            Ensure(16);
-            page = pages[^1];
-            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, metric.Label, 9, labelWidth - 8));
             var lines = regular.Wrap(metric.Value, 11, ContentWidth - labelWidth);
+            Ensure(14 + Math.Max(0, lines.Count - 1) * 13);
+            page = layout.Page;
+            TextAt(page, Margin, page.Y, regular, 9, Neutral, Truncate(regular, metric.Label, 9, labelWidth - 8));
             TextRight(page, RightEdge, page.Y, regular, 11, Text, lines.FirstOrDefault() ?? "—");
             page.Y -= 14;
             foreach (var extra in lines.Skip(1))
             {
-                Ensure(13);
-                page = pages[^1];
+                page = layout.Page;
                 TextRight(page, RightEdge, page.Y, regular, 11, Text, extra);
                 page.Y -= 13;
             }
         }
+        layout.EndChapter();
 
-        page.Y -= 8;
-        Ensure(16);
-        page = pages[^1];
-        TextAt(page, Margin, page.Y, bold, 12, Text, internet.ActivityHeading);
-        page.Y -= 14;
+        layout.Page.Y -= 8;
+        layout.KeepTogether(14 + internet.Activities.Count * 13 + 8 + SentenceHeight(regular, internet.StabilityNote, 8, 11));
+        layout.BeginChapter(internet.ActivityHeading, 12, 13);
         float gradeWidth = internet.Activities.Count == 0
             ? 48
             : internet.Activities.Max(activity => bold.Measure(activity.Grade, 9));
@@ -465,7 +532,7 @@ internal static class HealthStatusPdfReport
         foreach (var activity in internet.Activities)
         {
             Ensure(13);
-            page = pages[^1];
+            page = layout.Page;
             string score = activity.Score;
             string grade = activity.Grade;
             var color = Rgb.FromHex(activity.ColorHex);
@@ -476,13 +543,9 @@ internal static class HealthStatusPdfReport
             page.Y -= 13;
         }
 
-        page.Y -= 6;
-        foreach (var line in regular.Wrap(internet.StabilityNote, 8, ContentWidth))
-        {
-            Ensure(11);
-            TextAt(pages[^1], Margin, pages[^1].Y, regular, 8, Neutral, line);
-            pages[^1].Y -= 11;
-        }
+        layout.Page.Y -= 6;
+        layout.DrawSentences(internet.StabilityNote, regular, 8, Neutral, 11);
+        layout.EndChapter();
     }
 
     private static string LocalValue(string? value, Func<string, string> T)
@@ -493,7 +556,7 @@ internal static class HealthStatusPdfReport
     }
 
     private static void DrawCheckTable(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         IReadOnlyList<HealthScreenPresentation.CheckRow> checks,
         PdfUnicodeFont regular,
         PdfUnicodeFont bold,
@@ -501,13 +564,11 @@ internal static class HealthStatusPdfReport
     {
         foreach (var check in checks)
         {
-            var detail = string.IsNullOrWhiteSpace(check.Detail)
-                ? new List<string>()
-                : regular.Wrap(check.Detail, 8, ContentWidth - 24);
+            var detail = CheckDetailLines(regular, check);
             int detailLines = detail.Count;
             float height = 16 + Math.Max(0, detailLines) * 10;
             Ensure(height + 2);
-            var page = pages[^1];
+            var page = layout.Page;
             float top = page.Y;
             var color = Rgb.FromHex(check.StatusColorHex);
             FillRect(page, Margin, top - height, ContentWidth, height, Light);
@@ -524,8 +585,49 @@ internal static class HealthStatusPdfReport
         }
     }
 
+    private static IReadOnlyList<string> CheckDetailLines(PdfUnicodeFont regular, HealthScreenPresentation.CheckRow check)
+    {
+        if (string.IsNullOrWhiteSpace(check.Detail))
+            return Array.Empty<string>();
+        var lines = new List<string>();
+        foreach (string sentence in PdfSentenceLayout.Split(check.Detail))
+            lines.AddRange(regular.Wrap(sentence, 8, ContentWidth - 24));
+        return lines.Count > 0 ? lines : regular.Wrap(check.Detail, 8, ContentWidth - 24);
+    }
+
+    private static float MeasureCheckChapter(IReadOnlyList<HealthScreenPresentation.CheckRow> checks, PdfUnicodeFont regular)
+    {
+        float height = 20;
+        foreach (var check in checks)
+        {
+            int detailLines = CheckDetailLines(regular, check).Count;
+            height += 16 + Math.Max(0, detailLines) * 10 + 2;
+        }
+        return height;
+    }
+
+    private static float MeasureInternetChapter(HealthScreenPresentation.InternetBlock internet, PdfUnicodeFont regular)
+    {
+        float height = 20 + 8 + 18 + 14 + SentenceHeight(regular, internet.ScoreNote, 9, 12) + 4;
+        const float labelWidth = 230f;
+        foreach (var metric in internet.Metrics)
+        {
+            int lines = Math.Max(1, regular.Wrap(metric.Value, 11, ContentWidth - labelWidth).Count);
+            height += 14 + Math.Max(0, lines - 1) * 13;
+        }
+        return height;
+    }
+
+    private static float SentenceHeight(PdfUnicodeFont font, string text, float size, float lineHeight)
+    {
+        float height = 0;
+        foreach (string sentence in PdfSentenceLayout.Split(text))
+            height += font.Wrap(sentence, size, ContentWidth).Count * lineHeight;
+        return height;
+    }
+
     private static void DrawHistory(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         string language,
         CultureInfo culture,
         Func<string, string> T,
@@ -538,11 +640,10 @@ internal static class HealthStatusPdfReport
         catch { return; }
         if (entries.Count == 0) return;
 
-        Ensure(28);
-        var page = pages[^1];
-        page.Y -= 8;
-        TextAt(page, Margin, page.Y, bold, 12, Text, T("Last 5 measurements"));
-        page.Y -= 14;
+        layout.Page.Y -= 8;
+        layout.KeepTogether(14 + 13 + entries.Count * 12);
+        layout.BeginChapter(T("Last 5 measurements"), 12, 13);
+        var page = layout.Page;
 
         float[] columns = [Margin, Margin + 118, Margin + 198, Margin + 278, RightEdge];
         TextAt(page, columns[0], page.Y, bold, 8, Neutral, T("When"));
@@ -555,7 +656,7 @@ internal static class HealthStatusPdfReport
         foreach (var entry in entries)
         {
             Ensure(13);
-            page = pages[^1];
+            page = layout.Page;
             string when = entry.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", culture);
             string down = entry.DownloadMbps is double downHist ? downHist.ToString("0.##", culture) : "—";
             string up = entry.UploadMbps is double upHist ? upHist.ToString("0.##", culture) : "—";
@@ -570,10 +671,11 @@ internal static class HealthStatusPdfReport
             TextRight(page, columns[4], page.Y, bold, 9, Text, score);
             page.Y -= 12;
         }
+        layout.EndChapter();
     }
 
     private static void DrawClosing(
-        List<PageBuilder> pages,
+        PdfLayout layout,
         HealthScreenPresentation.Screen screen,
         HealthReportOptions options,
         PdfUnicodeFont regular,
@@ -581,41 +683,35 @@ internal static class HealthStatusPdfReport
         Action<float> Ensure,
         bool includeBrief)
     {
-        Ensure(16);
-        pages[^1].Y -= 8;
+        layout.Page.Y -= 8;
         if (includeBrief)
         {
-            foreach (var line in regular.Wrap(screen.Disclaimer, 8, ContentWidth))
-            {
-                Ensure(11);
-                TextAt(pages[^1], Margin, pages[^1].Y, regular, 8, Neutral, line);
-                pages[^1].Y -= 11;
-            }
-            pages[^1].Y -= 8;
+            layout.DrawSentences(screen.Disclaimer, regular, 8, Neutral, 11);
+            layout.Page.Y -= 8;
         }
 
-        Ensure(16);
-        TextAt(pages[^1], Margin, pages[^1].Y, bold, 12, Text, screen.BriefHeading);
-        pages[^1].Y -= 14;
+        float briefHeight = 14;
         if (options.IncludeRecommendations)
         {
             foreach (var rec in screen.Recommendations.Take(options.Kind == HealthReportKind.Standard ? 4 : 6))
-            {
-                foreach (var line in regular.Wrap(rec, 9, ContentWidth))
-                {
-                    Ensure(12);
-                    TextAt(pages[^1], Margin, pages[^1].Y, regular, 9, Text, line);
-                    pages[^1].Y -= 12;
-                }
-            }
+                briefHeight += SentenceHeight(regular, rec, 9, 12);
         }
-        if (!includeBrief) return;
-        foreach (var line in regular.Wrap(screen.BriefText, 9, ContentWidth))
+        if (includeBrief)
+            briefHeight += SentenceHeight(regular, screen.BriefText, 9, 12);
+        layout.KeepTogether(briefHeight);
+        layout.BeginChapter(screen.BriefHeading, 12, 12);
+        if (options.IncludeRecommendations)
         {
-            Ensure(12);
-            TextAt(pages[^1], Margin, pages[^1].Y, regular, 9, Text, line);
-            pages[^1].Y -= 12;
+            foreach (var rec in screen.Recommendations.Take(options.Kind == HealthReportKind.Standard ? 4 : 6))
+                layout.DrawSentences(rec, regular, 9, Text, 12);
         }
+        if (!includeBrief)
+        {
+            layout.EndChapter();
+            return;
+        }
+        layout.DrawSentences(screen.BriefText, regular, 9, Text, 12);
+        layout.EndChapter();
     }
 
     private static void DrawFooter(
@@ -717,31 +813,6 @@ internal static class HealthStatusPdfReport
             cx - c, cy + r, cx - r, cy + c, cx - r, cy,
             cx - r, cy - c, cx - c, cy - r, cx, cy - r,
             cx + c, cy - r, cx + r, cy - c, cx + r, cy);
-    }
-
-    private static void DrawHealthQr(
-        PageBuilder page,
-        float x,
-        float y,
-        float size,
-        HealthAssessmentSnapshot snapshot,
-        HealthReportOptions options)
-    {
-        string payload = HealthQrPayload.Build(snapshot, options.IncludeIdentifyingInformation);
-        var modules = HealthQrCode.Modules(payload);
-        int count = modules.GetLength(0);
-        float module = size / count;
-        FillRect(page, x, y, size, size, Page);
-        for (int row = 0; row < count; row++)
-        {
-            for (int col = 0; col < count; col++)
-            {
-                if (!modules[row, col]) continue;
-                float mx = x + col * module;
-                float my = y + (count - 1 - row) * module;
-                FillRect(page, mx, my, module, module, Text);
-            }
-        }
     }
 
     private static void FillRect(PageBuilder page, float x, float y, float w, float h, Rgb color) =>

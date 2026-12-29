@@ -405,7 +405,7 @@ public class HealthQrPayloadTests
     }
 
     [Fact]
-    public void Finished_report_and_pdf_show_the_qr_at_the_top()
+    public void Finished_report_shows_the_qr_and_the_pdf_does_not()
     {
         string root = RepoRoot();
         string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
@@ -432,11 +432,16 @@ public class HealthQrPayloadTests
         Assert.DoesNotContain("HealthStatusQrImage\" Width=\"132\"", xaml);
 
         string pdf = File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "HealthStatusPdfReport.cs"));
-        int summary = pdf.IndexOf("private static void DrawSummary(", StringComparison.Ordinal);
-        int drawQr = pdf.IndexOf("DrawHealthQr(", StringComparison.Ordinal);
-        int title = pdf.IndexOf("TextAt(page, Margin, page.Y, bold, 22, Text, screen.ReportTitle);", StringComparison.Ordinal);
-        Assert.True(summary >= 0 && drawQr > summary && title > drawQr);
-        Assert.Contains("options.IncludeIdentifyingInformation", pdf);
+        Assert.DoesNotContain("DrawHealthQr(", pdf);
+        Assert.DoesNotContain("HealthQrPayload.Build", pdf);
+        Assert.DoesNotContain("IdentityQrPayload", pdf);
+        Assert.DoesNotContain("UEHR1:", pdf);
+        Assert.DoesNotContain("UEID1:", pdf);
+
+        string docs = File.ReadAllText(Path.Combine(root, "docs", "health-qr.md"));
+        Assert.Contains("The health PDF does not print a QR code.", docs);
+        Assert.DoesNotContain("PDF QR stays visible on page 1", docs);
+        Assert.DoesNotContain("The PDF QR stays 88 points on page 1", docs);
 
         Assert.Equal("QR-kode for helserapport", UiStrings.Norwegian["Health report QR"]);
         Assert.Equal("Health report QR", AppLanguage.ForLanguage("Health report QR", "en"));

@@ -180,10 +180,10 @@ public class HealthScreenPresentationTests
         Assert.Contains("screen.BriefHeading", pdf);
         Assert.Contains("screen.Recommendations", pdf);
         Assert.Contains("TextRight(page, RightEdge, page.Y, bold, 9, Text, category.Score)", pdf);
-        int readingsCall = pdf.IndexOf("DrawReadings(pages, screen, regular, bold, Ensure);", StringComparison.Ordinal);
+        int readingsCall = pdf.IndexOf("DrawReadings(layout, screen, regular, bold, Ensure);", StringComparison.Ordinal);
         int compactHeading = pdf.IndexOf("screen.CompactChecksHeading", readingsCall, StringComparison.Ordinal);
         Assert.True(readingsCall >= 0 && compactHeading > readingsCall);
-        Assert.Contains("DrawClosing(pages, screen, options, regular, bold, Ensure, includeBrief: true);", pdf);
+        Assert.Contains("DrawClosing(layout, screen, options, regular, bold, Ensure, includeBrief: true);", pdf);
     }
 
     [Theory]

@@ -428,6 +428,7 @@ public partial class MainWindow
         bool updatesPage = _shellPage == "updates";
         if (OperatingSystemTitleLine is not null)
             OperatingSystemTitleLine.Visibility = updatesPage ? Visibility.Visible : Visibility.Collapsed;
+        RefreshIdentityQr();
         if (UpdatesNoticePanel is not null)
             UpdatesNoticePanel.Visibility = updatesPage ? Visibility.Visible : Visibility.Collapsed;
         if (OperatingSystemCaption is not null)

@@ -796,7 +796,7 @@
  <Grid x:Name="MainLayout" Margin="24,4,24,8" MinHeight="{Binding ActualHeight, ElementName=MainScroll}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="ResultsRow" Height="Auto"/><RowDefinition x:Name="ShellBodyRow" Height="Auto"/></Grid.RowDefinitions>
   <!-- Updates (Oppdateringer) header in its own card: title, info, description, status, scan. -->
   <Border x:Name="UpdatesHeaderCard" Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8" VerticalAlignment="Top">
-  <Grid x:Name="HeaderGrid" MinHeight="72"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <Grid x:Name="HeaderGrid" MinHeight="72"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
     <Border x:Name="BrandLogo" Width="0" Height="0" Visibility="Collapsed"/>
     <StackPanel VerticalAlignment="Center">
@@ -889,6 +889,10 @@
                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                 FontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=Button}}"/>
     </Button>
+   </StackPanel>
+   <StackPanel x:Name="IdentityQrHost" Grid.Column="3" Visibility="Collapsed" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+    <Image x:Name="IdentityQrImage" SnapsToDevicePixels="True" UseLayoutRounding="True" Stretch="None" Cursor="Hand" MouseLeftButtonUp="IdentityQr_Click" RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Center"/>
+    <TextBlock x:Name="IdentityQrCaption" Text="PC identity QR" FontSize="12" Foreground="#616161" Margin="0,4,0,0" HorizontalAlignment="Center"/>
    </StackPanel>
   </Grid>
   </Border>

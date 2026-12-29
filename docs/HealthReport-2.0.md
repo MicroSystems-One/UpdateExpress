@@ -39,7 +39,7 @@ Both reports use the same snapshot. A new internet speed test starts only when t
 
 The PDF embeds Inter with Identity-H so Norwegian letters and symbols such as ≥, ≤ and ° are preserved. The footer names MicroSystems, the report time, the UpdateExpress version, the report ID, and the page number. The report is a diagnostic snapshot. It is not a security certification.
 
-The finished in-app report keeps the QR code closed until **Vis QR-kode** / **Show QR code** is pressed. That button sits on the top action row, immediately to the left of **Oppdater status** / **Refresh status**. Page 1 of the PDF shows the QR code. The payload format is in [`docs/health-qr.md`](health-qr.md).
+The finished in-app report keeps the QR code closed until **Vis QR-kode** / **Show QR code** is pressed. That button sits on the top action row, immediately to the left of **Oppdater status** / **Refresh status**. The PDF does not print a QR code. A chapter may continue on the next page only when the continuation stays inside that same chapter and repeats the chapter title. One sentence is not split across pages. The payload format is in [`docs/health-qr.md`](health-qr.md).
 
 ## Privacy
 
