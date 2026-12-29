@@ -2716,6 +2716,7 @@ public partial class MainWindow : Window
         }
         RefreshUptime();
         RefreshManufacturerSupportButton();
+        RefreshIdentityQr();
     }
     private static void FitIdentityBox(System.Windows.Controls.TextBox box)
     {
@@ -2740,6 +2741,12 @@ public partial class MainWindow : Window
             ShowMachineIdentity(identity);
         }
         catch { }
+        finally
+        {
+            // Show the identity QR only after the CIM read, so the serial is not the empty ReadFast value.
+            _cimIdentityReady = true;
+            RefreshIdentityQr();
+        }
     }
     private void CopyMachineField_Click(object sender, RoutedEventArgs e)
     {
