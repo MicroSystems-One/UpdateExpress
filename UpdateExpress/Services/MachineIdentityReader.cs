@@ -29,11 +29,58 @@ internal static class MachineIdentityReader
     {
         var registry = ReadRegistry();
         var firmware = ReadFirmware();
-        return Present(
-            First(firmware.Manufacturer, registry.Manufacturer),
-            First(firmware.Model, registry.Model),
-            First(firmware.Product, registry.Product),
-            First(firmware.Serial, registry.Serial));
+        string manufacturer = First(firmware.Manufacturer, registry.Manufacturer);
+        string model = First(firmware.Model, registry.Model);
+        string product = First(firmware.Product, registry.Product);
+        string serial = ChooseSerial(
+            First(firmware.Serial, registry.Serial),
+            firmware.Uuid,
+            DetectedVirtualMachine(manufacturer, model));
+        return Present(manufacturer, model, product, serial);
+    }
+
+    /// <summary>
+    /// Keep a real firmware serial. On a detected virtual machine with no serial,
+    /// use the SMBIOS UUID. A physical PC with no serial stays empty. The Windows
+    /// device name and a generated random value are never used.
+    /// </summary>
+    internal static string ChooseSerial(string? serial, string? uuid, bool isVirtual)
+    {
+        string cleaned = Clean(serial);
+        if (cleaned.Length > 0 && !IdentityQrPayload.IsPlaceholderSerial(cleaned))
+            return cleaned;
+        if (!isVirtual)
+            return "";
+        return StableVmUuid(uuid);
+    }
+
+    /// <summary>
+    /// SMBIOS UUID in lowercase hyphenated form. Empty, all-zero, and all-F values
+    /// are rejected. The same UUID always yields the same string.
+    /// </summary>
+    internal static string StableVmUuid(string? uuid)
+    {
+        string text = (uuid ?? "").Trim();
+        if (text.StartsWith('{') && text.EndsWith('}') && text.Length > 2)
+            text = text[1..^1].Trim();
+        if (!Guid.TryParse(text, out var guid) || guid == Guid.Empty)
+            return "";
+        if (text.Replace("-", "").All(c => c is 'F' or 'f'))
+            return "";
+        return guid.ToString("D");
+    }
+
+    /// <summary>
+    /// True only when firmware or BIOS strings name a hypervisor. A failed or empty
+    /// read is not treated as a virtual machine, so a physical PC cannot pick up the fallback.
+    /// </summary>
+    internal static bool DetectedVirtualMachine(string? manufacturer, string? model)
+    {
+        var named = Health.VirtualMachineDetectionService.Detect(manufacturer, model, ReadBiosHint());
+        if (named.IsVirtual == true)
+            return true;
+        var registry = Health.VirtualMachineDetectionService.Detect();
+        return registry.IsVirtual == true;
     }
 
     private static Identity Present(string manufacturer, string model, string product, string serial) =>
@@ -51,7 +98,7 @@ internal static class MachineIdentityReader
         return char.ToUpperInvariant(text[0]) + text[1..].ToLowerInvariant();
     }
 
-    private readonly record struct Raw(string Manufacturer, string Model, string Product, string Serial);
+    private readonly record struct Raw(string Manufacturer, string Model, string Product, string Serial, string Uuid = "");
 
     private static Raw ReadRegistry()
     {
@@ -82,6 +129,7 @@ internal static class MachineIdentityReader
               ProductVersion = [string]$prod.Version
               Serial = [string]$bios.SerialNumber
               IdentifyingNumber = [string]$prod.IdentifyingNumber
+              Uuid = [string]$prod.UUID
             } | ConvertTo-Json -Compress
             """;
         try
@@ -118,6 +166,7 @@ internal static class MachineIdentityReader
             string productVersion = Clean(JsonText(root, "ProductVersion"));
             string serial = Clean(JsonText(root, "Serial"));
             string identifying = Clean(JsonText(root, "IdentifyingNumber"));
+            string uuid = Clean(JsonText(root, "Uuid"));
             if (IsGuid(productName)) productName = "";
             if (IsGuid(identifying)) identifying = "";
             // SKU is the product number HP and Dell support pages ask for.
@@ -127,7 +176,7 @@ internal static class MachineIdentityReader
             // Version-only Lenovos kept Model=MTM and let Code(Version) park the marketing
             // name in Produktnr (M630e has digits, so Code treated it as a product code).
             var (resolvedModel, resolvedProduct) = ResolveModelAndProduct(model, sku, productName, productVersion);
-            return new(manufacturer, resolvedModel, resolvedProduct, First(serial, identifying));
+            return new(manufacturer, resolvedModel, resolvedProduct, First(serial, identifying), uuid);
         }
         catch { return default; }
     }
@@ -184,6 +233,21 @@ internal static class MachineIdentityReader
 
     private static string MachineTypeOrEmpty(string value) =>
         LooksLikeMachineType(value) ? value.Trim() : "";
+
+    private static string ReadBiosHint()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            if (key is null) return "";
+            return string.Join(" ",
+                key.GetValue("BIOSVendor") as string,
+                key.GetValue("BIOSVersion") as string,
+                key.GetValue("SystemManufacturer") as string,
+                key.GetValue("SystemProductName") as string);
+        }
+        catch { return ""; }
+    }
 
     private static string Clean(string? value)
     {
