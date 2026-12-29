@@ -442,12 +442,34 @@ internal static class HealthStatusPdfReport
             }
         }
 
-        int systemRows = 0;
+        float RowHeight(string value)
+        {
+            var lines = regular.Wrap(string.IsNullOrWhiteSpace(value) ? "—" : value, 9, ContentWidth - labelWidth);
+            return 12 * Math.Max(1, lines.Count);
+        }
+
+        float FieldHeight(HealthScreenPresentation.FieldRow field)
+        {
+            var lines = regular.Wrap(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value, 9, ContentWidth - labelWidth);
+            return 12 * Math.Max(1, lines.Count) + (field.ShowBar ? 14 : 0);
+        }
+
+        float systemHeight = 20;
         if (options.IncludeSystemInformation)
         {
-            systemRows = 8 + (snapshot.Identity.IsVirtual ? 1 : 0) + (snapshot.Hardware?.Uptime is TimeSpan ? 1 : 0);
+            systemHeight += RowHeight(snapshot.Identity.MachineTag);
+            systemHeight += RowHeight(snapshot.Identity.DeviceName);
+            systemHeight += RowHeight(T(snapshot.Identity.DeviceTypeKey));
+            if (snapshot.Identity.IsVirtual)
+                systemHeight += RowHeight(snapshot.Identity.VirtualizationPlatform);
+            systemHeight += RowHeight(snapshot.Identity.Manufacturer);
+            systemHeight += RowHeight(snapshot.Identity.Model);
+            systemHeight += RowHeight(snapshot.Identity.WindowsVersion);
+            systemHeight += RowHeight(snapshot.Identity.Architecture);
+            if (snapshot.Hardware?.Uptime is TimeSpan up)
+                systemHeight += RowHeight(FormatUptime(up, language));
         }
-        layout.KeepTogether(20 + systemRows * 12);
+        layout.KeepTogether(systemHeight);
         layout.BeginChapter(screen.SystemHeading, 16, 13);
 
         if (options.IncludeSystemInformation)
@@ -471,7 +493,10 @@ internal static class HealthStatusPdfReport
             if (string.IsNullOrWhiteSpace(section.Title))
                 continue;
             layout.Page.Y -= 6;
-            layout.KeepTogether(14 + section.Fields.Count * 14);
+            float sectionHeight = 14;
+            foreach (var field in section.Fields)
+                sectionHeight += FieldHeight(field);
+            layout.KeepTogether(sectionHeight);
             layout.BeginChapter(section.Title, 12, 13);
             foreach (var field in section.Fields)
                 DrawField(field);

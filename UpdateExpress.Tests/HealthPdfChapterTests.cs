@@ -35,6 +35,9 @@ public class HealthPdfChapterTests
         Assert.Contains("screen.BriefHeading", pdf);
         Assert.Contains("MeasureCheckChapter", pdf);
         Assert.Contains("MeasureInternetChapter", pdf);
+        Assert.Contains("FieldHeight(field)", pdf);
+        Assert.Contains("field.ShowBar ? 14 : 0", pdf);
+        Assert.DoesNotContain("section.Fields.Count * 14", pdf);
         Assert.DoesNotContain("DrawHealthQr", pdf);
     }
 
