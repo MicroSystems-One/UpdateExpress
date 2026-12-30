@@ -1072,6 +1072,24 @@ public partial class MainWindow : Window
     private static void ReconcileWindowsPromptsWithScan(IReadOnlyList<UpdateEntry> offered) =>
         CategoryPromptState.KeepOnlyOfferedInWindowsQueues(offered.Select(entry => entry.UpdateId ?? ""));
 
+    private void ReportApplicationScanCheckpoint(ApplicationScanCheckpoint checkpoint)
+    {
+        string message = checkpoint switch
+        {
+            ApplicationScanCheckpoint.WinGet => "Scanning applications (WinGet)…",
+            ApplicationScanCheckpoint.Chocolatey => "Scanning applications (Chocolatey)…",
+            ApplicationScanCheckpoint.Scoop => "Scanning applications (Scoop)…",
+            ApplicationScanCheckpoint.Npm => "Scanning applications (npm)…",
+            _ => "Scanning applications…"
+        };
+        ScanProgressText.Text = Ui(message);
+        ScanProgressText.Visibility = Visibility.Visible;
+    }
+
+    private Task<ApplicationScanResult> ScanApplicationsWithProgressAsync() =>
+        ApplicationUpdateScanner.ScanAllAsync(
+            checkpoint => Dispatcher.Invoke(() => ReportApplicationScanCheckpoint(checkpoint)));
+
     private void ReconcileApplicationsPromptWithScan(IReadOnlyList<AppUpdate> remaining)
     {
         try
@@ -1103,20 +1121,19 @@ public partial class MainWindow : Window
 
     private async void AppsScan_Click(object sender, RoutedEventArgs e)
     {
-        ScanProgressText.Text = Ui("Scanning applications with WinGet…");
-        ScanProgressText.Text = Ui("Scanning applications (WinGet)…");
-        ScanProgressText.Visibility = Visibility.Visible;
         AppsScanButton.IsEnabled = false;
         try
         {
-            var result = await WingetReader.ScanAsync();
-            WingetAvailableCache.Write(result.Updates, result.Raw);
-            ApplyAppScanResult(result.Updates, result.Raw);
+            var result = await ScanApplicationsWithProgressAsync();
+            WingetAvailableCache.Write(result.Updates, result.CombinedRaw);
+            ApplyAppScanResult(result.Updates, result.CombinedRaw);
             ReconcileApplicationsPromptWithScan(result.Updates);
             HealthSummary.Text = CategorySummary() + $"\nHistory: {_historySnapshot.Count}  |  Run Check Status for detailed history.";
-            StatusText.Text = UiFormat("WinGet: {0} available updates.", result.Updates.Count);
+            StatusText.Text = UiFormat("Applications: {0} available updates (WinGet, Chocolatey, Scoop, npm).", result.Updates.Count);
+            if (result.SkippedOrFailed.Count > 0)
+                StatusText.Text += " " + string.Join(" ", result.SkippedOrFailed.Take(2));
         }
-        catch (Exception ex) { UiPrompt.Show(this, Ui("WinGet error: ") + ex.Message, "WinGet", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { UiPrompt.Show(this, Ui("Application scan error: ") + ex.Message, "Applications", MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { AppsScanButton.IsEnabled = true; UpdateAppSelection(); ScanProgressText.Visibility = Visibility.Collapsed; }
     }
     private async void AppsInstall_Click(object sender, RoutedEventArgs e)
@@ -1133,7 +1150,7 @@ public partial class MainWindow : Window
             return;
         }
         var names = string.Join("\n", selected.Select(a => $"• {a.Name} ({a.Id}): {a.Installed} → {a.Available}"));
-        if (AppDialog.Show(this, $"Install {selected.Count} selected application updates?\n\n{names}\n\nSave your work and close affected applications. Remote support software may disconnect. No automatic restart will be initiated by Windows Update Express.", "Confirm WinGet Installation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (AppDialog.Show(this, $"Install {selected.Count} selected application updates?\n\n{names}\n\nEach package upgrades through the source that reported it (WinGet, Chocolatey, Scoop, or npm).\n\nSave your work and close affected applications. Remote support software may disconnect. No automatic restart will be initiated by Windows Update Express.", "Confirm application installation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _busy = true; AppsScanButton.IsEnabled = false; UpdateAppSelection();
         var logs = new List<string>();
         var activityRunId = Guid.NewGuid().ToString("N");
@@ -1154,16 +1171,15 @@ public partial class MainWindow : Window
                     string name = app.DisplayName;
                     if (!UpdateCompatibility.TryPermitApplication(name, app.Id, app.Installed, app.Available, out var why))
                         throw new InvalidOperationException("Compatibility rejected: " + why);
-                    var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
-                        app.Id,
+                    var upgraded = await ApplicationPackageUpgrader.UpgradeAsync(
+                        app,
                         timeout.Token,
-                        beforeElevatedRetry: () => ScanProgressText.Text = norwegian
+                        beforeElevatedWingetRetry: () => ScanProgressText.Text = norwegian
                             ? name + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
-                            : name + " is installed for all users. Approve administrator access to update that copy…",
-                        listedSource: app.Source);
+                            : name + " is installed for all users. Approve administrator access to update that copy…");
                     code = upgraded.ExitCode;
                     output = upgraded.Output;
-                    classificationOutput = upgraded.OutputForClassification;
+                    classificationOutput = upgraded.ClassificationOutput;
                     adminAttempted = upgraded.AdminAttempted;
                 }
                 catch (Exception ex) { code = -1; output = ex.Message; classificationOutput = output; }
@@ -1181,20 +1197,20 @@ public partial class MainWindow : Window
                 }
             }
 
-            ScanProgressText.Text = Ui("Refreshing WinGet results…");
+            ScanProgressText.Text = Ui("Refreshing application results…");
             try
             {
-                var scan = await WingetReader.ScanAsync();
-                WingetAvailableCache.Write(scan.Updates, scan.Raw);
-                ApplyAppScanResult(scan.Updates, scan.Raw);
+                var scan = await ApplicationUpdateScanner.ScanAllAsync();
+                WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+                ApplyAppScanResult(scan.Updates, scan.CombinedRaw);
                 ReconcileApplicationsPromptWithScan(scan.Updates);
-                ActivityLog.TryWrite("WinGetUpgrade", "Completed", new { Count = selected.Count, Remaining = scan.Updates.Count }, source: "WinGet", runId: activityRunId);
-                UiPrompt.Show(this, string.Join("\n", logs) + $"\n\nAvailable after refresh: {scan.Updates.Count}.\nLog: " + logPath, "WinGet Installation Results", MessageBoxButton.OK, MessageBoxImage.Information);
+                ActivityLog.TryWrite("WinGetUpgrade", "Completed", new { Count = selected.Count, Remaining = scan.Updates.Count }, source: "Applications", runId: activityRunId);
+                UiPrompt.Show(this, string.Join("\n", logs) + $"\n\nAvailable after refresh: {scan.Updates.Count}.\nLog: " + logPath, "Application installation results", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                ActivityLog.TryWrite("WinGetUpgrade", "Completed - rescan failed", new { Count = selected.Count, Error = ex.Message }, source: "WinGet", runId: activityRunId);
-                UiPrompt.Show(this, string.Join("\n", logs) + "\n\nPost-install WinGet refresh failed: " + ex.Message + "\nLog: " + logPath, "WinGet Installation Results", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ActivityLog.TryWrite("WinGetUpgrade", "Completed - rescan failed", new { Count = selected.Count, Error = ex.Message }, source: "Applications", runId: activityRunId);
+                UiPrompt.Show(this, string.Join("\n", logs) + "\n\nPost-install application refresh failed: " + ex.Message + "\nLog: " + logPath, "Application installation results", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         finally { _busy = false; AppsScanButton.IsEnabled = true; UpdateAppSelection(); }
@@ -1758,6 +1774,9 @@ public partial class MainWindow : Window
     private void OpenOutcomeFix(UpdateEntry entry, bool norwegian)
     {
         if (string.Equals(entry.Source, "WinGet", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(entry.Source, ApplicationPackageManagers.Chocolatey, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(entry.Source, ApplicationPackageManagers.Scoop, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(entry.Source, ApplicationPackageManagers.Npm, StringComparison.OrdinalIgnoreCase)
             || string.Equals(entry.Category, "Application", StringComparison.OrdinalIgnoreCase)
             || string.Equals(entry.ErrorCode, "0x8A15008E", StringComparison.OrdinalIgnoreCase))
         {
@@ -1793,7 +1812,11 @@ public partial class MainWindow : Window
              || (item.Tip?.Contains("-1978335090", StringComparison.OrdinalIgnoreCase) ?? false)))
             error = "0x8A15008E";
 
-        string category = item.Source.Contains("WinGet", StringComparison.OrdinalIgnoreCase) ? "Application"
+        string category = item.Source.Contains("WinGet", StringComparison.OrdinalIgnoreCase)
+            || item.Source.Contains("Chocolatey", StringComparison.OrdinalIgnoreCase)
+            || item.Source.Contains("Scoop", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(item.Source, ApplicationPackageManagers.Npm, StringComparison.OrdinalIgnoreCase)
+            ? "Application"
             : item.Source.Contains("Driver", StringComparison.OrdinalIgnoreCase) ? "Driver / firmware"
             : "Windows Update";
         bool failed = item.State.StartsWith("Failed", StringComparison.OrdinalIgnoreCase)
@@ -4027,17 +4050,22 @@ public partial class MainWindow : Window
             int wuaDriverCount = windows.Count(e => e.Category == "Driver / firmware" && !e.OpensExternalUrl);
             try
             {
-                var apps = await WingetReader.ScanAsync();
-                WingetAvailableCache.Write(apps.Updates, apps.Raw);
-                ApplyAppScanResult(apps.Updates, apps.Raw);
+                ScanProgressText.Visibility = Visibility.Visible;
+                var apps = await ScanApplicationsWithProgressAsync();
+                ScanProgressText.Visibility = Visibility.Collapsed;
+                WingetAvailableCache.Write(apps.Updates, apps.CombinedRaw);
+                ApplyAppScanResult(apps.Updates, apps.CombinedRaw);
                 ReconcileApplicationsPromptWithScan(apps.Updates);
                 StatusText.Text = oemCount > 0
                     ? UiFormat("Windows: {0}, drivers: {1} WUA + {2} OEM, applications: {3}.", windows.Count - driverCount, wuaDriverCount, oemCount, apps.Updates.Count)
                     : UiFormat("Windows: {0}, drivers: {1}, applications: {2}.", windows.Count - driverCount, driverCount, apps.Updates.Count);
+                if (apps.SkippedOrFailed.Count > 0)
+                    StatusText.Text += " " + string.Join(" ", apps.SkippedOrFailed.Take(2));
             }
             catch (Exception ex)
             {
-                StatusText.Text = UiFormat("Windows scan complete; WinGet failed: {0}", ex.Message);
+                ScanProgressText.Visibility = Visibility.Collapsed;
+                StatusText.Text = UiFormat("Windows scan complete; application sources failed: {0}", ex.Message);
             }
             RefreshHealthSummary();
             RefreshUpdateStatusPanel();
@@ -4562,7 +4590,7 @@ public partial class MainWindow : Window
         var queue = new List<InstallationQueueItem>();
         queue.AddRange(software.Select(x => new InstallationQueueItem("Windows Update", x.Title) { UpdateId = x.UpdateId }));
         queue.AddRange(drivers.Select(x => new InstallationQueueItem("Driver", x.Title) { UpdateId = x.UpdateId }));
-        queue.AddRange(apps.Select(x => new InstallationQueueItem("WinGet", x.DisplayName)));
+        queue.AddRange(apps.Select(x => new InstallationQueueItem(x.PackageManager, x.DisplayName) { UpdateId = x.Id }));
         var manager = new InstallationManagerWindow(queue, norwegian: norwegian) { Owner = this };
         string oemLines = oem.Count == 0 ? "" : norwegian
             ? $"\nOEM-pakker: {oem.Count}\n\nEtter de andre installasjonene lastes hver OEM-pakke ned, og installasjonsprogrammet kjøres, én om gangen. Pakker uten installasjonsprogram (f.eks. zip) blir bare lagret."
@@ -4727,16 +4755,15 @@ public partial class MainWindow : Window
                     string name = app.DisplayName;
                     if (!UpdateCompatibility.TryPermitApplication(name, app.Id, app.Installed, app.Available, out var why))
                         throw new InvalidOperationException("Compatibility rejected: " + why);
-                    var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
-                        app.Id,
+                    var upgraded = await ApplicationPackageUpgrader.UpgradeAsync(
+                        app,
                         timeout.Token,
-                        beforeElevatedRetry: () => manager.SetStage(norwegian
+                        beforeElevatedWingetRetry: () => manager.SetStage(norwegian
                             ? name + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
-                            : name + " is installed for all users. Approve administrator access to update that copy…"),
-                        listedSource: app.Source);
+                            : name + " is installed for all users. Approve administrator access to update that copy…"));
                     code = upgraded.ExitCode;
                     output = upgraded.Output;
-                    classificationOutput = upgraded.OutputForClassification;
+                    classificationOutput = upgraded.ClassificationOutput;
                     adminAttempted = upgraded.AdminAttempted;
                 }
                 catch (Exception ex)
@@ -4745,14 +4772,16 @@ public partial class MainWindow : Window
                     output = ex.Message.StartsWith("Compatibility rejected:", StringComparison.Ordinal) ? ex.Message : ex.ToString();
                     classificationOutput = output;
                 }
-                Log("WinGet", code == 0 ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
+                Log(app.PackageManager, code == 0 ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
                 if (code == 0)
                     manager.CompleteItem(idx, verifyingLabel, false);
                 else if (output.StartsWith("Compatibility rejected:", StringComparison.Ordinal))
                     manager.CompleteItem(idx, Ui("Rejected"), true, output);
                 else
                 {
-                    var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian, output, adminAttempted, classificationOutput);
+                    var (state, tip, notice) = ApplicationPackageManagers.IsWinGet(app.PackageManager)
+                        ? WingetReader.DescribeUpgradeFailure(code, app.DisplayName, norwegian, output, adminAttempted, classificationOutput)
+                        : (Ui("Failed (exit " + code + ")"), output.Trim(), (string?)null);
                     manager.CompleteItem(idx, state, true, tip);
                     if (!string.IsNullOrWhiteSpace(notice))
                     {
@@ -4861,18 +4890,18 @@ public partial class MainWindow : Window
             {
                 try
                 {
-                    var scanTask = WingetReader.ScanAsync();
+                    var scanTask = ApplicationUpdateScanner.ScanAllAsync();
                     outstandingWork.Add(scanTask);
                     // Keep this short: Store installs often block winget for a long time.
                     var scan = await AwaitInstallationTaskAsync(
                         scanTask,
                         manager,
-                        softTimeout: TimeSpan.FromSeconds(90),
-                        timeoutMessage: Ui("Verification (WinGet rescan) timed out."),
+                        softTimeout: TimeSpan.FromSeconds(120),
+                        timeoutMessage: Ui("Verification (application rescan) timed out."),
                         abandonOnTimeout: true);
                     outstandingWork.Remove(scanTask);
-                    WingetAvailableCache.Write(scan.Updates, scan.Raw);
-                    ApplyAppScanResult(scan.Updates, scan.Raw);
+                    WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+                    ApplyAppScanResult(scan.Updates, scan.CombinedRaw);
                     ReconcileApplicationsPromptWithScan(scan.Updates);
                     foreach (var item in apps.Select((app, i) => new { app, i }))
                     {
@@ -4970,14 +4999,14 @@ public partial class MainWindow : Window
     {
         try
         {
-            var scan = await WingetReader.ScanAsync().ConfigureAwait(false);
+            var scan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(false);
             await Dispatcher.InvokeAsync(() =>
             {
                 try
                 {
                     if (_busy) return;
-                    WingetAvailableCache.Write(scan.Updates, scan.Raw);
-                    ApplyAppScanResult(scan.Updates, scan.Raw);
+                    WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+                    ApplyAppScanResult(scan.Updates, scan.CombinedRaw);
                     ReconcileApplicationsPromptWithScan(scan.Updates);
                     if (_activeTab is "all" or "apps") SetTab(_activeTab);
                     RefreshHealthSummary();

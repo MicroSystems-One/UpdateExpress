@@ -491,8 +491,8 @@ internal static class UnattendedUntilClear
             {
                 try
                 {
-                    var scan = await WingetReader.ScanAsync().ConfigureAwait(false);
-                    WingetAvailableCache.Write(scan.Updates, scan.Raw);
+                    var scan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(false);
+                    WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
                     var allowIds = policyLive.AutomaticApplicationIds
                                    ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     var apps = scan.Updates
@@ -511,7 +511,7 @@ internal static class UnattendedUntilClear
                 catch (Exception ex)
                 {
                     appsScanOk = false;
-                    AgentLog.Write("Unattended until-clear: WinGet scan failed: " + ex.Message);
+                    AgentLog.Write("Unattended until-clear: application scan failed: " + ex.Message);
                 }
             }
 
@@ -719,7 +719,8 @@ internal static class UnattendedUntilClear
                 KB = "",
                 Title = $"{m.DisplayName} ({m.Installed} → {m.Available})",
                 Priority = m.Priority,
-                Source = m.Source
+                Source = m.Source,
+                PackageManager = m.PackageManager
             }).ToList()
         };
         prompt.MarkInstalling();

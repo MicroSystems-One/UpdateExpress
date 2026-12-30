@@ -38,7 +38,8 @@ internal static class WingetAvailableCache
                     Id = u.Id,
                     Installed = u.Installed,
                     Available = u.Available,
-                    Source = u.Source
+                    Source = u.Source,
+                    PackageManager = u.PackageManager
                 }).ToList()
             };
 
@@ -73,7 +74,13 @@ internal static class WingetAvailableCache
                 .Select(i =>
                 {
                     string id = i.Id!.Trim();
-                    return new AppUpdate(string.IsNullOrWhiteSpace(i.Name) ? id : i.Name.Trim(), id, i.Installed ?? "", i.Available ?? "", i.Source ?? "");
+                    return new AppUpdate(
+                        string.IsNullOrWhiteSpace(i.Name) ? id : i.Name.Trim(),
+                        id,
+                        i.Installed ?? "",
+                        i.Available ?? "",
+                        i.Source ?? "",
+                        string.IsNullOrWhiteSpace(i.PackageManager) ? ApplicationPackageManagers.WinGet : i.PackageManager!);
                 })
                 .ToList();
             return true;
@@ -98,5 +105,6 @@ internal static class WingetAvailableCache
         public string? Installed { get; set; }
         public string? Available { get; set; }
         public string? Source { get; set; }
+        public string? PackageManager { get; set; }
     }
 }
