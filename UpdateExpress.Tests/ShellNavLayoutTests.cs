@@ -27,7 +27,6 @@ public class ShellNavLayoutTests
         int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         int internet = xaml.IndexOf("x:Name=\"NavInternetTestButton\"", StringComparison.Ordinal);
         int fixIt = xaml.IndexOf("x:Name=\"NavFixItButton\"", StringComparison.Ordinal);
-        int proxy = xaml.IndexOf("x:Name=\"NavProxyButton\"", StringComparison.Ordinal);
         int debloat = xaml.IndexOf("x:Name=\"NavDebloatButton\"", StringComparison.Ordinal);
         int settings = xaml.IndexOf("x:Name=\"NavSettingsButton\"", StringComparison.Ordinal);
         int overview = xaml.IndexOf("x:Name=\"NavOverviewButton\"", StringComparison.Ordinal);
@@ -36,13 +35,15 @@ public class ShellNavLayoutTests
         Assert.True(updatesGroup > health && updates > updatesGroup && complete > updates);
         Assert.True(protection > complete && security > protection);
         Assert.True(storage > security && drives > storage);
-        Assert.True(tools > drives && maintenance > tools && internet > maintenance && fixIt > internet && proxy > fixIt);
+        Assert.True(tools > drives && maintenance > tools && internet > maintenance && fixIt > internet);
+        Assert.DoesNotContain("x:Name=\"NavProxyButton\"", xaml);
+        Assert.DoesNotContain("NavProxyLabel", xaml);
         // Settings and overview are docked at the bottom, so they are declared
         // before the scrolling menu. Visible order is the groups, then Debloat,
         // then Settings and overview at the bottom.
         int bottomDock = xaml.IndexOf("<StackPanel DockPanel.Dock=\"Bottom\" Margin=\"0,12,0,0\">", StringComparison.Ordinal);
         int menuScroll = xaml.IndexOf("x:Name=\"NavMenuScroll\"", StringComparison.Ordinal);
-        Assert.True(debloat > proxy);
+        Assert.True(debloat > fixIt);
         Assert.True(bottomDock >= 0 && settings > bottomDock && overview > settings && menuScroll > overview);
         Assert.True(home > menuScroll);
 
@@ -85,7 +86,7 @@ public class ShellNavLayoutTests
         Assert.Contains("expanded = opening;", shell);
         Assert.Contains("_navGroupOpenedByUser = true;", shell);
         Assert.Contains("if (!_navGroupOpenedByUser) return;", shell);
-        Assert.Contains("if (page is \"debloat\" or \"settings\" or \"overview\") return;", shell);
+        Assert.Contains("if (page is \"debloat\" or \"settings\" or \"overview\" or \"proxy\") return;", shell);
 
         Assert.Contains("x:Name=\"NavDebloatButton\"", xaml);
         Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);

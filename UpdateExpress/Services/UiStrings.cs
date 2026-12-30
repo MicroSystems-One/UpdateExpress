@@ -637,7 +637,7 @@ internal static class UiStrings
         ["Open last log"] = "Åpne siste logg",
         ["Export log…"] = "Eksporter logg…",
         ["Example: "] = "Eksempel: ",
-        ["Reminders, Windows automation, and proxy stay elsewhere. Proxy is in the left menu and the tray menu. Reminders and automation are in the main window."] = "Påminnelser, Windows-automatisering og proxy endres andre steder. Proxy ligger i venstremenyen og i menyen i systemstatusfeltet. Påminnelser og automatisering ligger i hovedvinduet.",
+        ["Reminders and Windows automation stay elsewhere. Proxy settings are on this page. Reminders and automation are in the main window."] = "Påminnelser og Windows-automatisering endres andre steder. Proxy-innstillinger ligger på denne siden. Påminnelser og automatisering ligger i hovedvinduet.",
         ["Search failed: "] = "Søket feilet: ",
         ["Installation failed: "] = "Installasjonen feilet: ",
         ["Current WinHTTP proxy settings:"] = "Gjeldende WinHTTP-proxyinnstillinger:",

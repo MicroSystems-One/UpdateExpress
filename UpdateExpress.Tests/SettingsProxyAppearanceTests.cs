@@ -22,6 +22,8 @@ public class SettingsProxyAppearanceTests
         Assert.Contains("SettingsFormChrome.StyleSwitch", settings);
         Assert.Contains("Open log folder", settings);
         Assert.Contains("Verbose logging (also verbose.log)", settings);
+        Assert.Contains("SettingsFormChrome.StyleSecondaryButton(_proxySettings", settings);
+        Assert.Contains("Name = \"SettingsProxyButton\"", settings);
 
         Assert.Contains("SettingsFormChrome.ApplyPage(this)", proxy);
         Assert.Contains("SettingsFormChrome.PageCard", proxy);

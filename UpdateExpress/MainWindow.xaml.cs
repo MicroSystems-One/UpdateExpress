@@ -3359,7 +3359,7 @@ public partial class MainWindow : Window
                     or "StatusPanelPlannedRestartLabel" or "StatusPanelPlannedRestartPrimary" or "StatusPanelPlannedRestartSecondary"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "OperatingSystemCaption" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
-                    or "NavProxyLabel" or "NavSettingsLabel" or "NavOverviewLabel" or "NavDebloatLabel"
+                    or "NavSettingsLabel" or "NavOverviewLabel" or "NavDebloatLabel"
                     or "NavHomeGroupLabel" or "NavUpdatesGroupLabel" or "NavProtectionGroupLabel" or "NavStorageGroupLabel"
                     or "NavHomeGroupChevron" or "NavUpdatesGroupChevron" or "NavProtectionGroupChevron" or "NavStorageGroupChevron" or "NavToolsGroupChevron"
                     or "MonitorDetailsText"

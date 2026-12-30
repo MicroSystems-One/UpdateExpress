@@ -19,7 +19,7 @@ public class ShellNavToolsTests
         Assert.Contains("Click=\"NavInternetTest_Click\"", xaml);
         Assert.Contains("Click=\"NavDriveHealth_Click\"", xaml);
         Assert.Contains("Click=\"NavFixIt_Click\"", xaml);
-        Assert.Contains("Click=\"NavProxy_Click\"", xaml);
+        Assert.DoesNotContain("Click=\"NavProxy_Click\"", xaml);
         Assert.Contains("Click=\"NavSettings_Click\"", xaml);
         Assert.Contains("Click=\"NavOverview_Click\"", xaml);
         Assert.Contains("Click=\"NavDebloat_Click\"", xaml);
@@ -29,7 +29,6 @@ public class ShellNavToolsTests
         Assert.Contains("ShowShellPage(\"internet\")", shell);
         Assert.Contains("ShowShellPage(\"drives\")", shell);
         Assert.Contains("ShowShellPage(\"fixit\")", shell);
-        Assert.Contains("ShowShellPage(\"proxy\")", shell);
         Assert.Contains("ShowShellPage(\"settings\")", shell);
         Assert.Contains("ShowShellPage(\"overview\")", shell);
         Assert.Contains("ShowShellPage(\"debloat\")", shell);
@@ -53,6 +52,50 @@ public class ShellNavToolsTests
         Assert.Contains("ShowProxySettings() => ShowShellPage(\"proxy\")", code);
         Assert.Contains("ShowSettings() => ShowShellPage(\"settings\")", code);
         Assert.DoesNotContain(".ShowDialog()", ExtractShowProductOverview(code));
+    }
+
+    [Fact]
+    public void Left_menu_drops_proxy_and_settings_opens_the_proxy_page()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
+        string settings = File.ReadAllText(Path.Combine(root, "UpdateExpress", "SettingsView.cs"));
+        string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+
+        int toolsChildren = xaml.IndexOf("x:Name=\"NavToolsGroupChildren\"", StringComparison.Ordinal);
+        int debloat = xaml.IndexOf("x:Name=\"NavDebloatButton\"", StringComparison.Ordinal);
+        Assert.True(toolsChildren >= 0 && debloat > toolsChildren);
+        string tools = xaml.Substring(toolsChildren, debloat - toolsChildren);
+        Assert.Contains("x:Name=\"NavMaintenanceButton\"", tools);
+        Assert.Contains("x:Name=\"NavInternetTestButton\"", tools);
+        Assert.Contains("x:Name=\"NavFixItButton\"", tools);
+        Assert.DoesNotContain("x:Name=\"NavProxyButton\"", xaml);
+        Assert.DoesNotContain("NavProxyButton", shell);
+        Assert.DoesNotContain("Proxy settings", tools);
+
+        Assert.Contains("Name = \"SettingsProxyButton\"", settings);
+        Assert.Contains("ForLanguage(\"Proxy settings\"", settings);
+        Assert.Contains("_proxySettings.Click += (_, _) => OpenProxySettings();", settings);
+        Assert.Contains("ProxySettingsRequested?.Invoke();", settings);
+        Assert.DoesNotContain("OpenProxySettings() { Apply(save: true)", settings);
+        string openProxy = settings.Substring(settings.IndexOf("private void OpenProxySettings()", StringComparison.Ordinal));
+        Assert.DoesNotContain("Apply(save: true)", openProxy);
+        Assert.DoesNotContain("_schedule.Save()", openProxy);
+
+        Assert.Contains("_settingsView.ProxySettingsRequested += ShowProxySettings;", shell);
+        Assert.Contains("ShowProxySettings() => ShowShellPage(\"proxy\")", code);
+        Assert.Contains("case \"proxy\":", shell);
+        Assert.Contains("new ProxySettingsView()", shell);
+        Assert.Contains("\"proxy\" => \"Proxy settings\"", shell);
+        Assert.Contains("ApplyNavSelection(NavSettingsButton, _shellPage is \"settings\" or \"proxy\");", shell);
+        Assert.DoesNotContain("ApplyNavSelection(NavProxyButton", shell);
+        Assert.Contains("Proxy settings are on this page", settings);
+        Assert.DoesNotContain("Proxy is in the left menu", settings);
+        Assert.Equal("Proxy-innstillinger", UpdateExpress.Services.UiStrings.Norwegian["Proxy settings"]);
+        Assert.Equal(
+            "Påminnelser og Windows-automatisering endres andre steder. Proxy-innstillinger ligger på denne siden. Påminnelser og automatisering ligger i hovedvinduet.",
+            UpdateExpress.Services.UiStrings.Norwegian["Reminders and Windows automation stay elsewhere. Proxy settings are on this page. Reminders and automation are in the main window."]);
     }
 
     [Fact]

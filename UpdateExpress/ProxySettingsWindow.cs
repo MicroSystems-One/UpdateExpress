@@ -3,7 +3,7 @@ using UpdateExpress.Services;
 
 namespace UpdateExpress;
 
-/// <summary>Window wrapper kept for any remaining callers. Left-nav Proxy settings opens in the main window.</summary>
+/// <summary>Window wrapper kept for any remaining callers. Proxy settings from the Settings page open in the main window.</summary>
 public sealed class ProxySettingsWindow : Window
 {
     public ProxySettingsWindow()

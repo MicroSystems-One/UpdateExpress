@@ -740,12 +740,6 @@
          <TextBlock x:Name="NavFixItLabel" Text="Fix update issues" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="210"/>
         </StackPanel>
        </Button>
-       <Button x:Name="NavProxyButton" Style="{StaticResource ShellNavButton}" Padding="18,0,18,0" HorizontalContentAlignment="Left" Click="NavProxy_Click" AutomationProperties.Name="Proxy settings">
-        <StackPanel Orientation="Horizontal">
-         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE968;" FontSize="16" Width="20" Margin="0,0,12,0" VerticalAlignment="Center"/>
-         <TextBlock x:Name="NavProxyLabel" Text="Proxy settings" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="210"/>
-        </StackPanel>
-       </Button>
       </StackPanel>
       <Button x:Name="NavDebloatButton" Style="{StaticResource ShellNavButton}" Padding="18,0,18,0" HorizontalContentAlignment="Left" Click="NavDebloat_Click" AutomationProperties.Name="Debloat">
        <StackPanel Orientation="Horizontal">

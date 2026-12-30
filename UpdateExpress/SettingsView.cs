@@ -14,7 +14,7 @@ using TextBox = System.Windows.Controls.TextBox;
 
 namespace UpdateExpress;
 
-/// <summary>Display preferences opened from the tray or the main-window left nav. Reminder schedule and automation stay in the main window.</summary>
+/// <summary>Display preferences opened from the tray or the main-window left nav. Proxy settings open from this page. Reminder schedule and automation stay in the main window.</summary>
 public sealed class SettingsView : System.Windows.Controls.UserControl
 {
     private readonly ReminderSchedule _schedule = ReminderSchedule.Load();
@@ -48,12 +48,15 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
     private readonly Button _openLogs = new();
     private readonly Button _openLastLog = new();
     private readonly Button _exportLog = new();
+    private readonly TextBlock _proxyCaption = new();
+    private readonly Button _proxySettings = new() { Name = "SettingsProxyButton" };
     private readonly TextBlock _note = new() { Margin = new Thickness(0, 16, 0, 0) };
     private readonly Button _close = new() { HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
     private readonly ConnectivityStatusPanel _connectivityStatus = new();
     private bool _applying;
     private readonly bool _hostedInShell;
     internal event Action? Saved;
+    internal event Action? ProxySettingsRequested;
 
     public SettingsView(bool hostedInShell = false)
     {
@@ -74,6 +77,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         SettingsFormChrome.StyleCaption(_clockCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleCaption(_dateCaption, new Thickness(0, 16, 0, 8));
         SettingsFormChrome.StyleCaption(_diagCaption, new Thickness(0, 18, 0, 8));
+        SettingsFormChrome.StyleCaption(_proxyCaption, new Thickness(0, 18, 0, 8));
         SettingsFormChrome.StyleCombo(_dateFormat);
         SettingsFormChrome.StyleSecondary(_preview);
         SettingsFormChrome.StyleSwitch(_verboseInstall, new Thickness(0, 0, 0, 8));
@@ -82,6 +86,9 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         SettingsFormChrome.StyleSecondaryButton(_openLogs);
         SettingsFormChrome.StyleSecondaryButton(_openLastLog);
         SettingsFormChrome.StyleSecondaryButton(_exportLog, marginRight: 0);
+        SettingsFormChrome.StyleSecondaryButton(_proxySettings, marginRight: 0);
+        _proxySettings.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        _proxySettings.MinWidth = 180;
         SettingsFormChrome.StylePrimaryButton(_saveTag);
         _saveTag.Margin = new Thickness(8, 0, 0, 0);
         _saveTag.VerticalAlignment = System.Windows.VerticalAlignment.Center;
@@ -136,6 +143,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
             catch (Exception ex) { UiPrompt.Show(ShellHost.OwnerOf(this), ex.Message, "Windows Update Express", MessageBoxButton.OK, MessageBoxImage.Warning); }
         };
         _exportLog.Click += (_, _) => ExportLastLog();
+        _proxySettings.Click += (_, _) => OpenProxySettings();
         _close.Click += (_, _) => Window.GetWindow(this)?.Close();
         _close.Visibility = hostedInShell ? Visibility.Collapsed : Visibility.Visible;
         var languageBlock = new StackPanel
@@ -222,6 +230,8 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
                     VerticalAlignment = System.Windows.VerticalAlignment.Center,
                     Children = { _openLogs, _openLastLog, _exportLog }
                 },
+                _proxyCaption,
+                _proxySettings,
                 _note,
                 _close
             }
@@ -297,8 +307,10 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _openLogs.Content = AppLanguage.ForLanguage("Open log folder", norwegian ? "no" : "en");
         _openLastLog.Content = AppLanguage.ForLanguage("Open last log", norwegian ? "no" : "en");
         _exportLog.Content = AppLanguage.ForLanguage("Export log…", norwegian ? "no" : "en");
+        _proxyCaption.Text = AppLanguage.ForLanguage("Proxy settings", norwegian ? "no" : "en");
+        _proxySettings.Content = AppLanguage.ForLanguage("Proxy settings", norwegian ? "no" : "en");
         _close.Content = AppLanguage.ForLanguage("Close", norwegian ? "no" : "en");
-        _note.Text = AppLanguage.ForLanguage("Reminders, Windows automation, and proxy stay elsewhere. Proxy is in the left menu and the tray menu. Reminders and automation are in the main window.", norwegian ? "no" : "en");
+        _note.Text = AppLanguage.ForLanguage("Reminders and Windows automation stay elsewhere. Proxy settings are on this page. Reminders and automation are in the main window.", norwegian ? "no" : "en");
         var sample = DateTime.Now;
         var savedLanguage = _schedule.Language;
         var savedClock = _schedule.Use24HourClock;
@@ -320,6 +332,26 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         }
         }
         finally { _applying = false; }
+    }
+
+    /// <summary>Open the existing proxy page. This does not save language, appearance, or other Settings values.</summary>
+    private void OpenProxySettings()
+    {
+        if (ProxySettingsRequested is not null)
+        {
+            ProxySettingsRequested.Invoke();
+            return;
+        }
+        if (ShellHost.OwnerOf(this) is MainWindow main)
+        {
+            main.ShowProxySettings();
+            return;
+        }
+        var window = new ProxySettingsWindow();
+        Window? owner = ShellHost.OwnerOf(this);
+        if (owner is not null)
+            window.Owner = owner;
+        window.Show();
     }
 }
 
