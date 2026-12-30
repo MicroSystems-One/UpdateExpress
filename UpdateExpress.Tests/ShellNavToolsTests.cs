@@ -18,6 +18,7 @@ public class ShellNavToolsTests
         Assert.Contains("Click=\"NavSecurity_Click\"", xaml);
         Assert.Contains("Click=\"NavInternetTest_Click\"", xaml);
         Assert.Contains("Click=\"NavDriveHealth_Click\"", xaml);
+        Assert.Contains("Click=\"NavSystemCleaner_Click\"", xaml);
         Assert.Contains("Click=\"NavFixIt_Click\"", xaml);
         Assert.Contains("Click=\"NavProxy_Click\"", xaml);
         Assert.Contains("Click=\"NavSettings_Click\"", xaml);
@@ -28,6 +29,7 @@ public class ShellNavToolsTests
         Assert.Contains("ShowShellPage(\"security\")", shell);
         Assert.Contains("ShowShellPage(\"internet\")", shell);
         Assert.Contains("ShowShellPage(\"drives\")", shell);
+        Assert.Contains("ShowShellPage(\"cleaner\")", shell);
         Assert.Contains("ShowShellPage(\"fixit\")", shell);
         Assert.Contains("ShowShellPage(\"proxy\")", shell);
         Assert.Contains("ShowShellPage(\"settings\")", shell);
@@ -38,6 +40,7 @@ public class ShellNavToolsTests
         Assert.Contains("new SecurityOverviewView(", shell);
         Assert.Contains("new NetworkInternetView(this)", shell);
         Assert.Contains("new DriveHealthView(this)", shell);
+        Assert.Contains("new SystemCleanerView(this)", shell);
         Assert.Contains("new FixItView(this)", shell);
         Assert.Contains("new ProxySettingsView()", shell);
         Assert.Contains("new SettingsView(hostedInShell: true)", shell);
@@ -100,6 +103,7 @@ public class ShellNavToolsTests
         Assert.Contains("_fixItView?.ApplyLanguage(norwegian)", code);
         Assert.Contains("_internetView?.ApplyLanguage(norwegian)", code);
         Assert.Contains("_driveHealthView?.ApplyLanguage(norwegian)", code);
+        Assert.Contains("_systemCleanerView?.ApplyLanguage(norwegian)", code);
         Assert.Contains("_debloatView?.ApplyLanguage(norwegian)", code);
         Assert.Contains("CreateToolPage(_shellPage)", shell);
     }

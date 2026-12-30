@@ -20,6 +20,7 @@ public partial class MainWindow
     private NetworkInternetView? _internetView;
     private NetworkInternetView? _healthInternetLiveView;
     private DriveHealthView? _driveHealthView;
+    private SystemCleanerView? _systemCleanerView;
     private FixItView? _fixItView;
     private DebloatView? _debloatView;
     private ProxySettingsView? _proxyView;
@@ -43,6 +44,8 @@ public partial class MainWindow
     private void NavInternetTest_Click(object sender, RoutedEventArgs e) => ShowShellPage("internet");
 
     private void NavDriveHealth_Click(object sender, RoutedEventArgs e) => ShowShellPage("drives");
+
+    private void NavSystemCleaner_Click(object sender, RoutedEventArgs e) => ShowShellPage("cleaner");
 
     private void NavFixIt_Click(object sender, RoutedEventArgs e) => ShowShellPage("fixit");
 
@@ -118,7 +121,7 @@ public partial class MainWindow
         foreach (var label in new TextBlock?[]
         {
             NavUpdatesLabel, NavHealthLabel, NavCompleteLabel, NavMaintenanceLabel,
-            NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
+            NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel, NavSystemCleanerLabel,
             NavFixItLabel, NavProxyLabel, NavSettingsLabel, NavOverviewLabel, NavDebloatLabel,
             NavHomeGroupLabel, NavUpdatesGroupLabel, NavProtectionGroupLabel, NavStorageGroupLabel
         })
@@ -130,7 +133,7 @@ public partial class MainWindow
         foreach (var button in new Button?[]
         {
             NavUpdatesButton, NavHealthButton, NavCompleteButton, NavMaintenanceButton,
-            NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
+            NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton, NavSystemCleanerButton,
             NavFixItButton, NavProxyButton, NavSettingsButton, NavOverviewButton, NavDebloatButton,
             NavHomeGroupButton, NavUpdatesGroupButton, NavProtectionGroupButton,
             NavStorageGroupButton, NavToolsGroupButton
@@ -255,7 +258,7 @@ public partial class MainWindow
     }
 
     private static bool IsToolPage(string page) =>
-        page is "thispc" or "security" or "internet" or "drives" or "fixit" or "debloat" or "proxy" or "settings" or "overview";
+        page is "thispc" or "security" or "internet" or "drives" or "cleaner" or "fixit" or "debloat" or "proxy" or "settings" or "overview";
 
     private static string NormalizeShellPage(string page) =>
         page is "health" or "maintenance" or "complete" || IsToolPage(page) ? page : "updates";
@@ -313,6 +316,7 @@ public partial class MainWindow
         ApplyNavSelection(NavSecurityButton, _shellPage == "security");
         ApplyNavSelection(NavInternetTestButton, _shellPage == "internet");
         ApplyNavSelection(NavDriveHealthButton, _shellPage == "drives");
+        ApplyNavSelection(NavSystemCleanerButton, _shellPage == "cleaner");
         ApplyNavSelection(NavFixItButton, _shellPage == "fixit");
         ApplyNavSelection(NavProxyButton, _shellPage == "proxy");
         ApplyNavSelection(NavSettingsButton, _shellPage == "settings");
@@ -374,6 +378,10 @@ public partial class MainWindow
                 if (_driveHealthView.IsLoaded)
                     _ = _driveHealthView.ReloadNowAsync();
                 return _driveHealthView;
+            case "cleaner":
+                _systemCleanerView ??= new SystemCleanerView(this);
+                _systemCleanerView.ApplyLanguage(_schedule.Language == "no");
+                return _systemCleanerView;
             case "fixit":
                 _fixItView ??= new FixItView(this);
                 _fixItView.ApplyLanguage(_schedule.Language == "no");
@@ -415,7 +423,7 @@ public partial class MainWindow
     {
         if (ToolPageHost is null || ToolPageHost.Visibility != Visibility.Visible || !IsToolPage(_shellPage))
             return;
-        if (_shellPage is "internet" or "drives" or "fixit" or "debloat")
+        if (_shellPage is "internet" or "drives" or "cleaner" or "fixit" or "debloat")
         {
             _toolPageLanguage = _schedule.Language;
             return;
@@ -443,6 +451,7 @@ public partial class MainWindow
             "security" => "Security Overview",
             "internet" => "Internet test",
             "drives" => "Harddrive status",
+            "cleaner" => "System cleaner",
             "fixit" => "Fix update issues",
             "proxy" => "Proxy settings",
             "settings" => "Settings",
@@ -459,6 +468,7 @@ public partial class MainWindow
             "security" => "Security Overview",
             "internet" => "Internet test",
             "drives" => "Harddrive status",
+            "cleaner" => "Scan and clean junk files",
             "fixit" => "Fix update issues",
             "proxy" => "Connection-test proxy and saved PAC profile",
             "settings" => "Language, appearance, clock, date format, and install logs",
@@ -509,6 +519,8 @@ public partial class MainWindow
             NavInternetTestLabel.Text = Ui("Internet test");
         if (NavDriveHealthLabel is not null)
             NavDriveHealthLabel.Text = Ui("Harddrive status");
+        if (NavSystemCleanerLabel is not null)
+            NavSystemCleanerLabel.Text = Ui("System cleaner");
         if (NavFixItLabel is not null)
             NavFixItLabel.Text = Ui("Fix update issues");
         if (NavProxyLabel is not null)
@@ -535,6 +547,8 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavInternetTestButton, NavInternetTestLabel?.Text ?? Ui("Internet test"));
         if (NavDriveHealthButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? Ui("Harddrive status"));
+        if (NavSystemCleanerButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavSystemCleanerButton, NavSystemCleanerLabel?.Text ?? Ui("System cleaner"));
         if (NavFixItButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavFixItButton, NavFixItLabel?.Text ?? Ui("Fix update issues"));
         if (NavProxyButton is not null)
@@ -589,7 +603,7 @@ public partial class MainWindow
         if (page is "thispc" or "health") _homeGroupExpanded = true;
         else if (page is "updates" or "complete") _updatesGroupExpanded = true;
         else if (page == "security") _protectionGroupExpanded = true;
-        else if (page == "drives") _storageGroupExpanded = true;
+        else if (page is "drives" or "cleaner") _storageGroupExpanded = true;
         else if (page is "maintenance" or "internet" or "fixit" or "proxy") _toolsGroupExpanded = true;
     }
 

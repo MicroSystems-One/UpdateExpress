@@ -23,6 +23,7 @@ public class ShellNavLayoutTests
         int security = xaml.IndexOf("x:Name=\"NavSecurityButton\"", StringComparison.Ordinal);
         int storage = xaml.IndexOf("x:Name=\"NavStorageGroupButton\"", StringComparison.Ordinal);
         int drives = xaml.IndexOf("x:Name=\"NavDriveHealthButton\"", StringComparison.Ordinal);
+        int cleaner = xaml.IndexOf("x:Name=\"NavSystemCleanerButton\"", StringComparison.Ordinal);
         int tools = xaml.IndexOf("x:Name=\"NavToolsGroupButton\"", StringComparison.Ordinal);
         int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         int internet = xaml.IndexOf("x:Name=\"NavInternetTestButton\"", StringComparison.Ordinal);
@@ -35,8 +36,8 @@ public class ShellNavLayoutTests
         Assert.True(home >= 0 && thisPc > home && health > thisPc);
         Assert.True(updatesGroup > health && updates > updatesGroup && complete > updates);
         Assert.True(protection > complete && security > protection);
-        Assert.True(storage > security && drives > storage);
-        Assert.True(tools > drives && maintenance > tools && internet > maintenance && fixIt > internet && proxy > fixIt);
+        Assert.True(storage > security && drives > storage && cleaner > drives);
+        Assert.True(tools > cleaner && maintenance > tools && internet > maintenance && fixIt > internet && proxy > fixIt);
         // Settings and overview are docked at the bottom, so they are declared
         // before the scrolling menu. Visible order is the groups, then Debloat,
         // then Settings and overview at the bottom.
@@ -49,6 +50,10 @@ public class ShellNavLayoutTests
         Assert.Contains("Click=\"NavDebloat_Click\"", xaml);
         Assert.Contains("ShowShellPage(\"debloat\")", shell);
         Assert.Contains("new DebloatView(this)", shell);
+        Assert.Contains("Click=\"NavSystemCleaner_Click\"", xaml);
+        Assert.Contains("ShowShellPage(\"cleaner\")", shell);
+        Assert.Contains("new SystemCleanerView(this)", shell);
+        Assert.Contains("x:Name=\"NavDebloatButton\"", xaml);
         Assert.Contains("#005FB8", xaml);
         Assert.DoesNotContain("Kudu", xaml);
         Assert.DoesNotContain("Privacy Shield", xaml);
@@ -58,6 +63,8 @@ public class ShellNavLayoutTests
         Assert.Equal("Beskyttelse", UiStrings.Norwegian["Protection"]);
         Assert.Equal("Lagring", UiStrings.Norwegian["Storage"]);
         Assert.Equal("Debloat", UiStrings.Norwegian["Debloat"]);
+        Assert.Equal("Systemrens", UiStrings.Norwegian["System cleaner"]);
+        Assert.Equal("Søk etter og fjern søppelfiler", UiStrings.Norwegian["Scan and clean junk files"]);
         Assert.Equal("Søk", UiStrings.Norwegian["Scan"]);
         Assert.Equal("Fjern valgte", UiStrings.Norwegian["Remove selected"]);
     }

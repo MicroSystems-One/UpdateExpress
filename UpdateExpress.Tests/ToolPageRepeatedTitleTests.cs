@@ -28,6 +28,8 @@ public class ToolPageRepeatedTitleTests
         Assert.Contains("\"security\" => \"Security Overview\"", shell);
         Assert.Contains("\"internet\" => \"Internet test\"", shell);
         Assert.Contains("\"drives\" => \"Harddrive status\"", shell);
+        Assert.Contains("\"cleaner\" => \"System cleaner\"", shell);
+        Assert.Contains("\"cleaner\" => \"Scan and clean junk files\"", shell);
         Assert.Contains("\"fixit\" => \"Fix update issues\"", shell);
         Assert.Contains("\"proxy\" => \"Proxy settings\"", shell);
         Assert.Contains("\"settings\" => \"Settings\"", shell);
@@ -37,6 +39,8 @@ public class ToolPageRepeatedTitleTests
         Assert.Equal("Sikkerhetsoversikt", UiStrings.Norwegian["Security Overview"]);
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Harddisk status", UiStrings.Norwegian["Harddrive status"]);
+        Assert.Equal("Systemrens", UiStrings.Norwegian["System cleaner"]);
+        Assert.Equal("Søk etter og fjern søppelfiler", UiStrings.Norwegian["Scan and clean junk files"]);
         Assert.Equal("Fiks oppdateringsproblemer", UiStrings.Norwegian["Fix update issues"]);
         Assert.Equal("Proxy-innstillinger", UiStrings.Norwegian["Proxy settings"]);
         Assert.Equal("Innstillinger", UiStrings.Norwegian["Settings"]);

@@ -87,6 +87,7 @@ public class LeftMenuSpacingTests
         Assert.Contains("x:Name=\"NavSecurityButton\"", xaml);
         Assert.Contains("x:Name=\"NavInternetTestButton\"", xaml);
         Assert.Contains("x:Name=\"NavDriveHealthButton\"", xaml);
+        Assert.Contains("x:Name=\"NavSystemCleanerButton\"", xaml);
         Assert.Contains("x:Name=\"NavFixItButton\"", xaml);
         Assert.Contains("x:Name=\"NavProxyButton\"", xaml);
         Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);
