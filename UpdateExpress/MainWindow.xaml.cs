@@ -1096,7 +1096,7 @@ public partial class MainWindow : Window
             return false;
         WingetAvailableCache.Write(result.Updates, result.CombinedRaw);
         ApplyAppScanResult(result.Updates, result.CombinedRaw);
-        if (reconcilePrompt)
+        if (reconcilePrompt && ApplicationUpdateScanner.ShouldReconcileApplicationsPrompt(result))
             ReconcileApplicationsPromptWithScan(result.Updates);
         return true;
     }

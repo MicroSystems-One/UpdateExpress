@@ -191,6 +191,21 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
+    public void Applications_prompt_is_not_reconciled_after_partial_winget_failed_scan()
+    {
+        var partial = new ApplicationScanResult(
+            [new AppUpdate("git", "git", "1", "2", "", ApplicationPackageManagers.Chocolatey)],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: true,
+            WingetInventoryEstablished: false);
+        Assert.False(ApplicationUpdateScanner.ShouldReconcileApplicationsPrompt(partial));
+        Assert.True(ApplicationUpdateScanner.ShouldReconcileApplicationsPrompt(
+            new ApplicationScanResult([], "", "", [], true, WingetInventoryEstablished: true)));
+    }
+
+    [Fact]
     public void Winget_failure_blocks_empty_automation_outcome_when_extra_rows_not_actionable()
     {
         var scan = new ApplicationScanResult(

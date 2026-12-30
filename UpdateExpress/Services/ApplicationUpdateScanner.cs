@@ -89,6 +89,10 @@ public static class ApplicationUpdateScanner
         scan.ApplicationInventoryEstablished &&
         actionableMatchCount == 0;
 
+    /// <summary>Partial scans after WinGet failure must not shrink or clear the applications prompt.</summary>
+    internal static bool ShouldReconcileApplicationsPrompt(ApplicationScanResult scan) =>
+        scan.WingetInventoryEstablished;
+
     /// <summary>
     /// After install verification: never mark completed when WinGet inventory was incomplete,
     /// even if the app is absent from a partial Chocolatey/Scoop/npm upgrade list.
