@@ -769,8 +769,7 @@
  <Grid x:Name="MainLayout" Margin="24,4,24,8" MinHeight="{Binding ActualHeight, ElementName=MainScroll}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition x:Name="ResultsRow" Height="Auto"/><RowDefinition x:Name="ShellBodyRow" Height="Auto"/></Grid.RowDefinitions>
   <!-- Updates (Oppdateringer) header in its own card: title, info, description, status, scan. -->
   <Border x:Name="UpdatesHeaderCard" Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8" VerticalAlignment="Top">
-  <Grid x:Name="HeaderGrid" MinHeight="72">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid x:Name="HeaderGrid">
   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
     <Border x:Name="BrandLogo" Width="0" Height="0" Visibility="Collapsed"/>
@@ -868,57 +867,6 @@
    <StackPanel x:Name="IdentityQrHost" Grid.Column="3" Visibility="Collapsed" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
     <Image x:Name="IdentityQrImage" SnapsToDevicePixels="True" UseLayoutRounding="True" Stretch="None" Cursor="Hand" MouseLeftButtonUp="IdentityQr_Click" RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Center"/>
     <TextBlock x:Name="IdentityQrCaption" Text="PC identity QR" FontSize="12" Foreground="#616161" Margin="0,4,0,0" HorizontalAlignment="Center"/>
-   </StackPanel>
-   <!-- Centered under the title row so Defender and Firewall stay clear of the title, OS line, and header buttons. -->
-   <StackPanel x:Name="HeaderProtectionStatus" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4"
-               HorizontalAlignment="Center" Margin="0,8,0,0">
-    <StackPanel x:Name="NavStatusDefenderRow" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
-     <Viewbox x:Name="NavStatusDefenderIcon" Width="20" Height="20" Margin="0,0,12,0" ToolTip="Antivirus protection status">
-      <Canvas Width="96" Height="96">
-       <Path x:Name="DefenderShield" Fill="#8A8A8A" Data="M48,5 L83,18 L83,43 C83,67 68,82 48,91 C28,82 13,67 13,43 L13,18 Z"/>
-       <Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M31,48 L43,60 L66,35"/>
-      </Canvas>
-     </Viewbox>
-     <TextBlock x:Name="NavStatusDefenderName" Text="Microsoft Defender" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="Normal" Foreground="#242424" VerticalAlignment="Center"/>
-     <TextBlock x:Name="DefenderLabel" Text="Checking…" Visibility="Collapsed"/>
-     <TextBlock x:Name="DefenderChecked" Text="Not checked" Visibility="Collapsed"/>
-     <Button x:Name="DefenderRefreshButton" Click="DefenderRefresh_Click" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="4,0,0,0"
-             Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand" Focusable="True"
-             ToolTip="Refresh Defender and firewall status" AutomationProperties.Name="Refresh Defender">
-      <Button.Template>
-       <ControlTemplate TargetType="Button">
-        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Width="27" Height="27">
-         <Viewbox Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <Canvas Width="24" Height="24">
-           <Path Stroke="#005FB8" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
-                 Data="M20.5,12 A8.5,8.5 0 1 1 18.2,5.4"/>
-           <Path Fill="#005FB8" Data="M18.2,2.6 L21.6,6.2 L16.4,7.1 Z"/>
-          </Canvas>
-         </Viewbox>
-        </Border>
-        <ControlTemplate.Triggers>
-         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/></Trigger>
-         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/></Trigger>
-         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
-        </ControlTemplate.Triggers>
-       </ControlTemplate>
-      </Button.Template>
-     </Button>
-    </StackPanel>
-    <StackPanel x:Name="NavStatusFirewallRow" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4" ToolTip="Windows Defender Firewall profiles">
-     <Viewbox x:Name="FirewallStatusIconHost" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Center">
-      <Canvas Width="96" Height="96">
-       <!-- Filled brick wall, same 22px slot and status colors as the Defender shield. -->
-       <Path x:Name="FirewallStatusIcon" Fill="#8A8A8A" Data="M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z M8,44 H28 V68 H8 Z M36,44 H60 V68 H36 Z M68,44 H88 V68 H68 Z M8,76 H44 V90 H8 Z M52,76 H88 V90 H52 Z"/>
-      </Canvas>
-     </Viewbox>
-     <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="Normal" Foreground="#242424" VerticalAlignment="Center"/>
-     <StackPanel Visibility="Collapsed">
-      <Border x:Name="PrivateLamp" Width="32" Height="16" Background="#8A8A8A"><TextBlock x:Name="PrivateLampText" Text="?"/></Border>
-      <Border x:Name="PublicLamp" Width="32" Height="16" Background="#8A8A8A"><TextBlock x:Name="PublicLampText" Text="?"/></Border>
-      <Border x:Name="DomainLamp" Width="32" Height="16" Background="#8A8A8A"><TextBlock x:Name="DomainLampText" Text="?"/></Border>
-     </StackPanel>
-    </StackPanel>
    </StackPanel>
   </Grid>
   </Border>
@@ -1669,5 +1617,55 @@
           Fill="Transparent" Data="M3,2 L7,8 L3,14" Visibility="Collapsed"/>
    </Grid>
   </Button>
+  <!-- Reparented into the custom title bar at startup (window chrome, not page content). -->
+  <StackPanel x:Name="HeaderProtectionStatus" Orientation="Horizontal" HorizontalAlignment="Center"
+              VerticalAlignment="Center" Visibility="Collapsed" Grid.ColumnSpan="2" Panel.ZIndex="-1">
+   <StackPanel x:Name="NavStatusDefenderRow" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,16,0">
+    <Viewbox x:Name="NavStatusDefenderIcon" Width="20" Height="20" Margin="0,0,12,0" ToolTip="Antivirus protection status">
+     <Canvas Width="96" Height="96">
+      <Path x:Name="DefenderShield" Fill="#8A8A8A" Data="M48,5 L83,18 L83,43 C83,67 68,82 48,91 C28,82 13,67 13,43 L13,18 Z"/>
+      <Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M31,48 L43,60 L66,35"/>
+     </Canvas>
+    </Viewbox>
+    <TextBlock x:Name="NavStatusDefenderName" Text="Microsoft Defender" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="Normal" Foreground="#242424" VerticalAlignment="Center"/>
+    <TextBlock x:Name="DefenderLabel" Text="Checking…" Visibility="Collapsed"/>
+    <TextBlock x:Name="DefenderChecked" Text="Not checked" Visibility="Collapsed"/>
+    <Button x:Name="DefenderRefreshButton" Click="DefenderRefresh_Click" Width="27" Height="27" MinWidth="27" MinHeight="27" MaxHeight="27" Padding="0" Margin="4,0,0,0"
+            Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Cursor="Hand" Focusable="True"
+            ToolTip="Refresh Defender and firewall status" AutomationProperties.Name="Refresh Defender">
+     <Button.Template>
+      <ControlTemplate TargetType="Button">
+       <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Width="27" Height="27">
+        <Viewbox Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+         <Canvas Width="24" Height="24">
+          <Path Stroke="#005FB8" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
+                Data="M20.5,12 A8.5,8.5 0 1 1 18.2,5.4"/>
+          <Path Fill="#005FB8" Data="M18.2,2.6 L21.6,6.2 L16.4,7.1 Z"/>
+         </Canvas>
+        </Viewbox>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#E5E5E5"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#D4D4D4"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Button.Template>
+    </Button>
+   </StackPanel>
+   <StackPanel x:Name="NavStatusFirewallRow" Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="Windows Defender Firewall profiles">
+    <Viewbox x:Name="FirewallStatusIconHost" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Center">
+     <Canvas Width="96" Height="96">
+      <Path x:Name="FirewallStatusIcon" Fill="#8A8A8A" Data="M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z M8,44 H28 V68 H8 Z M36,44 H60 V68 H36 Z M68,44 H88 V68 H68 Z M8,76 H44 V90 H8 Z M52,76 H88 V90 H52 Z"/>
+     </Canvas>
+    </Viewbox>
+    <TextBlock x:Name="NavStatusFirewallName" Text="Firewall status" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="Normal" Foreground="#242424" VerticalAlignment="Center"/>
+    <StackPanel Visibility="Collapsed">
+     <Border x:Name="PrivateLamp" Width="32" Height="16" Background="#8A8A8A"><TextBlock x:Name="PrivateLampText" Text="?"/></Border>
+     <Border x:Name="PublicLamp" Width="32" Height="16" Background="#8A8A8A"><TextBlock x:Name="PublicLampText" Text="?"/></Border>
+     <Border x:Name="DomainLamp" Width="32" Height="16" Background="#8A8A8A"><TextBlock x:Name="DomainLampText" Text="?"/></Border>
+    </StackPanel>
+   </StackPanel>
+  </StackPanel>
  </Grid>
 </Window>

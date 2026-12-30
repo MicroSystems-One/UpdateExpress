@@ -30,9 +30,10 @@ public class UpdatesPageChromeTests
         Assert.Contains("x:Name=\"ShellPageTitle\"", xaml);
         Assert.Contains("x:Name=\"ScanButton\"", xaml);
         Assert.Contains("x:Name=\"UpdateStatusPanel\"", xaml);
-        Assert.Contains("x:Name=\"HeaderProtectionStatus\"", xaml);
+        Assert.Contains("x:Name=\"HeaderProtectionStatus\" Orientation=\"Horizontal\"", xaml);
         Assert.Contains("x:Name=\"NavStatusDefenderRow\"", xaml);
         Assert.Contains("x:Name=\"NavStatusFirewallRow\"", xaml);
+        Assert.DoesNotContain("HeaderProtectionStatus\" Grid.Row=\"1\"", xaml);
 
         Assert.Contains("x:Name=\"ToolsGearButton\"", xaml);
         Assert.Contains("x:Name=\"ResultsExpander\"", xaml);
