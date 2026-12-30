@@ -26,6 +26,9 @@ internal sealed class AutoCloseInfoDialog : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         ShellChrome.ApplyWindow(this);
+        Window? owner = Application.Current?.MainWindow;
+        if (owner is not null && RoundedWindowChrome.IsApplied(owner))
+            RoundedWindowChrome.Apply(this);
         Topmost = true;
 
         var ok = AppDialog.CreateChromeButton(AppLanguage.Ok, primary: true, isDefault: true);

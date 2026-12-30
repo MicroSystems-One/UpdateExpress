@@ -10,11 +10,11 @@ namespace UpdateExpress;
 
 /// <summary>
 /// Large card-like window corners. Windows 11 DWM rounding is smaller than this
-/// radius, so the setup window and main window use a custom caption instead.
+/// radius, so the setup window and installer windows use a custom caption instead.
 /// </summary>
 internal static class RoundedWindowChrome
 {
-    internal const double CornerRadiusValue = 24;
+    internal const double CornerRadiusValue = 16;
     internal const double TitleBarHeight = 36;
     internal const string FrameName = "RoundedWindowFrame";
 
@@ -30,8 +30,45 @@ internal static class RoundedWindowChrome
         typeof(RoundedWindowChrome),
         new PropertyMetadata(null));
 
+    private static readonly DependencyProperty RestoreSizeToContentProperty = DependencyProperty.RegisterAttached(
+        "RestoreSizeToContent",
+        typeof(SizeToContent),
+        typeof(RoundedWindowChrome),
+        new PropertyMetadata(SizeToContent.Manual));
+
     internal static bool IsApplied(Window window) =>
         window is not null && (bool)window.GetValue(AppliedProperty);
+
+    /// <summary>
+    /// Replace the window body without removing the rounded caption frame.
+    /// Hosted install steps and launcher home both swap content this way.
+    /// </summary>
+    internal static void SetBody(Window window, UIElement? body)
+    {
+        if (window is null) return;
+        if (IsApplied(window)
+            && window.Content is Border frame
+            && frame.Name == FrameName
+            && frame.Child is DockPanel layout)
+        {
+            UIElement? title = null;
+            foreach (UIElement child in layout.Children)
+            {
+                if (DockPanel.GetDock(child) == Dock.Top)
+                {
+                    title = child;
+                    break;
+                }
+            }
+            layout.Children.Clear();
+            if (title is not null)
+                layout.Children.Add(title);
+            if (body is not null)
+                layout.Children.Add(body);
+            return;
+        }
+        window.Content = body;
+    }
 
     internal static void Apply(Window window)
     {
@@ -62,7 +99,14 @@ internal static class RoundedWindowChrome
             Wrap(window);
         else
             window.Loaded += OnLoaded;
-        window.StateChanged += (_, _) => PaintState(window);
+        window.StateChanged += (_, _) =>
+        {
+            if (window.WindowState == WindowState.Maximized)
+                PrepareMaximize(window);
+            else if (window.WindowState == WindowState.Normal)
+                RestoreSizeToContent(window);
+            PaintState(window);
+        };
     }
 
     /// <summary>
@@ -295,10 +339,42 @@ internal static class RoundedWindowChrome
         return button;
     }
 
-    private static void ToggleMaximize(Window window) =>
-        window.WindowState = window.WindowState == WindowState.Maximized
-            ? WindowState.Normal
-            : WindowState.Maximized;
+    private static void ToggleMaximize(Window window)
+    {
+        if (window.WindowState == WindowState.Maximized)
+        {
+            window.WindowState = WindowState.Normal;
+            RestoreSizeToContent(window);
+            return;
+        }
+
+        PrepareMaximize(window);
+        window.WindowState = WindowState.Maximized;
+    }
+
+    /// <summary>
+    /// SizeToContent.Height keeps a SizeToContent window at its content size even
+    /// after WindowState.Maximized. Switch to Manual first so maximize can fill
+    /// the work area, then restore SizeToContent when the window is restored.
+    /// </summary>
+    private static void PrepareMaximize(Window window)
+    {
+        if (window.SizeToContent == SizeToContent.Manual) return;
+        window.SetValue(RestoreSizeToContentProperty, window.SizeToContent);
+        if (window.ActualWidth > 0) window.Width = window.ActualWidth;
+        if (window.ActualHeight > 0) window.Height = window.ActualHeight;
+        window.SizeToContent = SizeToContent.Manual;
+    }
+
+    private static void RestoreSizeToContent(Window window)
+    {
+        if (window.GetValue(RestoreSizeToContentProperty) is SizeToContent saved
+            && saved != SizeToContent.Manual)
+        {
+            window.SizeToContent = saved;
+            window.SetValue(RestoreSizeToContentProperty, SizeToContent.Manual);
+        }
+    }
 
     private static void UpdateMaximizeButton(Window window, System.Windows.Controls.Button maximize)
     {
