@@ -5217,12 +5217,12 @@ public partial class MainWindow : Window
                 UpdateStatusIconNotUpToDate.Visibility = Visibility.Collapsed;
             UpdateStatusTitle.Text = Ui(scanNotice.TitleEnglish);
             UpdateStatusTitle.TextWrapping = TextWrapping.Wrap;
-            bool norwegian = _schedule.Language == "no";
-            var when = _lastSuccessfulScan.Value;
-            var local = when.Kind == DateTimeKind.Utc ? when.ToLocalTime() : when;
-            string whenLine = norwegian
-                ? $"Sist sjekket: {local:dd.MM.yyyy} {local:HH:mm}"
-                : $"Last checked: {local:dd.MM.yyyy} {local:HH:mm}";
+            bool scanNorwegian = _schedule.Language == "no";
+            var scanWhen = _lastSuccessfulScan.Value;
+            var scanLocal = scanWhen.Kind == DateTimeKind.Utc ? scanWhen.ToLocalTime() : scanWhen;
+            string whenLine = scanNorwegian
+                ? $"Sist sjekket: {scanLocal:dd.MM.yyyy} {scanLocal:HH:mm}"
+                : $"Last checked: {scanLocal:dd.MM.yyyy} {scanLocal:HH:mm}";
             string detail = scanNotice.DetailEnglish switch
             {
                 null or "" => whenLine,
