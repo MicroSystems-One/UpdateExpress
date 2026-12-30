@@ -77,6 +77,24 @@ public static class ApplicationUpdateScanner
     internal static bool ShouldWriteAvailableCache(ApplicationScanResult scan) =>
         ShouldPersistApplicationScan(scan);
 
+    /// <summary>
+    /// After install verification: never mark completed when WinGet inventory was incomplete,
+    /// even if the app is absent from a partial Chocolatey/Scoop/npm upgrade list.
+    /// </summary>
+    internal static string ResolveInstallVerificationState(
+        bool wingetInventoryEstablished,
+        bool remainsInUpgradeList,
+        bool isVerifyingState,
+        string completedLabel,
+        string notVerifiedLabel)
+    {
+        if (!wingetInventoryEstablished)
+            return notVerifiedLabel;
+        if (remainsInUpgradeList)
+            return notVerifiedLabel;
+        return isVerifyingState ? completedLabel : notVerifiedLabel;
+    }
+
     internal static string? PrimaryWingetFailureNote(ApplicationScanResult scan)
     {
         if (scan.WingetInventoryEstablished) return null;

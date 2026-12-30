@@ -781,7 +781,10 @@ internal static class ApplicationAutomation
                 try
                 {
                     var rescan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(true);
-                    WingetAvailableCache.Write(rescan.Updates, rescan.CombinedRaw);
+                    if (ApplicationUpdateScanner.ShouldWriteAvailableCache(rescan))
+                        WingetAvailableCache.Write(rescan.Updates, rescan.CombinedRaw);
+                    else
+                        AgentLog.Write("Applications install helper: post-install rescan inventory incomplete — kept previous application cache.");
                 }
                 catch (Exception ex)
                 {

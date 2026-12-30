@@ -4964,10 +4964,19 @@ public partial class MainWindow : Window
                                 queue[qi].State.StartsWith("Feilet", StringComparison.OrdinalIgnoreCase))
                                 continue;
                             bool remains = scan.Updates.Any(x => x.Id.Equals(item.app.Id, StringComparison.OrdinalIgnoreCase));
-                            string next = remains ? notVerifiedLabel :
-                                InstallationManagerWindow.IsVerifyingState(queue[qi].State) ? completedLabel : notVerifiedLabel;
+                            bool verifying = InstallationManagerWindow.IsVerifyingState(queue[qi].State);
+                            string next = ApplicationUpdateScanner.ResolveInstallVerificationState(
+                                scan.WingetInventoryEstablished,
+                                remains,
+                                verifying,
+                                completedLabel,
+                                notVerifiedLabel);
                             manager.CompleteItem(qi, next, InstallationManagerWindow.IsUnverifiedState(next));
-                            Log("WinGet", remains ? "Not verified" : "Verified absent from upgrade list", new { item.app.Id, item.app.Available });
+                            Log("WinGet",
+                                !scan.WingetInventoryEstablished
+                                    ? "Not verified (WinGet inventory incomplete)"
+                                    : remains ? "Not verified" : "Verified absent from upgrade list",
+                                new { item.app.Id, item.app.Available });
                         }
                         if (!scan.WingetInventoryEstablished)
                             manager.SetNotice(Ui("WinGet scan failed during application verification."));

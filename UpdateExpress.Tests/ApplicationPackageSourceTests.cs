@@ -168,6 +168,51 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
+    public void Install_verification_never_completes_when_winget_inventory_incomplete()
+    {
+        const string completed = "Completed";
+        const string notVerified = "Not verified";
+        Assert.Equal(
+            notVerified,
+            ApplicationUpdateScanner.ResolveInstallVerificationState(
+                wingetInventoryEstablished: false,
+                remainsInUpgradeList: false,
+                isVerifyingState: true,
+                completed,
+                notVerified));
+        Assert.Equal(
+            completed,
+            ApplicationUpdateScanner.ResolveInstallVerificationState(
+                wingetInventoryEstablished: true,
+                remainsInUpgradeList: false,
+                isVerifyingState: true,
+                completed,
+                notVerified));
+    }
+
+    [Fact]
+    public void Automation_cache_refresh_skipped_when_rescan_inventory_incomplete()
+    {
+        var incomplete = new ApplicationScanResult(
+            [],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: false,
+            WingetInventoryEstablished: false);
+        Assert.False(ApplicationUpdateScanner.ShouldWriteAvailableCache(incomplete));
+
+        var partial = new ApplicationScanResult(
+            [new AppUpdate("git", "git", "1", "2", "", ApplicationPackageManagers.Chocolatey)],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: true,
+            WingetInventoryEstablished: false);
+        Assert.True(ApplicationUpdateScanner.ShouldWriteAvailableCache(partial));
+    }
+
+    [Fact]
     public void Inventory_established_when_winget_ok_or_extra_sources_found_updates()
     {
         Assert.True(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
