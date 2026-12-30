@@ -57,6 +57,26 @@ internal static class ShellChrome
         if (!double.IsNaN(window.Height) && window.Height > maxHeight) window.Height = maxHeight;
         if (window.MinWidth > maxWidth) window.MinWidth = maxWidth;
         if (window.MinHeight > maxHeight) window.MinHeight = maxHeight;
+        KeepInsideWorkArea(window, area);
+    }
+
+    /// <summary>
+    /// After a shown window grows, move it so the bottom stays above the taskbar
+    /// and the sides stay inside the work area.
+    /// </summary>
+    private static void KeepInsideWorkArea(Window window, Rect area)
+    {
+        if (!window.IsLoaded) return;
+        double width = Math.Max(double.IsNaN(window.Width) ? 0 : window.Width, window.ActualWidth);
+        double height = Math.Max(double.IsNaN(window.Height) ? 0 : window.Height, window.ActualHeight);
+        if (double.IsNaN(width) || double.IsNaN(height) || double.IsNaN(window.Left) || double.IsNaN(window.Top))
+            return;
+        if (window.Left + width > area.Right)
+            window.Left = Math.Max(area.Left, area.Right - width);
+        if (window.Top + height > area.Bottom)
+            window.Top = Math.Max(area.Top, area.Bottom - height);
+        if (window.Left < area.Left) window.Left = area.Left;
+        if (window.Top < area.Top) window.Top = area.Top;
     }
 
     internal static void ApplyWindow(Window window)

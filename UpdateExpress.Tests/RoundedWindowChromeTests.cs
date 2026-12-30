@@ -56,6 +56,13 @@ public class RoundedWindowChromeTests
         Assert.Contains("WM_GETMINMAXINFO", chrome);
         Assert.Contains("rcWork", chrome);
         Assert.Contains("MonitorFromWindow", chrome);
+        Assert.Contains("PrepareMaximize", chrome);
+        Assert.Contains("window.SizeToContent = SizeToContent.Manual", chrome);
+        Assert.Contains("RestoreSizeToContent", chrome);
+        Assert.Contains("window.SizeToContent = saved", chrome);
+        Assert.Contains("KeepInsideWorkArea", shell);
+        Assert.Contains("window.Top + height > area.Bottom", shell);
+        Assert.Contains("ShellChrome.FitToWorkArea(host)", options);
         Assert.Contains("RoundedWindowChrome.IsApplied(window) ? Brushes.Transparent : ShellChrome.Canvas", theme);
         Assert.Contains("WindowCornerRadius = RoundedWindowChrome.CornerRadiusValue", shell);
         Assert.Equal("Minimer", UpdateExpress.Services.UiStrings.Norwegian["Minimize"]);
