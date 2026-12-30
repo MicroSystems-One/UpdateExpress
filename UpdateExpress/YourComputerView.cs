@@ -47,6 +47,7 @@ internal sealed class YourComputerView : WpfUserControl
     private readonly WpfButton _advancedButton;
     private bool _advanced;
     private bool _reading;
+    private bool _live;
     private int _generation;
     private PcHardwareReader.Snapshot? _latest;
 
@@ -125,19 +126,28 @@ internal sealed class YourComputerView : WpfUserControl
         _timer.Tick += async (_, _) => await RefreshAsync();
         Loaded += async (_, _) =>
         {
+            _live = true;
+            int generation = _generation;
             ApplyScore();
             await RefreshAsync();
-            if (!_advanced)
-                _timer.Start();
+            StartLiveTimer(generation);
         };
         Unloaded += (_, _) => StopLiveUpdates();
     }
 
     internal void StopLiveUpdates()
     {
+        _live = false;
         _generation++;
         _timer.Stop();
         _reading = false;
+    }
+
+    private void StartLiveTimer(int generation)
+    {
+        if (!_live || _advanced || generation != _generation || !IsLoaded)
+            return;
+        _timer.Start();
     }
 
     private StackPanel BuildSimple()
@@ -196,7 +206,8 @@ internal sealed class YourComputerView : WpfUserControl
         _advancedHost.Content = null;
         PaintMode();
         if (IsLoaded)
-            _timer.Start();
+            _live = true;
+        StartLiveTimer(_generation);
     }
 
     private void ShowAdvanced()
@@ -217,19 +228,19 @@ internal sealed class YourComputerView : WpfUserControl
 
     private async Task RefreshAsync()
     {
-        if (_advanced || _reading) return;
+        if (!IsLoaded || !_live || _advanced || _reading) return;
         _reading = true;
         int generation = _generation;
         try
         {
             var snapshot = await Task.Run(_reader).ConfigureAwait(true);
-            if (generation != _generation || _advanced) return;
+            if (!IsLoaded || !_live || generation != _generation || _advanced) return;
             _latest = snapshot;
             ApplySnapshot(snapshot);
         }
         catch
         {
-            if (generation != _generation || _advanced) return;
+            if (!IsLoaded || !_live || generation != _generation || _advanced) return;
             ApplySnapshot(new PcHardwareReader.Snapshot());
         }
         finally

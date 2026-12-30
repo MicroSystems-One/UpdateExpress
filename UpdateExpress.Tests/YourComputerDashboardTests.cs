@@ -110,6 +110,10 @@ public class YourComputerDashboardTests
         Assert.Contains("StopLiveUpdates()", view);
         Assert.Contains("Unloaded += (_, _) => StopLiveUpdates();", view);
         Assert.Contains("_timer.Stop();", view);
+        Assert.Contains("StartLiveTimer(generation);", view);
+        Assert.Contains("if (!_live || _advanced || generation != _generation || !IsLoaded)", view);
+        Assert.Contains("if (!IsLoaded || !_live || _advanced || _reading) return;", view);
+        Assert.Contains("if (!IsLoaded || !_live || generation != _generation || _advanced) return;", view);
         Assert.Contains("ShowShellPage(\"yourcomputer\")", shell);
         Assert.Contains("_yourComputerView?.StopLiveUpdates();", shell);
         Assert.Contains("CreateThisPcView", shell);
