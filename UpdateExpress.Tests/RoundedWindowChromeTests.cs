@@ -6,7 +6,7 @@ namespace UpdateExpress.Tests;
 public class RoundedWindowChromeTests
 {
     [Fact]
-    public void Setup_and_main_windows_use_a_large_card_corner_radius()
+    public void Setup_uses_large_rounded_corners_and_main_window_uses_square_title_bar_status()
     {
         Assert.Equal(24, ShellChrome.WindowCornerRadius);
         Assert.Equal(24, RoundedWindowChrome.CornerRadiusValue);
@@ -18,9 +18,10 @@ public class RoundedWindowChromeTests
         string main = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
         string theme = File.ReadAllText(Path.Combine(root, "UpdateExpress", "AppTheme.cs"));
         string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ShellChrome.cs"));
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
 
         Assert.Contains("WindowStyle = WindowStyle.None", chrome);
-        Assert.Contains("AllowsTransparency = true", chrome);
+        Assert.Contains("AllowsTransparency = cornerRadius > 0", chrome);
         Assert.Contains("CornerRadiusValue = 24", chrome);
         Assert.Contains("CaptionHeight = TitleBarHeight", chrome);
         Assert.Contains("ResizeBorderThickness", chrome);
@@ -29,7 +30,9 @@ public class RoundedWindowChromeTests
         Assert.Contains("WindowState.Minimized", chrome);
         Assert.Contains("ToggleMaximize", chrome);
         Assert.Contains("window.Close", chrome);
+        Assert.Contains("window.DragMove", chrome);
         Assert.Contains("nameof(Window.Title)", chrome);
+        Assert.Contains("TitleBarCenterProperty", chrome);
         Assert.Contains("\"Minimize\"", chrome);
         Assert.Contains("\"Maximize\"", chrome);
         Assert.Contains("\"Close\"", chrome);
@@ -38,13 +41,16 @@ public class RoundedWindowChromeTests
 
         Assert.Contains("RoundedWindowChrome.Apply(this)", wizard);
         Assert.Contains("ShellChrome.ApplyWindow(this)", wizard);
-        Assert.Contains("RoundedWindowChrome.Apply(this)", main);
+        Assert.Contains("RoundedWindowChrome.Apply(this, cornerRadius: 0, titleBarCenter: HeaderProtectionStatus)", main);
+        Assert.DoesNotContain("RoundedWindowChrome.Apply(this);", main);
         Assert.Contains("ConstrainMaximizedToWorkArea", chrome);
         Assert.Contains("WM_GETMINMAXINFO", chrome);
         Assert.Contains("rcWork", chrome);
         Assert.Contains("MonitorFromWindow", chrome);
-        Assert.Contains("RoundedWindowChrome.IsApplied(window) ? Brushes.Transparent : ShellChrome.Canvas", theme);
+        Assert.Contains("RoundedWindowChrome.UsesTransparency(window) ? Brushes.Transparent : ShellChrome.Canvas", theme);
         Assert.Contains("WindowCornerRadius = RoundedWindowChrome.CornerRadiusValue", shell);
+        Assert.Contains("x:Name=\"HeaderProtectionStatus\" Orientation=\"Horizontal\"", xaml);
+        Assert.DoesNotContain("HeaderProtectionStatus\" Grid.Row=\"1\"", xaml);
         Assert.Equal("Minimer", UpdateExpress.Services.UiStrings.Norwegian["Minimize"]);
         Assert.Equal("Maksimer", UpdateExpress.Services.UiStrings.Norwegian["Maximize"]);
         Assert.Equal("Gjenopprett", UpdateExpress.Services.UiStrings.Norwegian["Restore"]);

@@ -76,7 +76,7 @@ internal static class AppTheme
     {
         if (sender is not Window window) return;
         // Internet test paints its own gauge chrome after the appearance is known.
-        window.Background = RoundedWindowChrome.IsApplied(window) ? Brushes.Transparent : ShellChrome.Canvas;
+        window.Background = RoundedWindowChrome.UsesTransparency(window) ? Brushes.Transparent : ShellChrome.Canvas;
         window.FontFamily = ShellChrome.BodyFont;
         if (window.FontSize < 14)
             window.FontSize = 14;

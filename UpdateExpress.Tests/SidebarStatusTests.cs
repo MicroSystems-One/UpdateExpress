@@ -142,30 +142,37 @@ public class SidebarStatusTests
         int osLine = xaml.IndexOf("x:Name=\"OperatingSystemTitleLine\"", StringComparison.Ordinal);
         int scan = xaml.IndexOf("x:Name=\"ScanButton\"", StringComparison.Ordinal);
         int healthStrip = xaml.IndexOf("x:Name=\"HealthSection\"", StringComparison.Ordinal);
-        Assert.True(header >= 0 && title > header && osLine > title && scan > osLine && protection > scan && healthStrip > protection);
+        Assert.True(header >= 0 && title > header && osLine > title && scan > osLine && healthStrip > scan);
+        Assert.True(protection > healthStrip);
         string headerBlock = xaml.Substring(header, healthStrip - header);
-        Assert.Contains("x:Name=\"HeaderProtectionStatus\" Grid.Row=\"1\" Grid.Column=\"0\" Grid.ColumnSpan=\"4\"", headerBlock);
-        Assert.Contains("HorizontalAlignment=\"Center\"", headerBlock);
-        Assert.Contains("x:Name=\"DefenderShield\"", headerBlock);
-        Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", headerBlock);
-        Assert.Contains("x:Name=\"DefenderRefreshButton\"", headerBlock);
-        Assert.Contains("Click=\"DefenderRefresh_Click\"", headerBlock);
-        Assert.Contains("Stroke=\"#005FB8\"", headerBlock);
-        Assert.Contains("Fill=\"#005FB8\"", headerBlock);
-        Assert.Contains("x:Name=\"FirewallStatusIcon\"", headerBlock);
-        Assert.Contains("x:Name=\"NavStatusFirewallName\" Text=\"Firewall status\"", headerBlock);
-        Assert.Contains("M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z", headerBlock);
-        Assert.Contains("ToolTip=\"Antivirus protection status\"", headerBlock);
-        Assert.Contains("ToolTip=\"Windows Defender Firewall profiles\"", headerBlock);
-        Assert.Contains("ToolTip=\"Refresh Defender and firewall status\"", headerBlock);
-        int defender = headerBlock.IndexOf("x:Name=\"NavStatusDefenderRow\"", StringComparison.Ordinal);
-        int firewall = headerBlock.IndexOf("x:Name=\"NavStatusFirewallRow\"", StringComparison.Ordinal);
-        int refresh = headerBlock.IndexOf("x:Name=\"DefenderRefreshButton\"", StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"HeaderProtectionStatus\"", headerBlock);
+        Assert.DoesNotContain("x:Name=\"DefenderShield\"", headerBlock);
+
+        string protectionBlock = xaml.Substring(protection, 2600);
+        Assert.Contains("x:Name=\"HeaderProtectionStatus\" Orientation=\"Horizontal\"", protectionBlock);
+        Assert.Contains("x:Name=\"DefenderShield\"", protectionBlock);
+        Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", protectionBlock);
+        Assert.Contains("x:Name=\"DefenderRefreshButton\"", protectionBlock);
+        Assert.Contains("Click=\"DefenderRefresh_Click\"", protectionBlock);
+        Assert.Contains("Stroke=\"#005FB8\"", protectionBlock);
+        Assert.Contains("Fill=\"#005FB8\"", protectionBlock);
+        Assert.Contains("x:Name=\"FirewallStatusIcon\"", protectionBlock);
+        Assert.Contains("x:Name=\"NavStatusFirewallName\" Text=\"Firewall status\"", protectionBlock);
+        Assert.Contains("M8,12 H44 V36 H8 Z M52,12 H88 V36 H52 Z", protectionBlock);
+        Assert.Contains("ToolTip=\"Antivirus protection status\"", protectionBlock);
+        Assert.Contains("ToolTip=\"Windows Defender Firewall profiles\"", protectionBlock);
+        Assert.Contains("ToolTip=\"Refresh Defender and firewall status\"", protectionBlock);
+        int defender = protectionBlock.IndexOf("x:Name=\"NavStatusDefenderRow\"", StringComparison.Ordinal);
+        int firewall = protectionBlock.IndexOf("x:Name=\"NavStatusFirewallRow\"", StringComparison.Ordinal);
+        int refresh = protectionBlock.IndexOf("x:Name=\"DefenderRefreshButton\"", StringComparison.Ordinal);
         Assert.True(defender >= 0 && refresh > defender && firewall > refresh);
-        Assert.DoesNotContain("InternetStatusText", headerBlock);
-        Assert.DoesNotContain("ProxyStatusText", headerBlock);
-        Assert.DoesNotContain("HcpStatusText", headerBlock);
-        Assert.DoesNotContain("UhpStatusText", headerBlock);
+        Assert.DoesNotContain("InternetStatusText", protectionBlock);
+        Assert.DoesNotContain("ProxyStatusText", protectionBlock);
+        Assert.DoesNotContain("HcpStatusText", protectionBlock);
+        Assert.DoesNotContain("UhpStatusText", protectionBlock);
+
+        string main = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+        Assert.Contains("RoundedWindowChrome.Apply(this, cornerRadius: 0, titleBarCenter: HeaderProtectionStatus)", main);
     }
 
     [Fact]

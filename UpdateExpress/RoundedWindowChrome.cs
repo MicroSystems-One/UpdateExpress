@@ -33,16 +33,39 @@ internal static class RoundedWindowChrome
     internal static bool IsApplied(Window window) =>
         window is not null && (bool)window.GetValue(AppliedProperty);
 
-    internal static void Apply(Window window)
+    internal static bool UsesTransparency(Window window) =>
+        IsApplied(window) && (double)window.GetValue(CornerRadiusProperty) > 0;
+
+    private static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.RegisterAttached(
+        "CornerRadius",
+        typeof(double),
+        typeof(RoundedWindowChrome),
+        new PropertyMetadata(CornerRadiusValue));
+
+    private static readonly DependencyProperty TitleBarCenterProperty = DependencyProperty.RegisterAttached(
+        "TitleBarCenter",
+        typeof(UIElement),
+        typeof(RoundedWindowChrome),
+        new PropertyMetadata(null));
+
+    internal static void Apply(Window window) => Apply(window, CornerRadiusValue, null);
+
+    /// <param name="cornerRadius">0 for square application windows; installer chrome uses <see cref="CornerRadiusValue"/>.</param>
+    internal static void Apply(Window window, double cornerRadius, UIElement? titleBarCenter)
     {
         if (window is null || IsApplied(window)) return;
         window.SetValue(AppliedProperty, true);
+        window.SetValue(CornerRadiusProperty, cornerRadius);
+        if (titleBarCenter is not null)
+            window.SetValue(TitleBarCenterProperty, titleBarCenter);
 
         System.Windows.Media.Brush fill = window.Background as SolidColorBrush ?? ShellChrome.Canvas;
         window.SetValue(FillProperty, fill);
         window.WindowStyle = WindowStyle.None;
-        window.AllowsTransparency = true;
-        window.Background = System.Windows.Media.Brushes.Transparent;
+        window.AllowsTransparency = cornerRadius > 0;
+        window.Background = cornerRadius > 0
+            ? System.Windows.Media.Brushes.Transparent
+            : fill;
         window.SnapsToDevicePixels = true;
 
         WindowChrome.SetWindowChrome(window, new WindowChrome
@@ -52,7 +75,7 @@ internal static class RoundedWindowChrome
                 ? new Thickness(0)
                 : new Thickness(8),
             GlassFrameThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(CornerRadiusValue),
+            CornerRadius = new CornerRadius(cornerRadius),
             UseAeroCaptionButtons = false
         });
 
@@ -175,7 +198,7 @@ internal static class RoundedWindowChrome
         window.Content = null;
         System.Windows.Media.Brush fill = window.GetValue(FillProperty) as System.Windows.Media.Brush ?? ShellChrome.Canvas;
 
-        var title = BuildTitleBar(window, fill);
+        var title = BuildTitleBar(window, fill, window.GetValue(TitleBarCenterProperty) as UIElement);
         var layout = new DockPanel();
         DockPanel.SetDock(title, Dock.Top);
         layout.Children.Add(title);
@@ -188,7 +211,7 @@ internal static class RoundedWindowChrome
             Background = fill,
             BorderBrush = ShellChrome.ButtonBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(CornerRadiusValue),
+            CornerRadius = new CornerRadius((double)window.GetValue(CornerRadiusProperty)),
             Child = layout,
             SnapsToDevicePixels = true
         };
@@ -197,8 +220,11 @@ internal static class RoundedWindowChrome
         PaintState(window);
     }
 
-    private static DockPanel BuildTitleBar(Window window, System.Windows.Media.Brush fill)
+    private static UIElement BuildTitleBar(Window window, System.Windows.Media.Brush fill, UIElement? center)
     {
+        if (center is FrameworkElement centerElement && centerElement.Parent is System.Windows.Controls.Panel centerParent)
+            centerParent.Children.Remove(center);
+
         var bar = new DockPanel
         {
             Height = TitleBarHeight,
@@ -251,10 +277,63 @@ internal static class RoundedWindowChrome
         };
         caption.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(Window.Title)) { Source = window });
         identity.Children.Add(caption);
+        DockPanel.SetDock(identity, Dock.Left);
         bar.Children.Add(identity);
+
+        if (center is not null)
+        {
+            WindowChrome.SetIsHitTestVisibleInChrome(center, true);
+            var centerHost = new Grid
+            {
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+                VerticalAlignment = System.Windows.VerticalAlignment.Stretch,
+                Margin = new Thickness(180, 0, 150, 0)
+            };
+            if (center is FrameworkElement centerFrame)
+            {
+                centerFrame.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+                centerFrame.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+            }
+            centerHost.Children.Add(center);
+            bar.Children.Add(centerHost);
+        }
+
         if (maximize is not null)
             UpdateMaximizeButton(window, maximize);
+
+        bar.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ChangedButton != System.Windows.Input.MouseButton.Left) return;
+            if (e.OriginalSource is DependencyObject source && IsInteractiveInTitleBar(source))
+                return;
+            if (e.ClickCount == 2 &&
+                window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
+            {
+                ToggleMaximize(window);
+                e.Handled = true;
+                return;
+            }
+            try
+            {
+                window.DragMove();
+            }
+            catch (InvalidOperationException)
+            {
+                // DragMove throws when the primary button is not down; ignore.
+            }
+        };
+
         return bar;
+    }
+
+    private static bool IsInteractiveInTitleBar(DependencyObject source)
+    {
+        for (var node = source; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is System.Windows.Controls.Button or System.Windows.Controls.Primitives.ButtonBase)
+                return true;
+        }
+        return false;
     }
 
     private static System.Windows.Controls.Button CaptionButton(Window window, string glyph, string name, Action action, bool close = false)
@@ -314,7 +393,8 @@ internal static class RoundedWindowChrome
     {
         if (window.Content is not Border frame || frame.Name != FrameName) return;
         bool maximized = window.WindowState == WindowState.Maximized;
-        double radius = maximized ? 0 : CornerRadiusValue;
+        double configured = (double)window.GetValue(CornerRadiusProperty);
+        double radius = maximized ? 0 : configured;
         frame.CornerRadius = new CornerRadius(radius);
         frame.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
         if (WindowChrome.GetWindowChrome(window) is WindowChrome chrome)
