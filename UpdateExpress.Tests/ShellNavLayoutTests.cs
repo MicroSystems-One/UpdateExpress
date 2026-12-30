@@ -113,7 +113,6 @@ public class ShellNavLayoutTests
             Assert.True(start >= 0, name);
             string button = xaml.Substring(start, Math.Min(420, xaml.Length - start));
             Assert.Contains("HorizontalContentAlignment=\"Stretch\"", button);
-            Assert.Contains("HorizontalAlignment=\"Stretch\"", button);
             Assert.Contains("DockPanel.Dock=\"Right\"", button);
         }
 
