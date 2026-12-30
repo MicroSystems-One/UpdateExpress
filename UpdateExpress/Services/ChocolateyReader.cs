@@ -1,6 +1,6 @@
 namespace UpdateExpress.Services;
 
-public sealed record ChocolateyScanResult(List<AppUpdate> Updates, string Raw, string Message);
+public sealed record ChocolateyScanResult(List<AppUpdate> Updates, string Raw, string Message, bool ScanFailed);
 
 public static class ChocolateyReader
 {
@@ -8,28 +8,30 @@ public static class ChocolateyReader
 
     public static async Task<ChocolateyScanResult> ScanAsync(CancellationToken cancellationToken = default)
     {
-        if (!PackageManagerToolProbe.IsChocolateyAvailable())
-            return new([], "", "Chocolatey is not installed; skipping.");
+        string? command = PackageManagerToolProbe.ResolveCommand("choco");
+        if (command is null)
+            return new([], "", "Chocolatey is not installed; skipping.", ScanFailed: false);
 
         try
         {
-            var (code, output) = await ExternalPackageProcess.RunAsync(
-                "choco",
+            var run = await ExternalPackageProcess.RunAsync(
+                command,
                 new[] { "outdated", "-r" },
                 ScanTimeout,
                 cancellationToken).ConfigureAwait(false);
             var updates = UpdateCompatibility.KeepApplicableApps(
-                ParseOutdated(output),
+                ParseOutdated(run.Combined),
                 UpdateCompatibility.Current(),
                 logRejections: true).Updates;
-            string message = code == 0
+            bool acceptable = IsAcceptableOutdatedExit(run.ExitCode, updates.Count);
+            string message = acceptable
                 ? $"Chocolatey found {updates.Count} available updates."
-                : $"Chocolatey exited with code {code}; results may be incomplete.";
-            return new(updates, output, message);
+                : $"Chocolatey exited with code {run.ExitCode}; results may be incomplete.";
+            return new(updates, run.Combined, message, ScanFailed: !acceptable);
         }
-        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
+        catch (Exception ex) when (IsBenignProcessFailure(ex))
         {
-            return new([], "", ex.Message);
+            return new([], "", ex.Message, ScanFailed: true);
         }
     }
 
@@ -38,15 +40,19 @@ public static class ChocolateyReader
         CancellationToken cancellationToken)
     {
         ValidatePackageId(packageId);
-        if (!PackageManagerToolProbe.IsChocolateyAvailable())
-            throw new InvalidOperationException("Chocolatey is not installed.");
+        string? command = PackageManagerToolProbe.ResolveCommand("choco")
+            ?? throw new InvalidOperationException("Chocolatey is not installed.");
 
-        return await ExternalPackageProcess.RunAsync(
-            "choco",
+        var run = await ExternalPackageProcess.RunAsync(
+            command,
             new[] { "upgrade", packageId, "-y", "--no-progress" },
             TimeSpan.FromMinutes(20),
             cancellationToken).ConfigureAwait(false);
+        return (run.ExitCode, run.Combined);
     }
+
+    internal static bool IsAcceptableOutdatedExit(int exitCode, int updateCount) =>
+        exitCode == 0 || (exitCode == 2 && updateCount > 0);
 
     internal static List<AppUpdate> ParseOutdated(string output)
     {
@@ -67,6 +73,9 @@ public static class ChocolateyReader
         }
         return result;
     }
+
+    private static bool IsBenignProcessFailure(Exception ex) =>
+        ex is TimeoutException or InvalidOperationException or System.ComponentModel.Win32Exception;
 
     private static void ValidatePackageId(string packageId)
     {

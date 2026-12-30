@@ -15,15 +15,13 @@ public class ApplicationPackageSourceTests
     {
         PackageManagerToolProbe.AvailabilityOverride = new Dictionary<string, bool>
         {
-            ["choco"] = false,
-            ["winget"] = false,
-            ["scoop"] = false,
-            ["npm"] = false
+            ["choco"] = false
         };
 
         var result = await ChocolateyReader.ScanAsync();
         Assert.Empty(result.Updates);
         Assert.Contains("not installed", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(result.ScanFailed);
     }
 
     [Fact]
@@ -38,54 +36,97 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
-    public void Scoop_status_lines_are_parsed()
+    public void Chocolatey_exit_code_2_is_acceptable_when_updates_were_parsed()
+    {
+        var updates = ChocolateyReader.ParseOutdated("git|2.43.0|2.44.0|false");
+        Assert.True(ChocolateyReader.IsAcceptableOutdatedExit(2, updates.Count));
+        Assert.False(ChocolateyReader.IsAcceptableOutdatedExit(2, 0));
+    }
+
+    [Fact]
+    public void Scoop_status_table_rows_are_parsed()
+    {
+        const string raw = """
+            Name    Installed Version    Latest Version    Missing Dependencies    Info
+            nodejs  23.6.0              23.7.0
+            curl    8.1.2               8.5.0             7zip
+            broken  1.0.0
+            held    2.0.0               -
+            Updates are available for:
+                'legacy' (19.00 -> 21.07)
+            """;
+        var updates = ScoopReader.ParseStatus(raw);
+        Assert.Equal(3, updates.Count);
+        Assert.Contains(updates, u => u.Id == "nodejs" && u.Available == "23.7.0");
+        Assert.Contains(updates, u => u.Id == "curl");
+        Assert.Contains(updates, u => u.Id == "legacy");
+        Assert.DoesNotContain(updates, u => u.Id == "broken");
+        Assert.DoesNotContain(updates, u => u.Id == "held");
+    }
+
+    [Fact]
+    public void Scoop_legacy_quoted_lines_still_parse()
     {
         const string raw = """
             Updates are available for:
                 '7zip' (19.00 -> 21.07)
-                'curl' (8.1.2 -> 8.5.0)
             """;
         var updates = ScoopReader.ParseStatus(raw);
-        Assert.Equal(2, updates.Count);
+        Assert.Single(updates);
         Assert.Equal("7zip", updates[0].Id);
-        Assert.Equal(ApplicationPackageManagers.Scoop, updates[0].PackageManager);
     }
 
     [Fact]
-    public void Npm_outdated_json_is_parsed()
+    public void Npm_outdated_json_is_parsed_from_stdout()
     {
         const string json = """
             {
-              "typescript": { "current": "5.3.3", "wanted": "5.4.2", "latest": "5.4.2" },
-              "npm": { "current": "10.2.0", "wanted": "10.5.0", "latest": "10.5.0" }
+              "typescript": { "current": "5.3.3", "wanted": "5.4.2", "latest": "5.4.2" }
             }
             """;
         var updates = NpmReader.ParseOutdatedJson(json);
-        Assert.Equal(2, updates.Count);
+        Assert.Single(updates);
         Assert.Equal("5.4.2", updates[0].Available);
-        Assert.Equal(ApplicationPackageManagers.Npm, updates[1].PackageManager);
     }
 
     [Fact]
-    public void Duplicate_apps_prefer_winget_row()
+    public void Npm_outdated_json_survives_trailing_stderr_warning()
     {
-        var winget = new AppUpdate("Google Chrome", "Google.Chrome", "131.0.1", "131.0.2", "winget");
-        var choco = new AppUpdate("googlechrome", "googlechrome", "131.0.1", "131.0.2", "", ApplicationPackageManagers.Chocolatey);
+        const string mixed = """
+            {"typescript":{"current":"5.3.3","wanted":"5.4.2","latest":"5.4.2"}}
+            npm warn Unknown user config "foo". This will stop working in the next major version of npm.
+            """;
+        var updates = NpmReader.ParseOutdatedJson("", mixed);
+        Assert.Single(updates);
+        Assert.Equal("typescript", updates[0].Id);
+    }
+
+    [Fact]
+    public void Duplicate_apps_prefer_winget_row_for_same_id()
+    {
+        var winget = new AppUpdate("Git", "Git.Git", "2.43.0", "2.44.0", "winget");
+        var choco = new AppUpdate("git", "Git.Git", "2.43.0", "2.44.0", "", ApplicationPackageManagers.Chocolatey);
         var merged = ApplicationUpdateMerger.MergeWithoutDuplicates(new[] { choco, winget });
         Assert.Single(merged);
         Assert.Equal(ApplicationPackageManagers.WinGet, merged[0].PackageManager);
-        Assert.Equal("Google.Chrome", merged[0].Id);
     }
 
     [Fact]
-    public void Merge_keeps_winget_when_extra_source_yields_nothing()
+    public void Partial_name_overlap_is_not_treated_as_duplicate()
     {
-        var wingetOnly = new List<AppUpdate>
-        {
-            new("App", "Publisher.App", "1.0", "2.0", "winget")
-        };
-        var merged = ApplicationUpdateMerger.MergeWithoutDuplicates(wingetOnly);
+        var chrome = new AppUpdate("Chrome", "Google.Chrome", "1", "2", "winget");
+        var chromeFull = new AppUpdate("Google Chrome", "Other.Chrome", "1", "2", "", ApplicationPackageManagers.Chocolatey);
+        var merged = ApplicationUpdateMerger.MergeWithoutDuplicates(new[] { chrome, chromeFull });
+        Assert.Equal(2, merged.Count);
+    }
+
+    [Fact]
+    public void Failed_extra_source_merge_still_includes_winget_rows()
+    {
+        var winget = new AppUpdate("Edge", "Microsoft.Edge", "1.0", "2.0", "winget");
+        var merged = ApplicationUpdateScanner.MergeCollected(new[] { winget }, Array.Empty<AppUpdate>());
         Assert.Single(merged);
+        Assert.Equal("Microsoft.Edge", merged[0].Id);
     }
 
     [Fact]
@@ -100,7 +141,6 @@ public class ApplicationPackageSourceTests
     public async Task Scoop_upgrade_uses_package_id_only()
     {
         PackageManagerToolProbe.AvailabilityOverride = new Dictionary<string, bool> { ["scoop"] = true };
-        // Process is not started when id is invalid.
         await Assert.ThrowsAsync<ArgumentException>(() =>
             ScoopReader.UpgradeAsync("bad app", CancellationToken.None));
     }

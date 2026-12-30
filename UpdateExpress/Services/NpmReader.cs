@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace UpdateExpress.Services;
 
-public sealed record NpmScanResult(List<AppUpdate> Updates, string Raw, string Message);
+public sealed record NpmScanResult(List<AppUpdate> Updates, string Raw, string Message, bool ScanFailed);
 
 public static class NpmReader
 {
@@ -10,28 +10,30 @@ public static class NpmReader
 
     public static async Task<NpmScanResult> ScanAsync(CancellationToken cancellationToken = default)
     {
-        if (!PackageManagerToolProbe.IsNpmAvailable())
-            return new([], "", "npm is not installed; skipping.");
+        string? command = PackageManagerToolProbe.ResolveCommand("npm");
+        if (command is null)
+            return new([], "", "npm is not installed; skipping.", ScanFailed: false);
 
         try
         {
-            var (code, output) = await ExternalPackageProcess.RunAsync(
-                "npm",
+            var run = await ExternalPackageProcess.RunAsync(
+                command,
                 new[] { "outdated", "-g", "--json" },
                 ScanTimeout,
                 cancellationToken).ConfigureAwait(false);
             var updates = UpdateCompatibility.KeepApplicableApps(
-                ParseOutdatedJson(output),
+                ParseOutdatedJson(run.StandardOutput, run.Combined),
                 UpdateCompatibility.Current(),
                 logRejections: true).Updates;
-            string message = code is 0 or 1
+            bool acceptable = run.ExitCode is 0 or 1 || updates.Count > 0;
+            string message = run.ExitCode is 0 or 1
                 ? $"npm found {updates.Count} available global updates."
-                : $"npm exited with code {code}; results may be incomplete.";
-            return new(updates, output, message);
+                : $"npm exited with code {run.ExitCode}; results may be incomplete.";
+            return new(updates, run.Combined, message, ScanFailed: !acceptable && updates.Count == 0);
         }
-        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
+        catch (Exception ex) when (IsBenignProcessFailure(ex))
         {
-            return new([], "", ex.Message);
+            return new([], "", ex.Message, ScanFailed: true);
         }
     }
 
@@ -40,25 +42,29 @@ public static class NpmReader
         CancellationToken cancellationToken)
     {
         ValidatePackageId(packageId);
-        if (!PackageManagerToolProbe.IsNpmAvailable())
-            throw new InvalidOperationException("npm is not installed.");
+        string? command = PackageManagerToolProbe.ResolveCommand("npm")
+            ?? throw new InvalidOperationException("npm is not installed.");
 
-        return await ExternalPackageProcess.RunAsync(
-            "npm",
+        var run = await ExternalPackageProcess.RunAsync(
+            command,
             new[] { "update", "-g", packageId },
             TimeSpan.FromMinutes(20),
             cancellationToken).ConfigureAwait(false);
+        return (run.ExitCode, run.Combined);
     }
 
-    internal static List<AppUpdate> ParseOutdatedJson(string output)
+    internal static List<AppUpdate> ParseOutdatedJson(string stdout, string? combinedForFallback = null)
     {
+        string json = ExtractJsonObject(string.IsNullOrWhiteSpace(stdout) ? combinedForFallback ?? "" : stdout);
+        if (json.Length == 0 && !string.IsNullOrWhiteSpace(combinedForFallback))
+            json = ExtractJsonObject(combinedForFallback);
+
         var result = new List<AppUpdate>();
-        string trimmed = output.Trim();
-        if (trimmed.Length == 0) return result;
+        if (json.Length == 0) return result;
 
         try
         {
-            using var doc = JsonDocument.Parse(trimmed);
+            using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.ValueKind != JsonValueKind.Object) return result;
             foreach (var property in doc.RootElement.EnumerateObject())
             {
@@ -81,11 +87,33 @@ public static class NpmReader
         return result;
     }
 
+    internal static string ExtractJsonObject(string text)
+    {
+        int start = text.IndexOf('{');
+        if (start < 0) return "";
+        int depth = 0;
+        for (int i = start; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '{') depth++;
+            else if (c == '}')
+            {
+                depth--;
+                if (depth == 0)
+                    return text[start..(i + 1)];
+            }
+        }
+        return "";
+    }
+
     private static string ReadVersionProperty(JsonElement element, string name)
     {
         if (!element.TryGetProperty(name, out var value)) return "";
         return value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
     }
+
+    private static bool IsBenignProcessFailure(Exception ex) =>
+        ex is TimeoutException or InvalidOperationException or System.ComponentModel.Win32Exception;
 
     private static void ValidatePackageId(string packageId)
     {

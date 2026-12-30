@@ -11,7 +11,7 @@ public enum ApplicationScanCheckpoint
 public sealed record ApplicationScanResult(
     List<AppUpdate> Updates,
     string CombinedRaw,
-  string SummaryMessage,
+    string SummaryMessage,
     IReadOnlyList<string> SkippedOrFailed);
 
 /// <summary>Runs WinGet, Chocolatey, Scoop, and npm upgrade scans; missing tools are skipped.</summary>
@@ -28,19 +28,12 @@ public static class ApplicationUpdateScanner
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.WinGet);
         try
         {
-            if (!PackageManagerToolProbe.IsWinGetAvailable())
-            {
-                notes.Add("WinGet is not installed; skipping.");
-            }
-            else
-            {
-                var winget = await WingetReader.ScanAsync().ConfigureAwait(false);
-                collected.AddRange(winget.Updates);
-                if (!string.IsNullOrWhiteSpace(winget.Raw))
-                    raws.Add("=== WinGet ===" + Environment.NewLine + winget.Raw);
-                if (processFailed(winget.Message))
-                    notes.Add(winget.Message);
-            }
+            var winget = await WingetReader.ScanAsync().ConfigureAwait(false);
+            collected.AddRange(winget.Updates);
+            if (!string.IsNullOrWhiteSpace(winget.Raw))
+                raws.Add("=== WinGet ===" + Environment.NewLine + winget.Raw);
+            if (WingetScanLooksFailed(winget.Message, winget.Updates.Count))
+                notes.Add(winget.Message);
         }
         catch (Exception ex)
         {
@@ -49,16 +42,27 @@ public static class ApplicationUpdateScanner
 
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.Chocolatey);
         var choco = await ChocolateyReader.ScanAsync(cancellationToken).ConfigureAwait(false);
-        Append(choco.Updates, choco.Raw, choco.Message, "Chocolatey", collected, raws, notes);
+        Append(choco.Updates, choco.Raw, choco.Message, choco.ScanFailed, "Chocolatey", collected, raws, notes);
 
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.Scoop);
         var scoop = await ScoopReader.ScanAsync(cancellationToken).ConfigureAwait(false);
-        Append(scoop.Updates, scoop.Raw, scoop.Message, "Scoop", collected, raws, notes);
+        Append(scoop.Updates, scoop.Raw, scoop.Message, scoop.ScanFailed, "Scoop", collected, raws, notes);
 
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.Npm);
         var npm = await NpmReader.ScanAsync(cancellationToken).ConfigureAwait(false);
-        Append(npm.Updates, npm.Raw, npm.Message, "npm", collected, raws, notes);
+        Append(npm.Updates, npm.Raw, npm.Message, npm.ScanFailed, "npm", collected, raws, notes);
 
+        return BuildResult(collected, raws, notes);
+    }
+
+    /// <summary>Final merge after WinGet succeeded and an extra source added no rows.</summary>
+    internal static List<AppUpdate> MergeCollected(
+        IEnumerable<AppUpdate> wingetRows,
+        IEnumerable<AppUpdate> extraRows) =>
+        ApplicationUpdateMerger.MergeWithoutDuplicates(wingetRows.Concat(extraRows));
+
+    private static ApplicationScanResult BuildResult(List<AppUpdate> collected, List<string> raws, List<string> notes)
+    {
         var merged = ApplicationUpdateMerger.MergeWithoutDuplicates(collected);
         string summary = $"Applications: {merged.Count} upgrade(s) after merging WinGet, Chocolatey, Scoop, and npm.";
         return new(merged, string.Join(Environment.NewLine + Environment.NewLine, raws), summary, notes);
@@ -68,6 +72,7 @@ public static class ApplicationUpdateScanner
         List<AppUpdate> updates,
         string raw,
         string message,
+        bool scanFailed,
         string label,
         List<AppUpdate> collected,
         List<string> raws,
@@ -78,11 +83,12 @@ public static class ApplicationUpdateScanner
             raws.Add("=== " + label + " ===" + Environment.NewLine + raw);
         if (message.Contains("not installed", StringComparison.OrdinalIgnoreCase))
             notes.Add(message);
-        else if (processFailed(message) && updates.Count == 0)
+        else if (scanFailed && updates.Count == 0)
             notes.Add(message);
     }
 
-    private static bool processFailed(string message) =>
-        message.Contains("exited with code", StringComparison.OrdinalIgnoreCase)
-        || message.Contains("timed out", StringComparison.OrdinalIgnoreCase);
+    private static bool WingetScanLooksFailed(string message, int updateCount) =>
+        updateCount == 0 && (
+            message.Contains("exited with code", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("timed out", StringComparison.OrdinalIgnoreCase));
 }

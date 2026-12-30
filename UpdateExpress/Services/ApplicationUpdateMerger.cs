@@ -23,24 +23,13 @@ public static class ApplicationUpdateMerger
         string candidateName = NormalizeName(candidate.Name);
         foreach (var other in existing)
         {
-            if (string.Equals(NormalizeId(other.Id), candidateId, StringComparison.Ordinal) && candidateId.Length > 0)
+            if (candidateId.Length > 0 &&
+                string.Equals(NormalizeId(other.Id), candidateId, StringComparison.Ordinal))
                 return true;
-            if (NamesLikelySame(candidate, other))
-                return true;
-            if (candidateName.Length > 0 && candidateName == NormalizeName(other.Name))
+            if (candidateName.Length > 0 &&
+                candidateName == NormalizeName(other.Name))
                 return true;
         }
-        return false;
-    }
-
-    private static bool NamesLikelySame(AppUpdate a, AppUpdate b)
-    {
-        string na = NormalizeName(a.Name);
-        string nb = NormalizeName(b.Name);
-        if (na.Length == 0 || nb.Length == 0) return false;
-        if (na == nb) return true;
-        if (na.Contains(nb, StringComparison.Ordinal) || nb.Contains(na, StringComparison.Ordinal))
-            return Math.Min(na.Length, nb.Length) >= 4;
         return false;
     }
 
