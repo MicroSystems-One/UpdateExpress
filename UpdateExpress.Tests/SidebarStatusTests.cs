@@ -28,14 +28,15 @@ public class SidebarStatusTests
         string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
 
         int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
+        int home = xaml.IndexOf("x:Name=\"NavHomeGroupButton\"", StringComparison.Ordinal);
         int updates = xaml.IndexOf("x:Name=\"NavUpdatesButton\"", StringComparison.Ordinal);
         int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         int health = xaml.IndexOf("x:Name=\"HealthSection\"", StringComparison.Ordinal);
-        Assert.True(status >= 0 && updates > status && maintenance > updates);
+        Assert.True(status >= 0 && home > status && updates > home && maintenance > updates);
         Assert.Contains("x:Name=\"NavToolsHeading\"", xaml);
         Assert.True(health > maintenance);
 
-        string menu = xaml.Substring(status, updates - status);
+        string menu = xaml.Substring(status, home - status);
         Assert.Contains("x:Name=\"DefenderShield\"", menu);
         Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", menu);
         Assert.Contains("x:Name=\"DefenderRefreshButton\"", menu);

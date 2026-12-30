@@ -7,13 +7,19 @@ namespace UpdateExpress;
 public partial class MainWindow
 {
     private string _shellPage = "updates";
-    private bool _navCollapsed = true;
+    private bool _navCollapsed;
+    private bool _homeGroupExpanded = true;
+    private bool _updatesGroupExpanded = true;
+    private bool _protectionGroupExpanded = true;
+    private bool _storageGroupExpanded = true;
+    private bool _toolsGroupExpanded = true;
     private PcInfoView? _thisPcView;
     private SecurityOverviewView? _securityView;
     private NetworkInternetView? _internetView;
     private NetworkInternetView? _healthInternetLiveView;
     private DriveHealthView? _driveHealthView;
     private FixItView? _fixItView;
+    private DebloatView? _debloatView;
     private ProxySettingsView? _proxyView;
     private SettingsView? _settingsView;
     private ProductOverviewView? _overviewView;
@@ -57,6 +63,29 @@ public partial class MainWindow
 
     private void NavOverview_Click(object sender, RoutedEventArgs e) => ShowShellPage("overview");
 
+    private void NavDebloat_Click(object sender, RoutedEventArgs e) => ShowShellPage("debloat");
+
+    private void NavHomeGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _homeGroupExpanded, "thispc");
+
+    private void NavUpdatesGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _updatesGroupExpanded, "updates");
+
+    private void NavProtectionGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _protectionGroupExpanded, "security");
+
+    private void NavStorageGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _storageGroupExpanded, "drives");
+
+    private void NavToolsGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _toolsGroupExpanded, "maintenance");
+
+    private void ToggleNavGroup(ref bool expanded, string collapsedPage)
+    {
+        if (_navCollapsed)
+        {
+            ShowShellPage(collapsedPage);
+            return;
+        }
+        expanded = !expanded;
+        ApplyNavCollapsed();
+    }
+
     private void NavToggle_Click(object sender, RoutedEventArgs e)
     {
         _navCollapsed = !_navCollapsed;
@@ -76,7 +105,8 @@ public partial class MainWindow
         {
             NavUpdatesLabel, NavHealthLabel, NavCompleteLabel, NavMaintenanceLabel,
             NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
-            NavFixItLabel, NavProxyLabel, NavSettingsLabel, NavOverviewLabel
+            NavFixItLabel, NavProxyLabel, NavSettingsLabel, NavOverviewLabel, NavDebloatLabel,
+            NavHomeGroupLabel, NavUpdatesGroupLabel, NavProtectionGroupLabel, NavStorageGroupLabel
         })
         {
             if (label is not null)
@@ -87,7 +117,9 @@ public partial class MainWindow
         {
             NavUpdatesButton, NavHealthButton, NavCompleteButton, NavMaintenanceButton,
             NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
-            NavFixItButton, NavProxyButton, NavSettingsButton, NavOverviewButton
+            NavFixItButton, NavProxyButton, NavSettingsButton, NavOverviewButton, NavDebloatButton,
+            NavHomeGroupButton, NavUpdatesGroupButton, NavProtectionGroupButton,
+            NavStorageGroupButton, NavToolsGroupButton
         })
         {
             if (button is null) continue;
@@ -100,9 +132,34 @@ public partial class MainWindow
             button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;
         }
 
+        ApplyNavGroups();
         ApplyNavStatusCollapsed();
         PlaceNavDividerTab();
         RefreshNavToggleChrome();
+    }
+
+    private void ApplyNavGroups()
+    {
+        bool open = !_navCollapsed;
+        SetGroupChrome(NavHomeGroupButton, NavHomeGroupChevron, NavHomeGroupChildren, open, _homeGroupExpanded);
+        SetGroupChrome(NavUpdatesGroupButton, NavUpdatesGroupChevron, NavUpdatesGroupChildren, open, _updatesGroupExpanded);
+        SetGroupChrome(NavProtectionGroupButton, NavProtectionGroupChevron, NavProtectionGroupChildren, open, _protectionGroupExpanded);
+        SetGroupChrome(NavStorageGroupButton, NavStorageGroupChevron, NavStorageGroupChildren, open, _storageGroupExpanded);
+        SetGroupChrome(NavToolsGroupButton, NavToolsGroupChevron, NavToolsGroupChildren, open, _toolsGroupExpanded);
+    }
+
+    private static void SetGroupChrome(Button? header, TextBlock? chevron, StackPanel? children, bool open, bool expanded)
+    {
+        if (header is not null)
+            header.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (chevron is not null)
+        {
+            chevron.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            chevron.Text = expanded ? "\uE70E" : "\uE70D";
+        }
+        if (children is null) return;
+        children.Visibility = !open || expanded ? Visibility.Visible : Visibility.Collapsed;
+        children.Margin = open ? new Thickness(12, 0, 0, 4) : new Thickness(0);
     }
 
     /// <summary>
@@ -156,6 +213,17 @@ public partial class MainWindow
         FrameworkElement? icon = button.Content as FrameworkElement;
         if (button.Content is StackPanel panel && panel.Children.Count > 0)
             icon = panel.Children[0] as FrameworkElement;
+        if (button.Content is DockPanel dock)
+        {
+            foreach (var child in dock.Children)
+            {
+                if (child is StackPanel groupPanel && groupPanel.Children.Count > 0)
+                {
+                    icon = groupPanel.Children[0] as FrameworkElement;
+                    break;
+                }
+            }
+        }
         if (icon is null) return;
         icon.Margin = collapsed || button.Content is TextBlock ? new Thickness(0) : new Thickness(0, 0, 12, 0);
         icon.Width = 20;
@@ -213,7 +281,7 @@ public partial class MainWindow
     }
 
     private static bool IsToolPage(string page) =>
-        page is "thispc" or "security" or "internet" or "drives" or "fixit" or "proxy" or "settings" or "overview";
+        page is "thispc" or "security" or "internet" or "drives" or "fixit" or "debloat" or "proxy" or "settings" or "overview";
 
     private static string NormalizeShellPage(string page) =>
         page is "health" or "maintenance" or "complete" || IsToolPage(page) ? page : "updates";
@@ -275,6 +343,8 @@ public partial class MainWindow
         ApplyNavSelection(NavProxyButton, _shellPage == "proxy");
         ApplyNavSelection(NavSettingsButton, _shellPage == "settings");
         ApplyNavSelection(NavOverviewButton, _shellPage == "overview");
+        ApplyNavSelection(NavDebloatButton, _shellPage == "debloat");
+        ExpandNavGroupForPage(_shellPage);
         RefreshShellPageChrome();
         if (MainScroll is not null)
             MainScroll.ScrollToHome();
@@ -337,6 +407,10 @@ public partial class MainWindow
                 SetFixItHealthEnabled(!_healthCheckRunning);
                 SetFixItDiagnosticsBusy(_diagnosticsRunning);
                 return _fixItView;
+            case "debloat":
+                _debloatView ??= new DebloatView(this);
+                _debloatView.ApplyLanguage(_schedule.Language == "no");
+                return _debloatView;
             case "proxy":
                 _proxyView = new ProxySettingsView();
                 return _proxyView;
@@ -367,7 +441,7 @@ public partial class MainWindow
     {
         if (ToolPageHost is null || ToolPageHost.Visibility != Visibility.Visible || !IsToolPage(_shellPage))
             return;
-        if (_shellPage is "internet" or "drives" or "fixit")
+        if (_shellPage is "internet" or "drives" or "fixit" or "debloat")
         {
             _toolPageLanguage = _schedule.Language;
             return;
@@ -399,6 +473,7 @@ public partial class MainWindow
             "proxy" => "Proxy settings",
             "settings" => "Settings",
             "overview" => "Update Express - overview",
+            "debloat" => "Debloat",
             _ => "Updates"
         });
         string subtitle = Ui(_shellPage switch
@@ -414,6 +489,7 @@ public partial class MainWindow
             "proxy" => "Connection-test proxy and saved PAC profile",
             "settings" => "Language, appearance, clock, date format, and install logs",
             "overview" => "About Update Express vs Windows Update",
+            "debloat" => "Review preinstalled Store apps and remove only the ones you select",
             _ => "Search, install, and review Windows, driver, and application updates"
         });
         if (ShellPageTitle is not null)
@@ -467,6 +543,16 @@ public partial class MainWindow
             NavSettingsLabel.Text = Ui("Settings");
         if (NavOverviewLabel is not null)
             NavOverviewLabel.Text = Ui("Update Express - overview");
+        if (NavDebloatLabel is not null)
+            NavDebloatLabel.Text = Ui("Debloat");
+        if (NavHomeGroupLabel is not null)
+            NavHomeGroupLabel.Text = Ui("Home");
+        if (NavUpdatesGroupLabel is not null)
+            NavUpdatesGroupLabel.Text = Ui("Updates");
+        if (NavProtectionGroupLabel is not null)
+            NavProtectionGroupLabel.Text = Ui("Protection");
+        if (NavStorageGroupLabel is not null)
+            NavStorageGroupLabel.Text = Ui("Storage");
         if (NavThisPcButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, NavThisPcLabel?.Text ?? Ui("This PC"));
         if (NavSecurityButton is not null)
@@ -483,6 +569,18 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavSettingsButton, NavSettingsLabel?.Text ?? Ui("Settings"));
         if (NavOverviewButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavOverviewButton, NavOverviewLabel?.Text ?? Ui("Update Express - overview"));
+        if (NavDebloatButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavDebloatButton, NavDebloatLabel?.Text ?? Ui("Debloat"));
+        if (NavHomeGroupButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavHomeGroupButton, NavHomeGroupLabel?.Text ?? Ui("Home"));
+        if (NavUpdatesGroupButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavUpdatesGroupButton, NavUpdatesGroupLabel?.Text ?? Ui("Updates"));
+        if (NavProtectionGroupButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavProtectionGroupButton, NavProtectionGroupLabel?.Text ?? Ui("Protection"));
+        if (NavStorageGroupButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavStorageGroupButton, NavStorageGroupLabel?.Text ?? Ui("Storage"));
+        if (NavToolsGroupButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavToolsGroupButton, NavToolsHeading?.Text ?? Ui("Tools"));
         if (NavCompleteButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavCompleteButton, NavCompleteLabel?.Text ?? Ui("Complete Windows Update"));
         if (NavUpdatesButton is not null)
@@ -506,6 +604,15 @@ public partial class MainWindow
         RefreshSecurityShield();
         RefreshNavToggleChrome();
         ApplyNavCollapsed();
+    }
+
+    private void ExpandNavGroupForPage(string page)
+    {
+        if (page is "thispc" or "health") _homeGroupExpanded = true;
+        if (page is "updates" or "complete") _updatesGroupExpanded = true;
+        if (page == "security") _protectionGroupExpanded = true;
+        if (page == "drives") _storageGroupExpanded = true;
+        if (page is "maintenance" or "internet" or "fixit" or "proxy") _toolsGroupExpanded = true;
     }
 
     /// <summary>Internett-test keeps the title and info icon, with Start on that same line.</summary>

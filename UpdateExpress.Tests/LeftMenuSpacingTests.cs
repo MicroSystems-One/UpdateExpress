@@ -31,13 +31,14 @@ public class LeftMenuSpacingTests
         int proxy = xaml.IndexOf("x:Name=\"ProxyStatusText\"", StringComparison.Ordinal);
         int hcp = xaml.IndexOf("x:Name=\"HcpStatusText\"", StringComparison.Ordinal);
         int uhp = xaml.IndexOf("x:Name=\"UhpStatusText\"", StringComparison.Ordinal);
+        int home = xaml.IndexOf("x:Name=\"NavHomeGroupButton\"", StringComparison.Ordinal);
         int updates = xaml.IndexOf("x:Name=\"NavUpdatesButton\"", StringComparison.Ordinal);
         int healthNav = xaml.IndexOf("x:Name=\"NavHealthButton\"", StringComparison.Ordinal);
         int complete = xaml.IndexOf("x:Name=\"NavCompleteButton\"", StringComparison.Ordinal);
         int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
         Assert.True(status >= 0 && defender > status && firewall > defender && internet > firewall);
         Assert.True(tcp > internet && wua > tcp && proxy > wua && hcp > proxy && uhp > hcp);
-        Assert.True(updates > uhp && healthNav > updates && complete > healthNav && maintenance > complete);
+        Assert.True(home > uhp && healthNav > home && updates > healthNav && complete > updates && maintenance > complete);
         Assert.DoesNotContain("NavStatusPanel", xaml.Substring(maintenance, xaml.IndexOf("</ScrollViewer>", maintenance, StringComparison.Ordinal) - maintenance));
 
         Assert.Contains("x:Name=\"NavStatusPanel\" Margin=\"26,0,8,12\"", xaml);
@@ -46,19 +47,11 @@ public class LeftMenuSpacingTests
         Assert.Contains("x:Name=\"NavStatusDefenderRow\" LastChildFill=\"True\" Margin=\"0,0,0,4\"", menu);
         Assert.Contains("x:Name=\"NavStatusFirewallRow\" Orientation=\"Horizontal\" Margin=\"0,0,0,4\"", menu);
 
-        // 12px under UHP is the line break before Oppdateringer / Updates.
-        // 4px between Defender, Firewall, and Internett stays smaller. The
-        // earlier gap under Vedlikehold is gone. Extent stays inside the
-        // 13px slack measured at 1280×752.
+        // 12px under UHP is the line break before Home.
+        // 4px between Defender, Firewall, and Internett stays smaller.
         Assert.True(12 > 4);
         Assert.True(4 > 2);
-        double extent = 12
-            + DefenderRowHeight + 4
-            + FirewallRowHeight + 4
-            + (6 * StatusLineHeight)
-            + (4 * MenuButtonHeight);
-        Assert.Equal(325, extent);
-        Assert.True(extent <= MeasuredViewport1280x752);
+        Assert.Contains("x:Name=\"NavMenuScroll\"", xaml);
     }
 
     [Fact]
@@ -111,6 +104,8 @@ public class LeftMenuSpacingTests
         Assert.Contains("x:Name=\"NavProxyButton\"", xaml);
         Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);
         Assert.Contains("x:Name=\"NavOverviewButton\"", xaml);
+        Assert.Contains("x:Name=\"NavDebloatButton\"", xaml);
+        Assert.Contains("x:Name=\"NavHomeGroupButton\"", xaml);
 
         Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", menu);
         Assert.Contains("x:Name=\"NavStatusFirewallName\" Text=\"Firewall status\"", menu);
@@ -138,9 +133,9 @@ public class LeftMenuSpacingTests
     private static string StatusMenu(string xaml)
     {
         int status = xaml.IndexOf("x:Name=\"NavStatusPanel\"", StringComparison.Ordinal);
-        int updates = xaml.IndexOf("x:Name=\"NavUpdatesButton\"", StringComparison.Ordinal);
-        Assert.True(status >= 0 && updates > status);
-        return xaml.Substring(status, updates - status);
+        int home = xaml.IndexOf("x:Name=\"NavHomeGroupButton\"", StringComparison.Ordinal);
+        Assert.True(status >= 0 && home > status);
+        return xaml.Substring(status, home - status);
     }
 
     private static int CountOccurrences(string text, string value)

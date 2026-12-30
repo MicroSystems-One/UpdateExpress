@@ -1914,5 +1914,43 @@ internal static class UiStrings
         ["Low disk space can be why updates are not installed. Free space on the system disk, then install the pending updates."] = "Lite diskplass kan være grunnen til at oppdateringer ikke er installert. Frigjør plass på systemdisken, og installer deretter de ventende oppdateringene.",
         ["Windows Update Express – new updates"] = "Windows Update Express – nye oppdateringer",
         ["{0} new updates registered ({1} total). Open Windows Update Express to review them."] = "{0} nye oppdateringer registrert ({1} totalt). Åpne Windows Update Express for å vurdere dem.",
+
+        ["Home"] = "Hjem",
+        ["Protection"] = "Beskyttelse",
+        ["Storage"] = "Lagring",
+        ["Debloat"] = "Debloat",
+        ["Review preinstalled Store apps and remove only the ones you select"] =
+            "Se gjennom forhåndsinstallerte Store-apper og fjern bare dem du velger",
+        ["01  Scan installed apps"] = "01  Søk etter installerte apper",
+        ["02  Review each package"] = "02  Gå gjennom hver pakke",
+        ["03  Remove selected apps"] = "03  Fjern valgte apper",
+        ["Removed apps can be reinstalled from the Microsoft Store. Review the selection carefully. Nothing is removed until you confirm."] =
+            "Fjernede apper kan installeres på nytt fra Microsoft Store. Gå nøye gjennom utvalget. Ingenting fjernes før du bekrefter.",
+        ["Scan"] = "Søk",
+        ["Select all"] = "Velg alle",
+        ["Deselect all"] = "Fjern alle valg",
+        ["Remove selected"] = "Fjern valgte",
+        ["Remove selected ({0})"] = "Fjern valgte ({0})",
+        ["No scan yet"] = "Ingen søk ennå",
+        ["{0} apps found"] = "{0} apper funnet",
+        ["Scanning installed Store apps…"] = "Søker etter installerte Store-apper …",
+        ["Scan finished. Select the apps to remove, then confirm."] = "Søket er ferdig. Velg appene som skal fjernes, og bekreft.",
+        ["Scan could not finish."] = "Søket ble ikke fullført.",
+        ["No apps are selected. Nothing was removed."] = "Ingen apper er valgt. Ingenting ble fjernet.",
+        ["Remove the selected apps from this user account? This cannot be undone from Update Express."] =
+            "Fjerne de valgte appene fra denne brukerkontoen? Dette kan ikke angres fra Update Express.",
+        ["Removal cancelled. Nothing was removed."] = "Fjerning avbrutt. Ingenting ble fjernet.",
+        ["Removing selected apps…"] = "Fjerner valgte apper …",
+        ["Removed."] = "Fjernet.",
+        ["Not removed."] = "Ikke fjernet.",
+        ["Removed {0} of {1} selected apps."] = "Fjernet {0} av {1} valgte apper.",
+        ["Removal did not complete."] = "Fjerningen ble ikke fullført.",
+        ["Preinstalled news, weather, search, or widgets content."] = "Forhåndsinstallert nyhets-, vær-, søk- eller widgetinnhold.",
+        ["Preinstalled gaming or entertainment app."] = "Forhåndsinstallert spill- eller underholdningsapp.",
+        ["Preinstalled media app."] = "Forhåndsinstallert medieapp.",
+        ["Preinstalled communication app."] = "Forhåndsinstallert kommunikasjonsapp.",
+        ["Preinstalled consumer app from the Store."] = "Forhåndsinstallert forbrukerapp fra Store.",
+        ["Preinstalled consumer app that Windows can reinstall from the Store."] =
+            "Forhåndsinstallert forbrukerapp som Windows kan installere på nytt fra Store.",
     };
 }
