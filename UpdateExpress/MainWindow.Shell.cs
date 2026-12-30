@@ -7,7 +7,7 @@ namespace UpdateExpress;
 public partial class MainWindow
 {
     private string _shellPage = "updates";
-    private bool _navCollapsed;
+    private bool _navCollapsed = true;
     private bool _homeGroupExpanded;
     private bool _updatesGroupExpanded;
     private bool _protectionGroupExpanded;

@@ -49,13 +49,13 @@ public class UpdatesPageChromeTests
         Assert.DoesNotContain("NavToggleGlyph", xaml);
 
         Assert.Contains("PlaceNavDividerTab", shell);
-        Assert.Contains("private bool _navCollapsed;", shell);
-        Assert.Contains("x:Name=\"NavColumn\" Width=\"320\"", xaml);
-        Assert.Contains("x:Name=\"NavPane\" Grid.Column=\"0\" Padding=\"8,12,8,16\"", xaml);
-        Assert.Contains("x:Name=\"NavUpdatesLabel\" Text=\"Updates\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
-        Assert.Contains("x:Name=\"NavToolsHeading\" Text=\"Tools\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
-        Assert.Contains("Margin=\"312,20,0,0\"", xaml);
-        Assert.Contains("ToolTip=\"Collapse menu\"", xaml);
+        Assert.Contains("private bool _navCollapsed = true;", shell);
+        Assert.Contains("x:Name=\"NavColumn\" Width=\"64\"", xaml);
+        Assert.Contains("x:Name=\"NavPane\" Grid.Column=\"0\" Padding=\"4,12,4,16\"", xaml);
+        Assert.Contains("x:Name=\"NavUpdatesLabel\" Text=\"Updates\" FontSize=\"16\" VerticalAlignment=\"Center\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("x:Name=\"NavToolsHeading\" Text=\"Tools\" FontSize=\"16\" VerticalAlignment=\"Center\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("Margin=\"56,20,0,0\"", xaml);
+        Assert.Contains("ToolTip=\"Open menu\"", xaml);
         Assert.Contains("NavToggle_Click", xaml);
         Assert.Contains("_navCollapsed = !_navCollapsed;", shell);
         Assert.Contains("Collapse update and maintenance status", shell);
@@ -81,6 +81,42 @@ public class UpdatesPageChromeTests
         Assert.DoesNotContain("tip.IsOpen", panel);
         Assert.DoesNotContain("tip.StaysOpen", panel);
         Assert.DoesNotContain("CloseExplanation(host);\n        host.ToolTip", panel);
+    }
+
+    [Fact]
+    public void Left_menu_starts_collapsed_as_an_icon_rail()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
+        string schedule = File.ReadAllText(Path.Combine(root, "UpdateExpress", "Services", "ReminderSchedule.cs"));
+
+        Assert.Contains("private bool _navCollapsed = true;", shell);
+        Assert.DoesNotContain("private bool _navCollapsed;", shell);
+        Assert.Contains("x:Name=\"NavColumn\" Width=\"64\"", xaml);
+        Assert.DoesNotContain("x:Name=\"NavColumn\" Width=\"320\"", xaml);
+        Assert.Contains("x:Name=\"NavPane\" Grid.Column=\"0\" Padding=\"4,12,4,16\"", xaml);
+        Assert.Contains("Margin=\"56,20,0,0\"", xaml);
+        Assert.DoesNotContain("Margin=\"312,20,0,0\"", xaml);
+        Assert.Contains("ToolTip=\"Open menu\"", xaml);
+        Assert.Contains("AutomationProperties.Name=\"Open menu\"", xaml);
+        Assert.Contains("x:Name=\"NavToggleCloseGlyph\"", xaml);
+        Assert.Contains("Data=\"M7,2 L3,8 L7,14\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("x:Name=\"NavToggleOpenGlyph\"", xaml);
+        Assert.DoesNotContain("Data=\"M3,2 L7,8 L3,14\" Visibility=\"Collapsed\"", xaml);
+
+        Assert.Contains("NavColumn.Width = new GridLength(_navCollapsed ? 64 : 320);", shell);
+        Assert.Contains("_navCollapsed = !_navCollapsed;", shell);
+        Assert.Contains("NavToggle_Click", xaml);
+        Assert.Contains("button.HorizontalContentAlignment = _navCollapsed", shell);
+        Assert.Contains("button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;", shell);
+
+        Assert.Contains("x:Name=\"NavHomeGroupButton\"", xaml);
+        Assert.Contains("x:Name=\"NavDebloatButton\"", xaml);
+        Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);
+        Assert.Contains("x:Name=\"NavOverviewButton\"", xaml);
+        Assert.Contains("private bool _homeGroupExpanded;", shell);
+        Assert.DoesNotContain("_navCollapsed", schedule);
     }
 
     [Fact]
