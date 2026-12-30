@@ -77,9 +77,10 @@ public class ShellNavToolsTests
         Assert.Contains("Name = \"SettingsProxyButton\"", settings);
         Assert.Contains("ForLanguage(\"Proxy settings\"", settings);
         Assert.Contains("_proxySettings.Click += (_, _) => OpenProxySettings();", settings);
-        Assert.Contains("ProxySettingsRequested?.Invoke();", settings);
         Assert.DoesNotContain("OpenProxySettings() { Apply(save: true)", settings);
         string openProxy = settings.Substring(settings.IndexOf("private void OpenProxySettings()", StringComparison.Ordinal));
+        Assert.Contains("if (ProxySettingsRequested is not null)", openProxy);
+        Assert.Contains("ProxySettingsRequested.Invoke();", openProxy);
         Assert.DoesNotContain("Apply(save: true)", openProxy);
         Assert.DoesNotContain("_schedule.Save()", openProxy);
 
