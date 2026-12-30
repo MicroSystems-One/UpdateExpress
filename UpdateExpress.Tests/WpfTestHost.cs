@@ -61,6 +61,7 @@ internal static class WpfTestHost
 
     private static void EnsureApp()
     {
+        EnsureResourceAssembly();
         if (Application.Current is null)
         {
             var app = new App();
@@ -72,5 +73,19 @@ internal static class WpfTestHost
         Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         if (Application.Current.Resources.Count == 0 && Application.Current is App existing)
             existing.InitializeComponent();
+    }
+
+    private static void EnsureResourceAssembly()
+    {
+        try
+        {
+            var appAssembly = typeof(App).Assembly;
+            if (!ReferenceEquals(Application.ResourceAssembly, appAssembly))
+                Application.ResourceAssembly = appAssembly;
+        }
+        catch
+        {
+            // ResourceAssembly is locked after the first pack URI load.
+        }
     }
 }

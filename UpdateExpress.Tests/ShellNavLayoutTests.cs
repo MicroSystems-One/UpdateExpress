@@ -37,7 +37,14 @@ public class ShellNavLayoutTests
         Assert.True(protection > complete && security > protection);
         Assert.True(storage > security && drives > storage);
         Assert.True(tools > drives && maintenance > tools && internet > maintenance && fixIt > internet && proxy > fixIt);
-        Assert.True(debloat > proxy && settings > debloat && overview > settings);
+        // Settings and overview are docked at the bottom, so they are declared
+        // before the scrolling menu. Visible order is the groups, then Debloat,
+        // then Settings and overview at the bottom.
+        int bottomDock = xaml.IndexOf("<StackPanel DockPanel.Dock=\"Bottom\" Margin=\"0,12,0,0\">", StringComparison.Ordinal);
+        int menuScroll = xaml.IndexOf("x:Name=\"NavMenuScroll\"", StringComparison.Ordinal);
+        Assert.True(debloat > proxy);
+        Assert.True(bottomDock >= 0 && settings > bottomDock && overview > settings && menuScroll > overview);
+        Assert.True(home > menuScroll);
 
         Assert.Contains("Click=\"NavDebloat_Click\"", xaml);
         Assert.Contains("ShowShellPage(\"debloat\")", shell);

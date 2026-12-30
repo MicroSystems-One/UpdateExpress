@@ -59,7 +59,7 @@ internal sealed class ConnectivityStatusPanel : System.Windows.Controls.UserCont
         _info.ToolTip = "More information";
         _info.Content = new System.Windows.Controls.Image
         {
-            Source = new BitmapImage(new Uri("pack://application:,,,/Assets/InfoIcon.png")),
+            Source = LoadInfoIcon(),
             Stretch = Stretch.Uniform
         };
         _info.Click += (_, _) => ShowHelp();
@@ -209,6 +209,43 @@ internal sealed class ConnectivityStatusPanel : System.Windows.Controls.UserCont
             HcpUhpHelp.Title(norwegian),
             MessageBoxButton.OK,
             MessageBoxImage.Information);
+    }
+
+    /// <summary>
+    /// MainWindow.xaml loads this icon as a relative Assets path. Testhost is not
+    /// UpdateExpress.exe, so a bare pack URI cannot find the resource. Load it
+    /// from the UpdateExpress assembly and keep the info button either way.
+    /// </summary>
+    internal static ImageSource? LoadInfoIcon()
+    {
+        string[] candidates =
+        [
+            "pack://application:,,,/UpdateExpress;component/Assets/InfoIcon.png",
+            "/UpdateExpress;component/Assets/InfoIcon.png",
+            "Assets/InfoIcon.png",
+            "pack://application:,,,/Assets/InfoIcon.png"
+        ];
+        foreach (string candidate in candidates)
+        {
+            try
+            {
+                UriKind kind = candidate.StartsWith("pack:", StringComparison.Ordinal)
+                    ? UriKind.Absolute
+                    : UriKind.Relative;
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.UriSource = new Uri(candidate, kind);
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.EndInit();
+                if (image.CanFreeze) image.Freeze();
+                return image;
+            }
+            catch
+            {
+                // Try the next URI the current host can resolve.
+            }
+        }
+        return null;
     }
 
     private static Ellipse Lamp() => new()

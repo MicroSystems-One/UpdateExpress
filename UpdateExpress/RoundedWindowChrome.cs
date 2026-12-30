@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
 using UpdateExpress.Services;
@@ -54,11 +56,104 @@ internal static class RoundedWindowChrome
             UseAeroCaptionButtons = false
         });
 
+        ConstrainMaximizedToWorkArea(window);
+
         if (window.IsLoaded)
             Wrap(window);
         else
             window.Loaded += OnLoaded;
         window.StateChanged += (_, _) => PaintState(window);
+    }
+
+    /// <summary>
+    /// WindowStyle.None windows maximize about 7px past the work area, which
+    /// covers the taskbar and the window footer. Keep the maximized size inside
+    /// the monitor work area so the setup footer and main-window bottom stay visible.
+    /// </summary>
+    private static void ConstrainMaximizedToWorkArea(Window window)
+    {
+        if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
+            HookMinMaxInfo(window);
+        else
+            window.SourceInitialized += OnSourceInitialized;
+    }
+
+    private static void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        if (sender is not Window window) return;
+        window.SourceInitialized -= OnSourceInitialized;
+        HookMinMaxInfo(window);
+    }
+
+    private static void HookMinMaxInfo(Window window)
+    {
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero) return;
+        HwndSource.FromHwnd(handle)?.AddHook(MinMaxHook);
+    }
+
+    private static IntPtr MinMaxHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int wmGetMinMaxInfo = 0x0024; // WM_GETMINMAXINFO
+        if (msg != wmGetMinMaxInfo) return IntPtr.Zero;
+
+        IntPtr monitor = MonitorFromWindow(hwnd, 2);
+        if (monitor == IntPtr.Zero) return IntPtr.Zero;
+
+        var info = new MonitorInfo { cbSize = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info)) return IntPtr.Zero;
+
+        var minMax = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        minMax.ptMaxPosition.X = info.rcWork.Left - info.rcMonitor.Left;
+        minMax.ptMaxPosition.Y = info.rcWork.Top - info.rcMonitor.Top;
+        minMax.ptMaxSize.X = info.rcWork.Right - info.rcWork.Left;
+        minMax.ptMaxSize.Y = info.rcWork.Bottom - info.rcWork.Top;
+        minMax.ptMaxTrackSize.X = minMax.ptMaxSize.X;
+        minMax.ptMaxTrackSize.Y = minMax.ptMaxSize.Y;
+        Marshal.StructureToPtr(minMax, lParam, true);
+        handled = true;
+        return IntPtr.Zero;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo lpmi);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point32
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public Point32 ptReserved;
+        public Point32 ptMaxSize;
+        public Point32 ptMaxPosition;
+        public Point32 ptMinTrackSize;
+        public Point32 ptMaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect32
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MonitorInfo
+    {
+        public int cbSize;
+        public Rect32 rcMonitor;
+        public Rect32 rcWork;
+        public uint dwFlags;
     }
 
     private static void OnLoaded(object sender, RoutedEventArgs e)

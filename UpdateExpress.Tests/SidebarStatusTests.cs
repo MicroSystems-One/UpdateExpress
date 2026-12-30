@@ -108,7 +108,7 @@ public class SidebarStatusTests
         Assert.Contains("Name = \"NavStatusProxyRow\"", panel);
         Assert.Contains("Name = \"HcpUhpInfoButton\"", panel);
         Assert.Contains("What HCP and UHP mean", panel);
-        Assert.Contains("pack://application:,,,/Assets/InfoIcon.png", panel);
+        Assert.Contains("Assets/InfoIcon.png", panel);
         Assert.Contains("SidebarInternetStatus.Line(internet.Message, _language)", panel);
         Assert.Contains("AppLanguage.ForLanguage(\"TCP: \", _language)", panel);
         Assert.DoesNotContain("Microsoft TCP", panel);
@@ -240,7 +240,7 @@ public class SidebarStatusTests
         int infoStyle = xaml.IndexOf("x:Key=\"MaintenanceInfoButton\"", StringComparison.Ordinal);
         int infoImage = xaml.IndexOf("Source=\"Assets/InfoIcon.png\"", infoStyle, StringComparison.Ordinal);
         Assert.True(infoStyle >= 0 && infoImage > infoStyle);
-        Assert.Contains("pack://application:,,,/Assets/InfoIcon.png", panel);
+        Assert.Contains("Assets/InfoIcon.png", panel);
         Assert.Contains("Name = \"HcpUhpInfoButton\"", panel);
         Assert.DoesNotContain("HcpUhpInfo_Click", xaml);
     }
