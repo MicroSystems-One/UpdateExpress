@@ -93,6 +93,37 @@ public class ShellNavLayoutTests
         Assert.Contains("Text=\"&#xE70D;\"", xaml);
     }
 
+    [Fact]
+    public void Nav_group_chevrons_share_one_right_aligned_line()
+    {
+        string root = RepoRoot();
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+        string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
+
+        foreach (string name in new[]
+        {
+            "NavHomeGroupButton",
+            "NavUpdatesGroupButton",
+            "NavProtectionGroupButton",
+            "NavStorageGroupButton",
+            "NavToolsGroupButton"
+        })
+        {
+            int start = xaml.IndexOf("x:Name=\"" + name + "\"", StringComparison.Ordinal);
+            Assert.True(start >= 0, name);
+            string button = xaml.Substring(start, Math.Min(420, xaml.Length - start));
+            Assert.Contains("HorizontalContentAlignment=\"Stretch\"", button);
+            Assert.Contains("HorizontalAlignment=\"Stretch\"", button);
+            Assert.Contains("DockPanel.Dock=\"Right\"", button);
+        }
+
+        Assert.Contains("HorizontalAlignment.Stretch", shell);
+        Assert.Contains("groupHeader", shell);
+        Assert.DoesNotContain("NavDebloatButton\" Style=\"{StaticResource ShellNavButton}\" Padding=\"18,0,18,0\" HorizontalContentAlignment=\"Stretch\"", xaml);
+        Assert.DoesNotContain("NavSettingsButton\" Style=\"{StaticResource ShellNavButton}\" Padding=\"18,0,18,0\" HorizontalContentAlignment=\"Stretch\"", xaml);
+        Assert.DoesNotContain("NavOverviewButton\" Style=\"{StaticResource ShellNavButton}\" Padding=\"18,0,18,0\" HorizontalContentAlignment=\"Stretch\"", xaml);
+    }
+
     private static string ReadNavGroupDefaults(string shell)
     {
         int start = shell.IndexOf("private bool _homeGroupExpanded", StringComparison.Ordinal);

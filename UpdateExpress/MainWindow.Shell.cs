@@ -138,9 +138,16 @@ public partial class MainWindow
         {
             if (button is null) continue;
             button.Padding = _navCollapsed ? new Thickness(0) : new Thickness(18, 0, 18, 0);
+            bool groupHeader = button == NavHomeGroupButton
+                || button == NavUpdatesGroupButton
+                || button == NavProtectionGroupButton
+                || button == NavStorageGroupButton
+                || button == NavToolsGroupButton;
             button.HorizontalContentAlignment = _navCollapsed
                 ? System.Windows.HorizontalAlignment.Center
-                : System.Windows.HorizontalAlignment.Left;
+                : groupHeader
+                    ? System.Windows.HorizontalAlignment.Stretch
+                    : System.Windows.HorizontalAlignment.Left;
             AlignNavIcon(button, _navCollapsed);
             string name = System.Windows.Automation.AutomationProperties.GetName(button);
             button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;
