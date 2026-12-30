@@ -706,6 +706,12 @@
          <TextBlock x:Name="NavDriveHealthLabel" Text="Harddrive status" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="210" Visibility="Collapsed"/>
         </StackPanel>
        </Button>
+       <Button x:Name="NavSystemCleanerButton" Style="{StaticResource ShellNavButton}" Padding="0" HorizontalContentAlignment="Center" Click="NavSystemCleaner_Click" AutomationProperties.Name="System cleaner">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE75C;" FontSize="16" Width="20" VerticalAlignment="Center"/>
+         <TextBlock x:Name="NavSystemCleanerLabel" Text="System cleaner" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="210" Visibility="Collapsed"/>
+        </StackPanel>
+       </Button>
       </StackPanel>
       <Button x:Name="NavToolsGroupButton" Style="{StaticResource ShellNavButton}" Padding="18,0,18,0" HorizontalContentAlignment="Stretch" Visibility="Collapsed" Click="NavToolsGroup_Click" AutomationProperties.Name="Tools">
        <DockPanel LastChildFill="True" HorizontalAlignment="Stretch">

@@ -24,11 +24,16 @@ public class LeftMenuSpacingTests
         int healthNav = xaml.IndexOf("x:Name=\"NavHealthButton\"", StringComparison.Ordinal);
         int complete = xaml.IndexOf("x:Name=\"NavCompleteButton\"", StringComparison.Ordinal);
         int maintenance = xaml.IndexOf("x:Name=\"NavMaintenanceButton\"", StringComparison.Ordinal);
+        int drives = xaml.IndexOf("x:Name=\"NavDriveHealthButton\"", StringComparison.Ordinal);
+        int cleaner = xaml.IndexOf("x:Name=\"NavSystemCleanerButton\"", StringComparison.Ordinal);
+        int debloat = xaml.IndexOf("x:Name=\"NavDebloatButton\"", StringComparison.Ordinal);
         int defender = xaml.IndexOf("x:Name=\"NavStatusDefenderName\"", StringComparison.Ordinal);
         int firewall = xaml.IndexOf("x:Name=\"NavStatusFirewallName\"", StringComparison.Ordinal);
         Assert.True(home >= 0);
         Assert.True(yourComputer > home && thisPcNav > yourComputer && healthNav > thisPcNav);
         Assert.True(healthNav > 0 && updates > healthNav && complete > updates && maintenance > complete);
+        Assert.True(drives > 0 && cleaner > drives && debloat > cleaner);
+        Assert.DoesNotContain("x:Name=\"NavProxyButton\"", xaml);
         Assert.True(defender > maintenance && firewall > defender);
         Assert.DoesNotContain("NavStatusPanel", menu);
         Assert.DoesNotContain("InternetStatusText", menu);
@@ -91,6 +96,7 @@ public class LeftMenuSpacingTests
         Assert.Contains("x:Name=\"NavSecurityButton\"", xaml);
         Assert.Contains("x:Name=\"NavInternetTestButton\"", xaml);
         Assert.Contains("x:Name=\"NavDriveHealthButton\"", xaml);
+        Assert.Contains("x:Name=\"NavSystemCleanerButton\"", xaml);
         Assert.Contains("x:Name=\"NavFixItButton\"", xaml);
         Assert.DoesNotContain("x:Name=\"NavProxyButton\"", xaml);
         Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);

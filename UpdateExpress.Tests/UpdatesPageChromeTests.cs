@@ -112,10 +112,20 @@ public class UpdatesPageChromeTests
         Assert.Contains("button.ToolTip = _navCollapsed && !string.IsNullOrWhiteSpace(name) ? name : null;", shell);
 
         Assert.Contains("x:Name=\"NavHomeGroupButton\"", xaml);
+        Assert.Contains("x:Name=\"NavYourComputerButton\"", xaml);
+        Assert.Contains("x:Name=\"NavThisPcButton\"", xaml);
+        Assert.Contains("x:Name=\"NavSystemCleanerButton\"", xaml);
+        Assert.Contains("x:Name=\"NavYourComputerLabel\" Text=\"Your computer\" FontSize=\"16\" VerticalAlignment=\"Center\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("x:Name=\"NavSystemCleanerLabel\" Text=\"System cleaner\" FontSize=\"16\" VerticalAlignment=\"Center\" TextWrapping=\"Wrap\" MaxWidth=\"210\" Visibility=\"Collapsed\"", xaml);
+        Assert.Contains("NavYourComputerButton\" Style=\"{StaticResource ShellNavButton}\" Padding=\"0\" HorizontalContentAlignment=\"Center\"", xaml);
+        Assert.Contains("NavSystemCleanerButton\" Style=\"{StaticResource ShellNavButton}\" Padding=\"0\" HorizontalContentAlignment=\"Center\"", xaml);
+        Assert.DoesNotContain("x:Name=\"NavProxyButton\"", xaml);
         Assert.Contains("x:Name=\"NavDebloatButton\"", xaml);
         Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);
         Assert.Contains("x:Name=\"NavOverviewButton\"", xaml);
         Assert.Contains("private bool _homeGroupExpanded;", shell);
+        Assert.Contains("NavYourComputerLabel", shell);
+        Assert.Contains("NavSystemCleanerLabel", shell);
         Assert.DoesNotContain("_navCollapsed", schedule);
     }
 
