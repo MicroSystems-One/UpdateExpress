@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-30T16:28:23Z",
-    "sha256":  "533f52bdc6a7e8dfe238a5dc789c7f4fe8327682332bf331a2f52cbbc73e3b9a",
-    "releaseNotes":  "Installasjons- og oppsettvinduene har 16 px avrundede hjørner. Applikasjonsvinduet er firkantet. Venstremenyen starter med gruppene lukket, og bare én gruppe er åpen om gangen. Pilene står på én loddrett linje. Microsoft Defender og brannmurstatus står sentrert på samme linje som vindustittelen. Programsøket sjekker også Chocolatey, Scoop og npm. PR #279. Tip 94a23b130d811b9f7b01c6e4ebe7d9ed1de5a26d. Keep 0.7.3.18 and 0.7.3.17 for rollback.",
-    "version":  "0.7.3.19",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.19/UpdateExpress_v0.7.3.19.exe"
+    "publishedAt":  "2026-12-30T18:48:24Z",
+    "sha256":  "dd0046b465a363a836a02d67d11b3cfa7535669ca1be1cd3e45590200964f5b8",
+    "releaseNotes":  "Venstremenyen starter lukket som ikonraden. Under Hjem ligger Din datamaskin med live CPU, minne og ledig plass. Proxy-innstillinger er flyttet fra venstremenyen til Innstillinger. Systemrens under Lagring skanner først, og renser bare etter valg og bekreftelse. PR #284. Tip dd3ae5e77ffce146bb53808af46b9506c3b578b8. Keep 0.7.3.19 and 0.7.3.18 for rollback.",
+    "version":  "0.7.3.20",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.20/UpdateExpress_v0.7.3.20.exe"
 }
