@@ -631,6 +631,12 @@
        </DockPanel>
       </Button>
       <StackPanel x:Name="NavHomeGroupChildren" Margin="12,0,0,4">
+       <Button x:Name="NavYourComputerButton" Style="{StaticResource ShellNavButton}" Padding="18,0,18,0" HorizontalContentAlignment="Left" Click="NavYourComputer_Click" AutomationProperties.Name="Your computer">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE950;" FontSize="16" Width="20" Margin="0,0,12,0" VerticalAlignment="Center"/>
+         <TextBlock x:Name="NavYourComputerLabel" Text="Your computer" FontSize="16" VerticalAlignment="Center"/>
+        </StackPanel>
+       </Button>
        <Button x:Name="NavThisPcButton" Style="{StaticResource ShellNavButton}" Padding="18,0,18,0" HorizontalContentAlignment="Left" Click="NavThisPc_Click" AutomationProperties.Name="This PC">
         <StackPanel Orientation="Horizontal">
          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7F4;" FontSize="16" Width="20" Margin="0,0,12,0" VerticalAlignment="Center"/>

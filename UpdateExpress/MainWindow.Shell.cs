@@ -16,6 +16,7 @@ public partial class MainWindow
     /// <summary>Startup keeps every group closed, even when the Updates page is showing.</summary>
     private bool _navGroupOpenedByUser;
     private PcInfoView? _thisPcView;
+    private YourComputerView? _yourComputerView;
     private SecurityOverviewView? _securityView;
     private NetworkInternetView? _internetView;
     private NetworkInternetView? _healthInternetLiveView;
@@ -35,6 +36,8 @@ public partial class MainWindow
     private void NavComplete_Click(object sender, RoutedEventArgs e) => ShowShellPage("complete");
 
     private void NavMaintenance_Click(object sender, RoutedEventArgs e) => ShowShellPage("maintenance");
+
+    private void NavYourComputer_Click(object sender, RoutedEventArgs e) => ShowShellPage("yourcomputer");
 
     private void NavThisPc_Click(object sender, RoutedEventArgs e) => ShowShellPage("thispc");
 
@@ -67,7 +70,7 @@ public partial class MainWindow
 
     private void NavDebloat_Click(object sender, RoutedEventArgs e) => ShowShellPage("debloat");
 
-    private void NavHomeGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _homeGroupExpanded, "thispc");
+    private void NavHomeGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _homeGroupExpanded, "yourcomputer");
 
     private void NavUpdatesGroup_Click(object sender, RoutedEventArgs e) => ToggleNavGroup(ref _updatesGroupExpanded, "updates");
 
@@ -118,7 +121,7 @@ public partial class MainWindow
         foreach (var label in new TextBlock?[]
         {
             NavUpdatesLabel, NavHealthLabel, NavCompleteLabel, NavMaintenanceLabel,
-            NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
+            NavYourComputerLabel, NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
             NavFixItLabel, NavProxyLabel, NavSettingsLabel, NavOverviewLabel, NavDebloatLabel,
             NavHomeGroupLabel, NavUpdatesGroupLabel, NavProtectionGroupLabel, NavStorageGroupLabel
         })
@@ -130,7 +133,7 @@ public partial class MainWindow
         foreach (var button in new Button?[]
         {
             NavUpdatesButton, NavHealthButton, NavCompleteButton, NavMaintenanceButton,
-            NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
+            NavYourComputerButton, NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
             NavFixItButton, NavProxyButton, NavSettingsButton, NavOverviewButton, NavDebloatButton,
             NavHomeGroupButton, NavUpdatesGroupButton, NavProtectionGroupButton,
             NavStorageGroupButton, NavToolsGroupButton
@@ -255,7 +258,7 @@ public partial class MainWindow
     }
 
     private static bool IsToolPage(string page) =>
-        page is "thispc" or "security" or "internet" or "drives" or "fixit" or "debloat" or "proxy" or "settings" or "overview";
+        page is "yourcomputer" or "thispc" or "security" or "internet" or "drives" or "fixit" or "debloat" or "proxy" or "settings" or "overview";
 
     private static string NormalizeShellPage(string page) =>
         page is "health" or "maintenance" or "complete" || IsToolPage(page) ? page : "updates";
@@ -264,6 +267,8 @@ public partial class MainWindow
     internal void ShowShellPage(string page)
     {
         _shellPage = NormalizeShellPage(page);
+        if (_shellPage != "yourcomputer")
+            _yourComputerView?.StopLiveUpdates();
         bool updates = _shellPage == "updates";
         bool health = _shellPage == "health";
         bool complete = _shellPage == "complete";
@@ -309,6 +314,7 @@ public partial class MainWindow
         ApplyNavSelection(NavHealthButton, health);
         ApplyNavSelection(NavCompleteButton, complete);
         ApplyNavSelection(NavMaintenanceButton, maintenance);
+        ApplyNavSelection(NavYourComputerButton, _shellPage == "yourcomputer");
         ApplyNavSelection(NavThisPcButton, _shellPage == "thispc");
         ApplyNavSelection(NavSecurityButton, _shellPage == "security");
         ApplyNavSelection(NavInternetTestButton, _shellPage == "internet");
@@ -331,22 +337,18 @@ public partial class MainWindow
     {
         switch (page)
         {
+            case "yourcomputer":
+                _yourComputerView?.StopLiveUpdates();
+                bool dashboardNorwegian = _schedule.Language == "no";
+                _yourComputerView = new YourComputerView(
+                    dashboardNorwegian,
+                    LatestHealthScore,
+                    () => ShowShellPage("drives"),
+                    () => ShowShellPage("health"),
+                    CreateThisPcView);
+                return _yourComputerView;
             case "thispc":
-                if (MachineIdentityPanel is not null)
-                    MachineIdentityPanel.Visibility = Visibility.Collapsed;
-                bool norwegian = _schedule.Language == "no";
-                RefreshUptime();
-                var os = WindowsSupportReader.Read();
-                _thisPcView = new PcInfoView(
-                    norwegian,
-                    _machineIdentity,
-                    os.Name,
-                    WindowsBuildNumber(),
-                    UptimeValue?.Text ?? "—",
-                    UptimeValue?.ToolTip as string ?? UptimeCopyText(),
-                    LocalNetworkReader.Read(),
-                    hostedInShell: true);
-                return _thisPcView;
+                return CreateThisPcView();
             case "security":
                 bool securityNorwegian = _schedule.Language == "no";
                 if (_securityView is null || _securityViewNorwegian != securityNorwegian)
@@ -400,6 +402,37 @@ public partial class MainWindow
         }
     }
 
+    private PcInfoView CreateThisPcView()
+    {
+        if (MachineIdentityPanel is not null)
+            MachineIdentityPanel.Visibility = Visibility.Collapsed;
+        bool norwegian = _schedule.Language == "no";
+        RefreshUptime();
+        var os = WindowsSupportReader.Read();
+        _thisPcView = new PcInfoView(
+            norwegian,
+            _machineIdentity,
+            os.Name,
+            WindowsBuildNumber(),
+            UptimeValue?.Text ?? "—",
+            UptimeValue?.ToolTip as string ?? UptimeCopyText(),
+            LocalNetworkReader.Read(),
+            hostedInShell: true);
+        return _thisPcView;
+    }
+
+    /// <summary>Existing health-check score only. Null until a report has been produced.</summary>
+    private int? LatestHealthScore()
+    {
+        var report = _healthStatusReport;
+        if (report is null) return null;
+        if (report.Assessment?.Score.SystemHealthScore is int scored)
+            return scored;
+        if (report.Items.Count == 0 && report.Assessment is null)
+            return null;
+        return report.SystemHealthScore;
+    }
+
     private void OnHostedSettingsSaved()
     {
         _schedule = ReminderSchedule.Load();
@@ -439,6 +472,7 @@ public partial class MainWindow
             "health" => "Health Check status",
             "complete" => "Complete Windows Update",
             "maintenance" => "Maintenance",
+            "yourcomputer" => "Your computer",
             "thispc" => "This PC",
             "security" => "Security Overview",
             "internet" => "Internet test",
@@ -455,6 +489,7 @@ public partial class MainWindow
             "health" => "Status report for Defender, firewall, updates, disks, internet, and overall score",
             "complete" => "Run Windows updates until this PC is current",
             "maintenance" => "Schedule automatic maintenance and notifications",
+            "yourcomputer" => "Live CPU, memory, and free space while this page is open",
             "thispc" => "PC information",
             "security" => "Security Overview",
             "internet" => "Internet test",
@@ -501,6 +536,8 @@ public partial class MainWindow
             NavMaintenanceLabel.Text = Ui("Maintenance");
         if (NavToolsHeading is not null)
             NavToolsHeading.Text = Ui("Tools");
+        if (NavYourComputerLabel is not null)
+            NavYourComputerLabel.Text = Ui("Your computer");
         if (NavThisPcLabel is not null)
             NavThisPcLabel.Text = Ui("This PC");
         if (NavSecurityLabel is not null)
@@ -527,6 +564,8 @@ public partial class MainWindow
             NavProtectionGroupLabel.Text = Ui("Protection");
         if (NavStorageGroupLabel is not null)
             NavStorageGroupLabel.Text = Ui("Storage");
+        if (NavYourComputerButton is not null)
+            System.Windows.Automation.AutomationProperties.SetName(NavYourComputerButton, NavYourComputerLabel?.Text ?? Ui("Your computer"));
         if (NavThisPcButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavThisPcButton, NavThisPcLabel?.Text ?? Ui("This PC"));
         if (NavSecurityButton is not null)
@@ -586,7 +625,7 @@ public partial class MainWindow
         if (!_navGroupOpenedByUser) return;
         if (page is "debloat" or "settings" or "overview") return;
         CloseNavGroups();
-        if (page is "thispc" or "health") _homeGroupExpanded = true;
+        if (page is "yourcomputer" or "thispc" or "health") _homeGroupExpanded = true;
         else if (page is "updates" or "complete") _updatesGroupExpanded = true;
         else if (page == "security") _protectionGroupExpanded = true;
         else if (page == "drives") _storageGroupExpanded = true;
