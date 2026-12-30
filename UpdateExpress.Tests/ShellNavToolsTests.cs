@@ -73,6 +73,7 @@ public class ShellNavToolsTests
         Assert.Contains("Save configuration", proxy);
         Assert.Contains("Open log folder", settings);
         Assert.Contains("hostedInShell", settings);
+        Assert.Contains("ConnectivityStatusPanel _connectivityStatus = new()", settings);
     }
 
     [Fact]

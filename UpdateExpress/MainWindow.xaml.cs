@@ -2648,37 +2648,9 @@ public partial class MainWindow : Window
     private void UpdateConnectivity(ConnectivityMonitor.Probe internet, ConnectivityMonitor.Probe update, string proxy)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => UpdateConnectivity(internet, update, proxy))); return; }
-        InternetLamp.Fill = internet.Ok ? ShellChrome.Success : ShellChrome.Error;
-        UpdateServerLamp.Fill = update.Ok ? ShellChrome.Success : ShellChrome.Error;
         bool no = _schedule.Language == "no";
-        InternetStatusText.Text = UpdateExpress.Services.SidebarInternetStatus.Line(internet.Message, _schedule.Language);
-        UpdateServerStatusText.Text = (Ui("TCP: "))
-            + (update.Message == "TCP OK" ? "OK" : UpdateExpress.Services.AppLanguage.ForLanguage(update.Message, _schedule.Language));
-        var wua = MonitorStatus.Read();
-        bool wuaOk = wua?.LastCompleted is not null && wua.State != "failed";
-        WuaLamp.Fill = wuaOk ? ShellChrome.Success : wua?.State == "failed" ? ShellChrome.Error : ShellChrome.TextUnknown;
-        WuaStatusText.Text = wuaOk
-            ? "WUA: OK"
-            : wua?.State == "failed"
-                ? (Ui("WUA: Error"))
-                : (Ui("WUA: Not confirmed"));
-        WuaStatusText.ToolTip = wuaOk
-            ? UiFormat("Last successful WUA check: {0}", wua!.LastCompleted?.ToString("dd.MM HH:mm") ?? "")
-            : wua?.Error ?? (Ui("Waiting for successful background-agent check."));
-        ProxyStatusText.Text = UpdateExpress.Services.AppLanguage.ForLanguage(proxy, _schedule.Language);
-        InternetStatusText.ToolTip = internet.Detail;
-        UpdateServerStatusText.ToolTip = update.Detail;
-        PaintProxyStatusTooltip();
+        ConnectivityStatusPanel.PublishConnectivity(internet, update, proxy, _schedule.Language);
         PaintUhpHeader(UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.Latest, no);
-    }
-
-    /// <summary>Keep the full proxy endpoint readable when the sidebar wraps or clips the line.</summary>
-    private void PaintProxyStatusTooltip()
-    {
-        if (ProxyStatusText is null) return;
-        string endpoint = ProxyStatusText.Text ?? "";
-        string note = Ui("Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.");
-        ProxyStatusText.ToolTip = string.IsNullOrWhiteSpace(endpoint) ? note : endpoint + "\n" + note;
     }
     private MachineIdentityReader.Identity _machineIdentity = new("—", "—", "—", "—", "—");
     private void RefreshUptime()
@@ -3360,7 +3332,7 @@ public partial class MainWindow : Window
             DefenderChecked.Text = Ui("Not checked");
         if (_lastFirewallProfiles is not null)
             PaintFirewallNavStatus(_lastFirewallProfiles);
-        PaintProxyStatusTooltip();
+        ConnectivityStatusPanel.ApplyLanguageToLive(_schedule.Language);
         RefreshHealthSummary();
         // Translate() restores ScanButton from Tag; keep the busy label while a scan is running.
         if (_scanButtonSearching)
