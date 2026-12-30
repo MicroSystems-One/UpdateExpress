@@ -44,9 +44,11 @@ internal static class ExternalPackageProcess
         {
             await process.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
+            if (cancellationToken.IsCancellationRequested)
+                throw;
             throw new TimeoutException(fileName + " timed out after " + (int)timeout.TotalSeconds + " seconds.");
         }
 
@@ -76,6 +78,26 @@ internal static class ExternalPackageProcess
             foreach (var arg in arguments)
                 psi.ArgumentList.Add(arg);
             return psi;
+        }
+
+        if (fileName.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) ||
+            fileName.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+        {
+            var cmd = new ProcessStartInfo("cmd.exe")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            cmd.ArgumentList.Add("/d");
+            cmd.ArgumentList.Add("/c");
+            cmd.ArgumentList.Add(fileName);
+            foreach (var arg in arguments)
+                cmd.ArgumentList.Add(arg);
+            return cmd;
         }
 
         var direct = new ProcessStartInfo(fileName)

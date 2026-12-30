@@ -492,20 +492,28 @@ internal static class UnattendedUntilClear
                 try
                 {
                     var scan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(false);
-                    WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
-                    var allowIds = policyLive.AutomaticApplicationIds
-                                   ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var apps = scan.Updates
-                        .Where(app => allowIds.Count == 0 || allowIds.Contains(app.Id))
-                        .Where(app => !IsSkipped(app.Id, state))
-                        .ToList();
-
-                    if (apps.Count > 0)
+                    if (!scan.ApplicationInventoryEstablished)
                     {
-                        state.ConsecutiveScanFailures = 0;
-                        Save(state);
-                        QueueApplicationsBatch(apps);
-                        return;
+                        appsScanOk = false;
+                        AgentLog.Write("Unattended until-clear: application inventory incomplete (WinGet failure with no other source inventory).");
+                    }
+                    else
+                    {
+                        WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+                        var allowIds = policyLive.AutomaticApplicationIds
+                                       ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        var apps = scan.Updates
+                            .Where(app => allowIds.Count == 0 || allowIds.Contains(app.Id))
+                            .Where(app => !IsSkipped(app.Id, state))
+                            .ToList();
+
+                        if (apps.Count > 0)
+                        {
+                            state.ConsecutiveScanFailures = 0;
+                            Save(state);
+                            QueueApplicationsBatch(apps);
+                            return;
+                        }
                     }
                 }
                 catch (Exception ex)

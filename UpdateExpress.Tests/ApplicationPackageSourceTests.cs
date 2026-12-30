@@ -44,7 +44,26 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
-    public void Scoop_status_table_rows_are_parsed()
+    public void Cmd_shim_launches_through_cmd_exe()
+    {
+        var psi = ExternalPackageProcess.BuildStartInfo(@"C:\Program Files\nodejs\npm.cmd", new[] { "outdated", "-g" });
+        Assert.Equal("cmd.exe", psi.FileName);
+        Assert.Equal("/c", psi.ArgumentList[1]);
+        Assert.Equal(@"C:\Program Files\nodejs\npm.cmd", psi.ArgumentList[2]);
+        Assert.Equal("outdated", psi.ArgumentList[3]);
+    }
+
+    [Fact]
+    public void Ps1_shim_launches_through_powershell_file()
+    {
+        var psi = ExternalPackageProcess.BuildStartInfo(@"C:\scoop\shims\scoop.ps1", new[] { "status" });
+        Assert.Equal("powershell.exe", psi.FileName);
+        Assert.Equal("-File", psi.ArgumentList[3]);
+        Assert.Equal(@"C:\scoop\shims\scoop.ps1", psi.ArgumentList[4]);
+    }
+
+    [Fact]
+    public void Scoop_status_table_rows_are_parsed_without_prose_or_invalid_versions()
     {
         const string raw = """
             Name    Installed Version    Latest Version    Missing Dependencies    Info
@@ -53,15 +72,22 @@ public class ApplicationPackageSourceTests
             broken  1.0.0
             held    2.0.0               -
             Updates are available for:
-                'legacy' (19.00 -> 21.07)
             """;
-        var updates = ScoopReader.ParseStatus(raw);
-        Assert.Equal(3, updates.Count);
+        var updates = ScoopReader.ParseStatusTable(raw);
+        Assert.Equal(2, updates.Count);
         Assert.Contains(updates, u => u.Id == "nodejs" && u.Available == "23.7.0");
         Assert.Contains(updates, u => u.Id == "curl");
-        Assert.Contains(updates, u => u.Id == "legacy");
         Assert.DoesNotContain(updates, u => u.Id == "broken");
         Assert.DoesNotContain(updates, u => u.Id == "held");
+        Assert.DoesNotContain(updates, u => u.Id == "Updates");
+    }
+
+    [Fact]
+    public void Scoop_tab_separated_plain_text_is_parsed()
+    {
+        const string raw = "nodejs\t23.6.0\t23.7.0\ncurl\t8.1.2\t8.5.0\n";
+        var updates = ScoopReader.ParseTabSeparated(raw);
+        Assert.Equal(2, updates.Count);
     }
 
     [Fact]
@@ -71,7 +97,7 @@ public class ApplicationPackageSourceTests
             Updates are available for:
                 '7zip' (19.00 -> 21.07)
             """;
-        var updates = ScoopReader.ParseStatus(raw);
+        var updates = ScoopReader.ParseLegacyStatus(raw);
         Assert.Single(updates);
         Assert.Equal("7zip", updates[0].Id);
     }
@@ -127,6 +153,34 @@ public class ApplicationPackageSourceTests
         var merged = ApplicationUpdateScanner.MergeCollected(new[] { winget }, Array.Empty<AppUpdate>());
         Assert.Single(merged);
         Assert.Equal("Microsoft.Edge", merged[0].Id);
+    }
+
+    [Fact]
+    public void Inventory_not_established_when_winget_failed_and_no_other_inventory()
+    {
+        Assert.False(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
+            wingetInventoryEstablished: false,
+            extraSourceInventoryEstablished: false,
+            mergedUpdateCount: 0));
+        Assert.True(ApplicationUpdateScanner.ShouldTreatAsFailedInventory(
+            new ApplicationScanResult([], "", "", [], ApplicationInventoryEstablished: false)));
+        Assert.False(ApplicationUpdateScanner.ShouldWriteAvailableCache(
+            new ApplicationScanResult([], "", "", [], ApplicationInventoryEstablished: false)));
+    }
+
+    [Fact]
+    public void Inventory_established_when_extra_source_scanned_or_updates_exist()
+    {
+        Assert.True(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
+            wingetInventoryEstablished: false,
+            extraSourceInventoryEstablished: true,
+            mergedUpdateCount: 0));
+        Assert.True(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
+            wingetInventoryEstablished: false,
+            extraSourceInventoryEstablished: false,
+            mergedUpdateCount: 1));
+        Assert.True(ApplicationUpdateScanner.ShouldWriteAvailableCache(
+            new ApplicationScanResult([], "", "", [], ApplicationInventoryEstablished: true)));
     }
 
     [Fact]

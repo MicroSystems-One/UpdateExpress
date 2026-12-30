@@ -257,6 +257,18 @@ internal static class ApplicationAutomation
                 return;
             }
 
+            if (ApplicationUpdateScanner.ShouldTreatAsFailedInventory(scan))
+            {
+                WindowsAutomationStatus.WriteCategory(
+                    Category,
+                    "Failed",
+                    "Application inventory could not be established.",
+                    NextScanDue(DateTime.Now, policy));
+                ActivityLog.TryWrite("ApplicationsAutomation", "ScanFailed", scan.SkippedOrFailed, mode: "Automatic", source: "TrayAgent");
+                AgentLog.Write("Applications automation: inventory incomplete — WinGet failed and no other source established inventory.");
+                return;
+            }
+
             // Full application list for main UI; automation prompt may filter by allow-list.
             WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
 
