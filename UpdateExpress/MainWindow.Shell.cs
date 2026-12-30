@@ -49,8 +49,6 @@ public partial class MainWindow
 
     private void NavFixIt_Click(object sender, RoutedEventArgs e) => ShowShellPage("fixit");
 
-    private void NavProxy_Click(object sender, RoutedEventArgs e) => ShowShellPage("proxy");
-
     private void NavSettings_Click(object sender, RoutedEventArgs e) => ShowShellPage("settings");
 
     private void UnattendedScript_Click(object sender, RoutedEventArgs e)
@@ -122,7 +120,7 @@ public partial class MainWindow
         {
             NavUpdatesLabel, NavHealthLabel, NavCompleteLabel, NavMaintenanceLabel,
             NavYourComputerLabel, NavThisPcLabel, NavSecurityLabel, NavInternetTestLabel, NavDriveHealthLabel,
-            NavFixItLabel, NavProxyLabel, NavSettingsLabel, NavOverviewLabel, NavDebloatLabel,
+            NavFixItLabel, NavSettingsLabel, NavOverviewLabel, NavDebloatLabel,
             NavHomeGroupLabel, NavUpdatesGroupLabel, NavProtectionGroupLabel, NavStorageGroupLabel
         })
         {
@@ -134,7 +132,7 @@ public partial class MainWindow
         {
             NavUpdatesButton, NavHealthButton, NavCompleteButton, NavMaintenanceButton,
             NavYourComputerButton, NavThisPcButton, NavSecurityButton, NavInternetTestButton, NavDriveHealthButton,
-            NavFixItButton, NavProxyButton, NavSettingsButton, NavOverviewButton, NavDebloatButton,
+            NavFixItButton, NavSettingsButton, NavOverviewButton, NavDebloatButton,
             NavHomeGroupButton, NavUpdatesGroupButton, NavProtectionGroupButton,
             NavStorageGroupButton, NavToolsGroupButton
         })
@@ -320,8 +318,7 @@ public partial class MainWindow
         ApplyNavSelection(NavInternetTestButton, _shellPage == "internet");
         ApplyNavSelection(NavDriveHealthButton, _shellPage == "drives");
         ApplyNavSelection(NavFixItButton, _shellPage == "fixit");
-        ApplyNavSelection(NavProxyButton, _shellPage == "proxy");
-        ApplyNavSelection(NavSettingsButton, _shellPage == "settings");
+        ApplyNavSelection(NavSettingsButton, _shellPage is "settings" or "proxy");
         ApplyNavSelection(NavOverviewButton, _shellPage == "overview");
         ApplyNavSelection(NavDebloatButton, _shellPage == "debloat");
         ExpandNavGroupForPage(_shellPage);
@@ -392,9 +389,13 @@ public partial class MainWindow
                 return _proxyView;
             case "settings":
                 if (_settingsView is not null)
+                {
                     _settingsView.Saved -= OnHostedSettingsSaved;
+                    _settingsView.ProxySettingsRequested -= ShowProxySettings;
+                }
                 _settingsView = new SettingsView(hostedInShell: true);
                 _settingsView.Saved += OnHostedSettingsSaved;
+                _settingsView.ProxySettingsRequested += ShowProxySettings;
                 return _settingsView;
             default:
                 _overviewView = new ProductOverviewView(_schedule.Language == "no", hostedInShell: true);
@@ -548,8 +549,6 @@ public partial class MainWindow
             NavDriveHealthLabel.Text = Ui("Harddrive status");
         if (NavFixItLabel is not null)
             NavFixItLabel.Text = Ui("Fix update issues");
-        if (NavProxyLabel is not null)
-            NavProxyLabel.Text = Ui("Proxy settings");
         if (NavSettingsLabel is not null)
             NavSettingsLabel.Text = Ui("Settings");
         if (NavOverviewLabel is not null)
@@ -576,8 +575,6 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(NavDriveHealthButton, NavDriveHealthLabel?.Text ?? Ui("Harddrive status"));
         if (NavFixItButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavFixItButton, NavFixItLabel?.Text ?? Ui("Fix update issues"));
-        if (NavProxyButton is not null)
-            System.Windows.Automation.AutomationProperties.SetName(NavProxyButton, NavProxyLabel?.Text ?? Ui("Proxy settings"));
         if (NavSettingsButton is not null)
             System.Windows.Automation.AutomationProperties.SetName(NavSettingsButton, NavSettingsLabel?.Text ?? Ui("Settings"));
         if (NavOverviewButton is not null)
@@ -623,13 +620,13 @@ public partial class MainWindow
     {
         // The Updates page is the startup page. Keep the menu closed until a group is opened.
         if (!_navGroupOpenedByUser) return;
-        if (page is "debloat" or "settings" or "overview") return;
+        if (page is "debloat" or "settings" or "overview" or "proxy") return;
         CloseNavGroups();
         if (page is "yourcomputer" or "thispc" or "health") _homeGroupExpanded = true;
         else if (page is "updates" or "complete") _updatesGroupExpanded = true;
         else if (page == "security") _protectionGroupExpanded = true;
         else if (page == "drives") _storageGroupExpanded = true;
-        else if (page is "maintenance" or "internet" or "fixit" or "proxy") _toolsGroupExpanded = true;
+        else if (page is "maintenance" or "internet" or "fixit") _toolsGroupExpanded = true;
     }
 
     /// <summary>Internett-test keeps the title and info icon, with Start on that same line.</summary>
