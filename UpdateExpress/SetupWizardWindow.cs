@@ -203,6 +203,7 @@ public sealed class SetupWizardWindow : Window
         else _rebootChoice = "confirm";
 
         Render();
+        RoundedWindowChrome.Apply(this);
     }
 
     private void Skip()

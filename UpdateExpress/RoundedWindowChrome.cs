@@ -1,0 +1,243 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shell;
+using UpdateExpress.Services;
+
+namespace UpdateExpress;
+
+/// <summary>
+/// Large card-like window corners. Windows 11 DWM rounding is smaller than this
+/// radius, so the setup window and main window use a custom caption instead.
+/// </summary>
+internal static class RoundedWindowChrome
+{
+    internal const double CornerRadiusValue = 24;
+    internal const double TitleBarHeight = 36;
+    internal const string FrameName = "RoundedWindowFrame";
+
+    private static readonly DependencyProperty AppliedProperty = DependencyProperty.RegisterAttached(
+        "Applied",
+        typeof(bool),
+        typeof(RoundedWindowChrome),
+        new PropertyMetadata(false));
+
+    private static readonly DependencyProperty FillProperty = DependencyProperty.RegisterAttached(
+        "Fill",
+        typeof(System.Windows.Media.Brush),
+        typeof(RoundedWindowChrome),
+        new PropertyMetadata(null));
+
+    internal static bool IsApplied(Window window) =>
+        window is not null && (bool)window.GetValue(AppliedProperty);
+
+    internal static void Apply(Window window)
+    {
+        if (window is null || IsApplied(window)) return;
+        window.SetValue(AppliedProperty, true);
+
+        System.Windows.Media.Brush fill = window.Background as SolidColorBrush ?? ShellChrome.Canvas;
+        window.SetValue(FillProperty, fill);
+        window.WindowStyle = WindowStyle.None;
+        window.AllowsTransparency = true;
+        window.Background = System.Windows.Media.Brushes.Transparent;
+        window.SnapsToDevicePixels = true;
+
+        WindowChrome.SetWindowChrome(window, new WindowChrome
+        {
+            CaptionHeight = TitleBarHeight,
+            ResizeBorderThickness = window.ResizeMode == ResizeMode.NoResize
+                ? new Thickness(0)
+                : new Thickness(8),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(CornerRadiusValue),
+            UseAeroCaptionButtons = false
+        });
+
+        if (window.IsLoaded)
+            Wrap(window);
+        else
+            window.Loaded += OnLoaded;
+        window.StateChanged += (_, _) => PaintState(window);
+    }
+
+    private static void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Window window) return;
+        window.Loaded -= OnLoaded;
+        Wrap(window);
+    }
+
+    private static void Wrap(Window window)
+    {
+        if (window.Content is Border existing && existing.Name == FrameName)
+        {
+            PaintState(window);
+            return;
+        }
+
+        var body = window.Content as UIElement;
+        window.Content = null;
+        System.Windows.Media.Brush fill = window.GetValue(FillProperty) as System.Windows.Media.Brush ?? ShellChrome.Canvas;
+
+        var title = BuildTitleBar(window, fill);
+        var layout = new DockPanel();
+        DockPanel.SetDock(title, Dock.Top);
+        layout.Children.Add(title);
+        if (body is not null)
+            layout.Children.Add(body);
+
+        var frame = new Border
+        {
+            Name = FrameName,
+            Background = fill,
+            BorderBrush = ShellChrome.ButtonBorder,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(CornerRadiusValue),
+            Child = layout,
+            SnapsToDevicePixels = true
+        };
+        frame.SizeChanged += (_, _) => ClipFrame(frame);
+        window.Content = frame;
+        PaintState(window);
+    }
+
+    private static DockPanel BuildTitleBar(Window window, System.Windows.Media.Brush fill)
+    {
+        var bar = new DockPanel
+        {
+            Height = TitleBarHeight,
+            LastChildFill = true,
+            Background = fill
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            VerticalAlignment = System.Windows.VerticalAlignment.Stretch
+        };
+        DockPanel.SetDock(buttons, Dock.Right);
+
+        if (window.ResizeMode is ResizeMode.CanMinimize or ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
+            buttons.Children.Add(CaptionButton(window, "\uE921", "Minimize", () => window.WindowState = WindowState.Minimized));
+
+        System.Windows.Controls.Button? maximize = null;
+        if (window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
+        {
+            maximize = CaptionButton(window, "\uE922", "Maximize", () => ToggleMaximize(window));
+            buttons.Children.Add(maximize);
+            window.StateChanged += (_, _) => UpdateMaximizeButton(window, maximize);
+        }
+
+        buttons.Children.Add(CaptionButton(window, "\uE8BB", "Close", window.Close, close: true));
+        bar.Children.Add(buttons);
+
+        var identity = new StackPanel
+        {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 8, 0)
+        };
+        identity.Children.Add(new System.Windows.Controls.Image
+        {
+            Source = window.Icon ?? AppIcon.Source,
+            Width = 16,
+            Height = 16,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = System.Windows.VerticalAlignment.Center
+        });
+        var caption = new TextBlock
+        {
+            FontFamily = ShellChrome.BodyFont,
+            FontSize = 12,
+            Foreground = ShellChrome.TextPrimary,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        caption.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(Window.Title)) { Source = window });
+        identity.Children.Add(caption);
+        bar.Children.Add(identity);
+        if (maximize is not null)
+            UpdateMaximizeButton(window, maximize);
+        return bar;
+    }
+
+    private static System.Windows.Controls.Button CaptionButton(Window window, string glyph, string name, Action action, bool close = false)
+    {
+        var button = new System.Windows.Controls.Button
+        {
+            Content = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
+                FontSize = 12,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center
+            },
+            Width = 46,
+            Height = TitleBarHeight,
+            Padding = new Thickness(0),
+            Background = System.Windows.Media.Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = ShellChrome.TextPrimary,
+            Focusable = false,
+            Cursor = System.Windows.Input.Cursors.Arrow,
+            ToolTip = AppLanguage.ForLanguage(name, ReminderSchedule.Load().Language)
+        };
+        WindowChrome.SetIsHitTestVisibleInChrome(button, true);
+        System.Windows.Automation.AutomationProperties.SetName(button, name);
+        button.Click += (_, _) => action();
+        button.MouseEnter += (_, _) =>
+        {
+            button.Background = close ? ShellChrome.Error : ShellChrome.ButtonBorder;
+            button.Foreground = close ? System.Windows.Media.Brushes.White : ShellChrome.TextPrimary;
+        };
+        button.MouseLeave += (_, _) =>
+        {
+            button.Background = System.Windows.Media.Brushes.Transparent;
+            button.Foreground = ShellChrome.TextPrimary;
+        };
+        return button;
+    }
+
+    private static void ToggleMaximize(Window window) =>
+        window.WindowState = window.WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+
+    private static void UpdateMaximizeButton(Window window, System.Windows.Controls.Button maximize)
+    {
+        bool restored = window.WindowState == WindowState.Maximized;
+        if (maximize.Content is TextBlock glyph)
+            glyph.Text = restored ? "\uE923" : "\uE922";
+        string name = restored ? "Restore" : "Maximize";
+        maximize.ToolTip = AppLanguage.ForLanguage(name, ReminderSchedule.Load().Language);
+        System.Windows.Automation.AutomationProperties.SetName(maximize, name);
+    }
+
+    private static void PaintState(Window window)
+    {
+        if (window.Content is not Border frame || frame.Name != FrameName) return;
+        bool maximized = window.WindowState == WindowState.Maximized;
+        double radius = maximized ? 0 : CornerRadiusValue;
+        frame.CornerRadius = new CornerRadius(radius);
+        frame.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
+        if (WindowChrome.GetWindowChrome(window) is WindowChrome chrome)
+            chrome.CornerRadius = new CornerRadius(radius);
+        ClipFrame(frame);
+    }
+
+    private static void ClipFrame(Border frame)
+    {
+        double radius = frame.CornerRadius.TopLeft;
+        if (radius <= 0 || frame.ActualWidth <= 0 || frame.ActualHeight <= 0)
+        {
+            frame.Clip = null;
+            return;
+        }
+        frame.Clip = new RectangleGeometry(
+            new Rect(0, 0, frame.ActualWidth, frame.ActualHeight),
+            radius,
+            radius);
+    }
+}

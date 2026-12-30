@@ -33,6 +33,7 @@ public class SetupWizardChromeTests
         Assert.Contains("Applications automatic (WinGet, ask before install)", wizard);
         Assert.Contains("W(\"Skip\")", wizard);
         Assert.Contains("Color.FromRgb(0, 95, 184)", wizard);
+        Assert.Contains("RoundedWindowChrome.Apply(this)", wizard);
         Assert.Contains("RefreshProgress()", wizard);
         Assert.DoesNotContain("Smart Cleaning", wizard);
         Assert.DoesNotContain("Faster Boot", wizard);

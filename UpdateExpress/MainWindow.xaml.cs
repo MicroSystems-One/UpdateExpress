@@ -2760,6 +2760,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Title = ProductVersion.WindowTitle;
+        RoundedWindowChrome.Apply(this);
         if (ResultsStatusPanel is not null)
             ResultsStatusPanel.RestartRequiredRequested += (_, _) => OfferRequiredRestart();
         AppTheme.EnsureStarted();
