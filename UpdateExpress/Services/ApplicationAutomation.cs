@@ -241,13 +241,13 @@ internal static class ApplicationAutomation
             if (DateTime.Now < nextDue && entry.LastRun is not null)
                 return;
 
-            AgentLog.Write("Applications automation: starting scheduled WinGet scan.");
+            AgentLog.Write("Applications automation: starting scheduled application scan (WinGet, Chocolatey, Scoop, npm).");
             ActivityLog.TryWrite("ApplicationsAutomation", "Started", new { Mode = "downloadAndPrompt" }, mode: "Automatic", source: "TrayAgent");
 
-            WingetScanResult scan;
+            ApplicationScanResult scan;
             try
             {
-                scan = await WingetReader.ScanAsync().ConfigureAwait(false);
+                scan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -257,19 +257,48 @@ internal static class ApplicationAutomation
                 return;
             }
 
-            // Full WinGet list for main UI; automation prompt may filter by allow-list.
-            WingetAvailableCache.Write(scan.Updates, scan.Raw);
+            if (ApplicationUpdateScanner.ShouldTreatAsFailedInventory(scan))
+            {
+                WindowsAutomationStatus.WriteCategory(
+                    Category,
+                    "Failed",
+                    "Application inventory could not be established.",
+                    NextScanDue(DateTime.Now, policy));
+                ActivityLog.TryWrite("ApplicationsAutomation", "ScanFailed", scan.SkippedOrFailed, mode: "Automatic", source: "TrayAgent");
+                AgentLog.Write("Applications automation: inventory incomplete — WinGet failed and no other source established inventory.");
+                return;
+            }
+
+            if (ApplicationUpdateScanner.ShouldWriteAvailableCache(scan))
+                WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
 
             var allowIds = policy.AutomaticApplicationIds ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var matches = scan.Updates
                 .Where(app => allowIds.Count == 0 || allowIds.Contains(app.Id))
                 .ToList();
 
+            if (ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, matches.Count))
+            {
+                WindowsAutomationStatus.WriteCategory(
+                    Category,
+                    "Failed",
+                    "WinGet inventory incomplete — cannot confirm no pending application upgrades.",
+                    NextScanDue(DateTime.Now, policy));
+                ActivityLog.TryWrite(
+                    "ApplicationsAutomation",
+                    "ScanFailed",
+                    new { scan.WingetInventoryEstablished, Actionable = matches.Count, Total = scan.Updates.Count },
+                    mode: "Automatic",
+                    source: "TrayAgent");
+                AgentLog.Write("Applications automation: WinGet inventory incomplete with no actionable application updates.");
+                return;
+            }
+
             if (matches.Count == 0)
             {
                 CategoryPromptState.Clear(Category);
                 WindowsAutomationStatus.WriteCategory(
-                    Category, "None pending", "No WinGet application upgrades pending.",
+                    Category, "None pending", "No application upgrades pending.",
                     NextScanDue(DateTime.Now, policy));
                 ActivityLog.TryWrite("ApplicationsAutomation", "NonePending", new { Count = 0 }, mode: "Automatic", source: "TrayAgent");
                 AgentLog.Write("Applications automation: no matching application upgrades pending.");
@@ -289,7 +318,8 @@ internal static class ApplicationAutomation
                     KB = "",
                     Title = $"{m.DisplayName} ({m.Installed} → {m.Available})",
                     Priority = m.Priority,
-                    Source = m.Source
+                    Source = m.Source,
+                    PackageManager = m.PackageManager
                 }).ToList()
             };
             prompt.Save();
@@ -301,7 +331,7 @@ internal static class ApplicationAutomation
                 NextScanDue(DateTime.Now, policy));
 
             await PresentPromptAsync(dispatcher, prompt, preferred,
-                $"{matches.Count} application upgrade(s) available via WinGet.").ConfigureAwait(false);
+                $"{matches.Count} application upgrade(s) available.").ConfigureAwait(false);
         }
         finally
         {
@@ -571,10 +601,13 @@ internal static class ApplicationAutomation
                 var meta = prompt.Updates.FirstOrDefault(u =>
                     u.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
                 string title = meta?.Title ?? id;
-                return new InstallationQueueItem("WinGet", title);
+                string source = string.IsNullOrWhiteSpace(meta?.PackageManager)
+                    ? ApplicationPackageManagers.WinGet
+                    : meta!.PackageManager;
+                return new InstallationQueueItem(source, title);
             }).ToList();
 
-            AgentLog.Write($"Applications install helper: installing {ids.Count} queued WinGet package(s).");
+            AgentLog.Write($"Applications install helper: installing {ids.Count} queued application package(s).");
             var manager = new InstallationManagerWindow(queue, unattended: true)
             {
                 Title = "Update Express – Applications installation",
@@ -609,20 +642,30 @@ internal static class ApplicationAutomation
                         bool norwegian = AppLanguage.IsNorwegian;
                         var metaForSource = prompt.Updates.FirstOrDefault(u =>
                             u.UpdateId.Equals(id, StringComparison.OrdinalIgnoreCase));
-                        var upgraded = await WingetReader.UpgradeWithAllUsersRetryAsync(
+                        string managerName = string.IsNullOrWhiteSpace(metaForSource?.PackageManager)
+                            ? ApplicationPackageManagers.WinGet
+                            : metaForSource!.PackageManager;
+                        var app = new AppUpdate(
+                            metaForSource?.Title ?? id,
                             id,
+                            "",
+                            "",
+                            metaForSource?.Source ?? "",
+                            managerName);
+                        var upgraded = await ApplicationPackageUpgrader.UpgradeAsync(
+                            app,
                             timeout.Token,
-                            beforeElevatedRetry: () => manager.SetStage(norwegian
+                            beforeElevatedWingetRetry: () => manager.SetStage(norwegian
                                 ? id + " er installert for alle brukere. Godta administrator for å oppdatere den kopien…"
-                                : id + " is installed for all users. Approve administrator access to update that copy…"),
-                            listedSource: metaForSource?.Source).ConfigureAwait(true);
+                                : id + " is installed for all users. Approve administrator access to update that copy…")).ConfigureAwait(true);
                         int code = upgraded.ExitCode;
                         string output = upgraded.Output;
                         AgentLog.Write($"Applications install {id}: exit={code}");
                         if (!string.IsNullOrWhiteSpace(output))
                             AgentLog.Write("Applications install output: " + output.Trim());
 
-                        bool osReboot = WingetReader.IndicatesOsRebootRequired(code, upgraded.OutputForClassification);
+                        bool osReboot = ApplicationPackageManagers.IsWinGet(managerName) &&
+                            WingetReader.IndicatesOsRebootRequired(code, upgraded.ClassificationOutput);
                         string itemTitle = queue[i].Name;
                         if (code == 0 || osReboot)
                         {
@@ -634,7 +677,9 @@ internal static class ApplicationAutomation
                         }
                         else
                         {
-                            var (state, tip, notice) = WingetReader.DescribeUpgradeFailure(code, id, norwegian, output, upgraded.AdminAttempted, upgraded.OutputForClassification);
+                            var (state, tip, notice) = ApplicationPackageManagers.IsWinGet(managerName)
+                                ? WingetReader.DescribeUpgradeFailure(code, id, norwegian, output, upgraded.AdminAttempted, upgraded.ClassificationOutput)
+                                : ("Failed (exit " + code + ")", output.Trim(), (string?)null);
                             manager.CompleteItem(i, state, true, tip);
                             CategoryPromptState.MarkInstallQueueItemDone(Category, id, success: false);
                             UnattendedUntilClear.RecordItem(id, itemTitle, DisplayName, success: false,
@@ -752,8 +797,11 @@ internal static class ApplicationAutomation
 
                 try
                 {
-                    var rescan = await WingetReader.ScanAsync().ConfigureAwait(true);
-                    WingetAvailableCache.Write(rescan.Updates, rescan.Raw);
+                    var rescan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(true);
+                    if (ApplicationUpdateScanner.ShouldWriteAvailableCache(rescan))
+                        WingetAvailableCache.Write(rescan.Updates, rescan.CombinedRaw);
+                    else
+                        AgentLog.Write("Applications install helper: post-install rescan inventory incomplete — kept previous application cache.");
                 }
                 catch (Exception ex)
                 {

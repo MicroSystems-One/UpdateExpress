@@ -16,6 +16,8 @@ public sealed class PromptUpdateItem
     public string HardwareId { get; set; } = "";
     /// <summary>WinGet package source from the scan, such as winget or msstore. Empty for Windows updates and older prompts.</summary>
     public string Source { get; set; } = "";
+    /// <summary>WinGet, Chocolatey, Scoop, or npm. Empty or WinGet for older prompts.</summary>
+    public string PackageManager { get; set; } = "";
 }
 
 /// <summary>Persisted download+prompt queue for an automation category (critical/general/drivers/applications).</summary>

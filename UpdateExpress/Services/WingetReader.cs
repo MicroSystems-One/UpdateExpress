@@ -5,11 +5,15 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UpdateExpress.Models;
 namespace UpdateExpress.Services;
-public sealed class AppUpdate(string name, string id, string installed, string available, string source = "")
+public sealed class AppUpdate(string name, string id, string installed, string available, string source = "", string packageManager = ApplicationPackageManagers.WinGet)
 {
  public string Name { get; } = name; public string Id { get; } = id; public string Installed { get; } = installed; public string Available { get; } = available; public bool IsSelected { get; set; }
  /// <summary>WinGet package source from the scan table, such as winget or msstore. Empty when the scan did not record one.</summary>
  public string Source { get; } = source ?? "";
+ /// <summary>Package manager that reported this upgrade: WinGet, Chocolatey, Scoop, or npm.</summary>
+ public string PackageManager { get; } = string.IsNullOrWhiteSpace(packageManager) ? ApplicationPackageManagers.WinGet : packageManager.Trim();
+ /// <summary>Source label for the Applications grid.</summary>
+ public string SourceDisplay => ApplicationPackageManagers.DisplayLabel(PackageManager, Source);
  public string KB => "";
  public string VersionSummary => $"{Installed} → {Available}";
  public string VersionDetails => $"Installed: {Installed} | Available: {Available}";
