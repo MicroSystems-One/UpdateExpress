@@ -12,6 +12,18 @@ public static class ApplicationPackageManagers
         string.IsNullOrWhiteSpace(manager) ||
         string.Equals(manager, WinGet, StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsChocolatey(string? manager) =>
+        string.Equals(manager, Chocolatey, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Chocolatey reports 3010 and 1641 as successful upgrades that need a restart.</summary>
+    internal static bool IsSuccessfulUpgradeExit(string? manager, int exitCode) =>
+        exitCode == 0 || (IsChocolatey(manager) && exitCode is 3010 or 1641);
+
+    internal static bool IndicatesRebootRequired(string? manager, int exitCode, string? classificationOutput) =>
+        IsWinGet(manager)
+            ? WingetReader.IndicatesOsRebootRequired(exitCode, classificationOutput)
+            : IsChocolatey(manager) && exitCode is 3010 or 1641;
+
     /// <summary>Label shown in the Applications grid (WinGet community source stays in <paramref name="wingetChannel"/>).</summary>
     public static string DisplayLabel(string packageManager, string wingetChannel = "")
     {

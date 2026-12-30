@@ -519,7 +519,7 @@ internal static class UnattendedUntilClear
                         if (ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, apps.Count))
                         {
                             appsScanOk = false;
-                            AgentLog.Write("Unattended until-clear: WinGet inventory incomplete — cannot treat machine as clear.");
+                            AgentLog.Write("Unattended until-clear: application inventory incomplete — cannot treat machine as clear.");
                         }
                     }
                 }

@@ -282,7 +282,7 @@ internal static class ApplicationAutomation
                 WindowsAutomationStatus.WriteCategory(
                     Category,
                     "Failed",
-                    "WinGet inventory incomplete — cannot confirm no pending application upgrades.",
+                    "Application inventory incomplete — cannot confirm no pending application upgrades.",
                     NextScanDue(DateTime.Now, policy));
                 ActivityLog.TryWrite(
                     "ApplicationsAutomation",
@@ -290,7 +290,7 @@ internal static class ApplicationAutomation
                     new { scan.WingetInventoryEstablished, Actionable = matches.Count, Total = scan.Updates.Count },
                     mode: "Automatic",
                     source: "TrayAgent");
-                AgentLog.Write("Applications automation: WinGet inventory incomplete with no actionable application updates.");
+                AgentLog.Write("Applications automation: application inventory incomplete with no actionable application updates.");
                 return;
             }
 
@@ -664,10 +664,10 @@ internal static class ApplicationAutomation
                         if (!string.IsNullOrWhiteSpace(output))
                             AgentLog.Write("Applications install output: " + output.Trim());
 
-                        bool osReboot = ApplicationPackageManagers.IsWinGet(managerName) &&
-                            WingetReader.IndicatesOsRebootRequired(code, upgraded.ClassificationOutput);
+                        bool osReboot = ApplicationPackageManagers.IndicatesRebootRequired(
+                            managerName, code, upgraded.ClassificationOutput);
                         string itemTitle = queue[i].Name;
-                        if (code == 0 || osReboot)
+                        if (ApplicationPackageManagers.IsSuccessfulUpgradeExit(managerName, code) || osReboot)
                         {
                             ok++;
                             manager.CompleteItem(i, osReboot ? "Completed (restart needed)" : "Completed", false);

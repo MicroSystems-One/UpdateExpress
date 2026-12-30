@@ -48,9 +48,33 @@ public class ApplicationPackageSourceTests
     {
         var psi = ExternalPackageProcess.BuildStartInfo(@"C:\Program Files\nodejs\npm.cmd", new[] { "outdated", "-g" });
         Assert.Equal("cmd.exe", psi.FileName);
-        Assert.Equal("/c", psi.ArgumentList[1]);
-        Assert.Equal(@"C:\Program Files\nodejs\npm.cmd", psi.ArgumentList[2]);
-        Assert.Equal("outdated", psi.ArgumentList[3]);
+        Assert.Contains("/s /c", psi.Arguments, StringComparison.Ordinal);
+        Assert.Contains("\"C:\\Program Files\\nodejs\\npm.cmd\"", psi.Arguments, StringComparison.Ordinal);
+        Assert.Contains("\"outdated\"", psi.Arguments, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Cmd_shim_under_program_files_x86_keeps_the_quoted_path()
+    {
+        string arguments = ExternalPackageProcess.BuildCmdArguments(
+            @"C:\Program Files (x86)\nodejs\npm.cmd",
+            new[] { "outdated", "-g", "--json" });
+        Assert.Equal(
+            "/d /s /c \"\"C:\\Program Files (x86)\\nodejs\\npm.cmd\" \"outdated\" \"-g\" \"--json\"\"",
+            arguments);
+    }
+
+    [Fact]
+    public void Chocolatey_reboot_exit_codes_count_as_successful_upgrades()
+    {
+        Assert.True(ApplicationPackageManagers.IsSuccessfulUpgradeExit(ApplicationPackageManagers.Chocolatey, 0));
+        Assert.True(ApplicationPackageManagers.IsSuccessfulUpgradeExit(ApplicationPackageManagers.Chocolatey, 3010));
+        Assert.True(ApplicationPackageManagers.IsSuccessfulUpgradeExit(ApplicationPackageManagers.Chocolatey, 1641));
+        Assert.False(ApplicationPackageManagers.IsSuccessfulUpgradeExit(ApplicationPackageManagers.Chocolatey, 1));
+        Assert.False(ApplicationPackageManagers.IsSuccessfulUpgradeExit(ApplicationPackageManagers.Npm, 3010));
+        Assert.True(ApplicationPackageManagers.IndicatesRebootRequired(ApplicationPackageManagers.Chocolatey, 3010, ""));
+        Assert.True(ApplicationPackageManagers.IndicatesRebootRequired(ApplicationPackageManagers.Chocolatey, 1641, ""));
+        Assert.False(ApplicationPackageManagers.IndicatesRebootRequired(ApplicationPackageManagers.Npm, 3010, ""));
     }
 
     [Fact]
@@ -258,6 +282,36 @@ public class ApplicationPackageSourceTests
         Assert.True(ApplicationUpdateScanner.CanReportNoApplicationUpgradesPending(
             new ApplicationScanResult([], "", "", [], true, WingetInventoryEstablished: true),
             0));
+    }
+
+    [Fact]
+    public void Failed_extra_source_blocks_empty_and_verified_outcomes()
+    {
+        var scan = new ApplicationScanResult(
+            [],
+            "",
+            "",
+            ["npm exited with code 1; results may be incomplete."],
+            ApplicationInventoryEstablished: true,
+            WingetInventoryEstablished: true,
+            ExtraSourcesEstablished: false);
+        Assert.False(ApplicationUpdateScanner.ShouldPersistApplicationScan(scan));
+        Assert.True(ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, 0));
+        Assert.False(ApplicationUpdateScanner.CanReportNoApplicationUpgradesPending(scan, 0));
+        Assert.False(ApplicationUpdateScanner.ShouldReconcileApplicationsPrompt(scan));
+        Assert.True(ApplicationUpdateScanner.RequiresVisibleApplicationScanCaveat(scan, resultsPersisted: false));
+        var notice = ApplicationUpdateScanner.ResolveVisibleApplicationScanNotice(scan, resultsPersisted: false);
+        Assert.NotNull(notice);
+        Assert.Contains("incomplete", notice!.TitleEnglish, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(
+            "Not verified",
+            ApplicationUpdateScanner.ResolveInstallVerificationState(
+                wingetInventoryEstablished: true,
+                remainsInUpgradeList: false,
+                isVerifyingState: true,
+                "Completed",
+                "Not verified",
+                extraSourcesEstablished: false));
     }
 
     [Fact]

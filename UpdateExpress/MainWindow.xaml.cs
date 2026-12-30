@@ -1107,7 +1107,7 @@ public partial class MainWindow : Window
     {
         string text = Ui(notice.TitleEnglish);
         if (string.IsNullOrWhiteSpace(notice.DetailEnglish)) return text;
-        string detail = notice.DetailEnglish == "WinGet scan failed; other sources may still list updates."
+        string detail = notice.DetailEnglish is "WinGet scan failed; other sources may still list updates."
             ? Ui(notice.DetailEnglish)
             : notice.DetailEnglish;
         return text + " " + detail;
@@ -1275,8 +1275,9 @@ public partial class MainWindow : Window
                 catch (Exception ex) { code = -1; output = ex.Message; classificationOutput = output; }
                 var record = new { Timestamp = DateTimeOffset.Now, app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output };
                 File.AppendAllText(logPath, JsonSerializer.Serialize(record) + Environment.NewLine, Encoding.UTF8);
-                ActivityLog.TryWrite("WinGetUpgrade", code == 0 ? "Command completed - verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output }, source: "WinGet", runId: activityRunId);
-                if (code == 0)
+                bool upgradeOk = ApplicationPackageManagers.IsSuccessfulUpgradeExit(app.PackageManager, code);
+                ActivityLog.TryWrite("WinGetUpgrade", upgradeOk ? "Command completed - verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output }, source: "WinGet", runId: activityRunId);
+                if (upgradeOk)
                     logs.Add($"{app.Name}: Command completed");
                 else if (output.StartsWith("Compatibility rejected:", StringComparison.Ordinal))
                     logs.Add($"{app.Name}: {output}");
@@ -1295,7 +1296,7 @@ public partial class MainWindow : Window
                 ActivityLog.TryWrite("WinGetUpgrade", "Completed", new { Count = selected.Count, Remaining = scan.Updates.Count, persisted }, source: "Applications", runId: activityRunId);
                 string refreshNote = persisted
                     ? $"\n\nAvailable after refresh: {scan.Updates.Count}."
-                    : "\n\nPost-install refresh did not replace application results (WinGet inventory incomplete).";
+                    : "\n\nPost-install refresh did not replace application results (application inventory incomplete).";
                 if (!scan.WingetInventoryEstablished && scan.Updates.Count > 0)
                     refreshNote += " " + Ui("WinGet scan failed; other sources may still list updates.");
                 UiPrompt.Show(this, string.Join("\n", logs) + refreshNote + "\nLog: " + logPath, "Application installation results", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -4880,8 +4881,9 @@ public partial class MainWindow : Window
                     output = ex.Message.StartsWith("Compatibility rejected:", StringComparison.Ordinal) ? ex.Message : ex.ToString();
                     classificationOutput = output;
                 }
-                Log(app.PackageManager, code == 0 ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
-                if (code == 0)
+                bool upgradeOk = ApplicationPackageManagers.IsSuccessfulUpgradeExit(app.PackageManager, code);
+                Log(app.PackageManager, upgradeOk ? "Verification pending" : "Failed", new { app.Name, app.Id, app.Installed, app.Available, ExitCode = code, Output = output });
+                if (upgradeOk)
                     manager.CompleteItem(idx, verifyingLabel, false);
                 else if (output.StartsWith("Compatibility rejected:", StringComparison.Ordinal))
                     manager.CompleteItem(idx, Ui("Rejected"), true, output);
@@ -5011,7 +5013,7 @@ public partial class MainWindow : Window
                     bool persisted = TryPersistApplicationScanResult(scan);
                     if (!persisted)
                     {
-                        manager.SetStage(Ui("Application verification skipped — WinGet inventory incomplete."));
+                        manager.SetStage(Ui("Application verification skipped — application inventory incomplete."));
                         for (int i = 0; i < apps.Count; i++)
                         {
                             int qi = software.Count + drivers.Count + i;
@@ -5035,16 +5037,19 @@ public partial class MainWindow : Window
                                 remains,
                                 verifying,
                                 completedLabel,
-                                notVerifiedLabel);
+                                notVerifiedLabel,
+                                scan.ExtraSourcesEstablished);
                             manager.CompleteItem(qi, next, InstallationManagerWindow.IsUnverifiedState(next));
                             Log("WinGet",
-                                !scan.WingetInventoryEstablished
-                                    ? "Not verified (WinGet inventory incomplete)"
+                                !scan.WingetInventoryEstablished || !scan.ExtraSourcesEstablished
+                                    ? "Not verified (application inventory incomplete)"
                                     : remains ? "Not verified" : "Verified absent from upgrade list",
                                 new { item.app.Id, item.app.Available });
                         }
                         if (!scan.WingetInventoryEstablished)
                             manager.SetNotice(Ui("WinGet scan failed during application verification."));
+                        else if (!scan.ExtraSourcesEstablished)
+                            manager.SetNotice(Ui("Application scan incomplete during verification."));
                     }
                 }
                 catch (TimeoutException tex)

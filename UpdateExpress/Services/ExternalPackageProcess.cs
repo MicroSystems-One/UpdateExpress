@@ -92,11 +92,10 @@ internal static class ExternalPackageProcess
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8
             };
-            cmd.ArgumentList.Add("/d");
-            cmd.ArgumentList.Add("/c");
-            cmd.ArgumentList.Add(fileName);
-            foreach (var arg in arguments)
-                cmd.ArgumentList.Add(arg);
+            // /s strips the outer quotes and leaves the quoted shim path intact.
+            // Paths such as Program Files (x86) contain parentheses, which defeat
+            // cmd's quote-preservation rule when the command string is not wrapped.
+            cmd.Arguments = BuildCmdArguments(fileName, arguments);
             return cmd;
         }
 
@@ -112,5 +111,25 @@ internal static class ExternalPackageProcess
         foreach (var arg in arguments)
             direct.ArgumentList.Add(arg);
         return direct;
+    }
+
+    internal static string BuildCmdArguments(string fileName, IReadOnlyList<string> arguments)
+    {
+        var command = new StringBuilder("/d /s /c \"");
+        command.Append(QuoteCmdToken(fileName));
+        foreach (var arg in arguments)
+        {
+            command.Append(' ');
+            command.Append(QuoteCmdToken(arg));
+        }
+        command.Append('"');
+        return command.ToString();
+    }
+
+    private static string QuoteCmdToken(string value)
+    {
+        if (value.IndexOfAny(['"', '\r', '\n']) >= 0)
+            throw new InvalidOperationException("Package manager command cannot contain quotes or line breaks.");
+        return "\"" + value + "\"";
     }
 }
