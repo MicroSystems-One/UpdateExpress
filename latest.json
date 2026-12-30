@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-29T14:27:58Z",
-    "sha256":  "81e93841a71654cbb836aa7a00cd3ae7158271885342a6c2914517bf46cce571",
-    "releaseNotes":  "Når en oppdaget virtuell maskin mangler et ekte firmware-serienummer, bruker Update Express den stabile SMBIOS-UUID-en som serienummer på oversikten og i begge QR-kodene. Et ekte serienummer beholdes. En fysisk PC uten serienummer forblir tom. PR #273. Tip ac90bc7c15441bfe9bf26e0b55eeb5396e8a8549. Keep 0.7.3.16 and 0.7.3.15 for rollback.",
-    "version":  "0.7.3.17",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.17/UpdateExpress_v0.7.3.17.exe"
+    "publishedAt":  "2026-12-30T13:31:40Z",
+    "sha256":  "9ac0fb8c99be6549fb055c5f18be0565c534ec745c2cd08dc2d976248ec7d829",
+    "releaseNotes":  "Venstre meny er gruppert og merket. Debloat er ny. Oppsettveiviseren er restylet, og de gamle valgene er beholdt. Microsoft Defender og brannmurstatus står sentrert i toppfeltet. Internett, TCP, WUA, proxy, HCP og UHP ligger midlertidig under Innstillinger. Oppsettvinduet og hovedvinduet har avrundede hjørner, og maksimerte vinduer holder seg innenfor arbeidsområdet. Vedlikehold viser de lagrede klokkene 08:00–16:00 og installasjon 17:00. PR #274. Tip f7f150ac220ca17106f4f4d194fd7c7d438a2dd0. Keep 0.7.3.17 and 0.7.3.16 for rollback.",
+    "version":  "0.7.3.18",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.18/UpdateExpress_v0.7.3.18.exe"
 }
