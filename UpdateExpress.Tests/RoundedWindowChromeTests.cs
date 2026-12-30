@@ -50,6 +50,9 @@ public class RoundedWindowChromeTests
         Assert.Contains("RoundedWindowChrome.UsesTransparency(window) ? Brushes.Transparent : ShellChrome.Canvas", theme);
         Assert.Contains("WindowCornerRadius = RoundedWindowChrome.CornerRadiusValue", shell);
         Assert.Contains("x:Name=\"HeaderProtectionStatus\" Orientation=\"Horizontal\"", xaml);
+        Assert.Contains("x:Name=\"HeaderProtectionStatus\"", xaml);
+        Assert.Contains("Visibility=\"Collapsed\"", xaml.Substring(xaml.IndexOf("x:Name=\"HeaderProtectionStatus\"", StringComparison.Ordinal), 220));
+        Assert.Contains("centerFrame.Visibility = Visibility.Visible", chrome);
         Assert.DoesNotContain("HeaderProtectionStatus\" Grid.Row=\"1\"", xaml);
         Assert.Equal("Minimer", UpdateExpress.Services.UiStrings.Norwegian["Minimize"]);
         Assert.Equal("Maksimer", UpdateExpress.Services.UiStrings.Norwegian["Maximize"]);

@@ -293,6 +293,7 @@ internal static class RoundedWindowChrome
             {
                 centerFrame.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
                 centerFrame.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+                centerFrame.Visibility = Visibility.Visible;
             }
             centerHost.Children.Add(center);
             bar.Children.Add(centerHost);

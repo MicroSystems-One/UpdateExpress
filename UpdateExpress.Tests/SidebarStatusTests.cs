@@ -150,6 +150,7 @@ public class SidebarStatusTests
 
         string protectionBlock = xaml.Substring(protection, 2600);
         Assert.Contains("x:Name=\"HeaderProtectionStatus\" Orientation=\"Horizontal\"", protectionBlock);
+        Assert.Contains("Visibility=\"Collapsed\"", protectionBlock);
         Assert.Contains("x:Name=\"DefenderShield\"", protectionBlock);
         Assert.Contains("x:Name=\"NavStatusDefenderName\" Text=\"Microsoft Defender\"", protectionBlock);
         Assert.Contains("x:Name=\"DefenderRefreshButton\"", protectionBlock);
