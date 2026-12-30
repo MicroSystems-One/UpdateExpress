@@ -17,8 +17,10 @@ public class SidebarStatusFontTests
         Assert.Contains("<Setter Property=\"FontSize\" Value=\"16\"/>", navStyle);
         Assert.DoesNotContain("FontWeight", navStyle.Substring(0, navStyle.IndexOf("<ControlTemplate", StringComparison.Ordinal)));
 
+        Assert.Contains("x:Name=\"NavYourComputerLabel\" Text=\"Your computer\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
         Assert.Contains("x:Name=\"NavThisPcLabel\" Text=\"This PC\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
         Assert.Contains("x:Name=\"NavDriveHealthLabel\" Text=\"Harddrive status\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
+        Assert.Contains("x:Name=\"NavSystemCleanerLabel\" Text=\"System cleaner\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
         Assert.DoesNotContain("x:Name=\"NavThisPcLabel\" Text=\"This PC\" FontSize=\"16\" FontWeight=", xaml);
         Assert.DoesNotContain("x:Name=\"NavDriveHealthLabel\" Text=\"Harddrive status\" FontSize=\"16\" FontWeight=", xaml);
 

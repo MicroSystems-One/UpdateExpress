@@ -83,6 +83,25 @@ internal static class PcHardwareReader
         };
     }
 
+    /// <summary>
+    /// CPU, memory, and local drives only. Used by the Your computer dashboard
+    /// so a refresh does not wait on temperatures, fans, or firmware.
+    /// </summary>
+    internal static Snapshot ReadLive()
+    {
+        var memory = Try(ReadMemoryStatus);
+        var cpuUsage = Try(ReadCpuUsage);
+        return new Snapshot
+        {
+            MemoryInstalledBytes = Try(ReadInstalledMemory),
+            MemoryVisibleBytes = memory?.Total,
+            MemoryUsedBytes = memory?.Used,
+            Drives = Try(ReadDrives) ?? Array.Empty<DriveUse>(),
+            CpuUsagePercent = cpuUsage?.First,
+            CpuUsagePercentSecond = cpuUsage?.Second
+        };
+    }
+
     internal static string Unavailable(bool norwegian) => norwegian ? "Ikke tilgjengelig" : "Not available";
 
     internal static Display Describe(Snapshot s, bool norwegian)
@@ -229,7 +248,7 @@ internal static class PcHardwareReader
         return new Row(value, norwegian ? "Minnebruk, brukt og totalt, slik Windows oppgir det." : "Memory use, used and total, as Windows reports it.", true);
     }
 
-    private static DriveUse? SystemDrive(Snapshot s) =>
+    internal static DriveUse? SystemDrive(Snapshot s) =>
         s.Drives.FirstOrDefault(d => d.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase))
         ?? s.Drives.FirstOrDefault();
 

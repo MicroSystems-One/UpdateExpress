@@ -23,20 +23,28 @@ public class ToolPageRepeatedTitleTests
         Assert.Contains("AppSubtitle.Visibility = updatesPage || IsToolPage(_shellPage) || _shellPage == \"health\"", shell);
         Assert.DoesNotContain("x:Name=\"HealthStatusHeading\"", xaml);
 
+        Assert.Contains("\"yourcomputer\" => \"Live CPU, memory, and free space while this page is open\"", shell);
         Assert.Contains("\"thispc\" => \"PC information\"", shell);
         Assert.Contains("\"overview\" => \"About Update Express vs Windows Update\"", shell);
         Assert.Contains("\"security\" => \"Security Overview\"", shell);
         Assert.Contains("\"internet\" => \"Internet test\"", shell);
         Assert.Contains("\"drives\" => \"Harddrive status\"", shell);
+        Assert.Contains("\"cleaner\" => \"System cleaner\"", shell);
+        Assert.Contains("\"cleaner\" => \"Scan and clean junk files\"", shell);
         Assert.Contains("\"fixit\" => \"Fix update issues\"", shell);
         Assert.Contains("\"proxy\" => \"Proxy settings\"", shell);
         Assert.Contains("\"settings\" => \"Settings\"", shell);
 
+        Assert.Equal("Din datamaskin", UiStrings.Norwegian["Your computer"]);
         Assert.Equal("Denne PCen", UiStrings.Norwegian["This PC"]);
+        Assert.Equal("Live CPU, minne og ledig plass mens siden er åpen",
+            UiStrings.Norwegian["Live CPU, memory, and free space while this page is open"]);
         Assert.Equal("PC-informasjon", UiStrings.Norwegian["PC information"]);
         Assert.Equal("Sikkerhetsoversikt", UiStrings.Norwegian["Security Overview"]);
         Assert.Equal("Internett-test", UiStrings.Norwegian["Internet test"]);
         Assert.Equal("Harddisk status", UiStrings.Norwegian["Harddrive status"]);
+        Assert.Equal("Systemrens", UiStrings.Norwegian["System cleaner"]);
+        Assert.Equal("Søk etter og fjern søppelfiler", UiStrings.Norwegian["Scan and clean junk files"]);
         Assert.Equal("Fiks oppdateringsproblemer", UiStrings.Norwegian["Fix update issues"]);
         Assert.Equal("Proxy-innstillinger", UiStrings.Norwegian["Proxy settings"]);
         Assert.Equal("Innstillinger", UiStrings.Norwegian["Settings"]);
