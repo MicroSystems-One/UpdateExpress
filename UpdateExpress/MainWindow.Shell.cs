@@ -8,11 +8,13 @@ public partial class MainWindow
 {
     private string _shellPage = "updates";
     private bool _navCollapsed;
-    private bool _homeGroupExpanded = true;
-    private bool _updatesGroupExpanded = true;
-    private bool _protectionGroupExpanded = true;
-    private bool _storageGroupExpanded = true;
-    private bool _toolsGroupExpanded = true;
+    private bool _homeGroupExpanded;
+    private bool _updatesGroupExpanded;
+    private bool _protectionGroupExpanded;
+    private bool _storageGroupExpanded;
+    private bool _toolsGroupExpanded;
+    /// <summary>Startup keeps every group closed, even when the Updates page is showing.</summary>
+    private bool _navGroupOpenedByUser;
     private PcInfoView? _thisPcView;
     private SecurityOverviewView? _securityView;
     private NetworkInternetView? _internetView;
@@ -82,8 +84,20 @@ public partial class MainWindow
             ShowShellPage(collapsedPage);
             return;
         }
-        expanded = !expanded;
+        bool opening = !expanded;
+        CloseNavGroups();
+        expanded = opening;
+        _navGroupOpenedByUser = true;
         ApplyNavCollapsed();
+    }
+
+    private void CloseNavGroups()
+    {
+        _homeGroupExpanded = false;
+        _updatesGroupExpanded = false;
+        _protectionGroupExpanded = false;
+        _storageGroupExpanded = false;
+        _toolsGroupExpanded = false;
     }
 
     private void NavToggle_Click(object sender, RoutedEventArgs e)
@@ -561,11 +575,15 @@ public partial class MainWindow
 
     private void ExpandNavGroupForPage(string page)
     {
+        // The Updates page is the startup page. Keep the menu closed until a group is opened.
+        if (!_navGroupOpenedByUser) return;
+        if (page is "debloat" or "settings" or "overview") return;
+        CloseNavGroups();
         if (page is "thispc" or "health") _homeGroupExpanded = true;
-        if (page is "updates" or "complete") _updatesGroupExpanded = true;
-        if (page == "security") _protectionGroupExpanded = true;
-        if (page == "drives") _storageGroupExpanded = true;
-        if (page is "maintenance" or "internet" or "fixit" or "proxy") _toolsGroupExpanded = true;
+        else if (page is "updates" or "complete") _updatesGroupExpanded = true;
+        else if (page == "security") _protectionGroupExpanded = true;
+        else if (page == "drives") _storageGroupExpanded = true;
+        else if (page is "maintenance" or "internet" or "fixit" or "proxy") _toolsGroupExpanded = true;
     }
 
     /// <summary>Internett-test keeps the title and info icon, with Start on that same line.</summary>

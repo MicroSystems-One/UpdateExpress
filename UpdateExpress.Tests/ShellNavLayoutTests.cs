@@ -62,6 +62,45 @@ public class ShellNavLayoutTests
         Assert.Equal("Fjern valgte", UiStrings.Norwegian["Remove selected"]);
     }
 
+    [Fact]
+    public void Nav_groups_start_closed_and_only_one_group_opens_at_a_time()
+    {
+        string root = RepoRoot();
+        string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml"));
+
+        Assert.Contains("private bool _homeGroupExpanded;", shell);
+        Assert.Contains("private bool _updatesGroupExpanded;", shell);
+        Assert.Contains("private bool _protectionGroupExpanded;", shell);
+        Assert.Contains("private bool _storageGroupExpanded;", shell);
+        Assert.Contains("private bool _toolsGroupExpanded;", shell);
+        Assert.DoesNotContain("_homeGroupExpanded = true;", ReadNavGroupDefaults(shell));
+        Assert.DoesNotContain("_updatesGroupExpanded = true;", ReadNavGroupDefaults(shell));
+        Assert.DoesNotContain("_protectionGroupExpanded = true;", ReadNavGroupDefaults(shell));
+        Assert.DoesNotContain("_storageGroupExpanded = true;", ReadNavGroupDefaults(shell));
+        Assert.DoesNotContain("_toolsGroupExpanded = true;", ReadNavGroupDefaults(shell));
+
+        Assert.Contains("CloseNavGroups();", shell);
+        Assert.Contains("bool opening = !expanded;", shell);
+        Assert.Contains("expanded = opening;", shell);
+        Assert.Contains("_navGroupOpenedByUser = true;", shell);
+        Assert.Contains("if (!_navGroupOpenedByUser) return;", shell);
+        Assert.Contains("if (page is \"debloat\" or \"settings\" or \"overview\") return;", shell);
+
+        Assert.Contains("x:Name=\"NavDebloatButton\"", xaml);
+        Assert.Contains("x:Name=\"NavSettingsButton\"", xaml);
+        Assert.Contains("x:Name=\"NavOverviewButton\"", xaml);
+        Assert.Contains("Text=\"&#xE70D;\"", xaml);
+    }
+
+    private static string ReadNavGroupDefaults(string shell)
+    {
+        int start = shell.IndexOf("private bool _homeGroupExpanded", StringComparison.Ordinal);
+        int end = shell.IndexOf("private bool _navGroupOpenedByUser", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        return shell.Substring(start, end - start);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
