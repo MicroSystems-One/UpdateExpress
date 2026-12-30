@@ -3212,12 +3212,7 @@ public partial class MainWindow : Window
             {
                 // ScanButton caption lives on ScanButtonLabel; skip string-Content Tag restore.
                 if (!ReferenceEquals(control, ScanButton))
-                {
-                    if (control.Tag is not string original) { original = content; control.Tag = original; }
-                    var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
-                    if (match != null)
-                        control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, _schedule.Language)) : original;
-                }
+                    ApplyContentControlLanguage(control, norwegian, _schedule.Language, content);
             }
             if (element is System.Windows.Controls.MenuItem menu && menu.Header is string menuHeader)
             {
@@ -3351,6 +3346,36 @@ public partial class MainWindow : Window
         StabilizeFilterTabSizes();
         UpdatesGrid.Items.Refresh();
         AppsGrid.Items.Refresh();
+    }
+
+    /// <summary>
+    /// Translate a ContentControl caption. Clock, interval, and countdown items keep
+    /// integer Tags; only a null or string Tag stores the English original.
+    /// </summary>
+    internal static void ApplyContentControlLanguage(
+        System.Windows.Controls.ContentControl control,
+        bool norwegian,
+        string language,
+        string? content = null)
+    {
+        content ??= control.Content as string;
+        if (control is null || content is null) return;
+
+        string original;
+        if (control.Tag is string tagged)
+        {
+            original = tagged;
+        }
+        else
+        {
+            original = content;
+            if (control.Tag is null)
+                control.Tag = original;
+        }
+
+        var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
+        if (match != null)
+            control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, language)) : original;
     }
 
     private void RefreshAppChromeLanguage()
