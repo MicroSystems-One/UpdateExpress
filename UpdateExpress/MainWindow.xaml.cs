@@ -1090,6 +1090,34 @@ public partial class MainWindow : Window
         ApplicationUpdateScanner.ScanAllAsync(
             checkpoint => Dispatcher.Invoke(() => ReportApplicationScanCheckpoint(checkpoint)));
 
+    private bool TryPersistApplicationScanResult(ApplicationScanResult result, bool reconcilePrompt = true)
+    {
+        if (!ApplicationUpdateScanner.ShouldPersistApplicationScan(result))
+            return false;
+        WingetAvailableCache.Write(result.Updates, result.CombinedRaw);
+        ApplyAppScanResult(result.Updates, result.CombinedRaw);
+        if (reconcilePrompt)
+            ReconcileApplicationsPromptWithScan(result.Updates);
+        return true;
+    }
+
+    private string FormatApplicationScanStatus(ApplicationScanResult result, string countLine)
+    {
+        string text = countLine;
+        if (!result.WingetInventoryEstablished)
+        {
+            string? wingetNote = ApplicationUpdateScanner.PrimaryWingetFailureNote(result);
+            text += " " + Ui("WinGet scan failed.");
+            if (!string.IsNullOrWhiteSpace(wingetNote))
+                text += " " + wingetNote;
+        }
+        else if (result.SkippedOrFailed.Count > 0)
+        {
+            text += " " + string.Join(" ", result.SkippedOrFailed.Take(2));
+        }
+        return text;
+    }
+
     private void ReconcileApplicationsPromptWithScan(IReadOnlyList<AppUpdate> remaining)
     {
         try
@@ -1125,13 +1153,20 @@ public partial class MainWindow : Window
         try
         {
             var result = await ScanApplicationsWithProgressAsync();
-            WingetAvailableCache.Write(result.Updates, result.CombinedRaw);
-            ApplyAppScanResult(result.Updates, result.CombinedRaw);
-            ReconcileApplicationsPromptWithScan(result.Updates);
-            HealthSummary.Text = CategorySummary() + $"\nHistory: {_historySnapshot.Count}  |  Run Check Status for detailed history.";
-            StatusText.Text = UiFormat("Applications: {0} available updates (WinGet, Chocolatey, Scoop, npm).", result.Updates.Count);
-            if (result.SkippedOrFailed.Count > 0)
-                StatusText.Text += " " + string.Join(" ", result.SkippedOrFailed.Take(2));
+            if (TryPersistApplicationScanResult(result))
+            {
+                HealthSummary.Text = CategorySummary() + $"\nHistory: {_historySnapshot.Count}  |  Run Check Status for detailed history.";
+                StatusText.Text = FormatApplicationScanStatus(
+                    result,
+                    UiFormat("Applications: {0} available updates (WinGet, Chocolatey, Scoop, npm).", result.Updates.Count));
+            }
+            else
+            {
+                StatusText.Text = Ui("Application scan incomplete — previous application results kept.");
+                string? wingetNote = ApplicationUpdateScanner.PrimaryWingetFailureNote(result);
+                if (!string.IsNullOrWhiteSpace(wingetNote))
+                    StatusText.Text += " " + wingetNote;
+            }
         }
         catch (Exception ex) { UiPrompt.Show(this, Ui("Application scan error: ") + ex.Message, "Applications", MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { AppsScanButton.IsEnabled = true; UpdateAppSelection(); ScanProgressText.Visibility = Visibility.Collapsed; }
@@ -1201,11 +1236,14 @@ public partial class MainWindow : Window
             try
             {
                 var scan = await ApplicationUpdateScanner.ScanAllAsync();
-                WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
-                ApplyAppScanResult(scan.Updates, scan.CombinedRaw);
-                ReconcileApplicationsPromptWithScan(scan.Updates);
-                ActivityLog.TryWrite("WinGetUpgrade", "Completed", new { Count = selected.Count, Remaining = scan.Updates.Count }, source: "Applications", runId: activityRunId);
-                UiPrompt.Show(this, string.Join("\n", logs) + $"\n\nAvailable after refresh: {scan.Updates.Count}.\nLog: " + logPath, "Application installation results", MessageBoxButton.OK, MessageBoxImage.Information);
+                bool persisted = TryPersistApplicationScanResult(scan);
+                ActivityLog.TryWrite("WinGetUpgrade", "Completed", new { Count = selected.Count, Remaining = scan.Updates.Count, persisted }, source: "Applications", runId: activityRunId);
+                string refreshNote = persisted
+                    ? $"\n\nAvailable after refresh: {scan.Updates.Count}."
+                    : "\n\nPost-install refresh did not replace application results (WinGet inventory incomplete).";
+                if (!scan.WingetInventoryEstablished && scan.Updates.Count > 0)
+                    refreshNote += " " + Ui("WinGet scan failed; other sources may still list updates.");
+                UiPrompt.Show(this, string.Join("\n", logs) + refreshNote + "\nLog: " + logPath, "Application installation results", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
@@ -4053,14 +4091,19 @@ public partial class MainWindow : Window
                 ScanProgressText.Visibility = Visibility.Visible;
                 var apps = await ScanApplicationsWithProgressAsync();
                 ScanProgressText.Visibility = Visibility.Collapsed;
-                WingetAvailableCache.Write(apps.Updates, apps.CombinedRaw);
-                ApplyAppScanResult(apps.Updates, apps.CombinedRaw);
-                ReconcileApplicationsPromptWithScan(apps.Updates);
-                StatusText.Text = oemCount > 0
-                    ? UiFormat("Windows: {0}, drivers: {1} WUA + {2} OEM, applications: {3}.", windows.Count - driverCount, wuaDriverCount, oemCount, apps.Updates.Count)
-                    : UiFormat("Windows: {0}, drivers: {1}, applications: {2}.", windows.Count - driverCount, driverCount, apps.Updates.Count);
-                if (apps.SkippedOrFailed.Count > 0)
-                    StatusText.Text += " " + string.Join(" ", apps.SkippedOrFailed.Take(2));
+                if (TryPersistApplicationScanResult(apps))
+                {
+                    StatusText.Text = FormatApplicationScanStatus(
+                        apps,
+                        oemCount > 0
+                            ? UiFormat("Windows: {0}, drivers: {1} WUA + {2} OEM, applications: {3}.", windows.Count - driverCount, wuaDriverCount, oemCount, apps.Updates.Count)
+                            : UiFormat("Windows: {0}, drivers: {1}, applications: {2}.", windows.Count - driverCount, driverCount, apps.Updates.Count));
+                }
+                else
+                {
+                    StatusText.Text = UiFormat("Windows scan complete; application inventory incomplete (previous application results kept). {0}",
+                        ApplicationUpdateScanner.PrimaryWingetFailureNote(apps) ?? "");
+                }
             }
             catch (Exception ex)
             {
@@ -4900,21 +4943,34 @@ public partial class MainWindow : Window
                         timeoutMessage: Ui("Verification (application rescan) timed out."),
                         abandonOnTimeout: true);
                     outstandingWork.Remove(scanTask);
-                    WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
-                    ApplyAppScanResult(scan.Updates, scan.CombinedRaw);
-                    ReconcileApplicationsPromptWithScan(scan.Updates);
-                    foreach (var item in apps.Select((app, i) => new { app, i }))
+                    bool persisted = TryPersistApplicationScanResult(scan);
+                    if (!persisted)
                     {
-                        int qi = software.Count + drivers.Count + item.i;
-                        // Keep Failed/Feilet (incl. all-users MSI 1603) — do not overwrite with Not verified.
-                        if (queue[qi].State.StartsWith("Failed", StringComparison.OrdinalIgnoreCase) ||
-                            queue[qi].State.StartsWith("Feilet", StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        bool remains = scan.Updates.Any(x => x.Id.Equals(item.app.Id, StringComparison.OrdinalIgnoreCase));
-                        string next = remains ? notVerifiedLabel :
-                            InstallationManagerWindow.IsVerifyingState(queue[qi].State) ? completedLabel : notVerifiedLabel;
-                        manager.CompleteItem(qi, next, InstallationManagerWindow.IsUnverifiedState(next));
-                        Log("WinGet", remains ? "Not verified" : "Verified absent from upgrade list", new { item.app.Id, item.app.Available });
+                        manager.SetStage(Ui("Application verification skipped — WinGet inventory incomplete."));
+                        for (int i = 0; i < apps.Count; i++)
+                        {
+                            int qi = software.Count + drivers.Count + i;
+                            if (InstallationManagerWindow.IsVerifyingState(queue[qi].State))
+                                manager.CompleteItem(qi, notVerifiedLabel, true);
+                        }
+                    }
+                    else
+                    {
+                        foreach (var item in apps.Select((app, i) => new { app, i }))
+                        {
+                            int qi = software.Count + drivers.Count + item.i;
+                            // Keep Failed/Feilet (incl. all-users MSI 1603) — do not overwrite with Not verified.
+                            if (queue[qi].State.StartsWith("Failed", StringComparison.OrdinalIgnoreCase) ||
+                                queue[qi].State.StartsWith("Feilet", StringComparison.OrdinalIgnoreCase))
+                                continue;
+                            bool remains = scan.Updates.Any(x => x.Id.Equals(item.app.Id, StringComparison.OrdinalIgnoreCase));
+                            string next = remains ? notVerifiedLabel :
+                                InstallationManagerWindow.IsVerifyingState(queue[qi].State) ? completedLabel : notVerifiedLabel;
+                            manager.CompleteItem(qi, next, InstallationManagerWindow.IsUnverifiedState(next));
+                            Log("WinGet", remains ? "Not verified" : "Verified absent from upgrade list", new { item.app.Id, item.app.Available });
+                        }
+                        if (!scan.WingetInventoryEstablished)
+                            manager.SetNotice(Ui("WinGet scan failed during application verification."));
                     }
                 }
                 catch (TimeoutException tex)
@@ -5005,9 +5061,8 @@ public partial class MainWindow : Window
                 try
                 {
                     if (_busy) return;
-                    WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
-                    ApplyAppScanResult(scan.Updates, scan.CombinedRaw);
-                    ReconcileApplicationsPromptWithScan(scan.Updates);
+                    if (!TryPersistApplicationScanResult(scan))
+                        return;
                     if (_activeTab is "all" or "apps") SetTab(_activeTab);
                     RefreshHealthSummary();
                 }

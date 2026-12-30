@@ -156,31 +156,38 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
-    public void Inventory_not_established_when_winget_failed_and_no_other_inventory()
+    public void Inventory_not_established_when_winget_failed_and_no_updates()
     {
         Assert.False(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
             wingetInventoryEstablished: false,
-            extraSourceInventoryEstablished: false,
             mergedUpdateCount: 0));
-        Assert.True(ApplicationUpdateScanner.ShouldTreatAsFailedInventory(
-            new ApplicationScanResult([], "", "", [], ApplicationInventoryEstablished: false)));
-        Assert.False(ApplicationUpdateScanner.ShouldWriteAvailableCache(
-            new ApplicationScanResult([], "", "", [], ApplicationInventoryEstablished: false)));
+        var scan = new ApplicationScanResult([], "", "", ["WinGet timed out"], false, WingetInventoryEstablished: false);
+        Assert.True(ApplicationUpdateScanner.ShouldTreatAsFailedInventory(scan));
+        Assert.False(ApplicationUpdateScanner.ShouldPersistApplicationScan(scan));
+        Assert.False(ApplicationUpdateScanner.ShouldWriteAvailableCache(scan));
     }
 
     [Fact]
-    public void Inventory_established_when_extra_source_scanned_or_updates_exist()
+    public void Inventory_established_when_winget_ok_or_extra_sources_found_updates()
     {
         Assert.True(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
-            wingetInventoryEstablished: false,
-            extraSourceInventoryEstablished: true,
+            wingetInventoryEstablished: true,
             mergedUpdateCount: 0));
         Assert.True(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
             wingetInventoryEstablished: false,
-            extraSourceInventoryEstablished: false,
-            mergedUpdateCount: 1));
-        Assert.True(ApplicationUpdateScanner.ShouldWriteAvailableCache(
-            new ApplicationScanResult([], "", "", [], ApplicationInventoryEstablished: true)));
+            mergedUpdateCount: 2));
+        Assert.False(ApplicationUpdateScanner.EvaluateApplicationInventoryEstablished(
+            wingetInventoryEstablished: false,
+            mergedUpdateCount: 0));
+        var partial = new ApplicationScanResult(
+            [new AppUpdate("git", "git", "1", "2", "", ApplicationPackageManagers.Chocolatey)],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: true,
+            WingetInventoryEstablished: false);
+        Assert.True(ApplicationUpdateScanner.ShouldPersistApplicationScan(partial));
+        Assert.Equal("WinGet timed out", ApplicationUpdateScanner.PrimaryWingetFailureNote(partial));
     }
 
     [Fact]

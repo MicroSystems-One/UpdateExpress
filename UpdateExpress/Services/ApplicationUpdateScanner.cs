@@ -13,8 +13,10 @@ public sealed record ApplicationScanResult(
     string CombinedRaw,
     string SummaryMessage,
     IReadOnlyList<string> SkippedOrFailed,
-    /// <summary>False when WinGet inventory failed and no other source established application inventory.</summary>
-    bool ApplicationInventoryEstablished);
+    /// <summary>True when WinGet inventory succeeded or at least one application update was found.</summary>
+    bool ApplicationInventoryEstablished,
+    /// <summary>False when WinGet timed out, threw, or exited with a failure while reporting no upgrades.</summary>
+    bool WingetInventoryEstablished);
 
 /// <summary>Runs WinGet, Chocolatey, Scoop, and npm upgrade scans; missing tools are skipped.</summary>
 public static class ApplicationUpdateScanner
@@ -47,34 +49,45 @@ public static class ApplicationUpdateScanner
 
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.Chocolatey);
         var choco = await ChocolateyReader.ScanAsync(cancellationToken).ConfigureAwait(false);
-        bool chocoInventory = SourceInventoryEstablished(choco.Message, choco.ScanFailed);
         Append(choco.Updates, choco.Raw, choco.Message, choco.ScanFailed, "Chocolatey", collected, raws, notes);
 
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.Scoop);
         var scoop = await ScoopReader.ScanAsync(cancellationToken).ConfigureAwait(false);
-        bool scoopInventory = SourceInventoryEstablished(scoop.Message, scoop.ScanFailed);
         Append(scoop.Updates, scoop.Raw, scoop.Message, scoop.ScanFailed, "Scoop", collected, raws, notes);
 
         reportCheckpoint?.Invoke(ApplicationScanCheckpoint.Npm);
         var npm = await NpmReader.ScanAsync(cancellationToken).ConfigureAwait(false);
-        bool npmInventory = SourceInventoryEstablished(npm.Message, npm.ScanFailed);
         Append(npm.Updates, npm.Raw, npm.Message, npm.ScanFailed, "npm", collected, raws, notes);
 
-        bool extraInventory = chocoInventory || scoopInventory || npmInventory;
-        return BuildResult(collected, raws, notes, wingetInventoryEstablished, extraInventory);
+        return BuildResult(collected, raws, notes, wingetInventoryEstablished);
     }
 
+    /// <summary>WinGet must succeed, or at least one merged update must exist (extra sources).</summary>
     internal static bool EvaluateApplicationInventoryEstablished(
         bool wingetInventoryEstablished,
-        bool extraSourceInventoryEstablished,
         int mergedUpdateCount) =>
-        wingetInventoryEstablished || extraSourceInventoryEstablished || mergedUpdateCount > 0;
+        wingetInventoryEstablished || mergedUpdateCount > 0;
 
-  internal static bool ShouldWriteAvailableCache(ApplicationScanResult scan) =>
+    internal static bool ShouldPersistApplicationScan(ApplicationScanResult scan) =>
         scan.ApplicationInventoryEstablished;
 
     internal static bool ShouldTreatAsFailedInventory(ApplicationScanResult scan) =>
         !scan.ApplicationInventoryEstablished;
+
+    internal static bool ShouldWriteAvailableCache(ApplicationScanResult scan) =>
+        ShouldPersistApplicationScan(scan);
+
+    internal static string? PrimaryWingetFailureNote(ApplicationScanResult scan)
+    {
+        if (scan.WingetInventoryEstablished) return null;
+        foreach (string note in scan.SkippedOrFailed)
+        {
+            if (note.Contains("WinGet", StringComparison.OrdinalIgnoreCase) ||
+                note.Contains("winget", StringComparison.OrdinalIgnoreCase))
+                return note;
+        }
+        return scan.SkippedOrFailed.FirstOrDefault();
+    }
 
     /// <summary>Final merge after WinGet succeeded and an extra source added no rows.</summary>
     internal static List<AppUpdate> MergeCollected(
@@ -86,20 +99,21 @@ public static class ApplicationUpdateScanner
         List<AppUpdate> collected,
         List<string> raws,
         List<string> notes,
-        bool wingetInventoryEstablished,
-        bool extraSourceInventoryEstablished)
+        bool wingetInventoryEstablished)
     {
         var merged = ApplicationUpdateMerger.MergeWithoutDuplicates(collected);
         bool inventoryEstablished = EvaluateApplicationInventoryEstablished(
             wingetInventoryEstablished,
-            extraSourceInventoryEstablished,
             merged.Count);
         string summary = $"Applications: {merged.Count} upgrade(s) after merging WinGet, Chocolatey, Scoop, and npm.";
-        return new(merged, string.Join(Environment.NewLine + Environment.NewLine, raws), summary, notes, inventoryEstablished);
+        return new(
+            merged,
+            string.Join(Environment.NewLine + Environment.NewLine, raws),
+            summary,
+            notes,
+            inventoryEstablished,
+            wingetInventoryEstablished);
     }
-
-    private static bool SourceInventoryEstablished(string message, bool scanFailed) =>
-        !message.Contains("not installed", StringComparison.OrdinalIgnoreCase) && !scanFailed;
 
     private static void Append(
         List<AppUpdate> updates,
