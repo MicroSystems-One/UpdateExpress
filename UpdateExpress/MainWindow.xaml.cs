@@ -3190,6 +3190,7 @@ public partial class MainWindow : Window
     private bool _languageReady;
     private static readonly Dictionary<string, string> Norwegian = UpdateExpress.Services.UiStrings.Norwegian;
     private readonly Dictionary<System.Windows.FrameworkElement, string> _tooltipOriginals = new();
+    private readonly Dictionary<System.Windows.Controls.ContentControl, string> _contentOriginals = new();
 
     private void ApplyLanguage()
     {
@@ -3212,7 +3213,7 @@ public partial class MainWindow : Window
             {
                 // ScanButton caption lives on ScanButtonLabel; skip string-Content Tag restore.
                 if (!ReferenceEquals(control, ScanButton))
-                    ApplyContentControlLanguage(control, norwegian, _schedule.Language, content);
+                    ApplyContentControlLanguage(control, norwegian, _schedule.Language, content, _contentOriginals);
             }
             if (element is System.Windows.Controls.MenuItem menu && menu.Header is string menuHeader)
             {
@@ -3350,13 +3351,15 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Translate a ContentControl caption. Clock, interval, and countdown items keep
-    /// integer Tags; only a null or string Tag stores the English original.
+    /// integer Tags. English originals for those items live in <paramref name="originals"/>,
+    /// the same way tooltips keep <c>_tooltipOriginals</c>.
     /// </summary>
     internal static void ApplyContentControlLanguage(
         System.Windows.Controls.ContentControl control,
         bool norwegian,
         string language,
-        string? content = null)
+        string? content = null,
+        IDictionary<System.Windows.Controls.ContentControl, string>? originals = null)
     {
         content ??= control.Content as string;
         if (control is null || content is null) return;
@@ -3366,16 +3369,38 @@ public partial class MainWindow : Window
         {
             original = tagged;
         }
-        else
+        else if (control.Tag is null)
         {
             original = content;
-            if (control.Tag is null)
-                control.Tag = original;
+            control.Tag = original;
+        }
+        else if (originals is not null)
+        {
+            if (!originals.TryGetValue(control, out original!))
+            {
+                original = EnglishOriginal(content);
+                originals[control] = original;
+            }
+        }
+        else
+        {
+            original = EnglishOriginal(content);
         }
 
         var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
         if (match != null)
             control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, language)) : original;
+    }
+
+    private static string EnglishOriginal(string content)
+    {
+        if (Norwegian.ContainsKey(content)) return content;
+        foreach (var pair in Norwegian)
+        {
+            if (string.Equals(pair.Value, content, StringComparison.Ordinal))
+                return pair.Key;
+        }
+        return content;
     }
 
     private void RefreshAppChromeLanguage()
