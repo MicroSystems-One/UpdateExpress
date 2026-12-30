@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Controls;
 using UpdateExpress.Services;
 using UpdateExpress.Services.Debloat;
 
@@ -52,9 +50,9 @@ public partial class DebloatView : System.Windows.Controls.UserControl
         {
             var (apps, error) = await DebloatScanner.ScanAsync(CancellationToken.None).ConfigureAwait(true);
             _offers = DebloatPolicy.OfferFrom(apps);
-            _rows.Clear();
+            ClearRows();
             foreach (var offer in _offers)
-                _rows.Add(DebloatRow.FromOffer(offer, _norwegian));
+                AddRow(DebloatRow.FromOffer(offer, _norwegian));
             StatusText.Text = string.IsNullOrWhiteSpace(error)
                 ? T("Scan finished. Select the apps to remove, then confirm.")
                 : T("Scan could not finish.") + " " + error;
@@ -149,14 +147,31 @@ public partial class DebloatView : System.Windows.Controls.UserControl
         RefreshCountAndRemove();
     }
 
-    private void Selection_Changed(object sender, RoutedEventArgs e) => RefreshCountAndRemove();
+    private void AddRow(DebloatRow row)
+    {
+        row.PropertyChanged += Row_PropertyChanged;
+        _rows.Add(row);
+    }
+
+    private void ClearRows()
+    {
+        foreach (var row in _rows)
+            row.PropertyChanged -= Row_PropertyChanged;
+        _rows.Clear();
+    }
+
+    private void Row_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or nameof(DebloatRow.Selected))
+            RefreshCountAndRemove();
+    }
 
     private List<string> SelectedNames() =>
         _rows.Where(row => row.Selected).Select(row => row.PackageFullName).ToList();
 
     private void RefreshCountAndRemove()
     {
-        int selected = _rows.Count(row => row.Selected);
+        int selected = DebloatRow.CountSelected(_rows);
         CountText.Text = _rows.Count == 0
             ? T("No scan yet")
             : AppLanguage.FormatLanguage("{0} apps found", _norwegian ? "no" : "en", _rows.Count);
@@ -167,74 +182,4 @@ public partial class DebloatView : System.Windows.Controls.UserControl
     }
 
     private string T(string english) => AppLanguage.ForLanguage(english, _norwegian ? "no" : "en");
-
-    private sealed class DebloatRow : INotifyPropertyChanged
-    {
-        private bool _selected;
-        private string _result = "";
-        private string _reasonEnglish = "";
-        private bool _norwegian;
-
-        public required string Name { get; init; }
-        public required string PackageFullName { get; init; }
-        public required string Publisher { get; init; }
-        public string DisplayName => Name;
-        public string Reason => AppLanguage.ForLanguage(_reasonEnglish, _norwegian ? "no" : "en");
-
-        public bool Selected
-        {
-            get => _selected;
-            set
-            {
-                if (_selected == value) return;
-                _selected = value;
-                OnPropertyChanged();
-            }
-        }
-
-        public string Result
-        {
-            get => _result;
-            set
-            {
-                _result = value;
-                OnPropertyChanged();
-            }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        public static DebloatRow FromOffer(DebloatOffer offer, bool norwegian)
-        {
-            return new DebloatRow
-            {
-                Name = offer.App.Name,
-                PackageFullName = offer.App.PackageFullName,
-                Publisher = ShortPublisher(offer.App.Publisher),
-                _reasonEnglish = offer.ReasonEnglish,
-                _norwegian = norwegian
-            };
-        }
-
-        public void RefreshLanguage(bool norwegian)
-        {
-            _norwegian = norwegian;
-            OnPropertyChanged(nameof(Reason));
-        }
-
-        private static string ShortPublisher(string publisher)
-        {
-            if (string.IsNullOrWhiteSpace(publisher)) return "";
-            const string prefix = "CN=";
-            if (publisher.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                int comma = publisher.IndexOf(',');
-                return comma > prefix.Length ? publisher[prefix.Length..comma] : publisher[prefix.Length..];
-            }
-            return publisher;
-        }
-
-        private void OnPropertyChanged([CallerMemberName] string? name = null) =>
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-    }
 }

@@ -1,3 +1,4 @@
+using System.IO;
 using UpdateExpress.Services.Debloat;
 using Xunit;
 
@@ -113,6 +114,58 @@ public class DebloatPolicyTests
     }
 
     [Fact]
+    public void Selection_count_follows_the_row_model_not_the_previous_click()
+    {
+        var news = DebloatRow.FromOffer(
+            new DebloatOffer { App = App("Microsoft.BingNews"), ReasonEnglish = "news" },
+            norwegian: false);
+        var weather = DebloatRow.FromOffer(
+            new DebloatOffer { App = App("Microsoft.BingWeather"), ReasonEnglish = "weather" },
+            norwegian: false);
+        var rows = new[] { news, weather };
+        int seen = DebloatRow.CountSelected(rows);
+        news.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DebloatRow.Selected))
+                seen = DebloatRow.CountSelected(rows);
+        };
+        weather.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DebloatRow.Selected))
+                seen = DebloatRow.CountSelected(rows);
+        };
+
+        Assert.Equal(0, seen);
+        news.Selected = true;
+        Assert.Equal(1, seen);
+        Assert.Equal(1, DebloatRow.CountSelected(rows));
+        weather.Selected = true;
+        Assert.Equal(2, seen);
+        news.Selected = false;
+        Assert.Equal(1, seen);
+        weather.Selected = false;
+        Assert.Equal(0, seen);
+    }
+
+    [Fact]
+    public void Debloat_view_refreshes_remove_from_row_selection_changes()
+    {
+        string root = RepoRoot();
+        string view = File.ReadAllText(Path.Combine(root, "UpdateExpress", "DebloatView.xaml.cs"));
+        string xaml = File.ReadAllText(Path.Combine(root, "UpdateExpress", "DebloatView.xaml"));
+
+        Assert.Contains("row.PropertyChanged += Row_PropertyChanged;", view);
+        Assert.Contains("e.PropertyName is null or nameof(DebloatRow.Selected)", view);
+        Assert.Contains("DebloatRow.CountSelected(_rows)", view);
+        Assert.DoesNotContain("Selection_Changed", view);
+        Assert.DoesNotContain("Selection_Changed", xaml);
+        Assert.Contains("IsChecked=\"{Binding Selected, Mode=TwoWay}\"", xaml);
+        Assert.Contains("SelectAll_Click", view);
+        Assert.Contains("DeselectAll_Click", view);
+        Assert.Contains("Remove the selected apps from this user account?", view);
+    }
+
+    [Fact]
     public void Scanner_parses_one_or_many_appx_rows()
     {
         var many = DebloatScanner.ParsePackages(
@@ -161,5 +214,20 @@ public class DebloatPolicyTests
                 Detail = "Removed."
             });
         }
+    }
+
+    private static string RepoRoot()
+    {
+        foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+        {
+            var dir = new DirectoryInfo(start);
+            while (dir is not null)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "UpdateExpress", "MainWindow.xaml")))
+                    return dir.FullName;
+                dir = dir.Parent;
+            }
+        }
+        throw new DirectoryNotFoundException("UpdateExpress repo root");
     }
 }

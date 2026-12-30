@@ -78,8 +78,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="220"/>
                   </Grid.ColumnDefinitions>
-                  <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
-                            Checked="Selection_Changed" Unchecked="Selection_Changed"/>
+                  <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                   <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" Foreground="#242424"/>
                     <TextBlock Text="{Binding Reason}" FontSize="12" Foreground="#616161" TextWrapping="Wrap" Margin="0,2,0,0"/>

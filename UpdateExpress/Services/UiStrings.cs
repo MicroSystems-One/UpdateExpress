@@ -1952,5 +1952,15 @@ internal static class UiStrings
         ["Preinstalled consumer app from the Store."] = "Forhåndsinstallert forbrukerapp fra Store.",
         ["Preinstalled consumer app that Windows can reinstall from the Store."] =
             "Forhåndsinstallert forbrukerapp som Windows kan installere på nytt fra Store.",
+
+        ["Welcome to Update Express"] = "Velkommen til Update Express",
+        ["Get started"] = "Kom i gang",
+        ["Choose your language"] = "Velg språk",
+        ["You can change this later in Settings."] = "Du kan endre dette senere under Innstillinger.",
+        ["You're all set"] = "Du er klar",
+        ["Ask before installing driver updates. Firmware stays manual."] =
+            "Spør før driveroppdateringer installeres. Firmware forblir manuelt.",
+        ["Ask before installing WinGet application updates."] =
+            "Spør før WinGet-programoppdateringer installeres.",
     };
 }
