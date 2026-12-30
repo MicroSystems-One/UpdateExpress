@@ -89,7 +89,9 @@ internal static class SystemCleanerAllowList
         catch (Exception) { return false; }
 
         if (IsProtectedUserLocation(full, roots)) return false;
-        if (HasDeniedName(full)) return false;
+        // Recycled copies already left the live profile. Their original names can include
+        // History or Login Data, and those names must still be removable from the bin.
+        if (category != SystemCleanerCategory.RecycleBin && HasDeniedName(full)) return false;
 
         bool underRoot = false;
         foreach (string root in RootsFor(category, roots))

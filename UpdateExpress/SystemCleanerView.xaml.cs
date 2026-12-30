@@ -110,10 +110,15 @@ public partial class SystemCleanerView : System.Windows.Controls.UserControl
             var scan = _scan;
             var roots = _roots;
             var result = await Task.Run(() => SystemCleanerCleaner.Execute(scan, selected, roots)).ConfigureAwait(true);
+            var selectedCategories = selected.ToHashSet();
+            _scan = SystemCleanerCleaner.RemainingAfterClean(scan, result);
             foreach (var row in _rows)
             {
-                if (!row.Selected) continue;
-                row.Result = result.Skipped > 0
+                var total = _scan.Categories.First(item => item.Category == row.Category);
+                row.FileCount = total.FileCount;
+                row.SizeBytes = total.SizeBytes;
+                if (!selectedCategories.Contains(row.Category)) continue;
+                row.Result = result.Skipped > 0 && total.FileCount > 0
                     ? T("Cleaned. Some files were locked or inaccessible and were skipped.")
                     : T("Cleaned.");
                 row.Selected = false;

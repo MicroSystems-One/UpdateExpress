@@ -13,8 +13,32 @@ internal sealed class SystemCleanerRow : INotifyPropertyChanged
     public required SystemCleanerCategory Category { get; init; }
     public required string NameEnglish { get; init; }
     public required string DetailEnglish { get; init; }
-    public int FileCount { get; set; }
-    public long SizeBytes { get; set; }
+    private int _fileCount;
+    private long _sizeBytes;
+
+    public int FileCount
+    {
+        get => _fileCount;
+        set
+        {
+            if (_fileCount == value) return;
+            _fileCount = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CountText));
+        }
+    }
+
+    public long SizeBytes
+    {
+        get => _sizeBytes;
+        set
+        {
+            if (_sizeBytes == value) return;
+            _sizeBytes = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SizeText));
+        }
+    }
 
     public string Name => AppLanguage.ForLanguage(NameEnglish, _norwegian ? "no" : "en");
     public string Detail => AppLanguage.ForLanguage(DetailEnglish, _norwegian ? "no" : "en");

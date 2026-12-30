@@ -203,6 +203,107 @@ public sealed class SystemCleanerTests : IDisposable
     }
 
     [Fact]
+    public void Locked_recycle_payload_keeps_its_metadata()
+    {
+        string bin = _roots.RecycleBins[0];
+        string metadata = Path.Combine(bin, "$Iabc123.txt");
+        string payload = Path.Combine(bin, "$Rabc123.txt");
+        Write(metadata, "meta");
+        Write(payload, "payload");
+        var scan = SystemCleanerScanner.Scan(_roots);
+        var ops = new ThrowingOps(payload);
+
+        var result = SystemCleanerCleaner.Execute(scan, [SystemCleanerCategory.RecycleBin], _roots, ops);
+        Assert.True(File.Exists(metadata));
+        Assert.True(File.Exists(payload));
+        Assert.Contains(result.SkippedPaths, path => PathsEqual(path, metadata));
+        Assert.Contains(result.SkippedPaths, path => PathsEqual(path, payload));
+        Assert.DoesNotContain(result.DeletedPaths, path => PathsEqual(path, metadata));
+    }
+
+    [Fact]
+    public void Fully_removed_recycle_pair_deletes_payload_and_metadata()
+    {
+        string bin = _roots.RecycleBins[0];
+        string metadata = Path.Combine(bin, "$Idef456.txt");
+        string payload = Path.Combine(bin, "$Rdef456.txt");
+        Write(metadata, "meta");
+        Write(payload, "payload");
+        var scan = SystemCleanerScanner.Scan(_roots);
+
+        var result = SystemCleanerCleaner.Execute(scan, [SystemCleanerCategory.RecycleBin], _roots);
+        Assert.Equal(2, result.Deleted);
+        Assert.False(File.Exists(metadata));
+        Assert.False(File.Exists(payload));
+        Assert.Contains(result.DeletedPaths, path => PathsEqual(path, metadata));
+        Assert.Contains(result.DeletedPaths, path => PathsEqual(path, payload));
+    }
+
+    [Fact]
+    public void Recycle_metadata_without_a_payload_can_be_removed()
+    {
+        string bin = _roots.RecycleBins[0];
+        string metadata = Path.Combine(bin, "$Iorphan01.txt");
+        Write(metadata, "meta");
+        var scan = SystemCleanerScanner.Scan(_roots);
+        Assert.Contains(scan.Files, file => PathsEqual(file.Path, metadata));
+
+        var result = SystemCleanerCleaner.Execute(scan, [SystemCleanerCategory.RecycleBin], _roots);
+        Assert.Equal(1, result.Deleted);
+        Assert.False(File.Exists(metadata));
+    }
+
+    [Fact]
+    public void Recycle_directory_with_a_locked_file_keeps_metadata()
+    {
+        string bin = _roots.RecycleBins[0];
+        string metadata = Path.Combine(bin, "$Idir001");
+        string payloadDir = Path.Combine(bin, "$Rdir001");
+        string kept = Path.Combine(payloadDir, "History");
+        string gone = Path.Combine(payloadDir, "note.txt");
+        Write(metadata, "meta");
+        Write(kept, "history-copy");
+        Write(gone, "note");
+        var scan = SystemCleanerScanner.Scan(_roots);
+        Assert.Contains(scan.Files, file => PathsEqual(file.Path, kept));
+        var ops = new ThrowingOps(kept);
+
+        var result = SystemCleanerCleaner.Execute(scan, [SystemCleanerCategory.RecycleBin], _roots, ops);
+        Assert.True(File.Exists(metadata));
+        Assert.True(File.Exists(kept));
+        Assert.False(File.Exists(gone));
+        Assert.Contains(result.SkippedPaths, path => PathsEqual(path, metadata));
+    }
+
+    [Fact]
+    public void Successful_clean_does_not_keep_offering_deleted_files()
+    {
+        string deleted = Path.Combine(_roots.Temp, "gone.tmp");
+        string skipped = Path.Combine(_roots.Temp, "locked.tmp");
+        Write(deleted, "gone");
+        Write(skipped, "locked");
+        var scan = SystemCleanerScanner.Scan(_roots);
+        var ops = new ThrowingOps(skipped);
+
+        var result = SystemCleanerCleaner.Execute(scan, [SystemCleanerCategory.System], _roots, ops);
+        var remaining = SystemCleanerCleaner.RemainingAfterClean(scan, result);
+
+        Assert.DoesNotContain(remaining.Files, file => PathsEqual(file.Path, deleted));
+        Assert.Contains(remaining.Files, file => PathsEqual(file.Path, skipped));
+        Assert.Equal(1, remaining.Categories.Single(item => item.Category == SystemCleanerCategory.System).FileCount);
+        Assert.Equal(scan.Files.Single(file => PathsEqual(file.Path, skipped)).Size,
+            remaining.Categories.Single(item => item.Category == SystemCleanerCategory.System).SizeBytes);
+        Assert.DoesNotContain(
+            SystemCleanerCleaner.FilesToDelete(remaining, [SystemCleanerCategory.System], _roots),
+            file => PathsEqual(file.Path, deleted));
+
+        string view = File.ReadAllText(Path.Combine(RepoRoot(), "UpdateExpress", "SystemCleanerView.xaml.cs"));
+        Assert.Contains("RemainingAfterClean(scan, result)", view);
+        Assert.Contains("row.FileCount = total.FileCount", view);
+        Assert.Contains("row.SizeBytes = total.SizeBytes", view);
+    }
+
+    [Fact]
     public void Scan_does_not_delete_files_and_the_page_does_not_clean_on_open()
     {
         string tempFile = Path.Combine(_roots.Temp, "scan-only.tmp");
@@ -283,5 +384,11 @@ public sealed class SystemCleanerTests : IDisposable
                 throw new IOException("The process cannot access the file because it is being used by another process.");
             _disk.Delete(path);
         }
+
+        public bool DirectoryExists(string path) => _disk.DirectoryExists(path);
+
+        public bool DirectoryHasFiles(string path) => _disk.DirectoryHasFiles(path);
+
+        public void DeleteEmptyDirectory(string path) => _disk.DeleteEmptyDirectory(path);
     }
 }

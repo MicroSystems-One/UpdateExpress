@@ -30,7 +30,14 @@ internal static class SystemCleanerScanner
                     skipped += ScanJetBrainsCaches(root, roots, files, seen, cancellationToken);
                     continue;
                 }
-                skipped += ScanRoot(root, category, roots, files, seen, cancellationToken);
+                skipped += ScanRoot(
+                    root,
+                    category,
+                    roots,
+                    files,
+                    seen,
+                    cancellationToken,
+                    skipDeniedNames: category != SystemCleanerCategory.RecycleBin);
             }
         }
 
@@ -197,7 +204,8 @@ internal static class SystemCleanerScanner
         SystemCleanerRoots roots,
         List<SystemCleanerFile> files,
         HashSet<string> seen,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool skipDeniedNames = true)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
             return 0;
@@ -214,7 +222,7 @@ internal static class SystemCleanerScanner
             cancellationToken.ThrowIfCancellationRequested();
             string directory = pending.Pop();
             if (IsReparsePoint(directory)) continue;
-            if (SystemCleanerAllowList.HasDeniedName(directory) && !SamePath(directory, root))
+            if (skipDeniedNames && SystemCleanerAllowList.HasDeniedName(directory) && !SamePath(directory, root))
                 continue;
 
             IEnumerable<string> subdirs;
@@ -228,7 +236,7 @@ internal static class SystemCleanerScanner
             foreach (string subdir in subdirs)
             {
                 if (IsReparsePoint(subdir)) continue;
-                if (SystemCleanerAllowList.HasDeniedName(subdir)) continue;
+                if (skipDeniedNames && SystemCleanerAllowList.HasDeniedName(subdir)) continue;
                 pending.Push(subdir);
             }
 

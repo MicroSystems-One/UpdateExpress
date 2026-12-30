@@ -168,12 +168,16 @@ internal sealed class SystemCleanerCleanResult
     public required int Skipped { get; init; }
     public required long DeletedBytes { get; init; }
     public required IReadOnlyList<string> SkippedPaths { get; init; }
+    public IReadOnlyList<string> DeletedPaths { get; init; } = Array.Empty<string>();
 }
 
 internal interface ISystemCleanerFileOps
 {
     bool Exists(string path);
     void Delete(string path);
+    bool DirectoryExists(string path);
+    bool DirectoryHasFiles(string path);
+    void DeleteEmptyDirectory(string path);
 }
 
 internal sealed class SystemCleanerDiskOps : ISystemCleanerFileOps
@@ -181,4 +185,18 @@ internal sealed class SystemCleanerDiskOps : ISystemCleanerFileOps
     public bool Exists(string path) => File.Exists(path);
 
     public void Delete(string path) => File.Delete(path);
+
+    public bool DirectoryExists(string path) => Directory.Exists(path);
+
+    public bool DirectoryHasFiles(string path) =>
+        Directory.Exists(path) && Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Any();
+
+    public void DeleteEmptyDirectory(string path)
+    {
+        if (!Directory.Exists(path)) return;
+        foreach (string child in Directory.EnumerateDirectories(path))
+            DeleteEmptyDirectory(child);
+        if (!Directory.EnumerateFileSystemEntries(path).Any())
+            Directory.Delete(path);
+    }
 }
