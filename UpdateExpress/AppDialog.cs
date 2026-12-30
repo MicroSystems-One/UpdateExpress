@@ -40,6 +40,8 @@ internal sealed class AppDialog : Window
             : WindowStartupLocation.CenterOwner;
         if (owner is not null) Owner = owner;
         ShellChrome.ApplyWindow(this);
+        if (owner is not null && RoundedWindowChrome.IsApplied(owner))
+            RoundedWindowChrome.Apply(this);
         ShellChrome.FitToWorkArea(this);
         // Always force blue U — never inherit owner.Icon (can be stale/orange EXE cache).
         AppIcon.Apply(this);

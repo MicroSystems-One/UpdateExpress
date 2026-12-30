@@ -2,15 +2,16 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>UpdateExpress</AssemblyName>
-    <Version>0.7.3.18</Version>
-    <InformationalVersion>0.7.3.18</InformationalVersion>
-    <FileVersion>0.7.3.18</FileVersion>
-    <AssemblyVersion>0.7.3.18</AssemblyVersion>
+    <Version>0.7.3.19</Version>
+    <InformationalVersion>0.7.3.19</InformationalVersion>
+    <FileVersion>0.7.3.19</FileVersion>
+    <AssemblyVersion>0.7.3.19</AssemblyVersion>
     <Product>Update Express</Product>
     <!-- Windows uses FileDescription (AssemblyTitle) as the NotifyIcon toast header. -->
     <AssemblyTitle>Windows Update Express</AssemblyTitle>

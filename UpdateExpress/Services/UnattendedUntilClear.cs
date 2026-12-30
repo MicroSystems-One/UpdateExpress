@@ -491,27 +491,42 @@ internal static class UnattendedUntilClear
             {
                 try
                 {
-                    var scan = await WingetReader.ScanAsync().ConfigureAwait(false);
-                    WingetAvailableCache.Write(scan.Updates, scan.Raw);
-                    var allowIds = policyLive.AutomaticApplicationIds
-                                   ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var apps = scan.Updates
-                        .Where(app => allowIds.Count == 0 || allowIds.Contains(app.Id))
-                        .Where(app => !IsSkipped(app.Id, state))
-                        .ToList();
-
-                    if (apps.Count > 0)
+                    var scan = await ApplicationUpdateScanner.ScanAllAsync().ConfigureAwait(false);
+                    if (!scan.ApplicationInventoryEstablished)
                     {
-                        state.ConsecutiveScanFailures = 0;
-                        Save(state);
-                        QueueApplicationsBatch(apps);
-                        return;
+                        appsScanOk = false;
+                        AgentLog.Write("Unattended until-clear: application inventory incomplete (WinGet failure with no other source inventory).");
+                    }
+                    else
+                    {
+                        if (ApplicationUpdateScanner.ShouldWriteAvailableCache(scan))
+                            WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+                        var allowIds = policyLive.AutomaticApplicationIds
+                                       ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        var apps = scan.Updates
+                            .Where(app => allowIds.Count == 0 || allowIds.Contains(app.Id))
+                            .Where(app => !IsSkipped(app.Id, state))
+                            .ToList();
+
+                        if (apps.Count > 0)
+                        {
+                            state.ConsecutiveScanFailures = 0;
+                            Save(state);
+                            QueueApplicationsBatch(apps);
+                            return;
+                        }
+
+                        if (ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, apps.Count))
+                        {
+                            appsScanOk = false;
+                            AgentLog.Write("Unattended until-clear: application inventory incomplete — cannot treat machine as clear.");
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     appsScanOk = false;
-                    AgentLog.Write("Unattended until-clear: WinGet scan failed: " + ex.Message);
+                    AgentLog.Write("Unattended until-clear: application scan failed: " + ex.Message);
                 }
             }
 
@@ -719,7 +734,8 @@ internal static class UnattendedUntilClear
                 KB = "",
                 Title = $"{m.DisplayName} ({m.Installed} → {m.Available})",
                 Priority = m.Priority,
-                Source = m.Source
+                Source = m.Source,
+                PackageManager = m.PackageManager
             }).ToList()
         };
         prompt.MarkInstalling();
