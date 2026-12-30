@@ -14,7 +14,7 @@ namespace UpdateExpress;
 /// </summary>
 internal static class RoundedWindowChrome
 {
-    internal const double CornerRadiusValue = 24;
+    internal const double CornerRadiusValue = 16;
     internal const double TitleBarHeight = 36;
     internal const string FrameName = "RoundedWindowFrame";
 

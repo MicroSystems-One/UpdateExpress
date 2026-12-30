@@ -8,8 +8,8 @@ public class RoundedWindowChromeTests
     [Fact]
     public void Setup_and_installer_windows_use_a_large_card_corner_radius()
     {
-        Assert.Equal(24, ShellChrome.WindowCornerRadius);
-        Assert.Equal(24, RoundedWindowChrome.CornerRadiusValue);
+        Assert.Equal(16, ShellChrome.WindowCornerRadius);
+        Assert.Equal(16, RoundedWindowChrome.CornerRadiusValue);
         Assert.True(RoundedWindowChrome.CornerRadiusValue > 8);
 
         string root = RepoRoot();
@@ -25,7 +25,7 @@ public class RoundedWindowChromeTests
 
         Assert.Contains("WindowStyle = WindowStyle.None", chrome);
         Assert.Contains("AllowsTransparency = true", chrome);
-        Assert.Contains("CornerRadiusValue = 24", chrome);
+        Assert.Contains("CornerRadiusValue = 16", chrome);
         Assert.Contains("CaptionHeight = TitleBarHeight", chrome);
         Assert.Contains("ResizeBorderThickness", chrome);
         Assert.Contains("UseAeroCaptionButtons = false", chrome);
