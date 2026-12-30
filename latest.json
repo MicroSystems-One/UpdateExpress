@@ -1,7 +1,7 @@
 {
-    "publishedAt":  "2026-12-30T13:31:40Z",
-    "sha256":  "9ac0fb8c99be6549fb055c5f18be0565c534ec745c2cd08dc2d976248ec7d829",
-    "releaseNotes":  "Venstre meny er gruppert og merket. Debloat er ny. Oppsettveiviseren er restylet, og de gamle valgene er beholdt. Microsoft Defender og brannmurstatus står sentrert i toppfeltet. Internett, TCP, WUA, proxy, HCP og UHP ligger midlertidig under Innstillinger. Oppsettvinduet og hovedvinduet har avrundede hjørner, og maksimerte vinduer holder seg innenfor arbeidsområdet. Vedlikehold viser de lagrede klokkene 08:00–16:00 og installasjon 17:00. PR #274. Tip f7f150ac220ca17106f4f4d194fd7c7d438a2dd0. Keep 0.7.3.17 and 0.7.3.16 for rollback.",
-    "version":  "0.7.3.18",
-    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.18/UpdateExpress_v0.7.3.18.exe"
+    "publishedAt":  "2026-12-30T16:28:23Z",
+    "sha256":  "533f52bdc6a7e8dfe238a5dc789c7f4fe8327682332bf331a2f52cbbc73e3b9a",
+    "releaseNotes":  "Installasjons- og oppsettvinduene har 16 px avrundede hjørner. Applikasjonsvinduet er firkantet. Venstremenyen starter med gruppene lukket, og bare én gruppe er åpen om gangen. Pilene står på én loddrett linje. Microsoft Defender og brannmurstatus står sentrert på samme linje som vindustittelen. Programsøket sjekker også Chocolatey, Scoop og npm. PR #279. Tip 94a23b130d811b9f7b01c6e4ebe7d9ed1de5a26d. Keep 0.7.3.18 and 0.7.3.17 for rollback.",
+    "version":  "0.7.3.19",
+    "downloadUrl":  "https://github.com/MicroSystems-One/UpdateExpress/releases/download/v0.7.3.19/UpdateExpress_v0.7.3.19.exe"
 }
