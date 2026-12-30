@@ -14,6 +14,7 @@ public class ShellNavToolsTests
         string code = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
 
         Assert.Contains("x:Name=\"ToolPageHost\"", xaml);
+        Assert.Contains("Click=\"NavYourComputer_Click\"", xaml);
         Assert.Contains("Click=\"NavThisPc_Click\"", xaml);
         Assert.Contains("Click=\"NavSecurity_Click\"", xaml);
         Assert.Contains("Click=\"NavInternetTest_Click\"", xaml);
@@ -24,6 +25,7 @@ public class ShellNavToolsTests
         Assert.Contains("Click=\"NavOverview_Click\"", xaml);
         Assert.Contains("Click=\"NavDebloat_Click\"", xaml);
 
+        Assert.Contains("ShowShellPage(\"yourcomputer\")", shell);
         Assert.Contains("ShowShellPage(\"thispc\")", shell);
         Assert.Contains("ShowShellPage(\"security\")", shell);
         Assert.Contains("ShowShellPage(\"internet\")", shell);
@@ -34,6 +36,7 @@ public class ShellNavToolsTests
         Assert.Contains("ShowShellPage(\"overview\")", shell);
         Assert.Contains("ShowShellPage(\"debloat\")", shell);
         Assert.Contains("ToolPageHost.Content = CreateToolPage(_shellPage)", shell);
+        Assert.Contains("new YourComputerView(", shell);
         Assert.Contains("new PcInfoView(", shell);
         Assert.Contains("new SecurityOverviewView(", shell);
         Assert.Contains("new NetworkInternetView(this)", shell);

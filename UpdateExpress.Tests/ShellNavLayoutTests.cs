@@ -14,6 +14,7 @@ public class ShellNavLayoutTests
         string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.Shell.cs"));
 
         int home = xaml.IndexOf("x:Name=\"NavHomeGroupButton\"", StringComparison.Ordinal);
+        int yourComputer = xaml.IndexOf("x:Name=\"NavYourComputerButton\"", StringComparison.Ordinal);
         int thisPc = xaml.IndexOf("x:Name=\"NavThisPcButton\"", StringComparison.Ordinal);
         int health = xaml.IndexOf("x:Name=\"NavHealthButton\"", StringComparison.Ordinal);
         int updatesGroup = xaml.IndexOf("x:Name=\"NavUpdatesGroupButton\"", StringComparison.Ordinal);
@@ -32,7 +33,7 @@ public class ShellNavLayoutTests
         int settings = xaml.IndexOf("x:Name=\"NavSettingsButton\"", StringComparison.Ordinal);
         int overview = xaml.IndexOf("x:Name=\"NavOverviewButton\"", StringComparison.Ordinal);
 
-        Assert.True(home >= 0 && thisPc > home && health > thisPc);
+        Assert.True(home >= 0 && yourComputer > home && thisPc > yourComputer && health > thisPc);
         Assert.True(updatesGroup > health && updates > updatesGroup && complete > updates);
         Assert.True(protection > complete && security > protection);
         Assert.True(storage > security && drives > storage);
@@ -55,6 +56,8 @@ public class ShellNavLayoutTests
         Assert.DoesNotContain("Threat Monitor", xaml);
 
         Assert.Equal("Hjem", UiStrings.Norwegian["Home"]);
+        Assert.Equal("Din datamaskin", UiStrings.Norwegian["Your computer"]);
+        Assert.Equal("Your computer", AppLanguage.ForLanguage("Your computer", "en"));
         Assert.Equal("Beskyttelse", UiStrings.Norwegian["Protection"]);
         Assert.Equal("Lagring", UiStrings.Norwegian["Storage"]);
         Assert.Equal("Debloat", UiStrings.Norwegian["Debloat"]);
