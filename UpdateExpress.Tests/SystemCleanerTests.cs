@@ -304,6 +304,31 @@ public sealed class SystemCleanerTests : IDisposable
     }
 
     [Fact]
+    public void Firefox_profile_reparse_points_are_not_scanned_or_cleaned()
+    {
+        string profiles = Path.Combine(_roots.LocalAppData, "Mozilla", "Firefox", "Profiles");
+        string realProfile = Path.Combine(profiles, "abcd.default");
+        string realCache = Path.Combine(realProfile, "cache2", "entries", "ok");
+        Write(realCache, "real-cache");
+
+        string protectedCache = Path.Combine(_roots.Documents, "cache2", "secret.bin");
+        Write(protectedCache, "keep-docs");
+
+        string linkedProfile = Path.Combine(profiles, "linked.default");
+        CreateDirectoryLink(linkedProfile, _roots.Documents);
+
+        var scan = SystemCleanerScanner.Scan(_roots);
+        Assert.Contains(scan.Files, file => PathsEqual(file.Path, realCache));
+        Assert.DoesNotContain(scan.Files, file => PathsEqual(file.Path, protectedCache));
+        Assert.DoesNotContain(scan.Files, file => file.Path.Contains("linked.default", StringComparison.OrdinalIgnoreCase));
+
+        var result = SystemCleanerCleaner.Execute(scan, [SystemCleanerCategory.Browsers], _roots);
+        Assert.Equal(1, result.Deleted);
+        Assert.False(File.Exists(realCache));
+        Assert.True(File.Exists(protectedCache));
+    }
+
+    [Fact]
     public void Scan_does_not_delete_files_and_the_page_does_not_clean_on_open()
     {
         string tempFile = Path.Combine(_roots.Temp, "scan-only.tmp");
@@ -339,6 +364,32 @@ public sealed class SystemCleanerTests : IDisposable
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content);
+    }
+
+    private static void CreateDirectoryLink(string link, string target)
+    {
+        try
+        {
+            Directory.CreateSymbolicLink(link, target);
+            return;
+        }
+        catch (Exception) when (OperatingSystem.IsWindows())
+        {
+        }
+
+        if (!OperatingSystem.IsWindows())
+            throw new InvalidOperationException("Could not create a directory symlink.");
+
+        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false
+        };
+        using var process = System.Diagnostics.Process.Start(start)
+            ?? throw new InvalidOperationException("Could not start mklink.");
+        process.WaitForExit();
+        if (process.ExitCode != 0 || !Directory.Exists(link))
+            throw new InvalidOperationException("Could not create a Firefox profile junction.");
     }
 
     private static bool PathsEqual(string left, string right) =>

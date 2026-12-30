@@ -113,6 +113,7 @@ internal static class SystemCleanerScanner
         foreach (string profile in profiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (IsReparsePoint(profile)) continue;
             foreach (string cacheName in new[] { "cache2", "startupCache", "OfflineCache", "jumpListCache" })
             {
                 skipped += ScanRoot(
