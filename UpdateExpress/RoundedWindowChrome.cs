@@ -10,7 +10,7 @@ namespace UpdateExpress;
 
 /// <summary>
 /// Large card-like window corners. Windows 11 DWM rounding is smaller than this
-/// radius, so the setup window and main window use a custom caption instead.
+/// radius, so the setup window and installer windows use a custom caption instead.
 /// </summary>
 internal static class RoundedWindowChrome
 {
@@ -32,6 +32,37 @@ internal static class RoundedWindowChrome
 
     internal static bool IsApplied(Window window) =>
         window is not null && (bool)window.GetValue(AppliedProperty);
+
+    /// <summary>
+    /// Replace the window body without removing the rounded caption frame.
+    /// Hosted install steps and launcher home both swap content this way.
+    /// </summary>
+    internal static void SetBody(Window window, UIElement? body)
+    {
+        if (window is null) return;
+        if (IsApplied(window)
+            && window.Content is Border frame
+            && frame.Name == FrameName
+            && frame.Child is DockPanel layout)
+        {
+            UIElement? title = null;
+            foreach (UIElement child in layout.Children)
+            {
+                if (DockPanel.GetDock(child) == Dock.Top)
+                {
+                    title = child;
+                    break;
+                }
+            }
+            layout.Children.Clear();
+            if (title is not null)
+                layout.Children.Add(title);
+            if (body is not null)
+                layout.Children.Add(body);
+            return;
+        }
+        window.Content = body;
+    }
 
     internal static void Apply(Window window)
     {

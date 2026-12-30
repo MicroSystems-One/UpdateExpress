@@ -132,6 +132,8 @@ public sealed class InstallationOptionsWindow : Window
         ResizeMode = ResizeMode.CanResizeWithGrip;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShellChrome.ApplyWindow(this);
+        if (!_hosted)
+            RoundedWindowChrome.Apply(this);
 
         _machineTag.Text = MachineTag.Load();
         ApplyLocalizedLabels();
@@ -160,7 +162,7 @@ public sealed class InstallationOptionsWindow : Window
         if (host is null)
             Content = root;
         else
-            host.Content = root;
+            RoundedWindowChrome.SetBody(host, root);
 
         Grid.SetRow(_heading, 0);
         root.Children.Add(_heading);

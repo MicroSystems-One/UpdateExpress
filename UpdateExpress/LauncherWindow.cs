@@ -31,6 +31,7 @@ public sealed class LauncherWindow : Window
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShellChrome.ApplyWindow(this);
+        RoundedWindowChrome.Apply(this);
         ShellChrome.FitToWorkArea(this);
 
         _homeRoot = BuildHome();
@@ -62,7 +63,7 @@ public sealed class LauncherWindow : Window
     {
         CloseHostedInstallWindow();
         Title = HomeTitle;
-        Content = _homeRoot;
+        RoundedWindowChrome.SetBody(this, _homeRoot);
         Width = 680;
         MinWidth = 640;
         MinHeight = 520;

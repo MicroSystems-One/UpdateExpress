@@ -6,7 +6,7 @@ namespace UpdateExpress.Tests;
 public class RoundedWindowChromeTests
 {
     [Fact]
-    public void Setup_and_main_windows_use_a_large_card_corner_radius()
+    public void Setup_and_installer_windows_use_a_large_card_corner_radius()
     {
         Assert.Equal(24, ShellChrome.WindowCornerRadius);
         Assert.Equal(24, RoundedWindowChrome.CornerRadiusValue);
@@ -16,6 +16,10 @@ public class RoundedWindowChromeTests
         string chrome = File.ReadAllText(Path.Combine(root, "UpdateExpress", "RoundedWindowChrome.cs"));
         string wizard = File.ReadAllText(Path.Combine(root, "UpdateExpress", "SetupWizardWindow.cs"));
         string main = File.ReadAllText(Path.Combine(root, "UpdateExpress", "MainWindow.xaml.cs"));
+        string launcher = File.ReadAllText(Path.Combine(root, "UpdateExpress", "LauncherWindow.cs"));
+        string options = File.ReadAllText(Path.Combine(root, "UpdateExpress", "InstallationOptionsWindow.cs"));
+        string dialog = File.ReadAllText(Path.Combine(root, "UpdateExpress", "AppDialog.cs"));
+        string autoClose = File.ReadAllText(Path.Combine(root, "UpdateExpress", "AutoCloseInfoDialog.cs"));
         string theme = File.ReadAllText(Path.Combine(root, "UpdateExpress", "AppTheme.cs"));
         string shell = File.ReadAllText(Path.Combine(root, "UpdateExpress", "ShellChrome.cs"));
 
@@ -38,7 +42,16 @@ public class RoundedWindowChromeTests
 
         Assert.Contains("RoundedWindowChrome.Apply(this)", wizard);
         Assert.Contains("ShellChrome.ApplyWindow(this)", wizard);
-        Assert.Contains("RoundedWindowChrome.Apply(this)", main);
+        Assert.Contains("RoundedWindowChrome.Apply(this)", launcher);
+        Assert.DoesNotContain("RoundedWindowChrome.Apply(this)", main);
+        Assert.Contains("if (!_hosted)", options);
+        Assert.Contains("RoundedWindowChrome.Apply(this)", options);
+        Assert.Contains("RoundedWindowChrome.SetBody(host, root)", options);
+        Assert.Contains("RoundedWindowChrome.SetBody(this, _homeRoot)", launcher);
+        Assert.Contains("RoundedWindowChrome.IsApplied(owner)", dialog);
+        Assert.Contains("RoundedWindowChrome.Apply(this)", dialog);
+        Assert.Contains("RoundedWindowChrome.IsApplied(owner)", autoClose);
+        Assert.Contains("RoundedWindowChrome.Apply(this)", autoClose);
         Assert.Contains("ConstrainMaximizedToWorkArea", chrome);
         Assert.Contains("WM_GETMINMAXINFO", chrome);
         Assert.Contains("rcWork", chrome);
