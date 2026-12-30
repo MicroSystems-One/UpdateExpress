@@ -1,4 +1,8 @@
+using System.Text;
+
 namespace UpdateExpress.Services;
+
+internal sealed record ApplicationScanVisibleNotice(string TitleEnglish, string? DetailEnglish);
 
 public enum ApplicationScanCheckpoint
 {
@@ -92,6 +96,40 @@ public static class ApplicationUpdateScanner
     /// <summary>Partial scans after WinGet failure must not shrink or clear the applications prompt.</summary>
     internal static bool ShouldReconcileApplicationsPrompt(ApplicationScanResult scan) =>
         scan.WingetInventoryEstablished;
+
+    internal static bool RequiresVisibleApplicationScanCaveat(ApplicationScanResult scan, bool resultsPersisted) =>
+        !scan.WingetInventoryEstablished || !resultsPersisted;
+
+    internal static ApplicationScanVisibleNotice? ResolveVisibleApplicationScanNotice(
+        ApplicationScanResult scan,
+        bool resultsPersisted)
+    {
+        if (!RequiresVisibleApplicationScanCaveat(scan, resultsPersisted))
+            return null;
+
+        if (!resultsPersisted)
+        {
+            return new ApplicationScanVisibleNotice(
+                "Application scan incomplete — previous application results kept.",
+                PrimaryWingetFailureNote(scan));
+        }
+
+        string? detail = scan.Updates.Count > 0
+            ? "WinGet scan failed; other sources may still list updates."
+            : PrimaryWingetFailureNote(scan);
+        return new ApplicationScanVisibleNotice("WinGet scan failed.", detail);
+    }
+
+    internal static string FormatVisibleApplicationScanNoticeEnglish(ApplicationScanVisibleNotice notice)
+    {
+        var text = new StringBuilder(notice.TitleEnglish);
+        if (!string.IsNullOrWhiteSpace(notice.DetailEnglish))
+        {
+            text.Append(' ');
+            text.Append(notice.DetailEnglish);
+        }
+        return text.ToString();
+    }
 
     /// <summary>
     /// After install verification: never mark completed when WinGet inventory was incomplete,

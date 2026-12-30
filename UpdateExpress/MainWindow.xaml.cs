@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     private DateTimeOffset? _appliedWingetCacheAt;
     private UpdatePolicy _policy = UpdatePolicy.Load();
     private DateTime? _lastSuccessfulScan;
+    private ApplicationScanVisibleNotice? _applicationScanVisibleNotice;
+    private bool _lastApplicationScanPersisted = true;
     private readonly ObservableCollection<UpdateEntry> _pendingSnapshot = new();
     private List<UpdateEntry> _historySnapshot = new();
     private DateTime? _pendingSnapshotAt;
@@ -1101,6 +1103,49 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private string LocalizeApplicationScanNotice(ApplicationScanVisibleNotice notice)
+    {
+        string text = Ui(notice.TitleEnglish);
+        if (string.IsNullOrWhiteSpace(notice.DetailEnglish)) return text;
+        string detail = notice.DetailEnglish == "WinGet scan failed; other sources may still list updates."
+            ? Ui(notice.DetailEnglish)
+            : notice.DetailEnglish;
+        return text + " " + detail;
+    }
+
+    private void ApplyApplicationScanVisibleNotice(ApplicationScanResult scan, bool persisted)
+    {
+        _lastApplicationScanPersisted = persisted;
+        _applicationScanVisibleNotice = ApplicationUpdateScanner.ResolveVisibleApplicationScanNotice(scan, persisted);
+        if (_applicationScanVisibleNotice is null)
+        {
+            if (ScanProgressText is not null)
+                ScanProgressText.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (ScanProgressText is not null)
+        {
+            ScanProgressText.Text = LocalizeApplicationScanNotice(_applicationScanVisibleNotice);
+            ScanProgressText.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void AppendApplicationScanCaveatToHealthSummary()
+    {
+        if (_applicationScanVisibleNotice is null || HealthSummary is null) return;
+        string line = "\n" + LocalizeApplicationScanNotice(_applicationScanVisibleNotice);
+        if (HealthSummary.Inlines.Count > 0)
+        {
+            HealthSummary.Inlines.Add(new Run(line)
+            {
+                Foreground = new SolidColorBrush(Color.FromRgb(0xCA, 0x50, 0x10))
+            });
+        }
+        else
+            HealthSummary.Text += line;
+    }
+
     private string FormatApplicationScanStatus(ApplicationScanResult result, string countLine)
     {
         string text = countLine;
@@ -1153,7 +1198,9 @@ public partial class MainWindow : Window
         try
         {
             var result = await ScanApplicationsWithProgressAsync();
-            if (TryPersistApplicationScanResult(result))
+            bool persisted = TryPersistApplicationScanResult(result);
+            ApplyApplicationScanVisibleNotice(result, persisted);
+            if (persisted)
             {
                 HealthSummary.Text = CategorySummary() + $"\nHistory: {_historySnapshot.Count}  |  Run Check Status for detailed history.";
                 StatusText.Text = FormatApplicationScanStatus(
@@ -1167,9 +1214,17 @@ public partial class MainWindow : Window
                 if (!string.IsNullOrWhiteSpace(wingetNote))
                     StatusText.Text += " " + wingetNote;
             }
+            RefreshHealthSummary();
+            RefreshUpdateStatusPanel();
         }
         catch (Exception ex) { UiPrompt.Show(this, Ui("Application scan error: ") + ex.Message, "Applications", MessageBoxButton.OK, MessageBoxImage.Warning); }
-        finally { AppsScanButton.IsEnabled = true; UpdateAppSelection(); ScanProgressText.Visibility = Visibility.Collapsed; }
+        finally
+        {
+            AppsScanButton.IsEnabled = true;
+            UpdateAppSelection();
+            if (_applicationScanVisibleNotice is null && ScanProgressText is not null)
+                ScanProgressText.Visibility = Visibility.Collapsed;
+        }
     }
     private async void AppsInstall_Click(object sender, RoutedEventArgs e)
     {
@@ -1596,9 +1651,14 @@ public partial class MainWindow : Window
         // OEM catalog rows are listed in Drivers but are not WUA "available" installs.
         int drivers = _pendingSnapshot.Count(x => x.Category == "Driver / firmware" && !string.IsNullOrEmpty(x.UpdateId));
         int oem = _pendingSnapshot.Count(x => x.Category == "Driver / firmware" && x.OpensExternalUrl);
+        bool staleAppList = _applicationScanVisibleNotice is not null && !_lastApplicationScanPersisted;
         return oem > 0
-            ? UiFormat("Windows: {0} available  |  Drivers: {1} available (+{2} OEM)  |  Applications: {3} available", windows, drivers, oem, _appEntries.Count)
-            : UiFormat("Windows: {0} available  |  Drivers: {1} available  |  Applications: {2} available", windows, drivers, _appEntries.Count);
+            ? staleAppList
+                ? UiFormat("Windows: {0} available  |  Drivers: {1} available (+{2} OEM)  |  Applications: {3} available (previous results kept)", windows, drivers, oem, _appEntries.Count)
+                : UiFormat("Windows: {0} available  |  Drivers: {1} available (+{2} OEM)  |  Applications: {3} available", windows, drivers, oem, _appEntries.Count)
+            : staleAppList
+                ? UiFormat("Windows: {0} available  |  Drivers: {1} available  |  Applications: {2} available (previous results kept)", windows, drivers, _appEntries.Count)
+                : UiFormat("Windows: {0} available  |  Drivers: {1} available  |  Applications: {2} available", windows, drivers, _appEntries.Count);
     }
 
     private void RefreshHealthSummary()
@@ -1608,6 +1668,7 @@ public partial class MainWindow : Window
         {
             HealthSummary.Inlines.Clear();
             HealthSummary.Text = CategorySummary() + (Ui("\nHistory not checked yet."));
+            AppendApplicationScanCaveatToHealthSummary();
             return;
         }
         var failures = _historySnapshot.Where(x => x.IsHistoryFailed).ToList();
@@ -1655,6 +1716,7 @@ public partial class MainWindow : Window
             AppendOutcomeLink(unresolvedLabel, unresolved, "unresolved", blink: false, highlightRed: true);
         else
             HealthSummary.Inlines.Add(new Run($"{unresolvedLabel}: {unresolved}"));
+        AppendApplicationScanCaveatToHealthSummary();
         HealthSummary.ToolTip = Ui("Click Failures / Success / Fixed / Resolved KB / Unresolved for a list. Unresolved: clear the counter or hide incompatible OEM packages. Fixed means a later success for the same KB, or the failed update is no longer offered.");
     }
 
@@ -4032,6 +4094,8 @@ public partial class MainWindow : Window
             ShowShellPage("updates");
         if (_busy) return;
         ClearInstallOutcomeHighlight();
+        _applicationScanVisibleNotice = null;
+        _lastApplicationScanPersisted = true;
         _busy = true;
         ScanButton.IsEnabled = AppsScanButton.IsEnabled = false;
         SetHistoryActionsEnabled(false);
@@ -4090,8 +4154,9 @@ public partial class MainWindow : Window
             {
                 ScanProgressText.Visibility = Visibility.Visible;
                 var apps = await ScanApplicationsWithProgressAsync();
-                ScanProgressText.Visibility = Visibility.Collapsed;
-                if (TryPersistApplicationScanResult(apps))
+                bool appsPersisted = TryPersistApplicationScanResult(apps);
+                ApplyApplicationScanVisibleNotice(apps, appsPersisted);
+                if (appsPersisted)
                 {
                     StatusText.Text = FormatApplicationScanStatus(
                         apps,
@@ -5143,6 +5208,34 @@ public partial class MainWindow : Window
             UpdateStatusPanel.Visibility = Visibility.Collapsed;
             return;
         }
+        if (_applicationScanVisibleNotice is { } scanNotice && _lastSuccessfulScan is not null)
+        {
+            UpdateStatusPanel.Visibility = Visibility.Visible;
+            if (UpdateStatusIconUpToDate is not null)
+                UpdateStatusIconUpToDate.Visibility = Visibility.Collapsed;
+            if (UpdateStatusIconNotUpToDate is not null)
+                UpdateStatusIconNotUpToDate.Visibility = Visibility.Collapsed;
+            UpdateStatusTitle.Text = Ui(scanNotice.TitleEnglish);
+            UpdateStatusTitle.TextWrapping = TextWrapping.Wrap;
+            bool norwegian = _schedule.Language == "no";
+            var when = _lastSuccessfulScan.Value;
+            var local = when.Kind == DateTimeKind.Utc ? when.ToLocalTime() : when;
+            string whenLine = norwegian
+                ? $"Sist sjekket: {local:dd.MM.yyyy} {local:HH:mm}"
+                : $"Last checked: {local:dd.MM.yyyy} {local:HH:mm}";
+            string detail = scanNotice.DetailEnglish switch
+            {
+                null or "" => whenLine,
+                "WinGet scan failed; other sources may still list updates." => Ui(scanNotice.DetailEnglish) + " " + whenLine,
+                _ => scanNotice.DetailEnglish + " " + whenLine
+            };
+            UpdateStatusChecked.Text = detail;
+            UpdateStatusChecked.TextWrapping = TextWrapping.Wrap;
+            return;
+        }
+
+        UpdateStatusTitle.TextWrapping = TextWrapping.NoWrap;
+        UpdateStatusChecked.TextWrapping = TextWrapping.NoWrap;
         bool upToDate = IsFullyUpToDate();
         bool notUpToDate = IsOutOfDateAfterScan();
         bool show = upToDate || notUpToDate;

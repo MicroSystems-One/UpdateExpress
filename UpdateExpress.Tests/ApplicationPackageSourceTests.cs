@@ -191,6 +191,43 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
+    public void Visible_application_scan_notice_when_winget_failed_with_extras()
+    {
+        var partial = new ApplicationScanResult(
+            [new AppUpdate("uecheck", "uecheck", "1", "2", "", ApplicationPackageManagers.Scoop)],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: true,
+            WingetInventoryEstablished: false);
+        Assert.True(ApplicationUpdateScanner.RequiresVisibleApplicationScanCaveat(partial, resultsPersisted: true));
+        var notice = ApplicationUpdateScanner.ResolveVisibleApplicationScanNotice(partial, resultsPersisted: true);
+        Assert.NotNull(notice);
+        Assert.Equal("WinGet scan failed.", notice!.TitleEnglish);
+        Assert.Contains("other sources", notice.DetailEnglish!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Visible_application_scan_notice_when_inventory_not_persisted()
+    {
+        var failed = new ApplicationScanResult(
+            [],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: false,
+            WingetInventoryEstablished: false);
+        Assert.True(ApplicationUpdateScanner.RequiresVisibleApplicationScanCaveat(failed, resultsPersisted: false));
+        var notice = ApplicationUpdateScanner.ResolveVisibleApplicationScanNotice(failed, resultsPersisted: false);
+        Assert.NotNull(notice);
+        Assert.Contains("incomplete", notice!.TitleEnglish, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("WinGet timed out", notice.DetailEnglish);
+        Assert.Null(ApplicationUpdateScanner.ResolveVisibleApplicationScanNotice(
+            new ApplicationScanResult([], "", "", [], true, WingetInventoryEstablished: true),
+            resultsPersisted: true));
+    }
+
+    [Fact]
     public void Applications_prompt_is_not_reconciled_after_partial_winget_failed_scan()
     {
         var partial = new ApplicationScanResult(
