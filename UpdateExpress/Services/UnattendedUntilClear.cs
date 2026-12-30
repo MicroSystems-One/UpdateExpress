@@ -499,7 +499,8 @@ internal static class UnattendedUntilClear
                     }
                     else
                     {
-                        WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+                        if (ApplicationUpdateScanner.ShouldWriteAvailableCache(scan))
+                            WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
                         var allowIds = policyLive.AutomaticApplicationIds
                                        ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         var apps = scan.Updates
@@ -513,6 +514,12 @@ internal static class UnattendedUntilClear
                             Save(state);
                             QueueApplicationsBatch(apps);
                             return;
+                        }
+
+                        if (ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, apps.Count))
+                        {
+                            appsScanOk = false;
+                            AgentLog.Write("Unattended until-clear: WinGet inventory incomplete — cannot treat machine as clear.");
                         }
                     }
                 }

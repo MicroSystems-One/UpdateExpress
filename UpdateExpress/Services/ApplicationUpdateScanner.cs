@@ -78,6 +78,18 @@ public static class ApplicationUpdateScanner
         ShouldPersistApplicationScan(scan);
 
     /// <summary>
+    /// When WinGet inventory failed, do not clear prompts or finish unattended clearing
+    /// with “no updates” unless at least one actionable application update exists.
+    /// </summary>
+    internal static bool ShouldDeferAutomationEmptyOutcome(ApplicationScanResult scan, int actionableUpdateCount) =>
+        !scan.WingetInventoryEstablished && actionableUpdateCount == 0;
+
+    internal static bool CanReportNoApplicationUpgradesPending(ApplicationScanResult scan, int actionableMatchCount) =>
+        scan.WingetInventoryEstablished &&
+        scan.ApplicationInventoryEstablished &&
+        actionableMatchCount == 0;
+
+    /// <summary>
     /// After install verification: never mark completed when WinGet inventory was incomplete,
     /// even if the app is absent from a partial Chocolatey/Scoop/npm upgrade list.
     /// </summary>

@@ -269,13 +269,30 @@ internal static class ApplicationAutomation
                 return;
             }
 
-            // Full application list for main UI; automation prompt may filter by allow-list.
-            WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
+            if (ApplicationUpdateScanner.ShouldWriteAvailableCache(scan))
+                WingetAvailableCache.Write(scan.Updates, scan.CombinedRaw);
 
             var allowIds = policy.AutomaticApplicationIds ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var matches = scan.Updates
                 .Where(app => allowIds.Count == 0 || allowIds.Contains(app.Id))
                 .ToList();
+
+            if (ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, matches.Count))
+            {
+                WindowsAutomationStatus.WriteCategory(
+                    Category,
+                    "Failed",
+                    "WinGet inventory incomplete — cannot confirm no pending application upgrades.",
+                    NextScanDue(DateTime.Now, policy));
+                ActivityLog.TryWrite(
+                    "ApplicationsAutomation",
+                    "ScanFailed",
+                    new { scan.WingetInventoryEstablished, Actionable = matches.Count, Total = scan.Updates.Count },
+                    mode: "Automatic",
+                    source: "TrayAgent");
+                AgentLog.Write("Applications automation: WinGet inventory incomplete with no actionable application updates.");
+                return;
+            }
 
             if (matches.Count == 0)
             {

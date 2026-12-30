@@ -199,7 +199,7 @@ internal static class UiStrings
         ["Applications: {0} available updates (WinGet, Chocolatey, Scoop, npm)."] = "Programmer: {0} tilgjengelige oppdateringer (WinGet, Chocolatey, Scoop, npm).",
         ["Refreshing application results…"] = "Oppdaterer programresultater…",
         ["WinGet scan failed."] = "WinGet-søk feilet.",
-        ["Application scan incomplete — previous application results kept."] = "Programsøk fullført ikke — forrige programresultater beholdes.",
+        ["Application scan incomplete — previous application results kept."] = "Programsøket ble ikke fullført — forrige programresultater beholdes.",
         ["WinGet scan failed; other sources may still list updates."] = "WinGet-søk feilet; andre kilder kan fortsatt vise oppdateringer.",
         ["Windows scan complete; application inventory incomplete (previous application results kept). {0}"] = "Windows-søk fullført; programlisten er ufullstendig (forrige programresultater beholdes). {0}",
         ["Application verification skipped — WinGet inventory incomplete."] = "Programverifisering hoppet over — WinGet-inventar er ufullstendig.",

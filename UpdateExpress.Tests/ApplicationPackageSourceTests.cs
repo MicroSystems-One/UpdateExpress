@@ -191,6 +191,24 @@ public class ApplicationPackageSourceTests
     }
 
     [Fact]
+    public void Winget_failure_blocks_empty_automation_outcome_when_extra_rows_not_actionable()
+    {
+        var scan = new ApplicationScanResult(
+            [new AppUpdate("git", "git", "1", "2", "", ApplicationPackageManagers.Chocolatey)],
+            "",
+            "",
+            ["WinGet timed out"],
+            ApplicationInventoryEstablished: true,
+            WingetInventoryEstablished: false);
+        Assert.True(ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, 0));
+        Assert.False(ApplicationUpdateScanner.CanReportNoApplicationUpgradesPending(scan, 0));
+        Assert.False(ApplicationUpdateScanner.ShouldDeferAutomationEmptyOutcome(scan, 1));
+        Assert.True(ApplicationUpdateScanner.CanReportNoApplicationUpgradesPending(
+            new ApplicationScanResult([], "", "", [], true, WingetInventoryEstablished: true),
+            0));
+    }
+
+    [Fact]
     public void Automation_cache_refresh_skipped_when_rescan_inventory_incomplete()
     {
         var incomplete = new ApplicationScanResult(
