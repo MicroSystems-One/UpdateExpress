@@ -37,6 +37,8 @@ internal static class ShellChrome
     internal const string AccentHex = "#005FB8";
     internal const string PrimaryHex = "#242424";
     internal const string SecondaryHex = "#616161";
+    /// <summary>Large card corner radius for the setup window and the main window.</summary>
+    internal const double WindowCornerRadius = RoundedWindowChrome.CornerRadiusValue;
 
     internal static SolidColorBrush Brush(string hex)
     {

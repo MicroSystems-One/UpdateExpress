@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using UpdateExpress.Services;
 using UpdateExpress.Services.UpdateHealth;
 
@@ -95,37 +94,8 @@ public partial class MainWindow
         try { RefreshProtectionTexts(); } catch { /* protection texts follow the health report */ }
     }
 
-    private void PaintUhpHeader(UpdateHealthReport report, bool norwegian)
-    {
-        if (HcpStatusText is not null)
-        {
-            bool ready = UpdateExpress.Services.UpdateCompatibility.HardwareContextReady;
-            HcpStatusText.Text = ready ? "HCP: OK" : (Ui("HCP: Unknown"));
-            HcpStatusText.Foreground = ready ? ShellChrome.Success : ShellChrome.TextUnknown;
-        }
-        if (HcpUhpInfoButton is not null)
-        {
-            HcpUhpInfoButton.ToolTip = Ui("More information");
-            System.Windows.Automation.AutomationProperties.SetName(HcpUhpInfoButton, HcpUhpHelp.AutomationName(norwegian));
-        }
-        if (UhpStatusText is null) return;
-        string status = UpdateHealthProtectionService.SidebarHeaderStatus(report.HeaderStatus, norwegian);
-        UhpStatusText.Text = "UHP: " + status;
-        UhpStatusText.Foreground = report.HeaderStatus == "OK"
-            ? ShellChrome.Success
-            : report.HeaderStatus == "Tiltak nødvendig"
-                ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#C42B1C"))
-                : report.HeaderStatus.Contains("varsel", StringComparison.Ordinal)
-                    ? new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString("#CA5010"))
-                    : ShellChrome.TextUnknown;
-        UhpStatusText.ToolTip = report.Source.Detail;
-    }
-
-    private void HcpUhpInfo_Click(object sender, RoutedEventArgs e)
-    {
-        bool norwegian = _schedule.Language == "no";
-        UiPrompt.Show(this, HcpUhpHelp.Body(norwegian), HcpUhpHelp.Title(norwegian), MessageBoxButton.OK, MessageBoxImage.Information);
-    }
+    private void PaintUhpHeader(UpdateHealthReport report, bool norwegian) =>
+        ConnectivityStatusPanel.PublishHealth(report, norwegian);
 
     private void UpdateHealthTab_Click(object sender, RoutedEventArgs e) => SetTab("health");
 

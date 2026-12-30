@@ -50,6 +50,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
     private readonly Button _exportLog = new();
     private readonly TextBlock _note = new() { Margin = new Thickness(0, 16, 0, 0) };
     private readonly Button _close = new() { HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+    private readonly ConnectivityStatusPanel _connectivityStatus = new();
     private bool _applying;
     private readonly bool _hostedInShell;
     internal event Action? Saved;
@@ -201,6 +202,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         {
             Children =
             {
+                _connectivityStatus,
                 languageAppearanceRow,
                 _tagsCaption,
                 new StackPanel
@@ -309,6 +311,7 @@ public sealed class SettingsView : System.Windows.Controls.UserControl
         _schedule.Use24HourClock = savedClock;
         _schedule.DateFormat = (_dateFormat.SelectedItem as ComboBoxItem)?.Tag as string ?? "text";
         _preview.Text = (AppLanguage.ForLanguage("Example: ", norwegian ? "no" : "en")) + _schedule.Format(sample);
+        _connectivityStatus.ApplyLanguage(norwegian ? "no" : "en");
         if (save)
         {
             _schedule.Save();

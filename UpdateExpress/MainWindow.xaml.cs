@@ -2648,37 +2648,9 @@ public partial class MainWindow : Window
     private void UpdateConnectivity(ConnectivityMonitor.Probe internet, ConnectivityMonitor.Probe update, string proxy)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => UpdateConnectivity(internet, update, proxy))); return; }
-        InternetLamp.Fill = internet.Ok ? ShellChrome.Success : ShellChrome.Error;
-        UpdateServerLamp.Fill = update.Ok ? ShellChrome.Success : ShellChrome.Error;
         bool no = _schedule.Language == "no";
-        InternetStatusText.Text = UpdateExpress.Services.SidebarInternetStatus.Line(internet.Message, _schedule.Language);
-        UpdateServerStatusText.Text = (Ui("TCP: "))
-            + (update.Message == "TCP OK" ? "OK" : UpdateExpress.Services.AppLanguage.ForLanguage(update.Message, _schedule.Language));
-        var wua = MonitorStatus.Read();
-        bool wuaOk = wua?.LastCompleted is not null && wua.State != "failed";
-        WuaLamp.Fill = wuaOk ? ShellChrome.Success : wua?.State == "failed" ? ShellChrome.Error : ShellChrome.TextUnknown;
-        WuaStatusText.Text = wuaOk
-            ? "WUA: OK"
-            : wua?.State == "failed"
-                ? (Ui("WUA: Error"))
-                : (Ui("WUA: Not confirmed"));
-        WuaStatusText.ToolTip = wuaOk
-            ? UiFormat("Last successful WUA check: {0}", wua!.LastCompleted?.ToString("dd.MM HH:mm") ?? "")
-            : wua?.Error ?? (Ui("Waiting for successful background-agent check."));
-        ProxyStatusText.Text = UpdateExpress.Services.AppLanguage.ForLanguage(proxy, _schedule.Language);
-        InternetStatusText.ToolTip = internet.Detail;
-        UpdateServerStatusText.ToolTip = update.Detail;
-        PaintProxyStatusTooltip();
+        ConnectivityStatusPanel.PublishConnectivity(internet, update, proxy, _schedule.Language);
         PaintUhpHeader(UpdateExpress.Services.UpdateHealth.UpdateHealthMonitor.Latest, no);
-    }
-
-    /// <summary>Keep the full proxy endpoint readable when the sidebar wraps or clips the line.</summary>
-    private void PaintProxyStatusTooltip()
-    {
-        if (ProxyStatusText is null) return;
-        string endpoint = ProxyStatusText.Text ?? "";
-        string note = Ui("Proxy configuration from .NET. DNS/TCP/ICMP probes use direct connections and do not test the proxy. Windows Update may use WinHTTP or other proxy settings.");
-        ProxyStatusText.ToolTip = string.IsNullOrWhiteSpace(endpoint) ? note : endpoint + "\n" + note;
     }
     private MachineIdentityReader.Identity _machineIdentity = new("—", "—", "—", "—", "—");
     private void RefreshUptime()
@@ -2788,6 +2760,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Title = ProductVersion.WindowTitle;
+        RoundedWindowChrome.Apply(this);
         if (ResultsStatusPanel is not null)
             ResultsStatusPanel.RestartRequiredRequested += (_, _) => OfferRequiredRestart();
         AppTheme.EnsureStarted();
@@ -3217,6 +3190,7 @@ public partial class MainWindow : Window
     private bool _languageReady;
     private static readonly Dictionary<string, string> Norwegian = UpdateExpress.Services.UiStrings.Norwegian;
     private readonly Dictionary<System.Windows.FrameworkElement, string> _tooltipOriginals = new();
+    private readonly Dictionary<System.Windows.Controls.ContentControl, string> _contentOriginals = new();
 
     private void ApplyLanguage()
     {
@@ -3239,12 +3213,7 @@ public partial class MainWindow : Window
             {
                 // ScanButton caption lives on ScanButtonLabel; skip string-Content Tag restore.
                 if (!ReferenceEquals(control, ScanButton))
-                {
-                    if (control.Tag is not string original) { original = content; control.Tag = original; }
-                    var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
-                    if (match != null)
-                        control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, _schedule.Language)) : original;
-                }
+                    ApplyContentControlLanguage(control, norwegian, _schedule.Language, content, _contentOriginals);
             }
             if (element is System.Windows.Controls.MenuItem menu && menu.Header is string menuHeader)
             {
@@ -3266,7 +3235,9 @@ public partial class MainWindow : Window
                     or "StatusPanelPlannedRestartLabel" or "StatusPanelPlannedRestartPrimary" or "StatusPanelPlannedRestartSecondary"
                     or "ShellPageTitle" or "ShellPageSubtitle" or "OperatingSystemCaption" or "NavUpdatesLabel" or "NavHealthLabel" or "NavMaintenanceLabel"
                     or "NavCompleteLabel" or "NavToolsHeading" or "NavThisPcLabel" or "NavSecurityLabel" or "NavInternetTestLabel" or "NavDriveHealthLabel" or "NavFixItLabel"
-                    or "NavProxyLabel" or "NavSettingsLabel" or "NavOverviewLabel"
+                    or "NavProxyLabel" or "NavSettingsLabel" or "NavOverviewLabel" or "NavDebloatLabel"
+                    or "NavHomeGroupLabel" or "NavUpdatesGroupLabel" or "NavProtectionGroupLabel" or "NavStorageGroupLabel"
+                    or "NavHomeGroupChevron" or "NavUpdatesGroupChevron" or "NavProtectionGroupChevron" or "NavStorageGroupChevron" or "NavToolsGroupChevron"
                     or "MonitorDetailsText"
                     or "MonitorUpdatesText" or "InternetStatusText" or "UpdateServerStatusText"
                     or "InstallProgressLabel"
@@ -3358,7 +3329,7 @@ public partial class MainWindow : Window
             DefenderChecked.Text = Ui("Not checked");
         if (_lastFirewallProfiles is not null)
             PaintFirewallNavStatus(_lastFirewallProfiles);
-        PaintProxyStatusTooltip();
+        ConnectivityStatusPanel.ApplyLanguageToLive(_schedule.Language);
         RefreshHealthSummary();
         // Translate() restores ScanButton from Tag; keep the busy label while a scan is running.
         if (_scanButtonSearching)
@@ -3370,11 +3341,66 @@ public partial class MainWindow : Window
         _internetView?.ApplyLanguage(norwegian);
         _healthInternetLiveView?.ApplyLanguage(norwegian);
         _driveHealthView?.ApplyLanguage(norwegian);
+        _debloatView?.ApplyLanguage(norwegian);
         RefreshHostedToolPageLanguage();
         RefreshUpdateStatusPanel();
         StabilizeFilterTabSizes();
         UpdatesGrid.Items.Refresh();
         AppsGrid.Items.Refresh();
+    }
+
+    /// <summary>
+    /// Translate a ContentControl caption. Clock, interval, and countdown items keep
+    /// integer Tags. English originals for those items live in <paramref name="originals"/>,
+    /// the same way tooltips keep <c>_tooltipOriginals</c>.
+    /// </summary>
+    internal static void ApplyContentControlLanguage(
+        System.Windows.Controls.ContentControl control,
+        bool norwegian,
+        string language,
+        string? content = null,
+        IDictionary<System.Windows.Controls.ContentControl, string>? originals = null)
+    {
+        content ??= control.Content as string;
+        if (control is null || content is null) return;
+
+        string original;
+        if (control.Tag is string tagged)
+        {
+            original = tagged;
+        }
+        else if (control.Tag is null)
+        {
+            original = content;
+            control.Tag = original;
+        }
+        else if (originals is not null)
+        {
+            if (!originals.TryGetValue(control, out original!))
+            {
+                original = EnglishOriginal(content);
+                originals[control] = original;
+            }
+        }
+        else
+        {
+            original = EnglishOriginal(content);
+        }
+
+        var match = Norwegian.Keys.FirstOrDefault(k => original == k || original.EndsWith("  " + k, StringComparison.Ordinal));
+        if (match != null)
+            control.Content = norwegian ? original.Replace(match, UpdateExpress.Services.AppLanguage.ForLanguage(match, language)) : original;
+    }
+
+    private static string EnglishOriginal(string content)
+    {
+        if (Norwegian.ContainsKey(content)) return content;
+        foreach (var pair in Norwegian)
+        {
+            if (string.Equals(pair.Value, content, StringComparison.Ordinal))
+                return pair.Key;
+        }
+        return content;
     }
 
     private void RefreshAppChromeLanguage()

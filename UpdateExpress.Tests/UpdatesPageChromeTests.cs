@@ -30,6 +30,9 @@ public class UpdatesPageChromeTests
         Assert.Contains("x:Name=\"ShellPageTitle\"", xaml);
         Assert.Contains("x:Name=\"ScanButton\"", xaml);
         Assert.Contains("x:Name=\"UpdateStatusPanel\"", xaml);
+        Assert.Contains("x:Name=\"HeaderProtectionStatus\"", xaml);
+        Assert.Contains("x:Name=\"NavStatusDefenderRow\"", xaml);
+        Assert.Contains("x:Name=\"NavStatusFirewallRow\"", xaml);
 
         Assert.Contains("x:Name=\"ToolsGearButton\"", xaml);
         Assert.Contains("x:Name=\"ResultsExpander\"", xaml);
@@ -45,13 +48,13 @@ public class UpdatesPageChromeTests
         Assert.DoesNotContain("NavToggleGlyph", xaml);
 
         Assert.Contains("PlaceNavDividerTab", shell);
-        Assert.Contains("private bool _navCollapsed = true;", shell);
-        Assert.Contains("x:Name=\"NavColumn\" Width=\"64\"", xaml);
-        Assert.Contains("x:Name=\"NavPane\" Grid.Column=\"0\" Padding=\"4,12,4,16\"", xaml);
-        Assert.Contains("x:Name=\"NavUpdatesLabel\" Text=\"Updates\" FontSize=\"16\" VerticalAlignment=\"Center\" Visibility=\"Collapsed\"", xaml);
-        Assert.Contains("x:Name=\"NavToolsHeading\" Text=\"Tools\" FontSize=\"16\" FontWeight=\"SemiBold\" Foreground=\"#616161\" Margin=\"20,0,8,6\" Visibility=\"Collapsed\"", xaml);
-        Assert.Contains("Margin=\"56,20,0,0\"", xaml);
-        Assert.Contains("ToolTip=\"Open menu\"", xaml);
+        Assert.Contains("private bool _navCollapsed;", shell);
+        Assert.Contains("x:Name=\"NavColumn\" Width=\"320\"", xaml);
+        Assert.Contains("x:Name=\"NavPane\" Grid.Column=\"0\" Padding=\"8,12,8,16\"", xaml);
+        Assert.Contains("x:Name=\"NavUpdatesLabel\" Text=\"Updates\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
+        Assert.Contains("x:Name=\"NavToolsHeading\" Text=\"Tools\" FontSize=\"16\" VerticalAlignment=\"Center\"", xaml);
+        Assert.Contains("Margin=\"312,20,0,0\"", xaml);
+        Assert.Contains("ToolTip=\"Collapse menu\"", xaml);
         Assert.Contains("NavToggle_Click", xaml);
         Assert.Contains("_navCollapsed = !_navCollapsed;", shell);
         Assert.Contains("Collapse update and maintenance status", shell);

@@ -45,10 +45,12 @@ public class SettingsNoteLayoutTests
         int page = settings.IndexOf("Content = SettingsFormChrome.PageCard", StringComparison.Ordinal);
         Assert.True(page >= 0);
         string visible = settings[page..];
+        int connectivity = visible.IndexOf("_connectivityStatus", StringComparison.Ordinal);
         int languageRow = visible.IndexOf("languageAppearanceRow", StringComparison.Ordinal);
         int tag = visible.IndexOf("Children = { _machineTag, _saveTag }", StringComparison.Ordinal);
         int hint = visible.IndexOf("_tagsHint", StringComparison.Ordinal);
         int clockOnPage = visible.IndexOf("clockDateRow", StringComparison.Ordinal);
+        Assert.True(connectivity >= 0 && languageRow > connectivity);
         Assert.True(languageRow >= 0 && tag > languageRow && hint > tag && clockOnPage > hint);
 
         Assert.Contains("Grid.SetColumn(languageBlock, 0)", settings);
