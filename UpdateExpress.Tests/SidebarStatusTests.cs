@@ -148,10 +148,14 @@ public class SidebarStatusTests
         Assert.DoesNotContain("x:Name=\"HeaderProtectionStatus\"", headerBlock);
         Assert.DoesNotContain("x:Name=\"DefenderShield\"", headerBlock);
 
-        int shellRootClose = xaml.IndexOf("\n </Grid>\n</Window>", protection, StringComparison.Ordinal);
+        // Slice through HeaderProtectionStatus closing tag (LF or CRLF agnostic).
+        int windowEnd = xaml.IndexOf("</Window>", protection, StringComparison.Ordinal);
+        Assert.True(windowEnd > protection);
+        int shellRootClose = xaml.LastIndexOf("</Grid>", windowEnd, StringComparison.Ordinal);
         Assert.True(shellRootClose > protection);
-        int protectionEnd = xaml.LastIndexOf("</StackPanel>", shellRootClose, StringComparison.Ordinal) + "</StackPanel>".Length;
-        Assert.True(protectionEnd > protection);
+        int protectionClose = xaml.LastIndexOf("</StackPanel>", shellRootClose, StringComparison.Ordinal);
+        Assert.True(protectionClose > protection);
+        int protectionEnd = protectionClose + "</StackPanel>".Length;
         string protectionBlock = xaml.Substring(protection, protectionEnd - protection);
         Assert.Contains("x:Name=\"HeaderProtectionStatus\" Orientation=\"Horizontal\"", protectionBlock);
         Assert.Contains("Visibility=\"Collapsed\"", protectionBlock);
